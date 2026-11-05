@@ -560,7 +560,7 @@ class SessionController:
         if latest is not None:
             try:
                 result = json.loads(latest.read_text(encoding="utf-8"))
-                self._accept_result(result, latest)
+                self._accept_result(result, latest, initializing=True)
             except (OSError, ValueError, TypeError, AttributeError) as exc:
                 self._exit_confirmed = False
                 self._last_result_path = latest
@@ -1121,7 +1121,7 @@ class SessionController:
             "离线演示 · 录制状态已更新，未保存正式数据" if self.demo else "录制请求已发送，等待保存与核验反馈"
         )
 
-    def _accept_result(self, result, path):
+    def _accept_result(self, result, path, *, initializing=False):
         self._last_result, self._last_result_path = result, Path(path)
         self._exit_confirmed = exit_confirmation(result, log_path=path)
         self._unconfirmed_port = exit_port(result)
@@ -1132,7 +1132,8 @@ class SessionController:
         self._result_errors = tuple(str(error) for error in (result.get("errors") or ()))
         self._error = report["summary"] if result.get("errors") else ""
         self._changed(
-            report["summary"], state="disconnected" if self._exit_confirmed else "recovery_required"
+            report["summary"],
+            state=None if initializing else ("disconnected" if self._exit_confirmed else "recovery_required"),
         )
 
     def _recover(self, generation):

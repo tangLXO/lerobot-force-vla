@@ -150,6 +150,27 @@ def test_default_capture_profile_does_not_load_legacy_tuning_values(
     assert all(path.read_bytes() == content for path, content in before.items())
 
 
+def test_historical_result_does_not_publish_unloaded_settings(
+    make_controller, session_module, calibration_path
+):
+    controller = make_controller(start=False)
+    path = controller._output_root / "previous/run/result.json"
+    path.parent.mkdir(parents=True)
+    path.write_text('{"config": {}, "errors": [], "shutdown_evidence": {}}', encoding="utf-8")
+    values = {**session_module.default_values(), "target_N": "5"}
+    toggles = {key: default for key, (_, default) in session_module.OPTIONAL_GROUPS.items()}
+    session_module.save_settings(controller._settings_path, values, toggles, calibration_path)
+    load_settings = controller._load_settings
+
+    def load_while_initializing(settings_path):
+        assert controller.snapshot().state == "loading"
+        load_settings(settings_path)
+
+    controller._load_settings = load_while_initializing
+    controller._initialize()
+    assert controller.snapshot().values["target_N"] == "5"
+
+
 @pytest.mark.parametrize("mode", [None, "sequential", "cached", "pipelined"])
 def test_current_communication_and_recording_config(make_controller, complete_values, mode):
     controller = make_controller(command_feedback_mode=mode, command_tx_gap_us=1000)
