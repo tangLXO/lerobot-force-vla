@@ -272,6 +272,162 @@ def test_home_operations_and_stop_fit_without_scrolling(desktop):
         assert window.rect().contains(position + QtCore.QPoint(button.width() - 1, button.height() - 1))
 
 
+@pytest.mark.parametrize("width,height", [(1050, 700), (1366, 768)])
+def test_home_force_extrema_are_visible_at_supported_sizes(desktop, application, width, height):
+    window, controller = desktop
+    window.resize(width, height)
+    controller.view.state = "running"
+    controller.view.telemetry = {
+        "decision_anchor_ns": time.perf_counter_ns(),
+        "force_valid": True,
+        "force_left_N": -10.123,
+        "force_right_N": 10.456,
+        "force_mean_N": 0.167,
+        "force_target_requested_N": 2.0,
+    }
+    controller.view.revision += 1
+    window.poll()
+    application.processEvents()
+    assert window.width() == width and window.height() == height
+    for metric in window.metrics.values():
+        extrema = metric.extrema
+        pos = extrema.mapTo(metric, QtCore.QPoint())
+        assert extrema.isVisible()
+        assert metric.rect().contains(pos)
+        assert metric.rect().contains(pos + QtCore.QPoint(extrema.width() - 1, extrema.height() - 1))
+        assert all(
+            extrema.fontMetrics().horizontalAdvance(line) <= extrema.width()
+            for line in extrema.text().splitlines()
+        )
+    plot_pos = window.force_plot.mapTo(window, QtCore.QPoint())
+    assert window.rect().contains(plot_pos)
+    assert window.rect().contains(
+        plot_pos + QtCore.QPoint(window.force_plot.width() - 1, window.force_plot.height() - 1)
+    )
+    assert not controller.calls
+
+
+def test_home_force_range_and_extrema_follow_visible_samples(desktop):
+    window, controller = desktop
+    controller.view.state = "running"
+    now = time.perf_counter_ns()
+    samples = (
+        (50.0, 40.0, 45.0, 3.0),
+        (1.0, 1.5, 1.25, 2.0),
+        (1.2, 1.4, 1.3, 2.0),
+        (1.5, 1.6, 1.55, 2.0),
+        (1.1, 1.3, 1.2, 2.0),
+    )
+    for index, (left, right, mean, target) in enumerate(samples):
+        controller.view.telemetry = {
+            "decision_anchor_ns": now + index * 1_000_000_000,
+            "force_valid": True,
+            "force_left_N": left,
+            "force_right_N": right,
+            "force_mean_N": mean,
+            "force_target_requested_N": target,
+        }
+        controller.view.revision += 1
+        window.poll()
+    window._render_charts()
+    QtTest.QTest.qWait(100)
+    view = window.force_plot.getViewBox()
+    tuning_x = window.tuning_force_plot.getViewBox().viewRange()[0]
+    window.force_plot.setXRange(-2.5, 0, padding=0)
+    QtTest.QTest.qWait(100)
+    low, high = view.viewRange()[1]
+    assert low <= 1.1 and 2.0 <= high < 5.0
+    assert window.metrics["force_left_N"].value.text() == "1.100 N"
+    assert window.metrics["force_left_N"].extrema.text() == "最小 1.100\n最大 1.500"
+    assert window.metrics["force_right_N"].extrema.text() == "最小 1.300\n最大 1.600"
+    assert window.metrics["force_mean_N"].extrema.text() == "最小 1.200\n最大 1.550"
+    assert window.metrics["force_target_requested_N"].extrema.text() == "最小 2.000\n最大 2.000"
+    assert window.tuning_force_plot.getViewBox().viewRange()[0] == tuning_x
+    assert view.autoRangeEnabled()[0] is False and view.autoRangeEnabled()[1] is not False
+    assert view.state["mouseEnabled"] == [True, False]
+
+    window.force_plot.setXRange(-5, 0, padding=0)
+    QtTest.QTest.qWait(100)
+    assert view.viewRange()[1][1] >= 50.0
+    assert window.metrics["force_left_N"].extrema.text() == "最小 1.000\n最大 50.000"
+    window.force_plot.setXRange(-2.5, 0, padding=0)
+    for index in range(4):
+        controller.view.telemetry = {
+            "decision_anchor_ns": now + (5 + index) * 1_000_000_000,
+            "force_valid": True,
+            "force_left_N": 8.0,
+            "force_right_N": 9.0,
+            "force_mean_N": 8.5,
+            "force_target_requested_N": 10.0,
+        }
+        controller.view.revision += 1
+        window.poll()
+    window._render_charts()
+    QtTest.QTest.qWait(100)
+    low, high = view.viewRange()[1]
+    assert 5.0 < low <= 8.0 and high >= 10.0
+    assert window.metrics["force_left_N"].extrema.text() == "最小 8.000\n最大 8.000"
+
+    controller.view.telemetry.update(
+        decision_anchor_ns=now + 9_000_000_000,
+        force_left_N=4.0,
+    )
+    controller.view.revision += 1
+    window._render_charts()  # The chart timer can observe a new snapshot before the status poll.
+    QtTest.QTest.qWait(100)
+    assert window.metrics["force_left_N"].extrema.text() == "最小 4.000\n最大 8.000"
+    assert view.viewRange()[1][0] <= 4.0
+    assert not controller.calls
+
+
+def test_home_force_extrema_handle_flat_invalid_and_offline_samples(desktop):
+    window, controller = desktop
+    controller.view.state = "running"
+    controller.view.telemetry = {
+        "decision_anchor_ns": time.perf_counter_ns(),
+        "force_valid": True,
+        "force_left_N": 2.0,
+        "force_right_N": 2.0,
+        "force_mean_N": 2.0,
+        "force_target_requested_N": 2.0,
+    }
+    controller.view.revision += 1
+    window.poll()
+    window._render_charts()
+    QtTest.QTest.qWait(100)
+    low, high = window.force_plot.getViewBox().viewRange()[1]
+    assert math.isfinite(low) and math.isfinite(high) and low < 2.0 < high
+
+    controller.view.telemetry.update(
+        decision_anchor_ns=controller.view.telemetry["decision_anchor_ns"] + 1_000_000_000,
+        force_valid=False,
+        force_left_N=99,
+        force_right_N=99,
+        force_mean_N=99,
+        force_target_requested_N=3.0,
+    )
+    controller.view.revision += 1
+    window.poll()
+    window._render_charts()
+    QtTest.QTest.qWait(100)
+    assert window.force_plot.getViewBox().viewRange()[1][1] < 99
+    assert window.metrics["force_left_N"].value.text() == "—"
+    assert window.metrics["force_left_N"].extrema.text() == "最小 2.000\n最大 2.000"
+    assert window.metrics["force_target_requested_N"].value.text() == "3.000 N"
+    assert window.metrics["force_target_requested_N"].extrema.text() == "最小 2.000\n最大 3.000"
+    controller.view.state = "disconnected"
+    controller.view.revision += 1
+    window.poll()
+    assert all(metric.value.text() == "—" for metric in window.metrics.values())
+    assert window.metrics["force_left_N"].extrema.text() == "最小 2.000\n最大 2.000"
+    window.force_plot.setXRange(5, 6, padding=0)
+    QtTest.QTest.qWait(100)
+    assert all(metric.extrema.text() == "最小 —\n最大 —" for metric in window.metrics.values())
+    low, high = window.force_plot.getViewBox().viewRange()[1]
+    assert math.isfinite(low) and math.isfinite(high) and low < high
+    assert not controller.calls
+
+
 @pytest.mark.parametrize("field", ["confirmed", "recording_enabled"])
 def test_checkbox_has_visible_states_and_is_clickable(desktop, application, field):
     window, controller = desktop
@@ -400,14 +556,11 @@ def test_tuning_position_is_in_manual_card_and_arm_expansion_reveals_content(
         assert page.verticalScrollBar().value() == scroll_position
     page.verticalScrollBar().setValue(0)
     application.processEvents()
-    position = window.position_button.mapTo(page.viewport(), QtCore.QPoint())
-    assert page.viewport().rect().contains(position)
-    assert (
-        page.viewport()
-        .rect()
-        .contains(
-            position + QtCore.QPoint(window.position_button.width() - 1, window.position_button.height() - 1)
-        )
+    chart_view = window.tuning_chart_page.viewport()
+    position = window.position_button.mapTo(chart_view, QtCore.QPoint())
+    assert chart_view.rect().contains(position)
+    assert chart_view.rect().contains(
+        position + QtCore.QPoint(window.position_button.width() - 1, window.position_button.height() - 1)
     )
     assert not controller.calls
 
@@ -434,8 +587,9 @@ def test_tuning_arm_follows_force_section_and_charts_remain_equal(desktop, appli
 
     def assert_equal_charts():
         plots = (window.tuning_force_plot, window.tuning_position_plot, window.tuning_delta_plot)
-        assert len({(plot.width(), plot.height()) for plot in plots}) == 1
-        assert plots[0].height() == 210
+        assert len({plot.width() for plot in plots}) == 1
+        assert max(plot.height() for plot in plots) - min(plot.height() for plot in plots) <= 1
+        assert all(plot.height() >= 140 for plot in plots)
 
     assert_arm_below_force()
     assert_equal_charts()
@@ -495,7 +649,7 @@ def test_tuning_plot_time_axes_align_and_follow_each_other(desktop, application,
     window.charts.render()
     QtTest.QTest.qWait(100)
     plots = (window.tuning_force_plot, window.tuning_position_plot, window.tuning_delta_plot)
-    body = window.tuning_page.widget()
+    body = window.tuning_chart_page.widget()
     edges = []
     for plot in plots:
         rect = plot.getViewBox().sceneBoundingRect()
@@ -517,6 +671,260 @@ def test_tuning_plot_time_axes_align_and_follow_each_other(desktop, application,
         for plot in plots:
             assert plot.getViewBox().viewRange()[0] == pytest.approx(requested)
     assert window.force_plot.getViewBox().viewRange()[0] == home_range
+    assert not controller.calls
+
+
+def test_tuning_vertical_ranges_follow_visible_extrema_and_new_data(desktop):
+    window, controller = desktop
+    window.resize(1536, 864)
+    window.navigation.setCurrentRow(1)
+    samples = (
+        (50.0, 40.0, 1000.0, 900.0, 10.0, -8.0),
+        (1.0, 1.5, 30.0, 31.0, 0.03, -0.01),
+        (1.2, 1.4, 31.0, 32.0, 0.01, -0.02),
+        (1.5, 1.6, 32.0, 33.0, 0.05, 0.03),
+        (1.1, 1.3, 32.0, 33.0, 0.03, 0.02),
+    )
+    for index, (left, right, sent, measured, raw, integral) in enumerate(samples):
+        window.charts.append(
+            {
+                "decision_anchor_ns": (100 + index) * 1_000_000_000,
+                "force_valid": True,
+                "force_left_N": left,
+                "force_right_N": right,
+                "force_mean_N": (left + right) / 2,
+                "force_target_requested_N": 2.0,
+                "q_sent_deg": sent,
+                "q_measured_deg": measured,
+                "hold_target_deg": 32.0,
+                "delta_i_deg": integral,
+                "delta_p_deg": 0.01,
+                "delta_contact_deg": 0.0,
+                "delta_raw_deg": raw,
+                "delta_final_deg": 0.02,
+            }
+        )
+    window.charts.render()
+    QtTest.QTest.qWait(100)
+    plots = (window.tuning_force_plot, window.tuning_position_plot, window.tuning_delta_plot)
+    window.tuning_delta_plot.setXRange(-2.5, 0, padding=0)
+    QtTest.QTest.qWait(100)
+    force, position, delta = (plot.getViewBox().viewRange()[1] for plot in plots)
+    assert force[0] <= 1.1 and 2.0 <= force[1] < 5.0
+    assert position[0] <= 31.0 and 33.0 <= position[1] < 100.0
+    assert delta[0] <= -0.02 and 0.05 <= delta[1] < 1.0
+
+    window.tuning_position_plot.setXRange(-5, 0, padding=0)
+    QtTest.QTest.qWait(100)
+    assert plots[0].getViewBox().viewRange()[1][1] >= 50.0
+    assert plots[1].getViewBox().viewRange()[1][1] >= 1000.0
+    assert plots[2].getViewBox().viewRange()[1][1] >= 10.0
+
+    window.tuning_force_plot.setXRange(-2.5, 0, padding=0)
+    for index in range(4):
+        window.charts.append(
+            {
+                "decision_anchor_ns": (105 + index) * 1_000_000_000,
+                "force_valid": True,
+                "force_left_N": 8.0,
+                "force_right_N": 9.0,
+                "force_mean_N": 8.5,
+                "force_target_requested_N": 10.0,
+                "q_sent_deg": 70.0,
+                "q_measured_deg": 71.0,
+                "hold_target_deg": 72.0,
+                "delta_i_deg": -0.2,
+                "delta_p_deg": 0.1,
+                "delta_contact_deg": 0.0,
+                "delta_raw_deg": 0.3,
+                "delta_final_deg": 0.2,
+            }
+        )
+    window.charts.render()
+    QtTest.QTest.qWait(100)
+    force, position, delta = (plot.getViewBox().viewRange()[1] for plot in plots)
+    assert 5.0 < force[0] <= 8.0 and force[1] >= 10.0
+    assert 60.0 < position[0] <= 70.0 and position[1] >= 72.0
+    assert -1.0 < delta[0] <= -0.2 and delta[1] >= 0.3
+    assert not controller.calls
+
+
+def test_tuning_vertical_ranges_handle_flat_and_invalid_data(desktop):
+    window, controller = desktop
+    window.navigation.setCurrentRow(1)
+    window.charts.append(
+        {
+            "decision_anchor_ns": 1_000_000_000,
+            "force_valid": True,
+            "force_left_N": 2.0,
+            "force_right_N": 2.0,
+            "force_mean_N": 2.0,
+            "force_target_requested_N": 2.0,
+            "q_sent_deg": 30.0,
+            "q_measured_deg": 30.0,
+            "hold_target_deg": 30.0,
+            "delta_i_deg": 0.0,
+            "delta_p_deg": 0.0,
+            "delta_contact_deg": 0.0,
+            "delta_raw_deg": 0.0,
+            "delta_final_deg": 0.0,
+        }
+    )
+    window.charts.append(
+        {
+            "decision_anchor_ns": 2_000_000_000,
+            "force_valid": False,
+            "force_left_N": 99.0,
+            "force_right_N": 99.0,
+            "force_mean_N": 99.0,
+            "force_target_requested_N": 2.0,
+            "q_sent_deg": 30.0,
+            "q_measured_deg": 30.0,
+            "hold_target_deg": 30.0,
+            "delta_i_deg": 0.0,
+            "delta_p_deg": 0.0,
+            "delta_contact_deg": 0.0,
+            "delta_raw_deg": 0.0,
+            "delta_final_deg": 0.0,
+        }
+    )
+    window.charts.render()
+    QtTest.QTest.qWait(100)
+    plots = (window.tuning_force_plot, window.tuning_position_plot, window.tuning_delta_plot)
+    for plot, value in zip(plots, (2.0, 30.0, 0.0), strict=True):
+        view = plot.getViewBox()
+        low, high = view.viewRange()[1]
+        assert math.isfinite(low) and math.isfinite(high) and low < value < high
+        assert view.autoRangeEnabled()[0] is False and view.autoRangeEnabled()[1] is not False
+        assert view.state["mouseEnabled"] == [True, False]
+    assert plots[0].getViewBox().viewRange()[1][1] < 99.0
+    plots[0].setXRange(5, 6, padding=0)
+    QtTest.QTest.qWait(100)
+    for plot in plots:
+        low, high = plot.getViewBox().viewRange()[1]
+        assert math.isfinite(low) and math.isfinite(high) and low < high
+    assert not controller.calls
+
+
+def test_tuning_plots_fill_resized_viewport_and_ignore_parameter_expansion(desktop):
+    window, controller = desktop
+    window.navigation.setCurrentRow(1)
+    window.resize(1536, 864)
+    QtTest.QTest.qWait(100)
+    page = window.tuning_chart_page
+    plots = (window.tuning_force_plot, window.tuning_position_plot, window.tuning_delta_plot)
+    assert page.verticalScrollBar().maximum() == 0
+    bottom = plots[-1].mapTo(page.viewport(), QtCore.QPoint(0, plots[-1].height())).y()
+    assert 0 <= page.viewport().height() - bottom <= 2
+
+    window.resize(1920, 1080)
+    QtTest.QTest.qWait(100)
+    assert page.verticalScrollBar().maximum() == 0
+    short_height = plots[0].height()
+    assert max(plot.height() for plot in plots) - min(plot.height() for plot in plots) <= 1
+    bottom = plots[-1].mapTo(page.viewport(), QtCore.QPoint(0, plots[-1].height())).y()
+    assert 0 <= page.viewport().height() - bottom <= 2
+
+    window.resize(1920, 1440)
+    QtTest.QTest.qWait(100)
+    tall_height = plots[0].height()
+    assert tall_height >= short_height + 100
+    assert max(plot.height() for plot in plots) - min(plot.height() for plot in plots) <= 1
+    assert page.verticalScrollBar().maximum() == 0
+    bottom = plots[-1].mapTo(page.viewport(), QtCore.QPoint(0, plots[-1].height())).y()
+    assert 0 <= page.viewport().height() - bottom <= 2
+
+    window.arm_editor.toggle.click()
+    QtTest.QTest.qWait(100)
+    assert plots[0].height() == tall_height
+    assert page.verticalScrollBar().maximum() == 0
+    assert not controller.calls
+
+
+def test_compact_manual_position_controls_fit_when_direct_start_is_available(desktop, application):
+    window, controller = desktop
+    window.resize(1050, 700)
+    window.navigation.setCurrentRow(1)
+    controller.view.state = "monitoring"
+    controller.view.capabilities.update(edit_values="已锁定", edit_live="", position="请先启动控制会话")
+    controller.view.revision += 1
+    window.poll()
+    window.confirmed.setChecked(True)
+    window.recording_enabled.setChecked(False)
+    application.processEvents()
+    button = window.position_button
+    assert button.text() == "启动并运动到指定位置" and button.isEnabled()
+    assert button.fontMetrics().horizontalAdvance(button.text()) + 24 <= button.width()
+    viewport = window.tuning_chart_page.viewport()
+    for widget in (*window._position_command_edits.values(), button):
+        point = widget.mapTo(viewport, QtCore.QPoint())
+        assert viewport.rect().contains(point)
+        assert viewport.rect().contains(point + QtCore.QPoint(widget.width() - 1, widget.height() - 1))
+    assert not controller.calls
+
+
+def test_tuning_force_values_and_extrema_follow_visible_valid_samples(desktop, application):
+    window, controller = desktop
+    window.resize(1050, 700)
+    window.navigation.setCurrentRow(1)
+    controller.view.state = "running"
+    now = time.perf_counter_ns()
+    samples = (
+        (now - 3_000_000_000, 1.0, 1.5, 1.25, 2.0),
+        (now - 2_000_000_000, 4.0, 0.4, 2.2, 3.0),
+        (now - 1_000_000_000, 2.0, 3.0, 2.5, 1.0),
+    )
+    for anchor, left, right, mean, target in samples:
+        controller.view.telemetry = {
+            "decision_anchor_ns": anchor,
+            "phase": "FORCE_TRACK",
+            "force_valid": True,
+            "force_left_N": left,
+            "force_right_N": right,
+            "force_mean_N": mean,
+            "force_target_requested_N": target,
+        }
+        controller.view.revision += 1
+        window.poll()
+    application.processEvents()
+
+    def value(key):
+        return window.tuning_force_values[key][1].text()
+
+    assert value("force_left_N") == "左侧 2.000  |  1.000—4.000"
+    assert value("force_right_N") == "右侧 3.000  |  0.400—3.000"
+    assert value("force_mean_N") == "平均 2.500  |  1.250—2.500"
+    assert value("force_target_requested_N") == "目标 1.000  |  1.000—3.000"
+    for _, widget in window.tuning_force_values.values():
+        assert widget.fontMetrics().horizontalAdvance(widget.text()) <= widget.width()
+
+    window.tuning_position_plot.setXRange(-1.1, 0, padding=0)
+    application.processEvents()
+    assert value("force_left_N") == "左侧 2.000  |  2.000—4.000"
+    assert value("force_mean_N") == "平均 2.500  |  2.200—2.500"
+
+    controller.view.telemetry.update(
+        decision_anchor_ns=now,
+        force_valid=False,
+        force_left_N=99,
+        force_right_N=99,
+        force_mean_N=99,
+        force_target_requested_N=0.5,
+    )
+    controller.view.revision += 1
+    window.poll()
+    assert value("force_left_N") == "左侧 —  |  2.000—2.000"
+    assert value("force_target_requested_N") == "目标 0.500  |  0.500—1.000"
+    assert "力反馈无效" in window.tuning_force_status.text()
+
+    controller.view.state = "disconnected"
+    controller.view.revision += 1
+    window.poll()
+    assert value("force_left_N") == "左侧 —  |  2.000—2.000"
+    assert value("force_target_requested_N") == "目标 —  |  0.500—1.000"
+    window.tuning_delta_plot.setXRange(-10, -9, padding=0)
+    application.processEvents()
+    assert all(widget.text().endswith(" |  —") for _, widget in window.tuning_force_values.values())
     assert not controller.calls
 
 
@@ -630,8 +1038,8 @@ def test_constant_speed_closure_to_force_control_remains_available(desktop, appl
     application.processEvents()
     button = next(button for button, action in window._buttons if action == "approach")
     assert button.text() == "恒速闭合 → 力控" and window.manual_operations.isAncestorOf(button)
-    point = button.mapTo(window.tuning_page.viewport(), QtCore.QPoint())
-    assert window.tuning_page.viewport().rect().contains(point)
+    point = button.mapTo(window.tuning_chart_page.viewport(), QtCore.QPoint())
+    assert window.tuning_chart_page.viewport().rect().contains(point)
     window._field_edits["gripper_follow_speed_deg_s"][0].setText("0.7")
     window._field_edits["contact_force_threshold_N"][0].setText("0.5")
     button.click()
@@ -1182,10 +1590,10 @@ def test_tuning_force_plot_shows_live_values_and_marks_invalid_and_stopped_feedb
     application.processEvents()
     window._render_charts()
     for widget in (window.tuning_force_plot, window.tuning_force_status):
-        point = widget.mapTo(window.tuning_page.viewport(), QtCore.QPoint())
-        assert window.tuning_page.viewport().rect().contains(point)
+        point = widget.mapTo(window.tuning_chart_page.viewport(), QtCore.QPoint())
+        assert window.tuning_chart_page.viewport().rect().contains(point)
         assert (
-            window.tuning_page.viewport()
+            window.tuning_chart_page.viewport()
             .rect()
             .contains(point + QtCore.QPoint(widget.width() - 1, widget.height() - 1))
         )

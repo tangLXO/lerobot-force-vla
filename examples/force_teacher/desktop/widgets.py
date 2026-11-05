@@ -96,8 +96,16 @@ class MetricCard(QtWidgets.QFrame):
         caption.setObjectName("caption")
         self.value = QtWidgets.QLabel("—")
         self.value.setStyleSheet(f"font-size: 23px; font-weight: 600; color: {color};")
+        self.extrema = QtWidgets.QLabel("最小 —\n最大 —")
+        self.extrema.setStyleSheet("font-size: 11px; color: #64748b;")
+        self.extrema.setMinimumWidth(0)
+        self.extrema.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred
+        )
+        self.extrema.setToolTip("当前可见曲线的界面采样点极值，单位 N；不等同于原始力数据的全速极值。")
         layout.addWidget(caption)
         layout.addWidget(self.value)
+        layout.addWidget(self.extrema)
 
     def set_value(self, value, unit="N"):
         try:
@@ -107,6 +115,13 @@ class MetricCard(QtWidgets.QFrame):
             text = "—"
         if self.value.text() != text:
             self.value.setText(text)
+
+    def set_extrema(self, minimum, maximum):
+        low = f"{minimum:.3f}" if math.isfinite(minimum) else "—"
+        high = f"{maximum:.3f}" if math.isfinite(maximum) else "—"
+        text = f"最小 {low}\n最大 {high}"
+        if self.extrema.text() != text:
+            self.extrema.setText(text)
 
 
 class CollapsibleBox(QtWidgets.QWidget):

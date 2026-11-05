@@ -101,6 +101,7 @@ QLabel#previewStatus { color: #64748b; font-size: 11px; }
 QLabel#previewStatus[statusTone="fault"] { color: #a52632; font-weight: 600; }
 QFrame#topBar { background: #ffffff; border-bottom: 1px solid #dce4ed; }
 QFrame#metricCard { background: #ffffff; border: 1px solid #e0e7ef; border-radius: 9px; }
+QFrame#tuningForceReadout { background: #ffffff; border: 1px solid #e0e7ef; border-radius: 6px; }
 QFrame#verificationCard { background: #ffffff; border: 1px solid #dce4ed; border-radius: 9px; }
 QFrame#verificationCompact { background: transparent; border: none; }
 QGroupBox { background: #ffffff; border: 1px solid #dce4ed; border-radius: 10px; margin-top: 13px; padding: 14px 10px 9px; font-weight: 600; }
@@ -114,6 +115,9 @@ QPushButton#primary:hover { background: #066b60; }
 QPushButton#primary:disabled { color: #95aeb0; background: #e4eeee; border-color: #d4e4e4; }
 QPushButton#positionButton { color: #087f71; border-color: #74aa9f; font-weight: 600; }
 QPushButton#positionButton:disabled { color: #52677c; background: #e5ebf1; border-color: #becbd8; }
+QPushButton#releaseButton { color: #9b4a19; background: #fff6ed; border-color: #dfab81; font-weight: 600; }
+QPushButton#releaseButton:hover { background: #ffeddb; }
+QPushButton#releaseButton:disabled { color: #96a2b2; background: #f1f4f7; border-color: #e2e8f0; }
 QPushButton#stopButton { color: white; background: #c43d46; border-color: #c43d46; font-size: 14px; font-weight: 700; min-width: 136px; }
 QPushButton#stopButton:hover { background: #a62e36; }
 QPushButton#problemDetailsButton[problemTone="fault"] { color: #a52632; border-color: #d8868d; background: #fde5e6; }
@@ -411,7 +415,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
             cameras.addWidget(camera_card)
         left.addLayout(cameras, 4)
         self.force_plot = self.charts.create(
-            "夹持力与目标 / N",
+            "夹持力与目标 / N（卡片极值为可见区间）",
             (
                 ("force_left_N", "左侧", "#0891b2"),
                 ("force_right_N", "右侧", "#e27728"),
@@ -421,6 +425,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
             minimum_height=140,
             legend_columns=2,
         )
+        self.force_plot.setMouseEnabled(x=True, y=False)
+        home_view = self.force_plot.getViewBox()
+        home_view.setAutoVisible(y=True)
+        home_view.enableAutoRange(axis="y", enable=True)
+        home_view.sigXRangeChanged.connect(self._home_force_x_range_changed)
         left.addWidget(self.force_plot, 2)
         self.phase_label = label("反馈状态：等待连接", name="subtitle")
         left.addWidget(self.phase_label)
@@ -583,9 +592,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.verification_panel.show()
 
     def _build_tuning(self):
-        page, _, layout = scroll_page()
+        page, _, parameters = scroll_page()
         self.tuning_page = page
-        layout.setContentsMargins(0, 0, 0, 18)
+        parameters.setContentsMargins(0, 0, 0, 0)
         container = QtWidgets.QWidget()
         outer = QtWidgets.QVBoxLayout(container)
         outer.setContentsMargins(18, 10, 18, 8)
@@ -595,9 +604,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
         heading.addStretch()
         heading.addWidget(label("修改后显式应用；当前生效目标显示在首页。", name="subtitle"))
         outer.addLayout(heading)
-        outer.addWidget(page, 1)
         columns = QtWidgets.QHBoxLayout()
-        parameters = QtWidgets.QVBoxLayout()
+        columns.setSpacing(14)
         controls = card("夹爪力控制")
         control_form = QtWidgets.QFormLayout(controls)
         for section, key, *_ in FIELDS:
@@ -653,8 +661,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
         )
         parameters.addLayout(start_row)
         parameters.addStretch()
-        columns.addLayout(parameters, 5)
-        right = QtWidgets.QVBoxLayout()
+        columns.addWidget(page, 5)
+        chart_page, _, right = scroll_page()
+        self.tuning_chart_page = chart_page
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(6)
         manual = card("手动操作")
         self.manual_operations = manual
         manual_layout = QtWidgets.QGridLayout(manual)
@@ -669,15 +680,19 @@ class DesktopWindow(QtWidgets.QMainWindow):
                         for key in ("gripper_follow_speed_deg_s", "contact_force_threshold_N")
                     },
                 ),
+                ("释放并结束采集", "release", None),
             )
         ):
-            manual_layout.addWidget(self._button(text, action, payload=payload), 0, index)
-        position_title = label("本次夹爪定位")
-        position_title.setStyleSheet("font-weight: 600;")
-        manual_layout.addWidget(position_title, 1, 0, 1, 2)
+            button = self._button(text, action, payload=payload)
+            if action == "release":
+                button.setObjectName("releaseButton")
+            manual_layout.addWidget(button, 0, index)
         position_fields = QtWidgets.QHBoxLayout()
+        position_title = label("本次定位")
+        position_title.setStyleSheet("font-weight: 600;")
+        position_fields.addWidget(position_title)
         for key, caption, placeholder in (
-            ("position_target_deg", "目标角度 / °", "校准坐标"),
+            ("position_target_deg", "角度 / °", "校准坐标"),
             ("position_speed_deg_s", "速度 / °/s", "定位速度"),
         ):
             position_fields.addWidget(label(caption))
@@ -690,7 +705,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
             edit.textEdited.connect(lambda text, k=key: self._position_command_dirty.add(k))
             self._position_command_edits[key] = edit
             position_fields.addWidget(edit, 1)
-        manual_layout.addLayout(position_fields, 2, 0, 1, 2)
+        manual_layout.addLayout(position_fields, 1, 0, 1, 2)
         self.position_button = QtWidgets.QPushButton("运动到指定位置")
         self.position_button.setObjectName("positionButton")
         self.position_button.setProperty("action", "position")
@@ -698,15 +713,15 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self._buttons.append((self.position_button, "position"))
         self.confirmed.toggled.connect(self._position_prerequisites_changed)
         self.recording_enabled.toggled.connect(self._position_prerequisites_changed)
-        manual_layout.addWidget(self.position_button, 3, 0, 1, 2)
+        manual_layout.addWidget(self.position_button, 1, 2)
         self.position_hint = label("请先启动控制会话", name="subtitle", wrap=True)
         self.position_hint.setMinimumWidth(0)
-        manual_layout.addWidget(self.position_hint, 4, 0, 1, 2)
-        manual_layout.addWidget(self._button("释放并结束采集", "release"), 5, 0, 1, 2)
+        manual_layout.addWidget(self.position_hint, 2, 0, 1, 3)
         manual_layout.addWidget(
-            label("主动释放会运动；普通结束并保存使用首页按钮。", name="subtitle", wrap=True), 6, 0, 1, 2
+            label("主动释放会运动；普通结束并保存使用首页按钮。", name="subtitle", wrap=True), 3, 0, 1, 3
         )
         right.addWidget(manual)
+        self._build_tuning_force_readout(right)
         self.tuning_force_plot = self.charts.create(
             "夹持力与目标 / N",
             (
@@ -715,10 +730,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 ("force_mean_N", "均值", "#7951bc"),
                 ("force_target_requested_N", "目标", "#087f71"),
             ),
-            minimum_height=190,
+            minimum_height=140,
             legend_columns=2,
         )
-        right.addWidget(self.tuning_force_plot)
+        self.tuning_force_plot.getPlotItem().legend.hide()
+        right.addWidget(self.tuning_force_plot, 1)
         self.tuning_force_status = label("反馈状态：等待连接", name="subtitle", wrap=True)
         right.addWidget(self.tuning_force_status)
         self.tuning_position_plot = self.charts.create(
@@ -728,8 +744,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 ("q_measured_deg", "反馈", "#2563eb"),
                 ("hold_target_deg", "固定目标", "#d97706"),
             ),
-            minimum_height=190,
-            legend_columns=2,
+            minimum_height=140,
+            legend_columns=3,
         )
         self.tuning_delta_plot = self.charts.create(
             "控制增量 / °",
@@ -740,21 +756,51 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 ("delta_raw_deg", "原始", "#7951bc"),
                 ("delta_final_deg", "最终", "#087f71"),
             ),
-            minimum_height=190,
-            legend_columns=3,
+            minimum_height=140,
+            legend_columns=5,
         )
         self._tuning_plots = (self.tuning_force_plot, self.tuning_position_plot, self.tuning_delta_plot)
         self._tuning_x_syncing = False
         for plot in self._tuning_plots:
-            plot.setFixedHeight(210)
+            plot.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Ignored)
             plot.getAxis("left").setWidth(72)
-            plot.getViewBox().sigXRangeChanged.connect(self._sync_tuning_x_range)
-        right.addWidget(self.tuning_position_plot)
-        right.addWidget(self.tuning_delta_plot)
-        right.addStretch()
-        columns.addLayout(right, 7)
-        layout.addLayout(columns)
+            plot.setMouseEnabled(x=True, y=False)
+            view = plot.getViewBox()
+            view.setAutoVisible(y=True)
+            view.enableAutoRange(axis="y", enable=True)
+            view.sigXRangeChanged.connect(self._sync_tuning_x_range)
+        right.addWidget(self.tuning_position_plot, 1)
+        right.addWidget(self.tuning_delta_plot, 1)
+        columns.addWidget(chart_page, 7)
+        outer.addLayout(columns, 1)
         self.pages.addWidget(container)
+
+    def _build_tuning_force_readout(self, layout):
+        frame = QtWidgets.QFrame()
+        frame.setObjectName("tuningForceReadout")
+        grid = QtWidgets.QGridLayout(frame)
+        grid.setContentsMargins(10, 4, 10, 5)
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(1)
+        caption = label("最新值  |  最小—最大（可见曲线，N；目标为请求值）", name="caption")
+        caption.setToolTip("极值只统计当前图中可见的界面采样点，不等同于原始力数据的全速极值。")
+        grid.addWidget(caption, 0, 0, 1, 2)
+        self.tuning_force_values = {}
+        for index, (key, title, color) in enumerate(
+            (
+                ("force_left_N", "左侧", "#0891b2"),
+                ("force_right_N", "右侧", "#e27728"),
+                ("force_mean_N", "平均", "#7951bc"),
+                ("force_target_requested_N", "目标", "#087f71"),
+            )
+        ):
+            value = label(f"{title} —  |  —")
+            value.setStyleSheet(f"font-size: 13px; font-weight: 600; color: {color};")
+            value.setMinimumWidth(0)
+            value.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+            self.tuning_force_values[key] = (title, value)
+            grid.addWidget(value, index // 2 + 1, index % 2)
+        layout.addWidget(frame)
 
     def _sync_tuning_x_range(self, source, x_range):
         if self._tuning_x_syncing:
@@ -767,6 +813,48 @@ class DesktopWindow(QtWidgets.QMainWindow):
                     view.setXRange(*x_range, padding=0)
         finally:
             self._tuning_x_syncing = False
+        for plot in self._tuning_plots:
+            plot.getViewBox().queueUpdateAutoRange()
+        if self._snapshot is not None:
+            self._refresh_tuning_force_values(self._snapshot)
+
+    def _home_force_x_range_changed(self, view, _x_range):
+        view.queueUpdateAutoRange()
+        self._refresh_home_force_extrema()
+
+    def _visible_force_extrema(self, plot, keys):
+        extrema = {key: [math.inf, -math.inf] for key in keys}
+        if self.charts.points:
+            origin = self.charts.points[-1]["decision_anchor_ns"]
+            start, end = plot.getViewBox().viewRange()[0]
+            for sample in self.charts.points:
+                elapsed = (sample["decision_anchor_ns"] - origin) / 1e9
+                if start <= elapsed <= end:
+                    for key in keys:
+                        number = self.charts._number(sample.get(key))
+                        if math.isfinite(number):
+                            extrema[key][0] = min(extrema[key][0], number)
+                            extrema[key][1] = max(extrema[key][1], number)
+        return extrema
+
+    def _refresh_home_force_extrema(self):
+        extrema = self._visible_force_extrema(self.force_plot, self.metrics)
+        for key, metric in self.metrics.items():
+            metric.set_extrema(*extrema[key])
+
+    def _refresh_tuning_force_values(self, snapshot):
+        extrema = self._visible_force_extrema(self.tuning_force_plot, self.tuning_force_values)
+        row = snapshot.telemetry or {}
+        offline = str(snapshot.state).lower() in {"disconnected", "recovery_required", "closed"}
+        for key, (title, widget) in self.tuning_force_values.items():
+            invalid = key != "force_target_requested_N" and row.get("force_valid") is False
+            current = self._format(None if offline or invalid else row.get(key))
+            minimum, maximum = extrema[key]
+            interval = f"{self._format(minimum)}—{self._format(maximum)}" if math.isfinite(minimum) else "—"
+            text = f"{title} {current}  |  {interval}"
+            if widget.text() != text:
+                widget.setText(text)
+                widget.setToolTip(text + " N；极值为当前可见曲线的界面采样点，不等同于原始力全速极值。")
 
     def _build_arm_editor(self, layout):
         arm = CollapsibleBox("全臂参数与范围")
@@ -1779,6 +1867,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
             for preview in self.preview_labels.values():
                 if preview._source is not None:
                     preview.clear_image()
+        self._refresh_home_force_extrema()
+        self._refresh_tuning_force_values(snapshot)
         record_state = str(recording.get("state", recording.get("status", "idle"))).lower()
         episode_uid = recording.get("episode_uid")
         if recording.get("active") and isinstance(episode_uid, str) and episode_uid:
@@ -2236,9 +2326,12 @@ class DesktopWindow(QtWidgets.QMainWindow):
 
     def _render_charts(self):
         try:
+            previous_revision = self.charts.revision
             if self.pages.currentIndex() in (0, 1):
                 self.charts.append(self.controller.snapshot().telemetry or {})
             self.charts.render()
+            if self.pages.currentIndex() == 0 and self.charts.revision != previous_revision:
+                self._refresh_home_force_extrema()
         except Exception as exc:
             self.feedback.setText(f"曲线显示失败：{exc}；停止仍可操作。")
 
