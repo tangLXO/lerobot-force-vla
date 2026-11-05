@@ -24,6 +24,8 @@ from .widgets import CollapsibleBox, MetricCard, PreviewDecoder, PreviewLabel, c
 
 require_package("PySide6", "force-teacher-ui")
 
+from .student_pages import StudentDeploymentPage, StudentTrainingPage  # noqa: E402
+
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll")
 JOINT_LABELS = ("肩部旋转", "肩部抬升", "肘部", "腕部俯仰", "腕部偏转", "腕部旋转")
 STATE_LABELS = {
@@ -88,6 +90,9 @@ QLabel { background: transparent; }
 QLabel#title { font-size: 20px; font-weight: 700; color: #12263b; }
 QLabel#subtitle, QLabel#caption { color: #64748b; }
 QLabel#pageTitle { font-size: 22px; font-weight: 700; }
+QLabel#deploymentReadout { font-size: 22px; font-weight: 700; color: #12263b; }
+QLabel#deploymentNextStep { font-size: 15px; padding: 9px 12px; border-radius: 6px; background: #e1f3ed; color: #076952; }
+QLabel#deploymentNextStep[guideTone="attention"] { background: #fff0d3; color: #805313; }
 QLabel#stateBadge { background: #e8edf3; color: #526175; border-radius: 12px; padding: 7px 14px; font-weight: 600; }
 QLabel#stateBadge[stateTone="active"] { background: #e1f3ed; color: #076952; }
 QLabel#stateBadge[stateTone="busy"] { background: #fff0d3; color: #805313; }
@@ -267,7 +272,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.navigation = QtWidgets.QListWidget()
         self.navigation.setObjectName("navigation")
         self.navigation.setFixedWidth(162)
-        self.navigation.addItems(("遥操与录制", "调参", "设备与配置", "诊断与记录"))
+        self.navigation.addItems(("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署"))
         body.addWidget(self.navigation)
         self.pages = QtWidgets.QStackedWidget()
         body.addWidget(self.pages, 1)
@@ -280,6 +285,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self._build_tuning()
         self._build_devices()
         self._build_diagnostics()
+        self.student_deployment = StudentDeploymentPage(self)
+        self.student_training = StudentTrainingPage(self, self.student_deployment.set_checkpoint)
+        self.pages.addWidget(self.student_deployment.page)
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.currentRowChanged.connect(self._page_changed)
         self.navigation.setCurrentRow(0)
@@ -1933,6 +1941,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
                         f"{time.strftime('%H:%M:%S')}  {self._action_title(result.get('action'))} · {icon}：{result.get('message', '')}"
                     )
             self._last_results = results
+        self.student_deployment.refresh(snapshot)
 
     @staticmethod
     def _set_tone(widget, property_name, tone):
@@ -2278,6 +2287,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(directory)))
 
     def closeEvent(self, event):  # noqa: N802 - Qt virtual method.
+        jobs = (self.student_training.job, self.student_deployment.job)
+        for job in jobs:
+            job.cancel()
         if not self.controller.closed:
             if not self._closing:
                 self._closing = True
@@ -2286,6 +2298,10 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 self.feedback.setText("正在停止并关闭设备，等待资源退出结果…")
                 self._last_revision = None
             event.ignore()
+            return
+        if any(job.busy for job in jobs):
+            event.ignore()
+            QtCore.QTimer.singleShot(50, self.close)
             return
         self.status_timer.stop()
         self.plot_timer.stop()

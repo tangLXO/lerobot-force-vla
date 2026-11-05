@@ -41,6 +41,23 @@ from lerobot.teleoperators.rebot_102_leader import RebotArm102Leader, RebotArm10
 _UNSTOPPED_BENCHES: list[tuple] = []
 
 
+@dataclass(frozen=True)
+class StudentDeploymentConfig:
+    """Optional checkpoint and initial force action source for a deployment session."""
+
+    checkpoint: Path | None = None
+    mode: str = "teacher"
+
+    def validate(self):
+        """Reject an unavailable checkpoint before hardware startup."""
+        if self.mode not in ("teacher", "shadow", "student"):
+            raise ValueError("Invalid student deployment mode")
+        if self.checkpoint is None and self.mode != "teacher":
+            raise ValueError("Shadow and student control require a checkpoint")
+        if self.checkpoint is not None and not self.checkpoint.is_file():
+            raise ValueError(f"Checkpoint not found: {self.checkpoint}")
+
+
 def _remember_exit_errors(trace, errors):
     """Retain earlier failures while resource cleanup needs another observation."""
     recorded = trace.metadata.setdefault("cleanup_errors", [])
@@ -162,12 +179,15 @@ class ForceTeacherRunConfig:
     raw_queue_capacity: int = 4096
     trace_join_timeout_s: float = 2.0
     recording: TeacherRecordConfig | None = None
+    student: StudentDeploymentConfig | None = None
     fake_sample_rate_hz: float = 200.0
     fake_response_time_s: float = 0.03
     fake_relaxation_N_s: float = 0.0
 
     def validate(self, *, sensors=None, joint_names=None):
         """Validate intent and profile before any transport may be opened."""
+        if self.student is not None:
+            self.student.validate()
         if self.recording is not None:
             self.recording.validate()
             if self.runtime.control_hz != 50:
@@ -468,6 +488,7 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
         trace,
         config.runtime,
         stop_event=None if live is None else live.stop,
+        student_mode=config.student.mode if config.student is not None else "teacher",
     )
     service = OwnerService(runtime)
     leader = _leader_worker(config)
@@ -503,6 +524,13 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
     errors, started, complete = [], False, False
     owner_start_attempted = False
     try:
+        if live is not None and live.stop.is_set():
+            raise RuntimeError("user_stop_before_connect")
+        if config.student is not None and config.student.checkpoint is not None:
+            from lerobot.force_student.inference import StudentInference
+
+            runtime.student = StudentInference(config.student.checkpoint)
+            trace.metadata["student_checkpoint"] = runtime.student.identity
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_connect")
         if config.recording is not None:
@@ -602,6 +630,8 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                         else:
                             if kind == "record_start" and not value:
                                 value = {"config": asdict(config.recording)}
+                            if kind == "record_start" and runtime.student is not None:
+                                wait_command(service.post("student_episode"))
                             capture.submit(kind, value)
                         continue
                     if kind == "release_and_finish":

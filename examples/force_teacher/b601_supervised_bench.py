@@ -133,6 +133,13 @@ def run(output, *, execute=False, reviewed_config=None, live=None):
     )
     if live is not None and getattr(live, "recording", None) is not None:
         result["recording"] = live.recording
+    if config.student is not None and manifest and (config.trace_root / "control.jsonl").is_file():
+        from lerobot.force_student.deployment_report import summarize_deployment
+
+        try:
+            result["deployment"] = summarize_deployment(config.trace_root / "control.jsonl")
+        except (OSError, ValueError) as exc:
+            errors.append(f"部署统计失败：{exc}")
     (output / "result.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )

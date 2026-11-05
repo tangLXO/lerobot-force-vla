@@ -5,6 +5,7 @@ import importlib
 import json
 import math
 import os
+import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -132,6 +133,78 @@ def desktop(application, monkeypatch):
         window.deleteLater()
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
         application.processEvents()
+
+
+def test_student_pages_dispatch_shared_session_and_cancel_offline_job(desktop, application):
+    window, controller = desktop
+    assert [window.navigation.item(i).text() for i in (4, 5)] == ["学生训练", "学生部署"]
+    deployment = window.student_deployment
+    controller.view.state = "monitoring"
+    controller.view.revision += 1
+    window.poll()
+    window.navigation.setCurrentRow(5)
+    deployment.confirmed.setChecked(True)
+    deployment.mode.setCurrentIndex(deployment.mode.findData("shadow"))
+    deployment.checkpoint.setText("model.pt")
+    deployment.start.click()
+    assert controller.calls[-1] == (
+        "start",
+        {"mode": "hybrid", "confirmed": True, "deployment": {"checkpoint": "model.pt", "mode": "shadow"}},
+    )
+    job = deployment.job
+    results = []
+    job.finished.connect(results.append)
+    job.start(sys.executable, [["-c", "import time; time.sleep(30)"], ["-c", "raise RuntimeError('queued')"]])
+    job.cancel()
+    deadline = time.monotonic() + 5
+    while job.busy and time.monotonic() < deadline:
+        application.processEvents()
+        QtTest.QTest.qWait(10)
+    assert results == [False] and not job.busy
+    assert "已取消" in deployment.log.toPlainText()
+    assert "queued" not in deployment.log.toPlainText()
+
+
+def test_deployment_distinguishes_selected_mode_and_actual_gripper_source(desktop):
+    window, controller = desktop
+    page = window.student_deployment
+    window.navigation.setCurrentRow(5)
+    view = controller.view
+    view.state = "monitoring"
+    view.telemetry = {
+        "joint_valid": True,
+        "q_measured_deg": 93.602,
+        "gripper_calibration_range_deg": (-300, 0),
+    }
+    view.revision += 1
+    window.poll()
+    page.mode.setCurrentIndex(page.mode.findData("shadow"))
+    assert page.active_mode.text() == "尚未启动"
+    assert page.active_source.text() == "无"
+    assert "超出校准范围" in page.next_step.text()
+    assert page.replay_box.content.isHidden() and page.record_box.content.isHidden()
+    assert not page.start.isEnabled()
+
+    view.state = "running"
+    view.capabilities["student_mode"] = ""
+    view.telemetry = {"phase": "FOLLOW", "student_mode": "shadow", "gripper_action_source": "teleop"}
+    view.revision += 1
+    window.poll()
+    page.mode.setCurrentIndex(page.mode.findData("student"))
+    assert page.active_mode.text() == "Shadow"
+    assert page.active_source.text() == "遥操"
+    assert "建立接触" in page.next_step.text()
+    assert page.apply_mode.isEnabled()
+    page.apply_mode.click()
+    assert controller.calls[-1] == ("student_mode", {"value": "student"})
+    assert page.active_mode.text() == "Shadow"
+
+    view.telemetry = {"phase": "FORCE_TRACK", "student_mode": "student", "gripper_action_source": "student"}
+    view.revision += 1
+    window.poll()
+    assert page.active_mode.text() == "学生保力"
+    assert page.active_source.text() == "学生"
+    assert not page.takeover.isHidden()
 
 
 @pytest.mark.parametrize(

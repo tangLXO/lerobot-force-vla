@@ -69,6 +69,7 @@ class ProcessLive:
         if kind not in (
             "parameters",
             "target",
+            "student_mode",
             "resume",
             "approach",
             "position",

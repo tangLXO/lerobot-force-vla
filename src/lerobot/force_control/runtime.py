@@ -102,6 +102,8 @@ _MODE_COMMANDS = frozenset(
         "resume",
         "approach",
         "position",
+        "student_mode",
+        "student_episode",
     )
 )
 _OWNER_COMMANDS = _MODE_COMMANDS | {"parameters", "target", "segment"}
@@ -233,6 +235,8 @@ class ForceRuntime:
         *,
         clock=time.perf_counter_ns,
         stop_event=None,
+        student=None,
+        student_mode="teacher",
     ):
         """Validate disconnected interfaces and retain no hardware access in the controller."""
         self.device, self.sensor, self.controller, self.safety, self.trace = (
@@ -282,6 +286,9 @@ class ForceRuntime:
         self.latest_joint_snapshot = None
         self.last_submitted = {}
         self.mode = "TEACHER"
+        self.student = student
+        self.student_mode = student_mode
+        self._shadow_error = None
         self._handover_after_ns = None
         self._fault_disposition = None
         self.latest_row = None
@@ -669,6 +676,18 @@ class ForceRuntime:
             self._check_validation_target(target=command.value)
             self.controller.set_target(command.value)
             self.last_success_tick = None
+        elif command.kind == "student_mode":
+            if command.value not in ("teacher", "shadow", "student") or (
+                command.value != "teacher" and self.student is None
+            ):
+                raise ValueError("Invalid student mode or no loaded checkpoint")
+            self.student_mode = command.value
+            self._shadow_error = None
+            if self.student is not None:
+                self.student.reset("student_mode")
+        elif command.kind == "student_episode":
+            if self.student is not None:
+                self.student.reset("student_episode")
         elif command.kind == "segment":
             if command.value not in (
                 "stable_hold",
@@ -1083,10 +1102,12 @@ class ForceRuntime:
                     tracking_tag=proposal.tracking_tag,
                     transition=proposal.transition,
                     phase_before=str(proposal.phase),
+                    contact_alignment_before=self.controller.contact_alignment_pending,
                     contact_reference_candidate=None
                     if proposal.contact_reference is None
                     else asdict(proposal.contact_reference),
                 )
+                proposal = self._select_gripper_candidate(row, proposal)
                 if self.controller.hybrid_active:
                     row["arm_filtered_keys"] = (
                         []
@@ -1258,6 +1279,7 @@ class ForceRuntime:
                                     and proposal.next_phase == ControlPhase.FORCE_TRACK
                                     and proposal.delta_contact_deg == 0
                                     and self.mode != "TELEOP"
+                                    and row["gripper_action_source"] != "student"
                                 )
                                 if result.clipped_deg != decision.q_after_safety_deg:
                                     row["clip_flags"].append("driver_clip")
@@ -1311,6 +1333,79 @@ class ForceRuntime:
             self._active_decision_deadline_ns = None
         return self._finish_tick(row, start, dt)
 
+    def _select_gripper_candidate(self, row, proposal):
+        """Keep the existing lifecycle and replace only the post-alignment force candidate."""
+        if not proposal.command_enabled:
+            return proposal
+        source = "teacher"
+        if self.mode == "TELEOP" or proposal.next_phase in (
+            ControlPhase.FOLLOW,
+            ControlPhase.FOLLOW_WAIT_CLEAR,
+        ):
+            source = "teleop"
+        elif proposal.phase != ControlPhase.FORCE_TRACK or self.controller.contact_alignment_pending:
+            source = "transition" if proposal.next_phase == ControlPhase.FORCE_TRACK else "teacher"
+        row["gripper_action_source"] = source
+        if self.student is None or self.student_mode == "teacher":
+            return proposal
+        from lerobot.force_student.data import holding_decision
+
+        row.update(
+            phase_after=str(proposal.next_phase),
+            event=self.event,
+            contact_force_threshold_N=self.controller.config.contact_force_threshold_N,
+        )
+        if not holding_decision(row):
+            return proposal
+        if self._shadow_error is not None and self.student_mode == "shadow":
+            return proposal
+        if self.student_mode == "student":
+            row["gripper_action_source"] = "student"
+            row["candidate_source"] = "force_student"
+            row["teacher_active"] = False
+        try:
+            suggestion = self.student.step(row)
+        except Exception as exc:
+            row["student_error"] = f"{type(exc).__name__}: {exc}"
+            if self.student_mode == "student":
+                row.update(
+                    controller_algorithm="student",
+                    q_candidate_deg=None,
+                    u_raw_deg_s=None,
+                    delta_raw_deg=None,
+                    delta_i_deg=None,
+                    delta_p_deg=None,
+                )
+                raise
+            self._shadow_error = row["student_error"]
+            self.student.reset("inference_error")
+            return proposal
+        row["student_prediction"] = suggestion
+        if self.student_mode == "shadow":
+            return proposal
+        rate = suggestion["rate_deg_s"]
+        delta = rate * proposal.inputs.dt_control_s
+        row.update(
+            q_candidate_deg=suggestion["candidate_deg"],
+            u_raw_deg_s=rate,
+            delta_raw_deg=delta,
+            delta_student_deg=delta,
+            delta_i_deg=0.0,
+            delta_p_deg=0.0,
+            tracking_tag="student",
+            controller_algorithm="student",
+        )
+        return replace(
+            proposal,
+            q_candidate_deg=suggestion["candidate_deg"],
+            u_raw_deg_s=rate,
+            delta_raw_deg=delta,
+            delta_student_deg=delta,
+            delta_i_deg=0.0,
+            delta_p_deg=0.0,
+            tracking_tag="student",
+        )
+
     def _finish_tick(self, row, start, dt, *, startup=False):
         """Publish every transition and retain failed/disabled evidence."""
         elapsed = (self.clock() - start) / 1e9
@@ -1345,6 +1440,7 @@ class ForceRuntime:
             row["failure_reason"] = row["failure_reason"] or self.controller.fault_reason
         row.update(
             phase=str(self.controller.phase),
+            student_mode=self.student_mode,
             mode=self.mode,
             event=self.event,
             command_version=self.command_version,
@@ -1372,6 +1468,14 @@ class ForceRuntime:
                 else self.event
             ),
         )
+        if self.student is not None:
+            if row.get("student_prediction") is None or row["phase"] != "FORCE_TRACK":
+                self.student.reset(row["phase"] if not row.get("student_error") else "inference_error")
+            row["student_shadow_error"] = self._shadow_error
+        row["action_sources"] = {
+            name: row.get("gripper_action_source") if name == "gripper.pos" else "teleop"
+            for name in row["submitted_action"]
+        }
         if hasattr(self.device, "take_io_evidence"):
             row["device_io_evidence"] = self.device.take_io_evidence()
             if not row["device_io_evidence"]["complete"]:
@@ -1384,6 +1488,18 @@ class ForceRuntime:
                     fault_disposition=self._fault_disposition,
                 )
         row.update(annotate_capture(row))
+        previous = self.latest_row
+        if (
+            previous is not None
+            and previous.get("epoch") == row["epoch"]
+            and previous.get("phase") == row["phase"] == "FORCE_TRACK"
+            and previous.get("contact_estimate_valid")
+            and row["contact_estimate_valid"]
+            and previous["contact_estimate"] != row["contact_estimate"]
+        ):
+            row["contact_event"] = (
+                "contact_lost" if row["contact_estimate"] == "no_contact" else "contact_restored"
+            )
         if not self.trace.submit(row):
             self._fault("control_trace_incomplete")
             # Consumers must never bind a frame to an unpersistable successful-looking tick.

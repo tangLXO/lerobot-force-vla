@@ -167,6 +167,7 @@ class SafetySupervisor:
                 "delta_i_deg",
                 "delta_p_deg",
                 "delta_contact_deg",
+                "delta_student_deg",
             ):
                 finite_number(name, getattr(proposal, name))
         except ValueError:
@@ -192,7 +193,10 @@ class SafetySupervisor:
             return self.latch_fault("invalid_contact_alignment")
         if proposal.next_phase == ControlPhase.FORCE_TRACK and not math.isclose(
             proposal.delta_raw_deg,
-            proposal.delta_i_deg + proposal.delta_p_deg + proposal.delta_contact_deg,
+            proposal.delta_i_deg
+            + proposal.delta_p_deg
+            + proposal.delta_contact_deg
+            + proposal.delta_student_deg,
             abs_tol=1e-8,
         ):
             return self.latch_fault("candidate_ip_increment_mismatch")

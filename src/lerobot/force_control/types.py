@@ -95,6 +95,7 @@ class TeacherProposal:
     failure_reason: str | None = None
     delta_contact_deg: float = 0.0
     contact_reference: ContactReference | None = None
+    delta_student_deg: float = 0.0
 
 
 @dataclass(frozen=True)

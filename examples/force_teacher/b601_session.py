@@ -54,7 +54,7 @@ from lerobot.force_control.tuning import (
 from lerobot.robots.rebot_b601_follower.arm_calibration import B601ArmCalibration
 from lerobot.robots.rebot_b601_follower.calibration import DEFAULT_GRIPPER_CALIBRATION, B601GripperCalibration
 from lerobot.robots.rebot_b601_follower.readonly_transport import DEFAULT_B601_JOINTS, ReadonlyB601Transport
-from lerobot.scripts.lerobot_force_teacher import ForceTeacherRunConfig
+from lerobot.scripts.lerobot_force_teacher import ForceTeacherRunConfig, StudentDeploymentConfig
 
 PROJECT = Path(__file__).resolve().parents[2]
 DEFAULT_SETTINGS = PROJECT / "b601_capture_parameters.json"
@@ -69,6 +69,7 @@ _UI_ACTIONS = frozenset(
         "disconnect",
         "recover",
         "start",
+        "student_mode",
         "preflight",
         "apply",
         "target",
@@ -430,6 +431,11 @@ class SessionController:
             result["target"] = "" if not self._control_is_gripper else "仅全臂遥操支持单独应用目标力"
         else:
             result["apply"] = "" if idle or monitoring else reason
+        result["student_mode"] = (
+            ""
+            if active and self._config is not None and self._config.student is not None
+            else "请从学生部署页启动会话"
+        )
         for key in ("record_start", "record_finish", "record_discard", "record_outcome"):
             result[key] = "请先启用录制准备并启动遥操"
         if record_ready and not blocked_record and self._recording_values.get("enabled"):
@@ -696,6 +702,16 @@ class SessionController:
             self._recover(generation)
         elif action == "start":
             self._start_control(payload, generation)
+        elif action == "student_mode":
+            if self._capabilities()["student_mode"]:
+                raise ValueError(self._capabilities()["student_mode"])
+            mode = payload.get("value")
+            if mode not in ("teacher", "shadow", "student"):
+                raise ValueError("未知保力模式")
+            if mode != "teacher" and self._config.student.checkpoint is None:
+                raise ValueError("请先加载 checkpoint 并启动部署")
+            self._live.submit("student_mode", mode)
+            self._changed("已提交保力动作来源切换")
         elif action == "preflight":
             self._changed("正在检查参数与录制目录…", state="preflighting", error="")
             if not self.demo:
@@ -784,12 +800,15 @@ class SessionController:
         self._session_id = token
         self._monitor_cleanup = None
         self._monitor_values_pin = (self._values["port"].casefold(), asdict(self._calibration))
+        gripper_range = (self._calibration.minimum_deg, self._calibration.maximum_deg)
         self._stop_monitor.clear()
 
         def publish(row):
             with self._lock:
                 if token == self._monitor_token and not self._stop_monitor.is_set():
-                    self._telemetry = dict(row, monitor_session=token)
+                    self._telemetry = dict(
+                        row, monitor_session=token, gripper_calibration_range_deg=gripper_range
+                    )
                     if self._state == "connecting":
                         self._changed("只读监测已连接；确认机械设置后可启动", state="monitoring")
                     else:
@@ -915,6 +934,16 @@ class SessionController:
         self._changed("正在检查配置和录制目录…", state="preflighting", error="")
         mode = payload.get("mode", "force" if self.gripper_only else "hybrid")
         config = self._build_config(mode, confirmed=True, payload=payload)
+        if payload.get("deployment") is not None:
+            if mode != "hybrid" or len(config.runtime.joint_names) != 7:
+                raise ValueError("学生部署使用七轴遥操入口")
+            deployment = payload["deployment"]
+            checkpoint = deployment.get("checkpoint")
+            student = StudentDeploymentConfig(
+                checkpoint=Path(checkpoint).resolve() if checkpoint else None, mode=deployment["mode"]
+            )
+            student.validate()
+            config = replace(config, student=student)
         if len(config.runtime.joint_names) != 7 and self._recording_values.get("enabled"):
             raise ValueError("示范录制需要七轴遥操；单独夹爪控制请关闭录制准备")
         recording = self._recording_config() if self._recording_values.get("enabled") else None

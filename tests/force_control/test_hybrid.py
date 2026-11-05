@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from lerobot.force_control.config import SafetyConfig, TeacherConfig, validate_motion_request
-from lerobot.force_control.fake_hardware import FakeGripper, FakePlant
+from lerobot.force_control.fake_hardware import FAKE_B601_JOINT_NAMES, FakeGripper, FakePlant
 from lerobot.force_control.runtime import ArmIntent, ForceRuntime, RuntimeConfig
 from lerobot.force_control.safety import SafetySupervisor
 from lerobot.force_control.teacher import ForceTeacher
@@ -199,7 +199,7 @@ class Clock:
 
 
 @pytest.fixture
-def rig():
+def rig(request):
     clock = Clock()
     plant = FakePlant(response_time_s=0)
     sensor = ManualSensor(plant)
@@ -212,7 +212,7 @@ def rig():
         controller,
         SafetySupervisor(SafetyConfig.fake(acceleration_limit_deg_s2=None), 1),
         MemoryTrace(),
-        RuntimeConfig(),
+        RuntimeConfig(joint_names=getattr(request, "param", ("gripper",))),
         clock=clock,
     )
     runtime.open()
@@ -220,7 +220,7 @@ def rig():
     runtime.close()
 
 
-def tick(rig, force=0.1, leader=None, *, metadata=True, dt=0.02):
+def tick(rig, force=0.1, leader=None, *, metadata=True, dt=0.02, arm=0.0):
     runtime, _, sensor, clock = rig
     clock.now += round(dt * 1e9)
     sensor._publish_sample(
@@ -229,18 +229,19 @@ def tick(rig, force=0.1, leader=None, *, metadata=True, dt=0.02):
         arrival_timestamp_ns=clock(),
     )
     if leader is not None:
+        goals = {f"{name}.pos": leader if name == "gripper" else arm for name in runtime.config.joint_names}
         extra = (
             {}
             if not metadata
             else {
                 "leader_sequence": clock(),
                 "leader_request_started_ns": clock(),
-                "raw_action_deg": {"gripper.pos": leader + 10},
+                "raw_action_deg": {name: value + 10 for name, value in goals.items()},
             }
         )
         runtime.post_arm_intent(
             ArmIntent(
-                (("gripper.pos", leader),),
+                tuple(goals.items()),
                 clock(),
                 runtime.epoch,
                 clock(),
@@ -285,6 +286,61 @@ def test_runtime_hybrid_preserves_wire_history_and_masks_transitions(rig, monkey
     assert row["hybrid_state"] == "FOLLOW_WAIT_CLEAR"
     row = tick(rig, force=0.1, leader=-0.25)
     assert row["hybrid_state"] == "FOLLOW" and row["contact_reference"] is None
+
+
+@pytest.mark.parametrize("rig", [FAKE_B601_JOINT_NAMES], indirect=True)
+def test_student_controls_only_gripper_after_alignment_and_keeps_recovering(rig):
+    """Exercise actual seven-axis owner sends, Shadow, takeover and manual opening."""
+    runtime = rig[0]
+    runtime.student = Mock()
+    runtime.student.step.side_effect = lambda row: {
+        "rate_deg_s": 3.0,
+        "candidate_deg": row["q_prev_sent_deg"] + 3.0 * row["dt_control_s"],
+    }
+    runtime.student_mode = "shadow"
+    assert activate(rig)["gripper_action_source"] == "teleop"
+    transition = tick(rig, force=0.7, leader=0.8)
+    assert transition["gripper_action_source"] == "transition"
+    assert "student_prediction" not in transition
+    for _ in range(5):
+        row = tick(rig, force=0.7, leader=0.8, arm=0.1)
+    assert row["gripper_action_source"] == "teacher"
+    assert row["student_prediction"]["candidate_deg"] != row["q_candidate_deg"]
+    runtime.post("student_mode", version=2, epoch=runtime.epoch, value="student")
+    student = tick(rig, force=0.7, leader=0.8, arm=0.2)
+    assert student["gripper_action_source"] == "student" and not student["label_valid"]
+    assert student["delta_i_deg"] == student["delta_p_deg"] == 0
+    assert student["q_candidate_deg"] == pytest.approx(row["q_sent_deg"] + 0.06)
+    assert student["submitted_action"]["shoulder_pan.pos"] == pytest.approx(0.2, abs=0.01)
+    assert student["action_sources"]["shoulder_pan.pos"] == "teleop"
+    lost = tick(rig, force=0.05, leader=0.8, arm=0.3)
+    assert lost["contact_event"] == "contact_lost"
+    assert lost["gripper_action_source"] == "student"
+    assert lost["q_prev_sent_deg"] == student["q_sent_deg"]
+    runtime.post("student_mode", version=3, epoch=runtime.epoch, value="teacher")
+    assert tick(rig, force=0.7, leader=0.8)["gripper_action_source"] == "teacher"
+    runtime.post("student_mode", version=4, epoch=runtime.epoch, value="student")
+    assert tick(rig, force=0.7, leader=-1)["gripper_action_source"] == "teleop"
+
+
+@pytest.mark.parametrize("mode", ["shadow", "student"])
+def test_student_inference_failure_does_not_substitute_a_teacher_action(rig, mode):
+    """Shadow errors leave Teacher active and live student errors use the existing fault path."""
+    runtime = rig[0]
+    runtime.student = Mock()
+    runtime.student.step.side_effect = ValueError("invalid model output")
+    runtime.student_mode = mode
+    activate(rig)
+    tick(rig, force=0.7, leader=0.8)
+    row = tick(rig, force=0.7, leader=0.8)
+    if mode == "shadow":
+        assert row["phase"] == "FORCE_TRACK" and row["gripper_action_source"] == "teacher"
+        assert row["send_status"] == "submitted" and "invalid model output" in row["student_shadow_error"]
+        tick(rig, force=0.7, leader=0.8)
+        assert runtime.student.step.call_count == 1
+    else:
+        assert row["phase"] == "FAULT" and "invalid model output" in row["student_error"]
+        assert row["q_candidate_deg"] is None and row["submitted_action"] == {}
 
 
 @pytest.mark.parametrize("metadata", [False, True])
