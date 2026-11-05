@@ -11,6 +11,8 @@ uv run --no-sync python examples/force_teacher/b601_tuner.py --smoke-test
 
 连接默认只读。显式启动使用同一校准后端与唯一 owner；界面通过参数消息与回执显示请求值和生效值。停止后等待清理完成再重新连接。
 
+控制会话通过独立有界 Raw 订阅检查拍间力峰值。任一有效样本达到现有单侧硬力阈值，即使最新力已回落，owner 仍会在等待、启动保护或下次提交前进入原故障停止流程；订阅丢样也停止。峰值检查不替换本拍观测、不改变动作或 Dataset 字段。故障只能显式复位到失能态，关闭会话释放订阅。此保护不能撤销已发生的瞬态峰值，也不代表电机已经物理停止。
+
 Windows 原生串口调整正读写超时时，只更新 `COMMTIMEOUTS`，避免在每轴查询或命令前重复重配整端口。原来的绝对截止时间、毫秒取整、读取/发送预算与过期拒绝均保留，不通过增大预算或改变夹爪参数规避超时。非原生串口及阻塞/非阻塞模式切换继续沿用 pyserial 行为。
 
 `b601_ip_parameters.template.json` 是待填写的配置模板。根目录的 `b601_capture_parameters.json`、`b601_ip_parameters.json` 与 `b601_ip_parameters_communication.json` 是本机文件，不纳入版本控制。旧设置可读取迁移，原文件不会自动改写。

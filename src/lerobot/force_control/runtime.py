@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import queue
 import threading
 import time
 from dataclasses import asdict, dataclass, replace
@@ -291,6 +292,7 @@ class ForceRuntime:
         self._parameter_update = None
         self._startup_performed = False
         self._hybrid_leader_required = False
+        self._force_subscription = None
         self._validation_parameter_pin = (
             (asdict(controller.config), asdict(safety.config))
             if getattr(device, "full_arm_validation_config", None) is not None
@@ -343,6 +345,7 @@ class ForceRuntime:
         self.device.bind_io_owner()
         try:
             self.device.connect()
+            self._reset_force_subscription()
         except BaseException as connection_error:
             errors = [connection_error]
             try:
@@ -398,6 +401,7 @@ class ForceRuntime:
         if self._fault_disposition is None:
             self.controller.fault(reason)
             self.safety.latch_fault(reason)
+            self._close_force_subscription()
             self._invalidate_reference(preserve_last_sent=True)
             try:
                 self._fault_disposition = self.device.emergency_stop(reason)
@@ -409,6 +413,44 @@ class ForceRuntime:
                     "error": repr(exc),
                     "reason": reason,
                 }
+
+    def _close_force_subscription(self):
+        if self._force_subscription is not None:
+            self.sensor.unsubscribe(self._force_subscription)
+            self._force_subscription = None
+
+    def _reset_force_subscription(self):
+        # Independent of recording and short history; overflow must stop control.
+        self._close_force_subscription()
+        self._force_subscription = self.sensor.subscribe(capacity=128)
+
+    def _check_force_peaks(self):
+        """Check every published valid sample, without replacing the tick's observation."""
+        subscription = self._force_subscription
+        if subscription is None:
+            return
+        if subscription.closed or subscription.overflowed:
+            raise RuntimeError("force_peak_subscription_incomplete")
+        # Bound each pass even while acquisition keeps publishing. An observed peak
+        # remains an event: it must not expire just because a newer sample is low.
+        for _ in range(subscription.queue.qsize()):
+            try:
+                sample = subscription.get_nowait()
+            except queue.Empty:
+                break
+            if not sample.is_valid:
+                continue
+            now = self.clock()
+            if max(sample.timestamp_ns, sample.arrival_timestamp_ns) > now:
+                raise RuntimeError("noncausal_force_peak_sample")
+            left = finite_number("left_N", sample.values[self.config.left_feature])
+            right = finite_number("right_N", sample.values[self.config.right_feature])
+            if left >= self.safety.config.hard_force_limit_left_N:
+                raise RuntimeError("left_force_hard_limit")
+            if right >= self.safety.config.hard_force_limit_right_N:
+                raise RuntimeError("right_force_hard_limit")
+        if subscription.overflowed:
+            raise RuntimeError("force_peak_subscription_incomplete")
 
     def _startup_guard(self):
         """Recheck force/stop throughout startup and active guarded transport I/O."""
@@ -426,6 +468,7 @@ class ForceRuntime:
             self._arm_intent(self.clock(), None)
         self.trace.check_health()
         self.sensor._check_recorder_fault()
+        self._check_force_peaks()
         sample = self.sensor.read_latest_before(
             self.clock(),
             max_age_ms=self.safety.config.force_max_age_ms,
@@ -461,6 +504,7 @@ class ForceRuntime:
             self._stop.clear()
             self._fault_disposition = None
             self._invalidate_reference()
+            self._reset_force_subscription()
             if self._cached_feedback:
                 self.device._latest_snapshot = None
                 session = getattr(self.device, "_full_validation_session", None)
@@ -804,6 +848,8 @@ class ForceRuntime:
             if io_error is not None:
                 raise RuntimeError(io_error)
             if communication_only:
+                if self.controller.phase != ControlPhase.FAULT:
+                    self._check_force_peaks()
                 return self._finish_tick(row, start, 1 / self.config.control_hz)
             reset_applied = False
             if self._stop.is_set():
@@ -952,6 +998,7 @@ class ForceRuntime:
                     force_valid=sample.is_valid,
                     force_status=sample.status,
                 )
+                self._check_force_peaks()
                 changed = self._apply_event(anchor, feedback.position_deg, force)
                 row["phase_before"] = str(self.controller.phase)
                 if changed and self.event == "start" and self._startup_performed:
@@ -1069,6 +1116,7 @@ class ForceRuntime:
                     else:
                         self.trace.check_health()
                         self._check_validation_target()
+                        self._check_force_peaks()
                         # Check visibility again immediately before submitting the command.
                         age_check = self.safety.check_inputs(inputs, now_ns=self.clock())
                         if age_check is not None:
@@ -1358,6 +1406,7 @@ class ForceRuntime:
             started = self.clock()
             try:
                 if self.controller.phase != ControlPhase.FAULT:
+                    self._check_force_peaks()
                     service = getattr(self.device, "service_pending_io", None)
                     if service is not None:
                         service()
@@ -1424,6 +1473,7 @@ class ForceRuntime:
             errors.append(exc)
         finally:
             self._started = False
+            self._close_force_subscription()
             self._capture_shutdown_evidence()
         if len(errors) == 1:
             raise errors[0]

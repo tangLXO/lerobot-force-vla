@@ -246,6 +246,155 @@ def track(bench):
 
 
 @pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_intertick_force_peak_stops_with_latest_sample_below_limit(request, fixture_name, side):
+    bench = request.getfixturevalue(fixture_name)
+    track(bench)
+    runtime, device, sensor, _, clock = bench
+    limit = 14.709975
+    runtime.safety.config = replace(
+        runtime.safety.config, hard_force_limit_left_N=limit, hard_force_limit_right_N=limit
+    )
+    clock.advance(0.0025)
+    values = {"left.normal_force": 1.0, "right.normal_force": 1.0}
+    values[f"{side}.normal_force"] = 14.720762315
+    sensor._publish_sample(values, clock(), arrival_timestamp_ns=clock())
+    # Reproduce the recorded gap: peak is absent from the latest 50 Hz view.
+    before = len(device.calls)
+    previous = runtime.last_sent
+    row = step(bench, dt=0.0175)
+    assert row["force_mean_N"] == 1.0
+    assert row["phase"] == "FAULT" and f"{side}_force_hard_limit" in row["failure_reason"]
+    assert row["send_status"] == "none" and not row["action_label_valid"]
+    assert runtime.last_sent == previous
+    assert all(operation != "send_gripper" for operation, _ in device.calls[before:])
+    # A newer low sample cannot clear the existing fault latch.
+    assert step(bench)["phase"] == "FAULT"
+
+
+def test_force_peak_during_calculation_is_checked_before_submission(bench, monkeypatch):
+    track(bench)
+    runtime, device, sensor, _, clock = bench
+    original = runtime.safety.apply
+
+    def peak_after_proposal(*args, **kwargs):
+        decision = original(*args, **kwargs)
+        sensor._publish_sample(
+            {"left.normal_force": 6.0, "right.normal_force": 1.0},
+            clock(),
+            arrival_timestamp_ns=clock(),
+        )
+        sensor._publish_sample(
+            {"left.normal_force": 1.0, "right.normal_force": 1.0},
+            clock(),
+            arrival_timestamp_ns=clock(),
+        )
+        return decision
+
+    monkeypatch.setattr(runtime.safety, "apply", peak_after_proposal)
+    before = len(device.calls)
+    row = step(bench)
+    assert row["phase"] == "FAULT" and "left_force_hard_limit" in row["failure_reason"]
+    assert row["force_mean_N"] == 1.0 and row["send_status"] == "none"
+    assert all(operation != "send_gripper" for operation, _ in device.calls[before:])
+
+
+@pytest.mark.parametrize("path", ["wait", "startup"])
+def test_force_peak_is_checked_outside_scheduled_ticks(bench, path):
+    track(bench)
+    runtime, device, sensor, _, clock = bench
+    before = len(device.calls)
+    for value in (6.0, 1.0):
+        clock.advance(0.0025)
+        sensor._publish_sample(
+            {"left.normal_force": value, "right.normal_force": 1.0},
+            clock(),
+            arrival_timestamp_ns=clock(),
+        )
+    if path == "wait":
+        row = runtime.wait_for_next_tick(clock() + 10_000_000)
+        assert row["phase"] == "FAULT" and row["communication_only"]
+        assert "left_force_hard_limit" in row["failure_reason"]
+    else:
+        with pytest.raises(RuntimeError, match="left_force_hard_limit"):
+            runtime._startup_guard()
+    assert all(operation != "send_gripper" for operation, _ in device.calls[before:])
+
+
+def test_startup_peak_is_latched_by_runtime_before_normal_submission(bench, monkeypatch):
+    runtime, device, sensor, _, clock = bench
+    runtime.post("arm", version=0, epoch=runtime.epoch)
+    step(bench)
+
+    def startup(snapshot, guard):
+        for value in (6.0, 1.0):
+            clock.advance(0.0025)
+            sensor._publish_sample(
+                {"left.normal_force": 1.0, "right.normal_force": value},
+                clock(),
+                arrival_timestamp_ns=clock(),
+            )
+        guard()
+        raise AssertionError("Startup must stop on the queued peak")
+
+    monkeypatch.setattr(device, "start_gripper", startup, raising=False)
+    runtime.post("start", version=1, epoch=runtime.epoch)
+    before = len(device.calls)
+    row = step(bench)
+    assert row["phase"] == "FAULT" and "right_force_hard_limit" in row["failure_reason"]
+    assert all(operation != "send_gripper" for operation, _ in device.calls[before:])
+
+
+def test_peak_subscription_is_independent_bounded_and_released(bench):
+    track(bench)
+    runtime, _, sensor, _, clock = bench
+    recording = sensor.subscribe(capacity=256)
+    try:
+        peak_queue = runtime._force_subscription
+        # Missing any native sample must fail closed, even if all retained values are low.
+        for _ in range(peak_queue.queue.maxsize + 1):
+            sensor._publish_sample(
+                {"left.normal_force": 1.0, "right.normal_force": 1.0},
+                clock(),
+                arrival_timestamp_ns=clock(),
+            )
+        assert peak_queue.overflowed and not recording.overflowed
+        assert recording.queue.qsize() == peak_queue.queue.maxsize + 1
+        row = step(bench)
+        assert row["phase"] == "FAULT" and "force_peak_subscription_incomplete" in row["failure_reason"]
+        assert peak_queue.closed and sensor.subscriber_count == 1
+        runtime.post("reset", version=0, epoch=runtime.epoch)
+        row = step(bench)
+        assert row["phase"] == "DISABLED" and row["send_status"] == "none"
+        assert runtime._force_subscription is not peak_queue and sensor.subscriber_count == 2
+        assert step(bench)["phase"] == "DISABLED"
+        runtime.close()
+        assert sensor.subscriber_count == 1 and not recording.closed
+    finally:
+        sensor.unsubscribe(recording)
+
+
+@pytest.mark.parametrize(
+    "valid,peak,should_fault", [(True, 5.0, True), (True, 4.999, False), (False, 6.0, False)]
+)
+def test_peak_guard_uses_valid_samples_and_inclusive_per_side_limit(bench, valid, peak, should_fault):
+    track(bench)
+    runtime, _, sensor, _, clock = bench
+    clock.advance(0.0025)
+    sensor._publish_sample(
+        {"left.normal_force": peak, "right.normal_force": 1.0},
+        clock(),
+        arrival_timestamp_ns=clock(),
+        is_valid=valid,
+        status="ok" if valid else "invalid",
+        error=None if valid else "injected invalid sample",
+    )
+    row = step(bench, dt=0.0175)
+    assert (row["phase"] == "FAULT") is should_fault
+    assert row["force_mean_N"] == 1.0
+
+
+@pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
 def test_release_retains_original_measured_endpoint_and_timeout(request, fixture_name):
     bench = request.getfixturevalue(fixture_name)
     track(bench)

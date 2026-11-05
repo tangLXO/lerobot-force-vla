@@ -166,6 +166,22 @@ def test_owner_filters_leader_gripper_and_submits_explicit_seven_joints(rig):
     assert {operation for operation, _ in rig[1].calls} == {"connect", "read", "send_partial"}
 
 
+def test_raw_force_peak_blocks_the_entire_seven_joint_submission(rig):
+    activate(rig)
+    runtime, device, sensor, _, clock = rig
+    clock.now += 2_500_000
+    sensor._publish_sample(
+        {"left.normal_force": 1.0, "right.normal_force": 6.0},
+        clock(),
+        arrival_timestamp_ns=clock(),
+    )
+    before = len(device.calls)
+    row = tick(rig, dt=0.0175, force=1.0)
+    assert row["phase"] == "FAULT" and "right_force_hard_limit" in row["failure_reason"]
+    assert row["force_mean_N"] == 1.0 and not row["submitted_action"]
+    assert all(operation != "send_partial" for operation, _ in device.calls[before:])
+
+
 def test_partial_command_never_fills_missing_wrist_yaw(rig):
     runtime, *_ = rig
     values = action()
