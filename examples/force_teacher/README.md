@@ -8,7 +8,7 @@
 | 50 Hz 力控小脑 | [Student 训练与推理](../../src/lerobot/force_student/) · [接触交接与训练标签](CAUSAL_STUDENT.md) · [默认权重配置](../../b601_student_default.json) |
 | π0 / π0.5 大脑 | [π0.5 模型](../../src/lerobot/policies/pi05/) · [异步推理](../../src/lerobot/async_inference/) · [大小脑接口](PI0_CEREBELLUM_INTERFACE.md) |
 | 强化学习实验 | [力控 RL 代码](../../src/lerobot/force_rl/) · [RL 测试](../../tests/force_rl/) |
-| 研究证据与当前计划 | [研究总纲](../../RESEARCH_CHARTER.md) · [研究计划](../../RESEARCH_PLAN.md)。其中的 `outputs/` 链接指向本机实验文件。 |
+| 研究路线、决定与当前任务 | [现行研究计划](../../RESEARCH_PLAN.md)汇集讨论议题和历史证据入口。工作台的默认模型是已有开发版本。 |
 
 ## Teacher 50 Hz 采集
 
