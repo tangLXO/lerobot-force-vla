@@ -1,0 +1,223 @@
+{
+  "run_id": "R09_balanced",
+  "plan": {
+    "run_id": "R09_balanced",
+    "controller": "balanced",
+    "formal": true,
+    "qualification": false,
+    "plateaus": [
+      [
+        5,
+        180
+      ],
+      [
+        3,
+        60
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        1,
+        45
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        1,
+        45
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        1,
+        45
+      ]
+    ],
+    "schedule": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      3,
+      3,
+      10,
+      1,
+      1,
+      1,
+      10,
+      1,
+      1,
+      1,
+      10,
+      1,
+      1,
+      1
+    ],
+    "hold_s": 15,
+    "model": "deploy:5a521a196d84",
+    "weights_frozen": true,
+    "balanced_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+    "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+    "kp": 2.5,
+    "ki": 12.0,
+    "deadband_N": 0.03,
+    "reset_confirmation": "Automatic fixed-angle opening to -255 deg verified in reset_before_R09; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+    "operator_confirmed": true,
+    "initial_gate_note": "Preview gate online; complete 400Hz Raw last-3s gates verified after recording; gate failures retained."
+  },
+  "run_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R09_balanced\\48d90de0bac54bcea4c85a5c46452a33\\run",
+  "complete": false,
+  "errors": [
+    "RuntimeError: decision_expired"
+  ],
+  "shutdown": {
+    "transport_closed": true,
+    "fault_disposition": {
+      "action": "disable_gripper",
+      "status": "submitted",
+      "reason": "decision_expired",
+      "hardware_ack": "unknown",
+      "hardware_stop_confirmed": false,
+      "send_start_ns": 151202773749200,
+      "send_end_ns": 151202778399700,
+      "error": null,
+      "per_joint_results": [
+        {
+          "name": "gripper",
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "status": "submitted",
+          "send_start_ns": 151202773755600,
+          "send_end_ns": 151202778397200,
+          "hardware_ack": "unknown",
+          "error": null,
+          "intermediate_feedback": [],
+          "intermediate_feedback_byte_limit": 256,
+          "receive_budget_s": 0.05,
+          "receive_deadline_ns": 151202827527900,
+          "feedback": {
+            "position_deg": -228.85307827562693,
+            "velocity_rad_s": -0.0073260073260073,
+            "status_code": 0,
+            "receive_timestamp_ns": 151202777616000,
+            "packet_hex": "aa1108170000000757197ff8221f1c55",
+            "time_source": "host_receive_no_device_request_token",
+            "rx_context": {
+              "operation": 8653,
+              "source": "fault_disable_feedback",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "deadline_ns": 151202827527900,
+              "session_signature": [
+                "COM22",
+                46588,
+                45396,
+                [
+                  [
+                    "gripper",
+                    7,
+                    23,
+                    "4310"
+                  ]
+                ],
+                [
+                  [
+                    "gripper",
+                    21,
+                    12.5
+                  ],
+                  [
+                    "gripper",
+                    22,
+                    30.0
+                  ],
+                  [
+                    "gripper",
+                    23,
+                    10.0
+                  ]
+                ],
+                [
+                  "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                  "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                  1792050337819406000,
+                  -300.0,
+                  0.0
+                ],
+                [
+                  [
+                    "gripper",
+                    "force_pos",
+                    -270.0,
+                    0.0
+                  ]
+                ]
+              ],
+              "first_receive_timestamp_ns": 151202777616000,
+              "last_receive_timestamp_ns": 151202777616000,
+              "first_audit_sequence": 17219,
+              "last_audit_sequence": 17219,
+              "inherited": false
+            },
+            "position_within_limits": true
+          }
+        }
+      ],
+      "outstanding_query_before_disable": null,
+      "query_write_inflight_before_disable": null,
+      "disabled_feedback_observed": true,
+      "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+      "outstanding_query_accounted": true
+    },
+    "device_io_evidence": {
+      "events": [],
+      "complete": true,
+      "correlation": "host_rx_only_no_request_token",
+      "hardware_ack": "unknown",
+      "outstanding_query": null,
+      "query_write_inflight": null,
+      "command_feedback_mode": "sequential",
+      "command_tx_gap_us": 120.0,
+      "command_feedback_group": null,
+      "consumed_command_feedback_group": null,
+      "retained_rx_hex": "",
+      "rx_poison": null
+    },
+    "completed_ns": 151202793843500
+  },
+  "hold5": {
+    "tail5_mae_N": 0.02092647407000039,
+    "tail5_sd_N": 0.006433523860572413,
+    "tail5_range_N": [
+      4.9680488899999995,
+      4.992565514999999
+    ]
+  },
+  "pre_step_gates": [],
+  "down_steps": [],
+  "total_deadline_misses": 0,
+  "failure_reasons": {
+    "decision_expired": 2
+  },
+  "models": [
+    "None",
+    "deploy:5a521a196d84"
+  ],
+  "actor_updates": [
+    0
+  ]
+}

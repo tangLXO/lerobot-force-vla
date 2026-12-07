@@ -93,10 +93,14 @@ def raw_observation_to_observation(
     raw_observation: RawObservation,
     lerobot_features: dict[str, dict],
     policy_image_features: dict[str, PolicyFeature],
+    policy_input_features: dict[str, PolicyFeature] | None = None,
+    rename_map: dict[str, str] | None = None,
 ) -> Observation:
     observation = {}
 
-    observation = prepare_raw_observation(raw_observation, lerobot_features, policy_image_features)
+    observation = prepare_raw_observation(
+        raw_observation, lerobot_features, policy_image_features, policy_input_features, rename_map
+    )
     for k, v in observation.items():
         if isinstance(v, torch.Tensor):  # VLAs present natural-language instructions in observations
             if "image" in k:
@@ -149,6 +153,8 @@ def prepare_raw_observation(
     robot_obs: RawObservation,
     lerobot_features: dict[str, dict],
     policy_image_features: dict[str, PolicyFeature],
+    policy_input_features: dict[str, PolicyFeature] | None = None,
+    rename_map: dict[str, str] | None = None,
 ) -> Observation:
     """Matches keys from the raw robot_obs dict to the keys expected by a given policy (passed as
     policy_image_features)."""
@@ -160,6 +166,11 @@ def prepare_raw_observation(
     image_keys = list(filter(is_image_key, lerobot_obs))
     # state's shape is expected as (B, state_dim)
     state_dict = {OBS_STATE: extract_state_from_raw_observation(lerobot_obs)}
+    # Keep declared scalar-vector modalities separate from robot state.
+    for key in ("observation.force_target", "observation.tactile"):
+        if key in (policy_input_features or {}):
+            value = torch.as_tensor(lerobot_obs[key])
+            state_dict[key] = value.unsqueeze(0) if value.ndim == 1 else value
     image_dict = {
         image_k: extract_images_from_raw_observation(lerobot_obs, image_k) for image_k in image_keys
     }
@@ -167,7 +178,9 @@ def prepare_raw_observation(
     # Turns the image features to (C, H, W) with H, W matching the policy image features.
     # This reduces the resolution of the images
     image_dict = {
-        key: resize_robot_observation_image(torch.tensor(lerobot_obs[key]), policy_image_features[key].shape)
+        key: resize_robot_observation_image(
+            torch.tensor(lerobot_obs[key]), policy_image_features[(rename_map or {}).get(key, key)].shape
+        )
         for key in image_keys
     }
 
@@ -214,6 +227,7 @@ class TimedData:
 
     timestamp: float
     timestep: int
+    metadata: dict[str, Any] = field(default_factory=dict, kw_only=True)
 
     def get_timestamp(self):
         return self.timestamp

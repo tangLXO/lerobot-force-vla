@@ -1,0 +1,103 @@
+{
+  "schema": "force_rl_teacher_v1",
+  "observation": {
+    "window_s": 0.4,
+    "use_feedback_age": false
+  },
+  "model": {
+    "gru_width": 16,
+    "gru_layers": 1,
+    "state_widths": [
+      16
+    ],
+    "actor_widths": [
+      32
+    ],
+    "critic_widths": [
+      32
+    ],
+    "activation": "silu",
+    "initialization": "default",
+    "log_std_min": -5.0,
+    "log_std_max": 1.0
+  },
+  "action": {
+    "opening_deg_s": 2,
+    "closing_deg_s": 2
+  },
+  "bc": {
+    "epochs": 15,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "patience": 12,
+    "huber_delta": 1.0,
+    "normalize_inputs": true,
+    "minimum_scale": 1e-05
+  },
+  "sac": {
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "temperature_lr": 0.0003,
+    "tau": 0.005,
+    "batch_size": 16,
+    "utd": 1,
+    "warmup_updates": 8,
+    "initial_temperature": 0.01,
+    "target_entropy": -0.5,
+    "learn_temperature": true,
+    "grad_clip": 1.0,
+    "exploration_std": 0.05,
+    "seed": 42
+  },
+  "reward": {
+    "reference_dt_s": 0.02,
+    "error_band_n": 0.2,
+    "settle_deadline_s": 0.5,
+    "hold_duration_s": 1.0,
+    "overshoot_scale_n": 0.5,
+    "sample_max_age_s": 0.025,
+    "band_weight": 1.0,
+    "error_weight": 1.0,
+    "overshoot_weight": 2.0,
+    "late_weight": 1.0,
+    "action_weight": 0.02,
+    "smoothness_weight": 0.05,
+    "safety_weight": 0.5,
+    "hold_weight": 5.0,
+    "normal_negative_bound": 20.0,
+    "normal_positive_cap": 3.0,
+    "gamma": 0.99,
+    "entropy_backup_bound": 0.1,
+    "entropy_backup_enabled": true,
+    "fault_margin": 20.0,
+    "manual_fault_penalty": null
+  },
+  "session": {
+    "target_min_N": 1.0,
+    "target_max_N": 2.0,
+    "target_hold_s": 0.24,
+    "training_budget_s": 60.0,
+    "evaluation_interval_s": 20.0,
+    "evaluation_hold_s": 0.26,
+    "evaluation_rounds": 1,
+    "evaluation_targets_N": [
+      1.0,
+      2.0
+    ],
+    "contact_loss_threshold_N": 0.1,
+    "contact_loss_s": 0.15,
+    "replay_capacity": 1024,
+    "balance_objects": true,
+    "historical_mix": 0.0,
+    "transition_queue": 256,
+    "learner_device": "cpu",
+    "learner_start_timeout_s": 180.0,
+    "save_timeout_s": 300.0,
+    "weights_interval_updates": 4,
+    "display_hz": 5.0,
+    "plot_seconds": 20.0
+  }
+}

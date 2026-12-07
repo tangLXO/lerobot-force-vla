@@ -34,6 +34,8 @@ FIELDS = (
     ("control", "target_N", "目标平均力 (N)", "4.903325", float, True, None),
     ("control", "kp_deg_per_N", "Kp (°/N) · 必填，可为 0", "", float, True, None),
     ("control", "ki_deg_per_N_s", "Ki (°/(N·s)) · 必填，可为 0", "", float, True, None),
+    ("control", "setpoint_gain_deg_per_N", "目标变化增益 (°/N，0 为关闭)", "0", float, True, None),
+    ("control", "p_force_filter_tau_s", "P 项力滤波时间常数 (s，0 为关闭)", "0", float, True, None),
     ("control", "integral_deadband_N", "积分误差死区 (N)，0 关闭", "0", float, True, None),
     (
         "control",
@@ -180,7 +182,7 @@ FIELD_PAGES = {
     for section, key, *_ in FIELDS
 }
 SETTINGS_FORMAT = "b601_ip_tuner_settings"
-SETTINGS_SCHEMA_VERSION = 10
+SETTINGS_SCHEMA_VERSION = 12
 LEADER_FIELDS = frozenset(key for _, key, *_ in FIELDS if key.startswith("leader_"))
 MOTION_FIELDS = {
     "gripper_follow_speed_deg_s",
@@ -209,6 +211,8 @@ def settings_document(values, enabled, calibration_path, *, arm_settings=None):
         or any(type(value) is not bool for value in enabled.values())
     ):
         raise ValueError("参数开关字段或类型不匹配")
+    finite_number("setpoint_gain_deg_per_N", float(values["setpoint_gain_deg_per_N"]), minimum=0)
+    finite_number("p_force_filter_tau_s", float(values["p_force_filter_tau_s"]), minimum=0)
     return {
         "format": SETTINGS_FORMAT,
         "schema_version": SETTINGS_SCHEMA_VERSION,
@@ -252,7 +256,7 @@ def read_settings(path, *, on_unit_conversion=None, on_arm_settings=None):
         or set(document) not in (keys, keys | {"arm_settings"})
         or document["format"] != SETTINGS_FORMAT
         or type(document["schema_version"]) is not int
-        or document["schema_version"] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, SETTINGS_SCHEMA_VERSION)
+        or document["schema_version"] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, SETTINGS_SCHEMA_VERSION)
         or document["controller_type"] != "ip"
         or not isinstance(document["calibration_file"], str)
         or not document["calibration_file"].strip()
@@ -261,6 +265,23 @@ def read_settings(path, *, on_unit_conversion=None, on_arm_settings=None):
     ):
         raise ValueError("不是当前 I-P 参数文件，不能导入运行日志或旧控制配置")
     values = dict(document["values"])
+    if document["schema_version"] == 11:
+        if "setpoint_gain_deg_per_N" in values or not isinstance(values.get("setpoint_weight"), str):
+            raise ValueError("版本 11 须提供旧目标权重，不能混用独立目标增益")
+        weight = finite_number("setpoint_weight", float(values.pop("setpoint_weight")), minimum=0)
+        if weight > 1:
+            raise ValueError("setpoint_weight must be <= 1")
+        if not isinstance(values.get("kp_deg_per_N"), str):
+            raise ValueError("版本 11 缺少有效 Kp，不能迁移目标权重")
+        if weight == 0 and not values["kp_deg_per_N"].strip():
+            # Unconfigured drafts may leave Kp blank while explicitly disabling this term.
+            values["setpoint_gain_deg_per_N"] = "0"
+        else:
+            kp = finite_number("kp_deg_per_N", float(values["kp_deg_per_N"]), minimum=0)
+            values["setpoint_gain_deg_per_N"] = str(weight * kp)
+    if document["schema_version"] < 11:
+        values.setdefault("setpoint_gain_deg_per_N", "0")
+        values.setdefault("p_force_filter_tau_s", "0")
     if document["schema_version"] < 10:
         # Older settings contain a retired operator field. Never interpret it as a motion command.
         if type(values.get("manual_step_deg")) is not str:
@@ -384,6 +405,8 @@ def build_config(values, enabled, calibration, output, *, initial_mode="force"):
         target_max_N=v["target_max_N"],
         kp_deg_per_N=v["kp_deg_per_N"],
         ki_deg_per_N_s=v["ki_deg_per_N_s"],
+        setpoint_gain_deg_per_N=v["setpoint_gain_deg_per_N"],
+        p_force_filter_tau_s=v["p_force_filter_tau_s"],
         integral_deadband_N=v["integral_deadband_N"],
         gripper_follow_speed_deg_s=v["gripper_follow_speed_deg_s"],
         contact_force_threshold_N=v["contact_force_threshold_N"],

@@ -1,0 +1,839 @@
+{
+  "real": {
+    "59db3149": {
+      "split": "train",
+      "object": [
+        86,
+        86
+      ],
+      "phase": [
+        108,
+        108
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          13,
+          13
+        ],
+        "in_transit": [
+          38,
+          38
+        ],
+        "supported": [
+          0,
+          0
+        ],
+        "completed": [
+          32,
+          32
+        ]
+      }
+    },
+    "f9d458c7": {
+      "split": "train",
+      "object": [
+        86,
+        86
+      ],
+      "phase": [
+        107,
+        107
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          9,
+          9
+        ],
+        "in_transit": [
+          41,
+          41
+        ],
+        "supported": [
+          0,
+          0
+        ],
+        "completed": [
+          32,
+          32
+        ]
+      }
+    },
+    "7816e7b8": {
+      "split": "held_out",
+      "object": [
+        319,
+        319
+      ],
+      "phase": [
+        993,
+        1273
+      ],
+      "phase_by_label": {
+        "approaching": [
+          148,
+          387
+        ],
+        "acquired_before_confirmed_air": [
+          88,
+          101
+        ],
+        "in_transit": [
+          85,
+          85
+        ],
+        "supported": [
+          0,
+          28
+        ],
+        "completed": [
+          672,
+          672
+        ]
+      },
+      "independent": {
+        "grasp_last50": [
+          50,
+          50
+        ],
+        "grasp_any_before_contact": true,
+        "regrant_after_open": [
+          46,
+          672
+        ],
+        "source_side_release": [
+          0,
+          100
+        ],
+        "air_release": [
+          0,
+          85
+        ],
+        "supported_release": [
+          0,
+          28
+        ],
+        "support_before_master_release": [
+          0,
+          6
+        ],
+        "first_release_frame": 720,
+        "first_release_minus_stable_s": 1.8395768
+      },
+      "stage": {
+        "grasp_last50": [
+          50,
+          50
+        ],
+        "grasp_any_before_contact": true,
+        "regrant_after_open": [
+          0,
+          672
+        ],
+        "source_side_release": [
+          0,
+          100
+        ],
+        "air_release": [
+          0,
+          85
+        ],
+        "supported_release": [
+          0,
+          28
+        ],
+        "support_before_master_release": [
+          0,
+          6
+        ],
+        "first_release_frame": null,
+        "first_release_minus_stable_s": null
+      }
+    },
+    "9d6d8602": {
+      "split": "held_out",
+      "object": [
+        281,
+        281
+      ],
+      "phase": [
+        969,
+        1283
+      ],
+      "phase_by_label": {
+        "approaching": [
+          189,
+          451
+        ],
+        "acquired_before_confirmed_air": [
+          81,
+          93
+        ],
+        "in_transit": [
+          65,
+          65
+        ],
+        "supported": [
+          0,
+          17
+        ],
+        "completed": [
+          634,
+          657
+        ]
+      },
+      "independent": {
+        "grasp_last50": [
+          50,
+          50
+        ],
+        "grasp_any_before_contact": true,
+        "regrant_after_open": [
+          104,
+          657
+        ],
+        "source_side_release": [
+          0,
+          92
+        ],
+        "air_release": [
+          2,
+          65
+        ],
+        "supported_release": [
+          17,
+          17
+        ],
+        "support_before_master_release": [
+          0,
+          0
+        ],
+        "first_release_frame": 605,
+        "first_release_minus_stable_s": -1.2005475
+      },
+      "stage": {
+        "grasp_last50": [
+          50,
+          50
+        ],
+        "grasp_any_before_contact": true,
+        "regrant_after_open": [
+          0,
+          657
+        ],
+        "source_side_release": [
+          0,
+          92
+        ],
+        "air_release": [
+          0,
+          65
+        ],
+        "supported_release": [
+          0,
+          17
+        ],
+        "support_before_master_release": [
+          0,
+          0
+        ],
+        "first_release_frame": null,
+        "first_release_minus_stable_s": null
+      }
+    },
+    "33e8a650": {
+      "split": "train",
+      "object": [
+        85,
+        85
+      ],
+      "phase": [
+        106,
+        106
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          9,
+          9
+        ],
+        "in_transit": [
+          40,
+          40
+        ],
+        "supported": [
+          0,
+          0
+        ],
+        "completed": [
+          32,
+          32
+        ]
+      }
+    },
+    "2c68f8bd": {
+      "split": "train",
+      "object": [
+        85,
+        85
+      ],
+      "phase": [
+        112,
+        112
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          22,
+          22
+        ],
+        "in_transit": [
+          33,
+          33
+        ],
+        "supported": [
+          0,
+          0
+        ],
+        "completed": [
+          32,
+          32
+        ]
+      }
+    },
+    "0514c6f9": {
+      "split": "train",
+      "object": [
+        92,
+        92
+      ],
+      "phase": [
+        114,
+        115
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          9,
+          9
+        ],
+        "in_transit": [
+          39,
+          39
+        ],
+        "supported": [
+          10,
+          10
+        ],
+        "completed": [
+          31,
+          32
+        ]
+      }
+    },
+    "6226e9fe": {
+      "split": "train",
+      "object": [
+        84,
+        84
+      ],
+      "phase": [
+        106,
+        106
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          13,
+          13
+        ],
+        "in_transit": [
+          36,
+          36
+        ],
+        "supported": [
+          0,
+          0
+        ],
+        "completed": [
+          32,
+          32
+        ]
+      }
+    },
+    "bdf590db": {
+      "split": "train",
+      "object": [
+        90,
+        90
+      ],
+      "phase": [
+        113,
+        114
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          9,
+          9
+        ],
+        "in_transit": [
+          43,
+          43
+        ],
+        "supported": [
+          5,
+          5
+        ],
+        "completed": [
+          31,
+          32
+        ]
+      }
+    },
+    "deda5a3d": {
+      "split": "train",
+      "object": [
+        89,
+        89
+      ],
+      "phase": [
+        115,
+        116
+      ],
+      "phase_by_label": {
+        "approaching": [
+          25,
+          25
+        ],
+        "acquired_before_confirmed_air": [
+          19,
+          19
+        ],
+        "in_transit": [
+          35,
+          35
+        ],
+        "supported": [
+          5,
+          5
+        ],
+        "completed": [
+          31,
+          32
+        ]
+      }
+    }
+  },
+  "language_templates": {
+    "continue_holding": {
+      "bindings_correct": [
+        2,
+        2
+      ],
+      "roles_correct": [
+        0,
+        2
+      ],
+      "order_correct": [
+        2,
+        2
+      ]
+    },
+    "explicit_selection": {
+      "bindings_correct": [
+        2,
+        4
+      ],
+      "roles_correct": [
+        0,
+        4
+      ],
+      "order_correct": [
+        4,
+        4
+      ]
+    },
+    "fixed_scene_swap": {
+      "bindings_correct": [
+        12,
+        12
+      ],
+      "roles_correct": [
+        12,
+        12
+      ],
+      "order_correct": [
+        12,
+        12
+      ]
+    },
+    "negative_instruction": {
+      "bindings_correct": [
+        4,
+        4
+      ],
+      "roles_correct": [
+        3,
+        4
+      ],
+      "order_correct": [
+        4,
+        4
+      ]
+    },
+    "order_and_current_object": {
+      "bindings_correct": [
+        0,
+        8
+      ],
+      "roles_correct": [
+        8,
+        8
+      ],
+      "order_correct": [
+        0,
+        8
+      ]
+    },
+    "unrelated_number": {
+      "bindings_correct": [
+        0,
+        2
+      ],
+      "roles_correct": [
+        2,
+        2
+      ],
+      "order_correct": [
+        2,
+        2
+      ]
+    }
+  },
+  "fixed_observations": {
+    "cancel_keep_number": {
+      "rows": 8,
+      "unique_sentences": 2,
+      "object_correct": [
+        8,
+        8
+      ],
+      "bound_exact_including_missing_as_errors": [
+        0,
+        4
+      ],
+      "active_force_exact_including_abstention": [
+        0,
+        0
+      ],
+      "missing_bound_among_defined": 4,
+      "baseline_scalar_mae_N": 1.6281503438949585,
+      "selected_mae_N": null,
+      "matching_object_role_correct": [
+        0,
+        4
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          1,
+          2
+        ],
+        "new": [
+          1,
+          2
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    },
+    "continue_holding": {
+      "rows": 8,
+      "unique_sentences": 2,
+      "object_correct": [
+        8,
+        8
+      ],
+      "bound_exact_including_missing_as_errors": [
+        4,
+        4
+      ],
+      "active_force_exact_including_abstention": [
+        1,
+        4
+      ],
+      "missing_bound_among_defined": 0,
+      "baseline_scalar_mae_N": 0.5204498767852783,
+      "selected_mae_N": 0.0,
+      "matching_object_role_correct": [
+        0,
+        4
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          1,
+          2
+        ],
+        "new": [
+          0,
+          2
+        ]
+      }
+    },
+    "explicit_selection": {
+      "rows": 16,
+      "unique_sentences": 4,
+      "object_correct": [
+        16,
+        16
+      ],
+      "bound_exact_including_missing_as_errors": [
+        8,
+        16
+      ],
+      "active_force_exact_including_abstention": [
+        0,
+        8
+      ],
+      "missing_bound_among_defined": 0,
+      "baseline_scalar_mae_N": 1.0,
+      "selected_mae_N": 1.0,
+      "matching_object_role_correct": [
+        4,
+        16
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    },
+    "fixed_scene_swap": {
+      "rows": 48,
+      "unique_sentences": 12,
+      "object_correct": [
+        48,
+        48
+      ],
+      "bound_exact_including_missing_as_errors": [
+        24,
+        24
+      ],
+      "active_force_exact_including_abstention": [
+        18,
+        24
+      ],
+      "missing_bound_among_defined": 0,
+      "baseline_scalar_mae_N": 0.9406763513882955,
+      "selected_mae_N": 0.0,
+      "matching_object_role_correct": [
+        24,
+        24
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    },
+    "negative_instruction": {
+      "rows": 16,
+      "unique_sentences": 4,
+      "object_correct": [
+        16,
+        16
+      ],
+      "bound_exact_including_missing_as_errors": [
+        0,
+        0
+      ],
+      "active_force_exact_including_abstention": [
+        0,
+        0
+      ],
+      "missing_bound_among_defined": 0,
+      "baseline_scalar_mae_N": null,
+      "selected_mae_N": null,
+      "matching_object_role_correct": [
+        6,
+        8
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          4,
+          4
+        ],
+        "new": [
+          1,
+          4
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    },
+    "order_and_current_object": {
+      "rows": 32,
+      "unique_sentences": 8,
+      "object_correct": [
+        32,
+        32
+      ],
+      "bound_exact_including_missing_as_errors": [
+        8,
+        32
+      ],
+      "active_force_exact_including_abstention": [
+        6,
+        32
+      ],
+      "missing_bound_among_defined": 16,
+      "baseline_scalar_mae_N": 1.0,
+      "selected_mae_N": 1.0,
+      "matching_object_role_correct": [
+        32,
+        32
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    },
+    "unrelated_number": {
+      "rows": 8,
+      "unique_sentences": 2,
+      "object_correct": [
+        8,
+        8
+      ],
+      "bound_exact_including_missing_as_errors": [
+        2,
+        4
+      ],
+      "active_force_exact_including_abstention": [
+        1,
+        4
+      ],
+      "missing_bound_among_defined": 0,
+      "baseline_scalar_mae_N": 0.659081220626831,
+      "selected_mae_N": 0.75,
+      "matching_object_role_correct": [
+        4,
+        4
+      ],
+      "grasp_on_approach_when_cancelled": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      },
+      "release_on_support_when_told_hold": {
+        "old": [
+          0,
+          0
+        ],
+        "new": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

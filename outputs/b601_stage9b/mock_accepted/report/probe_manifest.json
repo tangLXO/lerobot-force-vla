@@ -1,0 +1,63 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": 0.025,
+    "right_N": 0.025,
+    "measured_close_deg": 0.025,
+    "trend_left_N_s": 0.35,
+    "trend_right_N_s": 0.35,
+    "lead_deg": 0.018
+  },
+  "trials": [
+    {
+      "run_uid": "6775683d-36b0-488a-8123-4b3b1c5a7e23",
+      "episode_uid": "6775683d-36b0-488a-8123-4b3b1c5a7e23",
+      "split": "dev",
+      "session_id": "mock-eb87616352c8445fa80943e10576f5c3",
+      "condition_id": "single_supported_mock",
+      "minimum_distinct_command_deg": 0.08,
+      "external_intervention_intervals_ns": [],
+      "probes": [
+        {
+          "request_id": "25929782880948bfb4548078076c4c73",
+          "action": "hold",
+          "known_at_ns": 283147152389400,
+          "match_group": "supported_preload",
+          "start_by_ns": 283147312389400,
+          "hold_until_ns": 283147492389400,
+          "q_base_deg": 1.9989460119532714,
+          "q_target_deg": 1.9989460119532714,
+          "candidate_delta_deg": 0.0,
+          "tick_id": 65
+        },
+        {
+          "request_id": "ad0908611e1842f5aa75a9f632a25673",
+          "action": "open",
+          "known_at_ns": 283147742468000,
+          "match_group": "supported_preload",
+          "start_by_ns": 283147902468000,
+          "hold_until_ns": 283148082468000,
+          "q_base_deg": 1.9989460119532714,
+          "q_target_deg": 1.8789460119532713,
+          "candidate_delta_deg": -0.12,
+          "tick_id": 95
+        },
+        {
+          "request_id": "dd57335c545c4e6eaa09b62d33f7c88f",
+          "action": "close",
+          "known_at_ns": 283148412180500,
+          "match_group": "supported_preload",
+          "start_by_ns": 283148572180500,
+          "hold_until_ns": 283148752180500,
+          "q_base_deg": 1.9989460119532714,
+          "q_target_deg": 2.1189460119532715,
+          "candidate_delta_deg": 0.12,
+          "tick_id": 128
+        }
+      ],
+      "ticks": "tables/6775683d-36b0-488a-8123-4b3b1c5a7e23/ticks.parquet",
+      "native_force": "tables/6775683d-36b0-488a-8123-4b3b1c5a7e23/native_force.parquet",
+      "unavailable_probes": []
+    }
+  ]
+}

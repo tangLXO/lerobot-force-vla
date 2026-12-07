@@ -1,0 +1,64 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": 0.04,
+    "right_N": 0.04,
+    "measured_close_deg": 0.09,
+    "trend_left_N_s": 0.35,
+    "trend_right_N_s": 0.35,
+    "lead_deg": 0.08
+  },
+  "trials": [
+    {
+      "run_uid": "da9c5c1a-6f41-411d-8d4a-8aebca4b708b",
+      "episode_uid": "da9c5c1a-6f41-411d-8d4a-8aebca4b708b",
+      "split": "dev",
+      "session_id": "dev-bottle-01-probe-03",
+      "condition_id": "bottle01-supported-mark01",
+      "minimum_distinct_command_deg": 0.04,
+      "external_intervention_intervals_ns": [],
+      "field_observation_status": "onsite_review_pending",
+      "probes": [
+        {
+          "request_id": "bc6dd6f56a0d45e18af169376a807d51",
+          "action": "hold",
+          "known_at_ns": 364222244759400,
+          "match_group": "supported_preload",
+          "start_by_ns": 364222384759400,
+          "hold_until_ns": 364222664759400,
+          "q_base_deg": -235.09434625065185,
+          "q_target_deg": -235.09434625065185,
+          "candidate_delta_deg": 0.0,
+          "tick_id": 27
+        },
+        {
+          "request_id": "0b3e4b1ed54d4165a15d28f68d4e8db4",
+          "action": "open",
+          "known_at_ns": 364222871026200,
+          "match_group": "supported_preload",
+          "start_by_ns": 364223011026200,
+          "hold_until_ns": 364223291026200,
+          "q_base_deg": -235.09434625065185,
+          "q_target_deg": -235.14434625065186,
+          "candidate_delta_deg": -0.05,
+          "tick_id": 59
+        },
+        {
+          "request_id": "3c429c1d39824ccfb2315665bc3063cd",
+          "action": "close",
+          "known_at_ns": 364223507183800,
+          "match_group": "supported_preload",
+          "start_by_ns": 364223647183800,
+          "hold_until_ns": 364223927183800,
+          "q_base_deg": -235.09434625065185,
+          "q_target_deg": -235.04434625065184,
+          "candidate_delta_deg": 0.05,
+          "tick_id": 90
+        }
+      ],
+      "unavailable_probes": [],
+      "ticks": "tables/da9c5c1a-6f41-411d-8d4a-8aebca4b708b/ticks.parquet",
+      "native_force": "tables/da9c5c1a-6f41-411d-8d4a-8aebca4b708b/native_force.parquet"
+    }
+  ]
+}

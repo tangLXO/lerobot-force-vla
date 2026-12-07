@@ -1,0 +1,17 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": null, "right_N": null, "measured_close_deg": null,
+    "trend_left_N_s": null, "trend_right_N_s": null, "lead_deg": null
+  },
+  "trials": [
+    {
+      "run_uid": null, "episode_uid": null, "session_id": null, "split": null, "condition_id": null,
+      "minimum_distinct_command_deg": null, "ticks": null, "native_force": null,
+      "external_intervention_intervals_ns": [],
+      "probes": [
+        {"tick_id": null, "known_at_ns": null, "candidate_delta_deg": null, "hold_until_ns": null, "match_group": null}
+      ]
+    }
+  ]
+}

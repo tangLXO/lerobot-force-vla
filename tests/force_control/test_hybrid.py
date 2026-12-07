@@ -49,7 +49,7 @@ def contact(controller):
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_follow_is_rate_limited_and_contact_reference_commits_with_continuous_p(sign):
+def test_follow_is_rate_limited_and_commits_contact_reference_without_feedback(sign):
     controller = hybrid(sign)
     first = controller.propose(observation(0.1, 0.8, sign=sign))
     assert first.next_phase == ControlPhase.FOLLOW
@@ -60,7 +60,7 @@ def test_follow_is_rate_limited_and_contact_reference_commits_with_continuous_p(
     proposal = controller.propose(inp)
     assert proposal.next_phase == ControlPhase.FORCE_TRACK
     assert proposal.delta_contact_deg == pytest.approx(-0.7)
-    assert proposal.delta_p_deg == pytest.approx(-0.05)
+    assert proposal.delta_p_deg == 0
     assert proposal.inputs.q_prev_sent_deg == sign * 0.8
     assert proposal.contact_reference.follower_gripper_deg == sign * 0.1
     assert proposal.contact_reference.leader_raw_gripper_deg == 10.8
@@ -70,7 +70,7 @@ def test_follow_is_rate_limited_and_contact_reference_commits_with_continuous_p(
     assert decision.fault_reason is None
     controller.commit(proposal, q_sent_deg=decision.q_after_safety_deg, software_success=True)
     assert controller.contact_reference == proposal.contact_reference
-    assert controller.phase == ControlPhase.FORCE_TRACK and controller.contact_alignment_pending
+    assert controller.phase == ControlPhase.FORCE_TRACK and not controller.contact_alignment_pending
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
@@ -274,7 +274,7 @@ def test_runtime_hybrid_preserves_wire_history_and_masks_transitions(rig, monkey
     assert row["hybrid_transition"] == "FOLLOW->FORCE_TRACK"
     assert row["q_prev_sent_deg"] == previous["q_sent_deg"]
     assert row["contact_reference"]["follower_gripper_deg"] == 0
-    assert not row["label_valid"] and row["contact_alignment_pending"]
+    assert not row["label_valid"] and not row["contact_alignment_pending"]
     for _ in range(5):
         row = tick(rig, force=0.6, leader=0.8)
     assert row["label_valid"] and row["hybrid_transition"] is None
@@ -289,9 +289,14 @@ def test_runtime_hybrid_preserves_wire_history_and_masks_transitions(rig, monkey
 
 
 @pytest.mark.parametrize("rig", [FAKE_B601_JOINT_NAMES], indirect=True)
-def test_student_controls_only_gripper_after_alignment_and_keeps_recovering(rig):
+@pytest.mark.parametrize("extensions", [False, True])
+def test_student_controls_only_gripper_after_alignment_and_keeps_recovering(rig, extensions):
     """Exercise actual seven-axis owner sends, Shadow, takeover and manual opening."""
     runtime = rig[0]
+    if extensions:
+        runtime.controller.update_config(
+            replace(runtime.controller.config, setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+        )
     runtime.student = Mock()
     runtime.student.step.side_effect = lambda row: {
         "rate_deg_s": 3.0,
@@ -302,14 +307,18 @@ def test_student_controls_only_gripper_after_alignment_and_keeps_recovering(rig)
     transition = tick(rig, force=0.7, leader=0.8)
     assert transition["gripper_action_source"] == "transition"
     assert "student_prediction" not in transition
+    runtime.student.step.assert_not_called()
     for _ in range(5):
         row = tick(rig, force=0.7, leader=0.8, arm=0.1)
     assert row["gripper_action_source"] == "teacher"
     assert row["student_prediction"]["candidate_deg"] != row["q_candidate_deg"]
     runtime.post("student_mode", version=2, epoch=runtime.epoch, value="student")
+    runtime.controller.set_target(2)
     student = tick(rig, force=0.7, leader=0.8, arm=0.2)
     assert student["gripper_action_source"] == "student" and not student["label_valid"]
     assert student["delta_i_deg"] == student["delta_p_deg"] == 0
+    assert student["delta_setpoint_deg"] == 0 and not student["p_filter_active"]
+    assert student["p_force_N"] is None and student["setpoint_reference_N"] is None
     assert student["q_candidate_deg"] == pytest.approx(row["q_sent_deg"] + 0.06)
     assert student["submitted_action"]["shoulder_pan.pos"] == pytest.approx(0.2, abs=0.01)
     assert student["action_sources"]["shoulder_pan.pos"] == "teleop"
@@ -318,7 +327,11 @@ def test_student_controls_only_gripper_after_alignment_and_keeps_recovering(rig)
     assert lost["gripper_action_source"] == "student"
     assert lost["q_prev_sent_deg"] == student["q_sent_deg"]
     runtime.post("student_mode", version=3, epoch=runtime.epoch, value="teacher")
-    assert tick(rig, force=0.7, leader=0.8)["gripper_action_source"] == "teacher"
+    returned = tick(rig, force=0.7, leader=0.8)
+    assert returned["gripper_action_source"] == "teacher"
+    assert returned["delta_setpoint_deg"] == 0
+    if extensions:
+        assert returned["delta_p_deg"] == 0
     runtime.post("student_mode", version=4, epoch=runtime.epoch, value="student")
     assert tick(rig, force=0.7, leader=-1)["gripper_action_source"] == "teleop"
 
@@ -331,7 +344,9 @@ def test_student_inference_failure_does_not_substitute_a_teacher_action(rig, mod
     runtime.student.step.side_effect = ValueError("invalid model output")
     runtime.student_mode = mode
     activate(rig)
-    tick(rig, force=0.7, leader=0.8)
+    reset = tick(rig, force=0.7, leader=0.8)
+    assert reset["send_status"] == "submitted" and reset["gripper_action_source"] == "transition"
+    runtime.student.step.assert_not_called()
     row = tick(rig, force=0.7, leader=0.8)
     if mode == "shadow":
         assert row["phase"] == "FORCE_TRACK" and row["gripper_action_source"] == "teacher"

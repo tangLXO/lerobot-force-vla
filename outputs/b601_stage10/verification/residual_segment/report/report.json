@@ -1,0 +1,488 @@
+{
+  "schema": "force_rl_report_v1",
+  "runs": [
+    {
+      "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\verification\\residual_segment\\trace",
+      "run_uid": "27c28c6e-28af-4a37-a5e9-f00ad5b1a5ef",
+      "backend": "fake",
+      "object_id": "mock_fixture",
+      "condition_id": "supported",
+      "trace_complete": true,
+      "integrity_errors": [],
+      "terminal_state": "FAULT",
+      "trace_failure_reason": null,
+      "control_rows": 186,
+      "raw_rows": 1839,
+      "invalid_raw_row_count": 0,
+      "faults": {},
+      "outcomes": {
+        "planned_truncation": 2
+      },
+      "drive_status_interval": {
+        "enabled_observed_ns": null,
+        "disabled_observed_ns": null,
+        "host_bracket_s": null
+      },
+      "training": {
+        "submitted_interactions": 150,
+        "submitted_control_s": 2.999993600000002,
+        "final_critic_updates": 72,
+        "final_actor_updates": 67,
+        "new_replay_transitions": 150,
+        "critic_updates_this_segment": 72,
+        "actor_updates_this_segment": 67,
+        "valid_replay_size": 150,
+        "replay_object_counts": {
+          "mock_fixture": 150
+        },
+        "planned_frozen_sequence_completed": false
+      },
+      "segments": [
+        {
+          "epoch": 0,
+          "start_ns": 290504537440500,
+          "end_ns": 290505156696600,
+          "duration_s": 0.6192561,
+          "start_source": "recorded_contact_detection",
+          "target_n": 1.0,
+          "direction": 1,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.36599111623158764,
+          "submitted_direction_reversals": 10,
+          "submitted_by_source": {
+            "ip": 11,
+            "bc": 4,
+            "train": 16
+          },
+          "model_versions": [
+            "bc:1e84a3ccd1ed",
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 0,
+          "fault_count": 0,
+          "raw_valid_count": 238,
+          "raw_support_s": 0.6142046,
+          "in_band_fraction": 0.7934318629329705,
+          "planned_window_in_band_fraction": 0.7869595471082158,
+          "first_entry_s": 0.1313883,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.4873295,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": 0,
+          "meets_overshoot": true,
+          "max_absolute_error_n": 0.4035352991865442,
+          "mean_absolute_error_n": 0.14201675817142556,
+          "mean_signed_error_n": -0.14201675817142556,
+          "tail_mean_signed_error_n": -0.14201675817142542,
+          "tail_support_s": 0.6142046,
+          "left_peak_n": 0.9216682073735554,
+          "right_peak_n": 0.9216682073735554,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [
+            {
+              "source": "bc",
+              "start_ns": 290504760072000,
+              "window_s": 0.3966246,
+              "position_step_deg": 0.0,
+              "velocity_step_deg_s": -0.7094604364444077,
+              "baseline_force_n": 0.903141352502536,
+              "peak_force_deviation_n": 0.01852685487101935
+            }
+          ],
+          "recoveries": [],
+          "disturbance_edges": []
+        },
+        {
+          "epoch": 0,
+          "start_ns": 290505156696600,
+          "end_ns": 290505776767200,
+          "duration_s": 0.6200706,
+          "start_source": "recorded_target_activation",
+          "target_n": 1.0,
+          "direction": 0,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.07317551566729419,
+          "submitted_direction_reversals": 13,
+          "submitted_by_source": {
+            "train": 31
+          },
+          "model_versions": [
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 0,
+          "fault_count": 0,
+          "raw_valid_count": 248,
+          "raw_support_s": 0.6175756,
+          "in_band_fraction": 1.0,
+          "planned_window_in_band_fraction": 0.9959762646382525,
+          "first_entry_s": 0.0019792,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.6175756,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": null,
+          "meets_overshoot": null,
+          "max_absolute_error_n": 0.10088244563430693,
+          "mean_absolute_error_n": 0.09490606931195131,
+          "mean_signed_error_n": -0.09490606931195131,
+          "tail_mean_signed_error_n": -0.0949060693119513,
+          "tail_support_s": 0.6175756,
+          "left_peak_n": 0.9100173395992264,
+          "right_peak_n": 0.9100173395992264,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [],
+          "recoveries": [],
+          "disturbance_edges": []
+        },
+        {
+          "epoch": 0,
+          "start_ns": 290505776767200,
+          "end_ns": 290506396484400,
+          "duration_s": 0.6197172,
+          "start_source": "recorded_target_activation",
+          "target_n": 1.25,
+          "direction": 1,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.06156555239058226,
+          "submitted_direction_reversals": 12,
+          "submitted_by_source": {
+            "train": 31
+          },
+          "model_versions": [
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 0,
+          "fault_count": 0,
+          "raw_valid_count": 248,
+          "raw_support_s": 0.6171836,
+          "in_band_fraction": 0.0,
+          "planned_window_in_band_fraction": 0.0,
+          "first_entry_s": null,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.0,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": 0,
+          "meets_overshoot": true,
+          "max_absolute_error_n": 0.36018565137893965,
+          "mean_absolute_error_n": 0.35442750120234234,
+          "mean_signed_error_n": -0.35442750120234234,
+          "tail_mean_signed_error_n": -0.35442750120234234,
+          "tail_support_s": 0.6171836,
+          "left_peak_n": 0.9054534903579425,
+          "right_peak_n": 0.9054534903579425,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [],
+          "recoveries": [],
+          "disturbance_edges": []
+        },
+        {
+          "epoch": 0,
+          "start_ns": 290506396484400,
+          "end_ns": 290506996538700,
+          "duration_s": 0.6000543,
+          "start_source": "recorded_target_activation",
+          "target_n": 1.0,
+          "direction": -1,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.05997552655423677,
+          "submitted_direction_reversals": 18,
+          "submitted_by_source": {
+            "train": 30
+          },
+          "model_versions": [
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 0,
+          "fault_count": 0,
+          "raw_valid_count": 240,
+          "raw_support_s": 0.5973911,
+          "in_band_fraction": 1.0,
+          "planned_window_in_band_fraction": 0.9955617349963162,
+          "first_entry_s": 0.0020466,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.5973911,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": 0.11723711287608674,
+          "meets_overshoot": true,
+          "max_absolute_error_n": 0.11723711287608674,
+          "mean_absolute_error_n": 0.11340399271438197,
+          "mean_signed_error_n": -0.11340399271438197,
+          "tail_mean_signed_error_n": -0.1134039927143819,
+          "tail_support_s": 0.5973911,
+          "left_peak_n": 0.8898562645224333,
+          "right_peak_n": 0.8898562645224333,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [],
+          "recoveries": [],
+          "disturbance_edges": []
+        },
+        {
+          "epoch": 0,
+          "start_ns": 290506996538700,
+          "end_ns": 290507616755300,
+          "duration_s": 0.6202166,
+          "start_source": "recorded_target_activation",
+          "target_n": 1.0,
+          "direction": 0,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.07204664186646714,
+          "submitted_direction_reversals": 14,
+          "submitted_by_source": {
+            "train": 31
+          },
+          "model_versions": [
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 0,
+          "fault_count": 0,
+          "raw_valid_count": 248,
+          "raw_support_s": 0.6178168,
+          "in_band_fraction": 1.0,
+          "planned_window_in_band_fraction": 0.9961307065950831,
+          "first_entry_s": 0.0018978,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.6178168,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": null,
+          "meets_overshoot": null,
+          "max_absolute_error_n": 0.11122348274514637,
+          "mean_absolute_error_n": 0.09953776390825479,
+          "mean_signed_error_n": -0.09953776390825479,
+          "tail_mean_signed_error_n": -0.0995377639082548,
+          "tail_support_s": 0.6178168,
+          "left_peak_n": 0.9127135818577041,
+          "right_peak_n": 0.9127135818577041,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [],
+          "recoveries": [],
+          "disturbance_edges": []
+        },
+        {
+          "epoch": 0,
+          "start_ns": 290507616755300,
+          "end_ns": 290507842477000,
+          "duration_s": 0.2257217,
+          "start_source": "recorded_target_activation",
+          "target_n": 1.25,
+          "direction": 1,
+          "controller": "train",
+          "evaluation_index": null,
+          "submitted_total_travel_deg": 0.01789774554251089,
+          "submitted_direction_reversals": 4,
+          "submitted_by_source": {
+            "train": 11
+          },
+          "model_versions": [
+            "sac:0:80dfc427c950"
+          ],
+          "safety_intervention_count": 1,
+          "fault_count": 0,
+          "raw_valid_count": 90,
+          "raw_support_s": 0.2221678,
+          "in_band_fraction": 0.0,
+          "planned_window_in_band_fraction": 0.0,
+          "first_entry_s": null,
+          "settle_with_hold_s": null,
+          "longest_hold_s": 0.0,
+          "durable_entry_s": null,
+          "observed_exits_after_hold": 0,
+          "meets_settle_hold": false,
+          "directional_overshoot_n": 0,
+          "meets_overshoot": true,
+          "max_absolute_error_n": 0.34418815190722385,
+          "mean_absolute_error_n": 0.340018889996059,
+          "mean_signed_error_n": -0.340018889996059,
+          "tail_mean_signed_error_n": -0.340018889996059,
+          "tail_support_s": 0.2221678,
+          "left_peak_n": 0.9135188951642041,
+          "right_peak_n": 0.9135188951642041,
+          "abs_error_at_least_2n_s": 0.0,
+          "takeovers": [],
+          "recoveries": [],
+          "disturbance_edges": []
+        }
+      ],
+      "timing": {
+        "owner_period_ms": {
+          "p50": 19.9787,
+          "p95": 20.356749999999998,
+          "p99": 20.540365,
+          "max": 27.2121,
+          "count": 186
+        },
+        "decision_period_ms": {
+          "p50": 19.973550000000003,
+          "p95": 20.348725,
+          "p99": 20.560442000000002,
+          "max": 27.196499999999997,
+          "count": 182
+        },
+        "loop_elapsed_ms": {
+          "p50": 5.10965,
+          "p95": 8.0215,
+          "p99": 11.532385000000005,
+          "max": 12.114700000000001,
+          "count": 186
+        },
+        "rl_cycle_ms": {
+          "p50": 5.27635,
+          "p95": 8.268675,
+          "p99": 11.823595000000005,
+          "max": 12.4272,
+          "count": 186
+        },
+        "history_copy_ms": {
+          "p50": 0.04985,
+          "p95": 0.09595000000000001,
+          "p99": 0.12354000000000018,
+          "max": 0.1634,
+          "count": 186
+        },
+        "window_pack_ms": {
+          "p50": 0.23065,
+          "p95": 0.49046999999999996,
+          "p99": 0.6800149999999999,
+          "max": 0.7623,
+          "count": 182
+        },
+        "inference_ms": {
+          "p50": 4.7029,
+          "p95": 7.908139999999993,
+          "p99": 10.798289999999996,
+          "max": 11.0969,
+          "count": 162
+        }
+      },
+      "faulted_target_segment_rate": 0.0,
+      "safety_intervention_count": 1,
+      "deadline_miss_count": 0,
+      "metrics_config": {
+        "reference_dt_s": 0.02,
+        "error_band_n": 0.2,
+        "settle_deadline_s": 0.5,
+        "hold_duration_s": 1.0,
+        "overshoot_scale_n": 0.5,
+        "sample_max_age_s": 0.025,
+        "band_weight": 1.0,
+        "error_weight": 1.0,
+        "overshoot_weight": 2.0,
+        "late_weight": 1.0,
+        "action_weight": 0.02,
+        "smoothness_weight": 0.05,
+        "safety_weight": 0.5,
+        "hold_weight": 5.0,
+        "normal_negative_bound": 20.0,
+        "normal_positive_cap": 3.0,
+        "gamma": 0.99,
+        "entropy_backup_bound": 0.1,
+        "entropy_backup_enabled": true,
+        "fault_margin": 20.0,
+        "manual_fault_penalty": null,
+        "force_damping_weight": 0.0,
+        "force_damping_window_s": 0.05,
+        "force_damping_band_n": 0.25,
+        "force_damping_rate_n_s": 1.0,
+        "interval_clock": "decision_v3"
+      },
+      "reward": {
+        "recorded_by_version": {
+          "force-rl-reward-v3:7682912c92ecec3c14a1eabbda7648d8f0514ece246bd337a56ef5d1baff31a5": {
+            "reward_version": "force-rl-reward-v3:7682912c92ecec3c14a1eabbda7648d8f0514ece246bd337a56ef5d1baff31a5",
+            "normal_count": 154,
+            "normal_clip_count": 0,
+            "fault_count": 0,
+            "diagnostic_count": 0,
+            "cumulative_reward": 36.34868860233231,
+            "contributions": {
+              "band": 112.01383,
+              "error": -66.56830576173715,
+              "overshoot": -3.1100718592381313,
+              "late": -5.985860000000001,
+              "action": -0.00013481657851866454,
+              "smoothness": -0.0007689601139338242,
+              "safety": 0.0,
+              "hold": 0.0,
+              "damping": 0.0,
+              "clip_adjustment": 0.0
+            },
+            "normal_clip_rate": 0.0
+          }
+        },
+        "raw_rescore": {
+          "count": 154,
+          "matching_recorded_count": 154,
+          "unavailable_count": 0,
+          "reward_version_mismatch_count": 0,
+          "invalid_evidence_count": 0,
+          "counterfactual": false,
+          "absolute_reward_delta": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "count": 154
+          },
+          "audit": {
+            "reward_version": "force-rl-reward-v3:7682912c92ecec3c14a1eabbda7648d8f0514ece246bd337a56ef5d1baff31a5",
+            "normal_count": 154,
+            "normal_clip_count": 0,
+            "fault_count": 0,
+            "diagnostic_count": 0,
+            "cumulative_reward": 36.34868860233231,
+            "contributions": {
+              "band": 112.01383,
+              "error": -66.56830576173715,
+              "overshoot": -3.1100718592381313,
+              "late": -5.985860000000001,
+              "action": -0.00013481657851866454,
+              "smoothness": -0.0007689601139338242,
+              "safety": 0.0,
+              "hold": 0.0,
+              "damping": 0.0,
+              "clip_adjustment": 0.0
+            }
+          }
+        }
+      },
+      "learner_last_metrics": {
+        "updates": 70,
+        "actor_updates": 65,
+        "warmup": false,
+        "critic_loss": 0.7884283585180479,
+        "conservative_loss": null,
+        "actor_loss": -0.39452117582312113,
+        "temperature": 0.010196913665984787,
+        "entropy_clip_rate": 0.0,
+        "replay_size": 145,
+        "device": "cpu",
+        "pending_update_batches": 72,
+        "object_counts": {
+          "mock_fixture": 145
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Manifest checks verify the recorded count, size and checksum. Incomplete or mismatched traces are diagnostic evidence only.",
+    "Settling and hold use valid Raw samples with bounded support. Software submission provides no motor execution acknowledgement.",
+    "Historical traces may expose only the first FORCE_TRACK tick, so alignment before that tick is unavailable.",
+    "Rescoring requires the effective contract and explicit action, timing, and segment evidence. Missing intervals prevent a faithful replay of the current episode.",
+    "Takeover and disturbance recovery are reported when the trace identifies a source transition or disturbance event.",
+    "Timing follows the recorded Owner boundaries. Empty distributions indicate unavailable measurements.",
+    "The PNG aligns runs by their first segment; compare individual segment rows when target schedules differ."
+  ]
+}

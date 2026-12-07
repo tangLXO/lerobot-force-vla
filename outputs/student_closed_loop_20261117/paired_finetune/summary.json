@@ -1,0 +1,244 @@
+{
+  "force": {
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\force.pt",
+    "sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+    "epochs": [
+      {
+        "epoch": 1,
+        "validation_rate_mae_deg_s": 0.36358314752578735
+      },
+      {
+        "epoch": 2,
+        "validation_rate_mae_deg_s": 0.4506877064704895
+      },
+      {
+        "epoch": 3,
+        "validation_rate_mae_deg_s": 0.3283724784851074
+      },
+      {
+        "epoch": 4,
+        "validation_rate_mae_deg_s": 0.3506026864051819
+      },
+      {
+        "epoch": 5,
+        "validation_rate_mae_deg_s": 0.3200867772102356
+      },
+      {
+        "epoch": 6,
+        "validation_rate_mae_deg_s": 0.36155611276626587
+      },
+      {
+        "epoch": 7,
+        "validation_rate_mae_deg_s": 0.35926738381385803
+      },
+      {
+        "epoch": 8,
+        "validation_rate_mae_deg_s": 0.3288203477859497
+      },
+      {
+        "epoch": 9,
+        "validation_rate_mae_deg_s": 0.29449930787086487
+      },
+      {
+        "epoch": 10,
+        "validation_rate_mae_deg_s": 0.3138495087623596
+      },
+      {
+        "epoch": 11,
+        "validation_rate_mae_deg_s": 0.33663004636764526
+      },
+      {
+        "epoch": 12,
+        "validation_rate_mae_deg_s": 0.31126150488853455
+      },
+      {
+        "epoch": 13,
+        "validation_rate_mae_deg_s": 0.3085854947566986
+      },
+      {
+        "epoch": 14,
+        "validation_rate_mae_deg_s": 0.3087063431739807
+      },
+      {
+        "epoch": 15,
+        "validation_rate_mae_deg_s": 0.31410667300224304
+      },
+      {
+        "epoch": 16,
+        "validation_rate_mae_deg_s": 0.3192557692527771
+      },
+      {
+        "epoch": 17,
+        "validation_rate_mae_deg_s": 0.2951759397983551
+      },
+      {
+        "epoch": 18,
+        "validation_rate_mae_deg_s": 0.30095502734184265
+      },
+      {
+        "epoch": 19,
+        "validation_rate_mae_deg_s": 0.30864009261131287
+      },
+      {
+        "epoch": 20,
+        "validation_rate_mae_deg_s": 0.3009631335735321
+      }
+    ],
+    "first_feedback": [
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\01_next_tick\\run\\stream",
+        "tick": 20,
+        "student_delta_deg": -0.9431700450526327,
+        "teacher_delta_deg": -0.8906566512290954
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\04_next_tick\\run\\stream",
+        "tick": 20,
+        "student_delta_deg": -0.5016281541378447,
+        "teacher_delta_deg": -0.47803127370376586
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\01_next_tick\\run\\stream",
+        "tick": 21,
+        "student_delta_deg": -1.4124538900487356,
+        "teacher_delta_deg": -1.4231382817138671
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\04_next_tick\\run\\stream",
+        "tick": 21,
+        "student_delta_deg": -1.2268086486612177,
+        "teacher_delta_deg": -1.2438320727859495
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\01_teacher_shadow\\run\\stream",
+        "tick": 22,
+        "student_delta_deg": -1.095714105950116,
+        "teacher_delta_deg": -1.2165386684761046
+      }
+    ],
+    "validation_delta_mae_deg": 0.006018157715318282,
+    "validation_max_abs_delta_deg": 1.271194541618429,
+    "production_loaded": true
+  },
+  "no_force": {
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\no_force.pt",
+    "sha256": "0f8e82a39868eb3bc52216f5485a96e0c4f2484cfc99373a0172628e10dc1298",
+    "epochs": [
+      {
+        "epoch": 1,
+        "validation_rate_mae_deg_s": 5.001915454864502
+      },
+      {
+        "epoch": 2,
+        "validation_rate_mae_deg_s": 4.514135360717773
+      },
+      {
+        "epoch": 3,
+        "validation_rate_mae_deg_s": 4.296849727630615
+      },
+      {
+        "epoch": 4,
+        "validation_rate_mae_deg_s": 4.162637233734131
+      },
+      {
+        "epoch": 5,
+        "validation_rate_mae_deg_s": 3.9850287437438965
+      },
+      {
+        "epoch": 6,
+        "validation_rate_mae_deg_s": 3.7389614582061768
+      },
+      {
+        "epoch": 7,
+        "validation_rate_mae_deg_s": 3.5400328636169434
+      },
+      {
+        "epoch": 8,
+        "validation_rate_mae_deg_s": 3.426964521408081
+      },
+      {
+        "epoch": 9,
+        "validation_rate_mae_deg_s": 3.3358705043792725
+      },
+      {
+        "epoch": 10,
+        "validation_rate_mae_deg_s": 3.246694803237915
+      },
+      {
+        "epoch": 11,
+        "validation_rate_mae_deg_s": 3.2149174213409424
+      },
+      {
+        "epoch": 12,
+        "validation_rate_mae_deg_s": 3.1779778003692627
+      },
+      {
+        "epoch": 13,
+        "validation_rate_mae_deg_s": 3.1554484367370605
+      },
+      {
+        "epoch": 14,
+        "validation_rate_mae_deg_s": 3.145597219467163
+      },
+      {
+        "epoch": 15,
+        "validation_rate_mae_deg_s": 3.129575729370117
+      },
+      {
+        "epoch": 16,
+        "validation_rate_mae_deg_s": 3.1433370113372803
+      },
+      {
+        "epoch": 17,
+        "validation_rate_mae_deg_s": 3.140421152114868
+      },
+      {
+        "epoch": 18,
+        "validation_rate_mae_deg_s": 3.091024398803711
+      },
+      {
+        "epoch": 19,
+        "validation_rate_mae_deg_s": 3.0449135303497314
+      },
+      {
+        "epoch": 20,
+        "validation_rate_mae_deg_s": 3.0094897747039795
+      }
+    ],
+    "first_feedback": [
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\01_next_tick\\run\\stream",
+        "tick": 20,
+        "student_delta_deg": -0.6672688730467523,
+        "teacher_delta_deg": -0.8906566512290954
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\04_next_tick\\run\\stream",
+        "tick": 20,
+        "student_delta_deg": -0.6569996883312119,
+        "teacher_delta_deg": -0.47803127370376586
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\01_next_tick\\run\\stream",
+        "tick": 21,
+        "student_delta_deg": -0.68724489450008,
+        "teacher_delta_deg": -1.4231382817138671
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\04_next_tick\\run\\stream",
+        "tick": 21,
+        "student_delta_deg": -0.6684865166841221,
+        "teacher_delta_deg": -1.2438320727859495
+      },
+      {
+        "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\01_teacher_shadow\\run\\stream",
+        "tick": 22,
+        "student_delta_deg": -0.697133831626154,
+        "teacher_delta_deg": -1.2165386684761046
+      }
+    ],
+    "validation_delta_mae_deg": 0.06013369170025868,
+    "validation_max_abs_delta_deg": 0.9029780227550335,
+    "production_loaded": true
+  }
+}

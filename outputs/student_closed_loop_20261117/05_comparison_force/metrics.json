@@ -1,0 +1,122 @@
+{
+  "stage": "05_comparison_force",
+  "mode": "student",
+  "predictions": 254,
+  "reset_tick": 21,
+  "first_prediction_tick": 22,
+  "first_prediction_delta_deg": -1.323941770688285,
+  "first_executed_delta_deg": -1.3239365479585956,
+  "max_inference_ms": 2.7255,
+  "faults": [
+    "user_stop_before_send"
+  ],
+  "student_errors": [],
+  "clipped_ticks": 0,
+  "replay": {
+    "contract": "causal_contact_observation_v1",
+    "complete": true,
+    "matched": true,
+    "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\05_comparison_force\\run\\stream\\control.jsonl",
+    "source_manifest_sha256": "abc0e90185e2959c9f714c23feea93aac3370e95ed643563da3da532eb0a257c",
+    "source_control": {
+      "rows": 276,
+      "size_bytes": 2185210,
+      "sha256": "d660908c61c073720f97d5e37f44c716582685f6b70d48302d02215d467bf4dd"
+    },
+    "source_terminal_state": "FAULT",
+    "checkpoint": {
+      "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\force.pt",
+      "sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+      "contract": "causal_contact_observation_v1",
+      "model": "regression",
+      "features": [
+        "force_left_N",
+        "force_right_N",
+        "force_mean_N",
+        "force_target_N",
+        "force_error_N",
+        "reference_lead_deg",
+        "dt_control_s",
+        "force_age_s",
+        "contact_estimate"
+      ],
+      "history": 20,
+      "normalization": {
+        "feature_mean": [
+          4.126831506093489,
+          4.092790131351732,
+          4.10981081872261,
+          4.303213689482471,
+          0.19340287075986054,
+          0.02620663484419284,
+          0.020000044271702842,
+          0.0012265861644407347,
+          0.9971828046744574
+        ],
+        "feature_scale": [
+          1.087171864419856,
+          1.0951602415014747,
+          1.0909572691906135,
+          0.952922587889713,
+          0.6236185694994529,
+          1.009765706492876,
+          0.00025940926280436827,
+          0.0010102336889699643,
+          0.05300244084983551
+        ],
+        "action_mean_deg_s": 1.0245206253820522,
+        "action_scale_deg_s": 22.4267650995513
+      },
+      "action_unit": "deg/s",
+      "positive_direction": "close",
+      "device": "cpu"
+    },
+    "context": {
+      "session_token": "8381ad47-d4d6-40f1-8e8a-8391ac75e1fd",
+      "coordinate_token": "b601_calibration_sha256:25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+      "max_gap_ns": 60000000
+    },
+    "native_trace_valid": true,
+    "rate_atol_deg_s": 0.0,
+    "candidate_atol_deg": 0.0,
+    "export_windows": true,
+    "claim": "Recorded software reproduction only; no counterfactual control, timing or hardware-success claim.",
+    "ticks": 276,
+    "observed_windows": 273,
+    "alignment_windows": 1,
+    "preserved_handoffs": 0,
+    "reproduced_predictions": 254,
+    "single_frame_predictions": 0,
+    "recorded_error_rows": 0,
+    "max_abs_rate_difference_deg_s": 0.0,
+    "max_abs_candidate_difference_deg": 0.0
+  },
+  "post_disabled": true,
+  "contact_0to200ms": {
+    "n": 80,
+    "mean_N": 1.1430324782187498,
+    "mae_N": 3.8569675217812502,
+    "peak_mean_N": 2.0515511799999997,
+    "peak_single_N": 2.06331916,
+    "minimum_N": 0.31528379749999996,
+    "std_N": 0.335643392558229
+  },
+  "hold_2to5s": {
+    "n": 1201,
+    "mean_N": 4.990020358626144,
+    "mae_N": 0.05060198637801841,
+    "peak_mean_N": 5.1411362625,
+    "peak_single_N": 5.142607259999999,
+    "minimum_N": 4.767012565,
+    "std_N": 0.06736709538762951
+  },
+  "whole_0to5s": {
+    "n": 2000,
+    "mean_N": 4.7030295674075,
+    "mae_N": 0.33118242486250016,
+    "peak_mean_N": 5.181833859999999,
+    "peak_single_N": 5.190659845,
+    "minimum_N": 0.31528379749999996,
+    "std_N": 0.844904135601352
+  }
+}

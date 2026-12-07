@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-12",
+  "scope": "documentation and isolated observation-conversion probe only",
+  "head": "9cc5eb38e1ee17bd181772a89f8a264298e720a2",
+  "upstream_reference": "b6ec0060779550c0a157ae34feb89e0cf86012a8",
+  "document_checks": {
+    "local_links": "pass",
+    "code_fences": "pass",
+    "schedule_rows": 24,
+    "one_split_per_session": true,
+    "tables": "pass"
+  },
+  "isolated_actual_function_probe": {
+    "function": "prepare_raw_observation",
+    "input_keys": [
+      "observation.state",
+      "observation.tactile",
+      "observation.force_target",
+      "task"
+    ],
+    "output_keys": [
+      "observation.state",
+      "task"
+    ],
+    "tactile_and_target_dropped": true,
+    "application_modules_imported": false
+  },
+  "source_snapshot": {
+    "src/lerobot/async_inference/robot_client.py": {
+      "sha256": "d404644896717fc14365d17627e62680aaa0695d9653b917b11258212cffceb0",
+      "mtime_ns": 1788337037992217100,
+      "bytes": 21548
+    },
+    "src/lerobot/async_inference/policy_server.py": {
+      "sha256": "49fa914fe8d6e34b9f2d66aa5feda2795e9288e9147ee8ff84bf52a7db7beed6",
+      "mtime_ns": 1788337037991216000,
+      "bytes": 17379
+    },
+    "src/lerobot/async_inference/helpers.py": {
+      "sha256": "24e01fc8f05341a0d7838df0e3c4c001261bd0e591f168fa0a19e645e782d98f",
+      "mtime_ns": 1789318037841231500,
+      "bytes": 10347
+    },
+    "src/lerobot/async_inference/configs.py": {
+      "sha256": "cc3a84e8b5e058d184d4a9a4132a18e90a2ccd3adb761852c5ac5450cb535c4e",
+      "mtime_ns": 1788337037989216300,
+      "bytes": 8076
+    },
+    "src/lerobot/policies/pi0/modeling_pi0.py": {
+      "sha256": "bb09e2d3ac04c2347ab70cc618e4c2da36fc80e9ee8492ba8c491a34a9517fe0",
+      "mtime_ns": 1788337038146218900,
+      "bytes": 47716
+    },
+    "src/lerobot/policies/pi0/configuration_pi0.py": {
+      "sha256": "7e62c87b951d191ccc121ac75e121865ea9af586797b12e2f9614b2f4b494f24",
+      "mtime_ns": 1789317942623196800,
+      "bytes": 7045
+    },
+    "src/lerobot/policies/pi0/processor_pi0.py": {
+      "sha256": "d4f0a142b6dd92b8d4e2b2c92b502bc79f9cb182dc08558a4ed57eea04b39770",
+      "mtime_ns": 1789317942624196500,
+      "bytes": 5993
+    },
+    "src/lerobot/policies/factory.py": {
+      "sha256": "80779bd23596231c717402da7d42c56ee1d663df1496e63b7676f44fe4bd603f",
+      "mtime_ns": 1789318037845379300,
+      "bytes": 23930
+    },
+    "src/lerobot/force_control/owner.py": {
+      "sha256": "0f9594a35aa978879d5d92c103e7f8eb1c659277c2e4555843f998f1968b975d",
+      "mtime_ns": 1793346188618958300,
+      "bytes": 18791
+    },
+    "src/lerobot/force_control/runtime.py": {
+      "sha256": "a95734de13e742afc944c8936c85934940a9875e8defd7ac279901db131654e8",
+      "mtime_ns": 1794475598960697000,
+      "bytes": 88166
+    },
+    "src/lerobot/force_control/teacher.py": {
+      "sha256": "5905e68f415ec2eebb09ea27d9c6b9d95dd184e327dafa764c732d28e5279d99",
+      "mtime_ns": 1794475894104844900,
+      "bytes": 26635
+    },
+    "src/lerobot/force_control/demonstration.py": {
+      "sha256": "3523867221e827a011e9863807fe6dcc477a3927aaf7aeff1ea8677e048542c5",
+      "mtime_ns": 1793423345857612400,
+      "bytes": 61874
+    },
+    "src/lerobot/force_control/capture_contract.py": {
+      "sha256": "4699465d25314c59581b13ee976f93465dea03be77aa0570b3521ccedae01719",
+      "mtime_ns": 1793346188612838900,
+      "bytes": 6267
+    },
+    "src/lerobot/force_student/causal.py": {
+      "sha256": "ec5f9ccaf944a41bef03d2f6c33675229302e76eccf824bd2709a147f278acda",
+      "mtime_ns": 1794458278244792600,
+      "bytes": 15214
+    },
+    "src/lerobot/force_student/data.py": {
+      "sha256": "faa4775a55fb4a2bc1ca378e69a51c07fa02b4d412ccddbcf107542c60ded4d5",
+      "mtime_ns": 1793778530832239000,
+      "bytes": 10034
+    },
+    "src/lerobot/scripts/lerobot_force_teacher.py": {
+      "sha256": "75717e57996a366c897084ef56befaa18f472cc6b33d77d77d32379d9d77ea8f",
+      "mtime_ns": 1794454460084477900,
+      "bytes": 49928
+    },
+    "SENSOR_FRAMEWORK.md": {
+      "sha256": "eaf4ba6def7704f4dd5f38efa6dca1e1fa9c0fe7a7a802753541edc159da2ad6",
+      "mtime_ns": 1792760240323338700,
+      "bytes": 12303
+    },
+    "b601_camera_bindings.json": {
+      "sha256": "98c66cf5b294347c53a07f4d25f8cb93c0e1cc9f2f52718a8d0c1a4c70ec9390",
+      "mtime_ns": 1793692019721480000,
+      "bytes": 533
+    }
+  },
+  "hardware_access": false,
+  "pytest_run": false,
+  "document_sha256": {
+    "examples\\force_teacher\\PI0_CAPTURE_SHEET.md": "d2a1568edde682f53089723edbb4088099c9cbb7ac96dbf426eb6941dc10bc3b",
+    "examples\\force_teacher\\PI0_CEREBELLUM_CHANGES.md": "860b3b6231ec8a72cd71b081979123bad4fde8ba25beaa2dffac373a3c6bb64c",
+    "examples\\force_teacher\\PI0_CEREBELLUM_INTERFACE.md": "d7c37e99effb5cb8ee6d7e3e2fc400c086ba8807f4604430caae8b0fe2d83130"
+  },
+  "source_changed_after_snapshot": []
+}

@@ -1,0 +1,100 @@
+{
+  "stream": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage9b\\mock_triplet\\stream",
+  "zero_load_interval_ns": null,
+  "steady_selection": "probe_ready",
+  "zero_load_N": {
+    "left.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    },
+    "right.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    }
+  },
+  "steady_native_N": {
+    "left.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    },
+    "right.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    }
+  },
+  "steady_selected_N": {
+    "left.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    },
+    "right.normal_force": {
+      "count": 0,
+      "p05": null,
+      "median": null,
+      "p95": null,
+      "std": null
+    }
+  },
+  "start_state_observed": {},
+  "candidate_match_spans_p05_p95": {},
+  "timing": {
+    "control_period_ms": {
+      "count": 51,
+      "p05": 19.643349999999998,
+      "median": 20.0217,
+      "p95": 20.37075,
+      "std": 0.22281824758942773
+    },
+    "valid_native_interval_ms": {
+      "count": 65,
+      "p05": 14.9375,
+      "median": 15.6292,
+      "p95": 16.17112,
+      "std": 0.40475222921298976
+    },
+    "position_receipt_interval_ms": {
+      "count": 50,
+      "p05": 19.637095000000002,
+      "median": 20.021349999999998,
+      "p95": 20.37984,
+      "std": 0.22512801814767971
+    },
+    "force_arrival_lag_ms": {
+      "count": 66,
+      "p05": 0.038525000000000004,
+      "median": 0.053000000000000005,
+      "p95": 0.08812500000000001,
+      "std": 0.015203962187550527
+    }
+  },
+  "raw_rows": 66,
+  "valid_native_unique": 66,
+  "valid_native_rate_hz_over_recording": 64.01336835488303,
+  "position_changes_deg": {
+    "count": 48,
+    "p05": 0.00028482762934689543,
+    "median": 0.011767140823193967,
+    "p95": 0.1380129958817236,
+    "std": 0.05149575791867179
+  },
+  "minimum_observed_position_change_deg": 0.00020077362222070683,
+  "candidate_label_tolerance_ms": {
+    "force": 8.08556,
+    "position": 10.18992
+  }
+}

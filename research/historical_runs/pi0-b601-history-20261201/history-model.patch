@@ -1,0 +1,78 @@
+--- a/src/lerobot/policies/pi0/modeling_pi0.py
++++ b/src/lerobot/policies/pi0/modeling_pi0.py
+@@ -73,6 +73,7 @@
+     inference_delay: int | None
+     prev_chunk_left_over: Tensor | None
+     execution_horizon: int | None
++    tactile_history_token: Tensor | None
+ 
+ 
+ # Define the complete layer computation function for gradient checkpointing
+@@ -530,7 +531,7 @@
+ 
+         return embs, pad_masks, att_masks
+ 
+-    def embed_suffix(self, state, noisy_actions, timestep):
++    def embed_suffix(self, state, noisy_actions, timestep, tactile_history_token=None):
+         """Embed state, noisy_actions, timestep to prepare for Expert Gemma processing."""
+         embs = []
+         pad_masks = []
+@@ -551,6 +552,14 @@
+         pad_masks.append(state_mask)
+         att_masks += [1]
+ 
++        if tactile_history_token is not None:
++            if tactile_history_token.shape != state_emb.shape:
++                raise ValueError("Expected one tactile history token per state, with the expert width")
++            embs.append(tactile_history_token.to(state_emb)[:, None, :])
++            pad_masks.append(state_mask)
++            # The state (mode readout) and the history can see each other, before the action group.
++            att_masks.append(0)
++
+         # Embed timestep using sine-cosine positional encoding
+         time_emb = create_sinusoidal_pos_embedding(
+             timestep,
+@@ -593,7 +602,9 @@
+ 
+         return embs, pad_masks, att_masks, adarms_cond
+ 
+-    def forward(self, images, img_masks, lang_tokens, lang_masks, state, actions, noise, time) -> Tensor:
++    def forward(
++        self, images, img_masks, lang_tokens, lang_masks, state, actions, noise, time, tactile_history_token=None
++    ) -> Tensor:
+         """Do a full training forward pass and compute the loss."""
+         time_expanded = time[:, None, None]
+         x_t = time_expanded * noise + (1 - time_expanded) * actions
+@@ -602,7 +613,9 @@
+         prefix_embs, prefix_pad_masks, prefix_att_masks = self.embed_prefix(
+             images, img_masks, lang_tokens, lang_masks
+         )
+-        suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = self.embed_suffix(state, x_t, time)
++        suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = self.embed_suffix(
++            state, x_t, time, tactile_history_token
++        )
+ 
+         if (
+             self.paligemma_with_expert.paligemma.model.language_model.layers[0].self_attn.q_proj.weight.dtype
+@@ -701,6 +714,7 @@
+                 x_t=input_x_t,
+                 timestep=current_timestep,
+                 mode_output=mode_output,
++                tactile_history_token=kwargs.get("tactile_history_token"),
+             ),
+             noise,
+             num_steps,
+@@ -720,9 +734,12 @@
+         x_t,
+         timestep,
+         mode_output=None,
++        tactile_history_token=None,
+     ):
+         """Apply one denoising step of the noise `x_t` at a given timestep."""
+-        suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = self.embed_suffix(state, x_t, timestep)
++        suffix_embs, suffix_pad_masks, suffix_att_masks, adarms_cond = self.embed_suffix(
++            state, x_t, timestep, tactile_history_token
++        )
+ 
+         suffix_len = suffix_pad_masks.shape[1]
+         batch_size = prefix_pad_masks.shape[0]

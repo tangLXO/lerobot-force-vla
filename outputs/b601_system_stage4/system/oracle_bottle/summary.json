@@ -1,0 +1,14 @@
+{
+  "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+  "mode": "human_oracle",
+  "tracker": "local",
+  "measured_lead_deg": null,
+  "clock": "recorded_virtual",
+  "reason": "recording_complete",
+  "ticks": 1328,
+  "submitted_ticks": 1327,
+  "gru_ticks": 268,
+  "first_stop": null,
+  "reset": 387,
+  "first_open": 656
+}

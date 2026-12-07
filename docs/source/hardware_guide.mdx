@@ -21,7 +21,7 @@ Memory-bound? Drop the batch size (~linear), use gradient accumulation to recove
 
 ## Training time
 
-Robotics imitation learning typically converges in **5–10 epochs over the dataset**, not hundreds of thousands of raw steps. Once you know your epoch count, wall-clock is essentially:
+Use the epoch count to budget a run. The examples below use five epochs. Compare checkpoints on held-out tasks to decide how much training the policy needs.
 
 ```text
 total_frames    = sum of frames over all episodes      # 50 ep × 30 fps × 30 s ≈ 45,000

@@ -1,0 +1,270 @@
+{
+  "schema": "force_vla_matched_repeat_protocol_v1",
+  "date": "2026-11-10",
+  "status": "prepared_not_started",
+  "purpose": "Frozen balanced B versus separately qualified I-P; no policy updates during formal evaluation",
+  "balanced_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+  "ip_status": "Historical Kp 2.5 / Ki 12 / deadband 0.03 N frozen as candidate. Separate pilot required before final I-P freeze.",
+  "pilot": "Use the existing 5/3/10/1 N conditions under on-site monitoring; log any tuning separately, change one factor at a time, freeze final I-P before R01. Pilot data excluded from formal estimates.",
+  "plateaus_N_s": [
+    [
+      5,
+      180
+    ],
+    [
+      3,
+      60
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ]
+  ],
+  "block_order": [
+    "AB",
+    "BA",
+    "AB",
+    "BA",
+    "AB",
+    "BA"
+  ],
+  "independent_runs_per_controller": 6,
+  "within_run_repeats_10to1": 3,
+  "statistical_unit": "independent reset/run; do not treat 18 transitions as 18 independent resets",
+  "pure_runtime_min": 84,
+  "estimated_wall_time": "2-3 hours plus separate I-P pilot",
+  "preflight": [
+    "On-site supervisor and independent protection available",
+    "Fresh disabled feedback before enabling",
+    "Supported object, placement and contact-reset procedure documented",
+    "Same effective safety settings as frozen runtime",
+    "Force freshness, both channels and position feedback valid",
+    "Weights hash matches; actor/critic updates and exploration off"
+  ],
+  "initial_step_gate": "Before each down-step, last 3 s within starting target +/-0.1 N, valid raw support and fresh feedback; failure is retained and marked, no silent extension or exclusion.",
+  "endpoints": {
+    "primary": [
+      "native raw mean final entry +/-0.1 N through fixed window end, minimum 0.5 s",
+      "time-weighted IAE and MAE over entire plateau"
+    ],
+    "compatibility": [
+      "50 Hz control first entry",
+      "50 Hz first >=0.5 s dwell",
+      "50 Hz final entry as in yesterday's report"
+    ],
+    "secondary": [
+      "raw/control undershoot and post-entry rebound",
+      "out-of-band duration and true exits",
+      "last 5 s MAE/SD",
+      "5 N hold stability",
+      "safety events and initial-condition failures"
+    ],
+    "invalid_data": "Invalid samples or gaps interrupt dwell; raw maximum supported gap 25 ms; control requires consecutive ticks and gap <=40 ms. Report missing support separately.",
+    "censored": "No final entry before end -> not settled in window, not an invented settling time"
+  },
+  "stopping": "stale_force, protection trip or abnormal action: stop via existing workflow, preserve failed logs, independently verify disable; new ID for any restarted attempt",
+  "ordinary_exit": "End and save without appended motion; stop/close as appropriate",
+  "analysis": "Show all runs and paired differences, medians/IQR/ranges, failures and safety counts. No superiority/generalization claim from today's historical audit.",
+  "slots": [
+    {
+      "run_id": "R01",
+      "pair": 1,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R02",
+      "pair": 1,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R03",
+      "pair": 2,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R04",
+      "pair": 2,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R05",
+      "pair": 3,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R06",
+      "pair": 3,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R07",
+      "pair": 4,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R08",
+      "pair": 4,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R09",
+      "pair": 5,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R10",
+      "pair": 5,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R11",
+      "pair": 6,
+      "controller": "I-P",
+      "status": "not_started",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": null,
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    },
+    {
+      "run_id": "R12",
+      "pair": 6,
+      "controller": "balanced_B",
+      "status": "not_started",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "not_applicable",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null
+    }
+  ]
+}

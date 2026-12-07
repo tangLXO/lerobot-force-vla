@@ -1,0 +1,58 @@
+{
+  "source_checkpoint": "outputs\\force_rl\\bottle_native_bc_ip_20261105\\best.pt",
+  "torch": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "actor_training": true,
+  "target_training": false,
+  "metrics": [
+    {
+      "updates": 1,
+      "warmup": true,
+      "critic_loss": 0.9412395946214077,
+      "actor_loss": null,
+      "temperature": 0.010000000000000005,
+      "entropy_clip_rate": 0.0
+    },
+    {
+      "updates": 2,
+      "warmup": false,
+      "critic_loss": 0.9118930260519552,
+      "actor_loss": null,
+      "temperature": 0.010000000000000005,
+      "entropy_clip_rate": 0.0
+    },
+    {
+      "updates": 3,
+      "warmup": false,
+      "critic_loss": 0.88548332276879,
+      "actor_loss": -0.03197619755810592,
+      "temperature": 0.010003000449964179,
+      "entropy_clip_rate": 0.0
+    },
+    {
+      "updates": 4,
+      "warmup": false,
+      "critic_loss": 0.8565029520358138,
+      "actor_loss": -0.046487886151991925,
+      "temperature": 0.010006002505738064,
+      "entropy_clip_rate": 0.0
+    },
+    {
+      "updates": 5,
+      "warmup": false,
+      "critic_loss": 0.8275338903804729,
+      "actor_loss": -0.06271586799648794,
+      "temperature": 0.010009010547400055,
+      "entropy_clip_rate": 0.0
+    },
+    {
+      "updates": 6,
+      "warmup": false,
+      "critic_loss": 0.7979360027655559,
+      "actor_loss": -0.08035476026038899,
+      "temperature": 0.010012004959127935,
+      "entropy_clip_rate": 0.0
+    }
+  ],
+  "checkpoint": "outputs\\force_rl\\cudnn_training_mode_regression_20261105\\last.pt"
+}

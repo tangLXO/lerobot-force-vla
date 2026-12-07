@@ -1,0 +1,7 @@
+{
+  "source/src/lerobot/scripts/lerobot_train.py": "10d41e4f8da6231fef1757d8c733b8ea8d091a75eb74d22b0d36727480de5238",
+  "source/src/lerobot/datasets/teacher_action_view.py": "774d104d723248dc03082a51b07f1f3c27340968e9a686f235010b3c197f95b1",
+  "source/src/lerobot/scripts/paired_observer.py": "c5020c7cc8a0e192ddd96e3f1004239c3f0db541c790c53eb1d34b1f14c72ee8",
+  "A6_TRAIN_CONFIG.json": "dbe2534d72cd7e604533de4c4473fd645ccf2cbf8ef9f01e0ad5e2d2ac8d2d18",
+  "A7_TRAIN_CONFIG.json": "b309174a0db5d15d3f7690744fb52f1a62dd5856556c0cca19c81194153e97be"
+}

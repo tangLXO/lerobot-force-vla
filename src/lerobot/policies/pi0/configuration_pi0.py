@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from lerobot.configs import FeatureType, NormalizationMode, PolicyFeature, PreTrainedConfig
 from lerobot.optim import AdamWConfig, CosineDecayWithWarmupSchedulerConfig
-from lerobot.utils.constants import ACTION, OBS_IMAGES, OBS_STATE
+from lerobot.utils.constants import ACTION, OBS_IMAGES, OBS_STATE, OBS_TACTILE
 
 from ..rtc.configuration_rtc import RTCConfig
 
@@ -39,6 +39,9 @@ class PI0Config(PreTrainedConfig):
     # Shorter state and action vectors will be padded to these dimensions
     max_state_dim: int = 32
     max_action_dim: int = 32
+
+    # Explicit opt-in; Dataset state remains robot-only in every mode.
+    force_conditioning: str = "none"  # none | language | language_tactile
 
     # Flow matching parameters: see openpi `PI0Pytorch`
     num_inference_steps: int = 10  # Number of denoising steps during inference
@@ -106,6 +109,9 @@ class PI0Config(PreTrainedConfig):
     def __post_init__(self):
         super().__post_init__()
 
+        if self.force_conditioning not in ("none", "language", "language_tactile"):
+            raise ValueError(f"Unknown force_conditioning: {self.force_conditioning}")
+
         # Validate configuration
         if self.n_action_steps > self.chunk_size:
             raise ValueError(
@@ -144,6 +150,20 @@ class PI0Config(PreTrainedConfig):
                 shape=(self.max_action_dim,),  # Padded to max_action_dim
             )
             self.output_features[ACTION] = action_feature
+
+        if self.force_conditioning != "none":
+            if self.input_features[OBS_STATE].shape[0] + 2 > self.max_state_dim:
+                raise ValueError("force_conditioning needs robot state plus two slots within max_state_dim")
+            # Recorded target is prompt-building metadata, never a numeric policy feature.
+            self.input_features.pop("observation.force_target", None)
+            required = {}
+            if self.force_conditioning == "language_tactile":
+                required[OBS_TACTILE] = (2,)
+            for key, shape in required.items():
+                feature = PolicyFeature(type=FeatureType.STATE, shape=shape)
+                if key in self.input_features and self.input_features[key] != feature:
+                    raise ValueError(f"{key} must be a STATE feature with shape {shape}")
+                self.input_features[key] = feature
 
     def get_optimizer_preset(self) -> AdamWConfig:
         return AdamWConfig(

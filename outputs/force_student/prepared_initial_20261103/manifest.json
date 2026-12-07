@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "features": [
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "force_target_N",
+    "force_error_N",
+    "q_measured_close_deg",
+    "q_previous_close_deg",
+    "reference_lead_deg",
+    "dt_control_s",
+    "force_age_s",
+    "feedback_age_s",
+    "contact_estimate"
+  ],
+  "episodes": [
+    {
+      "split": "train",
+      "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_demonstrations",
+      "episode_uid": "54267598-982e-4dd3-a5f2-22bf9a7d781b",
+      "run_uids": [
+        "992e9964-9910-4f25-a2a4-10136e798ec4"
+      ],
+      "object_id": "3",
+      "contact_condition_id": "3",
+      "task_result": "success",
+      "targets_N": [
+        2.0
+      ],
+      "control_rows": 6779,
+      "supervised_rows": 4626,
+      "excluded_rows": 2153,
+      "exclusion_counts": {
+        "outside_force_track": 2151,
+        "force_label_invalid": 2153,
+        "no_aligned_frame": 1,
+        "unusable_observation": 1,
+        "action_label_invalid": 1,
+        "label_difference_invalid": 1
+      },
+      "recovery_samples": {
+        "low_force_recovery": 0,
+        "high_force_recovery": 0,
+        "contact_change_recovery": 0
+      },
+      "input_evidence": {
+        "control": {
+          "path": "teacher/54267598-982e-4dd3-a5f2-22bf9a7d781b/control.jsonl",
+          "rows": 6779,
+          "sha256": "97526f3acf6eafc7d6a871a1d2364576b2b9678c2414552c29a1b6bb42ffc6af"
+        },
+        "frames": {
+          "path": "teacher/54267598-982e-4dd3-a5f2-22bf9a7d781b/frames.jsonl",
+          "rows": 6778,
+          "sha256": "b96b84a6fc3b2e1ce2fc9c2c1c1d1021a4c7bb2f6d5bd437c5e18d81fcd7fff7"
+        }
+      }
+    }
+  ],
+  "excluded_episodes": [],
+  "validation_coverage": {
+    "episode_count": 0,
+    "expected": null
+  },
+  "dataset_context": {
+    "purpose": "real-data preliminary fit",
+    "contact": "finger self-contact",
+    "target_N": 2.0,
+    "provenance": "outputs/monday_audit_20261102/eligibility.json",
+    "validation": "no held-out acquisition session yet"
+  }
+}

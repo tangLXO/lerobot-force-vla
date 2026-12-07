@@ -316,12 +316,13 @@ def completed_tick_frame(
     *,
     force_instance: str = "gripper_force",
     frame_index: int = 0,
+    include_action: bool = True,
 ) -> tuple[dict, dict, dict]:
-    """Pack observed state, selected force and actual submissions from one complete tick."""
+    """Pack one published tick; observation-only callers do not require an action receipt."""
     row = snapshot.row
     if set(cameras) != set(config.camera_configs):
         raise ValueError("Causal camera buffers must cover exactly the configured cameras")
-    if row.get("send_status") != "submitted" or row.get("phase") == "FAULT":
+    if (include_action and row.get("send_status") != "submitted") or row.get("phase") == "FAULT":
         raise ValueError("A main frame requires a fully submitted non-faulted owner tick")
     if not row.get("feedback_valid") or not row.get("force_valid"):
         raise ValueError("A main frame requires valid observed joints and selected force")
@@ -338,23 +339,29 @@ def completed_tick_frame(
     receipts = {item["name"]: item for item in row.get("per_joint_results", [])}
     if (
         set(observed) != set(JOINT_NAMES)
-        or set(receipts) != set(JOINT_NAMES)
         or len(snapshot.joint_snapshot.joints) != 7
-        or len(row.get("per_joint_results", [])) != 7
+        or (
+            include_action
+            and (set(receipts) != set(JOINT_NAMES) or len(row.get("per_joint_results", [])) != 7)
+        )
     ):
         raise ValueError("Complete seven-joint observed state and submission receipts are required")
     state, action, action_pre_safety = [], [], []
     for name in JOINT_NAMES:
         joint = observed[name]
-        receipt = receipts[name]
+        receipt = receipts.get(name, {})
         if (
             not joint.is_valid
             or not 0 <= anchor - joint.receive_timestamp_ns <= row["joint_feedback_max_age_ms"] * 1e6
-            or receipt.get("status") != "success"
-            or receipt.get("submitted_deg") is None
+            or (
+                include_action
+                and (receipt.get("status") != "success" or receipt.get("submitted_deg") is None)
+            )
         ):
             raise ValueError(f"Incomplete or stale joint evidence: {name}")
         state.append(float(joint.position_deg))
+        if not include_action:
+            continue
         action.append(float(receipt["submitted_deg"]))
         candidate = row.get("q_candidate_deg") if name == "gripper" else receipt.get("candidate_deg")
         if (
@@ -376,11 +383,12 @@ def completed_tick_frame(
     frame = {
         "observation.state": np.asarray(state, dtype=np.float32),
         "observation.tactile": np.asarray(tactile, dtype=np.float32),
-        "action": np.asarray(action, dtype=np.float32),
-        "teacher.action_pre_safety": np.asarray(action_pre_safety, dtype=np.float32),
         "observation.force_target": np.asarray([target], dtype=np.float32),
         "task": config.task,
     }
+    if include_action:
+        frame["action"] = np.asarray(action, dtype=np.float32)
+        frame["teacher.action_pre_safety"] = np.asarray(action_pre_safety, dtype=np.float32)
     camera_metadata = {}
     for name, buffer in cameras.items():
         try:
@@ -438,6 +446,10 @@ def completed_tick_frame(
     return frame, capture, evidence
 
 
+class _SaveInterruptedError(InterruptedError):
+    """An explicit session stop withheld the Teacher completion marker."""
+
+
 class DemonstrationController:
     """Record/save/discard commands never perform motor I/O or wait on the owner thread."""
 
@@ -467,6 +479,7 @@ class DemonstrationController:
         self._commands: queue.Queue[tuple[str, dict]] = queue.Queue(maxsize=8)
         self._stop = threading.Event()
         self._completion_cancel = None
+        self._shutdown_error: str | None = None
         self._lock = threading.Lock()
         self._status: dict = {
             "state": "idle",
@@ -501,6 +514,7 @@ class DemonstrationController:
         self._maximum_interval_ns = 0
         self._started_utc: str | None = None
         self._save_evidence: dict = {}
+        self._sealed_files: dict | None = None
         self._video_verification = "not_run"
         self._thread = threading.Thread(target=self._run, name="teacher-demonstrations", daemon=False)
         self._thread.start()
@@ -515,7 +529,7 @@ class DemonstrationController:
         with self._lock:
             return copy.deepcopy(self._status)
 
-    def prepare_before_control(self, config: TeacherRecordConfig) -> None:
+    def prepare_before_control(self, config: TeacherRecordConfig, *, stop=None) -> None:
         """Open capture resources synchronously before the motor owner starts.
 
         Only the session startup caller may use this method, before dispatching
@@ -524,6 +538,8 @@ class DemonstrationController:
         """
         if self.owner.is_running or self.owner.has_resources or self._uid is not None:
             raise RuntimeError("Capture startup preparation requires an unopened motor owner")
+        if stop is not None:
+            self._completion_cancel = stop
         config.validate()
         self._prepare(config)
         self._dataset.prepare_episode_recording()
@@ -545,9 +561,9 @@ class DemonstrationController:
         except queue.Full as exc:
             raise RuntimeError("Recording event queue is full") from exc
 
-    def close(self, timeout_s: float = 30) -> None:
+    def close(self, timeout_s: float = 30, *, error=None) -> None:
         """Interrupt an active episode, then await resource cleanup."""
-        self._stop.set()
+        self.request_shutdown(error=error)
         self._thread.join(timeout=timeout_s)
         if self._thread.is_alive():
             raise TimeoutError("Recording shutdown unconfirmed; sensor/files ownership retained")
@@ -555,6 +571,12 @@ class DemonstrationController:
             self._cleanup_resources()
         if self._cleanup_pending:
             raise RuntimeError("Recording resources remain retained after cleanup failure")
+
+    def request_shutdown(self, *, error=None):
+        """Signal the recording boundary without delaying motor shutdown."""
+        if error:
+            self._shutdown_error = error
+        self._stop.set()
 
     def preview(self) -> dict:
         """Encode small latest previews away from the hardware owner thread."""
@@ -613,6 +635,11 @@ class DemonstrationController:
                             except queue.Empty:
                                 break
                             self._consume(snapshot)
+                except _SaveInterruptedError as exc:
+                    self._abort(
+                        self._shutdown_error or str(exc),
+                        status="error" if self._shutdown_error else "interrupted",
+                    )
                 except Exception as exc:
                     logger.exception("Teacher recording failed before cleanup")
                     # Publish before cleanup can abort Raw and race the IPC reader.
@@ -627,14 +654,22 @@ class DemonstrationController:
             failures = []
             if self._uid is not None:
                 try:
-                    self._abort("Session stopped or interrupted", status="interrupted")
+                    self._abort(
+                        self._shutdown_error or "Session stopped or interrupted",
+                        status="error" if self._shutdown_error else "interrupted",
+                    )
                 except Exception as exc:
                     failures.append(str(exc))
             self._cleanup_resources()
             if self._cleanup_pending:
                 failures.append("Recording cleanup unconfirmed; dependencies retained")
+            state = self.status()["state"]
+            if failures:
+                state = "error"
+            elif state not in ("saved", "discarded", "interrupted", "error"):
+                state = "closed"
             self._update(
-                state="closed" if not failures else "error",
+                state=state,
                 active=False,
                 cleanup_error="; ".join(failures) or None,
             )
@@ -863,14 +898,23 @@ class DemonstrationController:
                     "to resume with the original interval; all other policy checks still apply."
                 )
             raise ValueError("Resume requires this capture version; choose a new root for historical data")
-        manifests = list((root / "meta/teacher_episodes").glob("*.json"))
+        complete_paths = []
+        successes = 0
         complete_indices = set()
-        for path in manifests:
+
+        def check_cancel():
+            if self._save_cancelled():
+                raise InterruptedError("Resume verification cancelled")
+
+        for path in (root / "meta/teacher_episodes").glob("*.json"):
+            check_cancel()
             metadata = json.loads(path.read_text(encoding="utf-8"))
             if metadata.get("complete"):
                 if metadata["episode_index"] in complete_indices:
                     raise ValueError("Duplicate complete Teacher episode index")
                 complete_indices.add(metadata["episode_index"])
+                complete_paths.append(path)
+                successes += metadata.get("task_result") == "success"
             elif metadata.get("status") not in ("discarded", "interrupted", "error"):
                 raise ValueError("An unsealed Teacher episode exists; inspect/recover it before resuming")
         if complete_indices != set(range(info["total_episodes"])):
@@ -878,19 +922,14 @@ class DemonstrationController:
         # Existing complete metadata is not trusted merely because it says complete.
         from .demonstration_validation import validate_demonstration
 
-        for path in manifests:
-            if json.loads(path.read_text(encoding="utf-8")).get("complete"):
-                report = validate_demonstration(root, path.stem, verify_video=False)
-                if not report["valid"]:
-                    raise ValueError(
-                        "Existing Teacher episode failed read-only verification: "
-                        + "; ".join(report["errors"])
-                    )
-        successes = sum(
-            json.loads(path.read_text(encoding="utf-8")).get("task_result") == "success"
-            and json.loads(path.read_text(encoding="utf-8")).get("complete") is True
-            for path in manifests
-        )
+        for path in complete_paths:
+            check_cancel()
+            report = validate_demonstration(root, path.stem, verify_video=False, check_cancel=check_cancel)
+            check_cancel()
+            if not report["valid"]:
+                raise ValueError(
+                    "Existing Teacher episode failed read-only verification: " + "; ".join(report["errors"])
+                )
         self._update(successful_episode_count=successes)
 
     def _start(self, config: TeacherRecordConfig) -> None:
@@ -919,6 +958,7 @@ class DemonstrationController:
         self._started_utc = datetime.now(UTC).isoformat()
         self._timing_misses = self._maximum_interval_ns = 0
         self._save_evidence = {}
+        self._sealed_files = None
         self._video_verification = "not_run"
         self._camera_start_counts = {name: buffer.count for name, buffer in self._cameras.buffers.items()}
         directory = Path(config.root).resolve() / "teacher" / self._uid
@@ -955,7 +995,9 @@ class DemonstrationController:
         if self._last_tick_id is not None and row["tick_id"] != self._last_tick_id + 1:
             raise RuntimeError("Control tick gap in Teacher demonstration")
         if self._epoch is not None and snapshot.epoch != self._epoch:
-            raise RuntimeError("Owner epoch changed during demonstration")
+            reason = row.get("failure_reason") or "no fault reason reported"
+            if not (self._save_cancelled() and row.get("phase") == "FAULT"):
+                raise RuntimeError(f"Owner epoch changed during demonstration: {reason}")
         self._epoch = snapshot.epoch
         self._last_tick_id = row["tick_id"]
         self._stages[row.get("capture_stage", "unknown")] += 1
@@ -971,6 +1013,10 @@ class DemonstrationController:
                 self._timing_misses += interval > 1.5e9 / self._config.fps
             self._last_control = anchor
         if row.get("phase") == "FAULT" or row.get("failure_reason"):
+            if self._save_cancelled():
+                # This terminal control row is retained. The ordered close
+                # carries the supervisor's initiating stop or fault reason.
+                return
             raise RuntimeError(f"Owner fault during demonstration: {row.get('failure_reason')}")
         if row.get("send_status") != "submitted":
             # Keep masked/disabled rows in full-rate evidence; they are not fabricated actions.
@@ -1037,14 +1083,14 @@ class DemonstrationController:
         self._close_files()
         self._write_manifest(complete=False, status="saving")
         if self._save_cancelled():
-            raise RuntimeError("Session stopped before episode commit")
+            raise _SaveInterruptedError("Session stopped before episode commit")
         stage_start = time.perf_counter_ns()
         self._recorder.prepare_episode(task_info=[self._config.task])
         self._recorder.commit_prepared(self._dataset)
         transaction_seconds = (time.perf_counter_ns() - stage_start) / 1e9
         logger.info("Teacher save transaction: %.3f s", transaction_seconds)
         if self._save_cancelled():
-            raise RuntimeError("Session stopped during episode commit; Teacher completion withheld")
+            raise _SaveInterruptedError("Session stopped during episode commit; Teacher completion withheld")
         self._write_manifest(complete=False, status="verifying")
         # The independent reader checks Raw/Sync/action and optionally decodes video. Release
         # the live writer lock only while no Sensor episode is active, then reopen it.
@@ -1074,7 +1120,7 @@ class DemonstrationController:
             self._write_manifest(complete=False, status="error", error="; ".join(report["errors"]))
             raise RuntimeError("Saved demonstration verification failed: " + "; ".join(report["errors"]))
         if self._save_cancelled():
-            raise RuntimeError("Session stopped during verification; Teacher completion withheld")
+            raise _SaveInterruptedError("Session stopped during verification; Teacher completion withheld")
         self._video_verification = "passed" if self._config.verify_video_on_save else "not_run"
         self._save_evidence.update(completed_ns=time.perf_counter_ns(), end_owner=self._owner_save_state())
         logger.info(
@@ -1082,10 +1128,14 @@ class DemonstrationController:
             (self._save_evidence["completed_ns"] - self._save_evidence["started_ns"]) / 1e9,
         )
         self._write_manifest(complete=True, status="complete")
-        self._recorder = (self._recorder_factory or SensorStreamRecorder)(
-            self._dataset.root, {self.force_instance: self.sensor}
-        )
-        self._prepare_next_capture()
+        next_error = None
+        try:
+            self._recorder = (self._recorder_factory or SensorStreamRecorder)(
+                self._dataset.root, {self.force_instance: self.sensor}
+            )
+            self._prepare_next_capture()
+        except Exception as exc:
+            next_error = f"Next recording preparation failed: {type(exc).__name__}: {exc}"
         save_timings = {
             "drain_seconds": drain_seconds,
             "transaction_seconds": transaction_seconds,
@@ -1095,7 +1145,7 @@ class DemonstrationController:
         }
         status = self.status()
         self._update(
-            state="saved",
+            state="error" if next_error else "saved",
             active=False,
             file_complete=True,
             video_verification=self._video_verification,
@@ -1105,7 +1155,7 @@ class DemonstrationController:
             task_result=task_result,
             normal_release_completed=self._normal_release,
             stage_counts=dict(self._stages),
-            error=None,
+            error=next_error,
         )
         self._uid = None
 
@@ -1150,15 +1200,21 @@ class DemonstrationController:
 
     def _write_manifest(self, *, complete: bool, status: str, error: str | None = None) -> None:
         root = Path(self._config.root).resolve()
-        files = {}
-        for name, count in (("control", self._control_count), ("frames", self._frame_count)):
-            path = root / "teacher" / self._uid / f"{name}.jsonl"
-            if path.exists():
-                files[name] = {
-                    "path": path.relative_to(root).as_posix(),
-                    "rows": count,
-                    "sha256": _digest(path),
-                }
+        files = self._sealed_files
+        if files is None:
+            files = {}
+            for name, count in (("control", self._control_count), ("frames", self._frame_count)):
+                path = root / "teacher" / self._uid / f"{name}.jsonl"
+                if path.exists():
+                    files[name] = {
+                        "path": path.relative_to(root).as_posix(),
+                        "rows": count,
+                        "sha256": _digest(path),
+                    }
+            if all(
+                handle is not None and handle.closed for handle in (self._control_file, self._frames_file)
+            ):
+                self._sealed_files = files
         duration = (self._last_anchor - self._first_anchor) / 1e9 if self._frame_count > 1 else None
         control_duration = (
             (self._last_control - self._first_control) / 1e9
@@ -1260,17 +1316,18 @@ class DemonstrationController:
             except Exception as exc:
                 failures.append(str(exc))
         self._cleanup_pending = bool(failures)
-        if not failures:
-            self._uid = None
         self._update(
             state=status,
             active=False,
             file_complete=False,
+            episode_uid=self._uid,
+            frame_count=self._frame_count,
             error=reason,
             cleanup_error="; ".join(failures) or None,
         )
         if failures:
             raise RuntimeError("Demonstration abort cleanup failed: " + "; ".join(failures))
+        self._uid = None
 
     def _set_outcome(self, task_result: str) -> None:
         if task_result not in RESULTS:

@@ -177,14 +177,13 @@ def query_only_connection_failure(result, log_path=None):
     if (
         result.get("startup_evidence") is not None
         or evidence.get("transport_closed") is not True
-        or reason not in ("owner_connection_failed", "invalid_joint_feedback")
         or disposition.get("status") != "not_attempted"
         or disposition.get("per_joint_results") != []
     ):
         return False
     # Older connection errors retained their complete audit in the result alone.
-    # Feedback failures can drain it into control.jsonl, so their cause label is
-    # never sufficient without a bound, complete trace closure.
+    # All other pre-start failures require the bound, complete query-only
+    # trace closure, independently of their controller or sensor error text.
     if reason == "owner_connection_failed":
         standalone = _query_only_audit(audit, 1)
         if standalone is not None and standalone[1] > 0:
@@ -306,6 +305,12 @@ def stop_report(result, path):
     shutdown = result.get("shutdown_evidence")
     disposition = shutdown.get("fault_disposition") if isinstance(shutdown, dict) else None
     device_reason = disposition.get("reason") if isinstance(disposition, dict) else None
+    if (
+        not errors
+        and result.get("valid") is True
+        and device_reason in ("user_stop", "intertick_io: RuntimeError: user_stop")
+    ):
+        reason = "操作者停止"
     startup = result.get("startup_evidence") or {}
     capture = result.get("capture_summary") or {}
     phases = capture.get("phase_counts", {}) if isinstance(capture, dict) else {}
@@ -375,7 +380,7 @@ def stop_report(result, path):
         reason = f"历史日志只读重验通过：{reason}"
     scope_label = "全臂七关节" if full_arm_result(result) else "夹爪"
     exit_text = (
-        "仅连接检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
+        "启动前检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
         if query_only_connection_failure(result, log_path=path)
         else f"已观察{scope_label}失能且串口关闭"
         if exit_confirmation(result, log_path=path)
@@ -390,6 +395,7 @@ def stop_report(result, path):
                 "total_error_count": sum(error_counts.values()),
                 "unique_errors_omitted": max(0, len(errors) - 32),
                 "historical_error_counts": historical_errors,
+                "terminal_state": result.get("terminal_phase", result.get("terminal_state")),
                 "shutdown": result.get("shutdown_evidence"),
                 "runtime_config": runtime,
                 "safety_config": safety,
@@ -569,6 +575,67 @@ def startup_description(receipt):
     )
 
 
+def _close_monitor(device, sensor, lease):
+    """Close the serial transport and release the Sensor on the monitor thread."""
+    try:
+        if device.has_resources:
+            device.close()
+    finally:
+        try:
+            if lease is not None:
+                sensor.release_recorder(lease)
+        finally:
+            if sensor.has_resources:
+                sensor.disconnect()
+
+
+def close_monitor_resources(device, sensor, lease, retained, publish):
+    """Keep cleanup on the I/O owner until both handles have actually closed."""
+    errors = []
+
+    def attempt():
+        try:
+            _close_monitor(device, sensor, lease)
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            if message not in errors and len(errors) < 8:
+                errors.append(message)
+
+    def receipt():
+        return {
+            "read_only": True,
+            "motion_attempted": False,
+            "parameter_writes": False,
+            "transport_closed": not device.has_resources,
+            "sensor_closed": not sensor.has_resources,
+            "errors": list(errors),
+        }
+
+    attempt()
+    if device.has_resources or sensor.has_resources:
+        attempt()
+    if not device.has_resources and not sensor.has_resources:
+        if publish is not None:
+            publish(receipt())
+        return
+
+    entry = (device, sensor, lease)
+    retained.append(entry)
+    try:
+        if publish is not None:
+            publish(receipt())
+    finally:
+        # A timeout retains ownership; a list entry alone cannot finish closing
+        # a late worker. Never reopen either transport in this cleanup loop.
+        while device.has_resources or sensor.has_resources:
+            time.sleep(0.5)
+            attempt()
+        retained.remove(entry)
+    if publish is not None:
+        publish({**receipt(), "handoff_cancelled": True})
+    raise RuntimeError("只读资源延迟关闭，已取消本次交接，请重新连接。" + " / ".join(errors))
+
+
 def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=None):
     """Query-only preview; close both devices before transferring ownership."""
     calibration.require_unchanged()
@@ -579,11 +646,18 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
     sensor = X518Sensor(sensor_config(v))
     lease = None
     try:
-        sensor.connect()
-        lease = sensor.acquire_recorder()
-        device.open()
-        if not device.read_mapping(max_read_duration_s=v["startup_budget_s"]).is_valid:
-            raise RuntimeError("电机映射读回失败")
+        try:
+            sensor.connect()
+            lease = sensor.acquire_recorder()
+        except Exception as exc:
+            raise RuntimeError(f"X518 连接失败（B601 串口尚未打开）。{exc}") from exc
+        try:
+            device.open()
+        except Exception as exc:
+            raise RuntimeError(f"B601 串口 {v['port']} 打开失败。{exc}") from exc
+        mapping = device.read_mapping(max_read_duration_s=v["startup_budget_s"])
+        if not mapping.is_valid:
+            raise RuntimeError(f"B601 映射读回失败。{mapping.error}")
         deadline = time.monotonic() + v["startup_timeout_s"]
         seen = False
         while not stop.is_set():
@@ -595,9 +669,9 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
             now = time.perf_counter_ns()
             try:
                 force = sensor.read_latest_before(now, max_age_ms=v["force_max_age_ms"])
-            except (RuntimeError, TimeoutError):
+            except (RuntimeError, TimeoutError) as exc:
                 if seen or time.monotonic() >= deadline:
-                    raise
+                    raise RuntimeError(f"X518 力反馈读取失败。{exc}") from exc
                 stop.wait(v["monitor_interval_ms"] / 1000)
                 continue
             if not force.is_valid:
@@ -623,25 +697,4 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
             )
             stop.wait(v["monitor_interval_ms"] / 1000)
     finally:
-        try:
-            if device.has_resources:
-                device.close()
-        finally:
-            try:
-                if lease is not None:
-                    sensor.release_recorder(lease)
-            finally:
-                try:
-                    if sensor.has_resources:
-                        sensor.disconnect()
-                finally:
-                    cleanup = {
-                        "read_only": True,
-                        "motion_attempted": False,
-                        "transport_closed": not device.has_resources,
-                        "sensor_closed": not sensor.has_resources,
-                    }
-                    if device.has_resources or sensor.has_resources:
-                        retained.append((device, sensor, lease))
-                    if cleanup_publish is not None:
-                        cleanup_publish(cleanup)
+        close_monitor_resources(device, sensor, lease, retained, cleanup_publish)

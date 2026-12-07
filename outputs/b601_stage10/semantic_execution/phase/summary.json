@@ -1,0 +1,86 @@
+{
+  "scope": "archived replay, counterfactual utterances, frozen pointer, no hardware or training",
+  "first_wrong": {
+    "frame": 388,
+    "source_ns": 294930226877800,
+    "observed_object": "bottle",
+    "p_feedback": 0.725508987903595,
+    "observed_phase": "hold",
+    "reference_hold": 1.0,
+    "pair_hold": [
+      1.0,
+      1.0
+    ],
+    "actual_model_io": "recorded_request/hold",
+    "input_ref_sha": "04704812edfbdf96fe4e97eb0c6c27bb104319256d72aec4b5cff91cb12baf93",
+    "input_pairs_sha": "c76bd0a365a617daf2cc92188c7bb92221ed12eeddcb5dd9b7c3de8153738336",
+    "slot_probs_null_grasp_hold": [
+      1.1361358076555916e-08,
+      0.6171388626098633,
+      0.38286110758781433
+    ],
+    "candidate_roles_from_explicit_text": {
+      "grasp": {
+        "index": 0,
+        "start": 22,
+        "number_end": 23,
+        "end": 25,
+        "raw": "3 N",
+        "unit": "N",
+        "newtons": "3"
+      },
+      "hold": {
+        "index": 1,
+        "start": 48,
+        "number_end": 49,
+        "end": 51,
+        "raw": "5 N",
+        "unit": "N",
+        "newtons": "5"
+      }
+    },
+    "model_role": "transfer",
+    "expected_slot": 1,
+    "B3_slot": 0,
+    "B3_span": {
+      "index": 0,
+      "start": 22,
+      "number_end": 23,
+      "end": 25,
+      "raw": "3 N",
+      "unit": "N",
+      "newtons": "3"
+    },
+    "B3_active_n": 3.0,
+    "B3_revision": 0,
+    "B3_update_status": null,
+    "B3_owner_source": "force_feedback",
+    "B3_consumed_n": 3.0,
+    "B1_slot": 1,
+    "B1_revision": 1,
+    "B1_update_status": "target_updated",
+    "B1_consumed_n": 5.0,
+    "B3_stop_or_submit": "submitted_to_simulator"
+  },
+  "checks_per_method": 16,
+  "exact_active_slot_or_refusal": {
+    "L0/original": 16,
+    "L0/explicit_stage_guard": 16,
+    "L2/original": 6,
+    "L2/explicit_stage_guard": 14
+  },
+  "source_sha256": {
+    "outputs/b601_stage10/first_round/semantic/continuous_owner.json": "8ec5162c1c22b1aaeea8c794f004b3576388e597325aeded6e7e11deac4634d1",
+    "outputs/b601_algorithm_stage7/semantics/conditions.parquet": "b4b2a90c8955e6d26d19904511b44c6a32b670ac54186af213d7d0ab72f06bec",
+    "outputs/b601_stage8_algorithm/semantics/features.pt": "d6252a26b27a9c9b2480c024aaa4f1a3b79051c2ed6395b014d5ebada9e77559",
+    "outputs/b601_stage8_algorithm/semantics/l2_span_binding.safetensors": "2885bbc937ffaf0161c94eeba748d4d89b0d7571a27120b6cb9768a3a283f583",
+    "examples/force_teacher/semantic_phase_diagnostic.py": "7b060d4dfeab905b5fd31450c88b567dacae985b103eb276c02210627488b888",
+    "src/lerobot/policies/pi0/stage8_binding.py": "13e42f11dcc3a6d128ec9047a9f5496ac95115580f96accea18d6421e2630cd7",
+    "src/lerobot/policies/pi0/stage_binding_guard.py": "f48a5166154ecb27d3ac763a71142eff2c68b261e14ca731c4b90559f33c2bdb"
+  },
+  "result_sha256": {
+    "frames.csv": "6274bf9ca72c5f3ecd4d5bb0cdcb704a9c75e923642f103ac2dfc564dbbfa8fa",
+    "controls.json": "9631ea1ff4d7d02d8a18dd06afc133e87378d0d8e54b8528681068ad6792b4fe",
+    "pointer_io.json": "29932b0ceb65bae7cc7faa6df91464a12c31f4716935d85306b61d2c45e43630"
+  }
+}

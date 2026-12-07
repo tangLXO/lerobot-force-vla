@@ -4,23 +4,9 @@ This file is a practical, copy-paste-friendly companion for any AI agent (Cursor
 
 ---
 
-## 1. Start here — ask the user first (MANDATORY)
+## 1. Start with the user's goal
 
-Before suggesting any command, an agent MUST ask the user at least these questions and wait for answers:
-
-1. **What's your goal?** (e.g. "teach my SO-101 to fold a cloth", "train a policy on an existing HF dataset", "contribute a PR", "understand the codebase")
-2. **What hardware do you have?**
-   - Robot: none / SO-100 / SO-101 / Koch / LeKiwi / Reachy / other
-   - Teleop: leader arm / phone / keyboard / gamepad / none
-   - Cameras: how many, resolution, fixed or moving?
-3. **What machine will you train on?**
-   - GPU model + VRAM (e.g. "laptop 3060 6 GB", "RTX 4090 24 GB", "A100 80 GB", "CPU only")
-   - OS: macOS / Linux / Windows
-4. **Skill level & time budget?** First time, some ML, experienced? Hours, days, a weekend?
-5. **Do you already have a dataset?** Yes (HF repo id?) / no / want to record one
-6. **How can I help right now?** (pick one concrete next step)
-
-Only after you have answers, propose a concrete path. If something is ambiguous, ask again rather than guessing. Bias toward **the simplest thing that works** for the user's hardware and goal.
+Use what the user has already told you to choose a path in §3. For setup, the arm, teleoperator and camera configuration can change the commands. For training, the dataset, compute and time budget matter. Ask for a missing detail when its answer changes the next step.
 
 ---
 
@@ -56,7 +42,7 @@ Read §2 above, then `AGENTS.md` "Architecture", then open `src/lerobot/policies
 
 ## 4. SO-101 end-to-end cheat-sheet
 
-Full details in [`docs/source/so101.mdx`](./docs/source/so101.mdx) and [`docs/source/il_robots.mdx`](./docs/source/il_robots.mdx). Minimum commands in order. Confirm arms are assembled + powered before issuing.
+Full details in [`docs/source/so101.mdx`](./docs/source/so101.mdx) and [`docs/source/il_robots.mdx`](./docs/source/il_robots.mdx). Confirm the arms are assembled and the power supply matches the motors before operating the hardware.
 
 **4.1 Install**
 
@@ -107,13 +93,13 @@ lerobot-teleoperate \
   --display_data=true
 ```
 
-> **Feetech timeout / comms error on SO-100 / SO-101?** Before touching software, check the **red motor LEDs** on the daisy chain.
+> **Feetech timeout / comms error on SO-100 / SO-101?** Check the **red motor LEDs** along the daisy chain.
 >
-> - **All steady red, gripper → base chain** → wiring OK.
-> - **One or more motors dark / chain stops mid-way** → wiring issue: reseat the 3-pin cables, check the controller-board power supply, and make sure each motor is fully clicked in.
-> - **LEDs blinking** → the motor is in an **error state**: usually overload (forcing a joint past its limit) **or wrong power supply voltage**. SO-100 / SO-101 ship in two variants — a **5 V / 7.4 V** build and a **12 V** build — they are NOT interchangeable. Using a 12 V PSU on a 5 V / 7.4 V arm (or vice-versa) will trip this error; confirm your motor variant before powering up.
+> - **All steady red, gripper → base chain.** Check whether the controller can communicate with each configured motor ID.
+> - **One or more motors dark / chain stops mid-way.** With power off, check the controller-board supply and 3-pin connections at the first dark motor.
+> - **LEDs blinking.** Check the motor's error indication and whether the joint is overloaded. Confirm the required supply voltage for your motor variant before powering up. The SO-101 parts list specifies a 5 V supply for the standard 7.4 V motors and a 12 V supply rated at least 5 A for the optional 12 V follower motors. [SO-101 bill of materials](https://github.com/TheRobotStudio/SO-ARM100#sourcing-parts)
 >
-> Most "timeout" errors are physical, not code.
+> Note which motor fails and compare the wiring, port and configured IDs against that arm's setup.
 
 **4.6 Record a dataset** — keys: **→** next, **←** redo, **ESC** finish & upload.
 
@@ -132,7 +118,7 @@ lerobot-record \
   --display_data=true
 ```
 
-**4.7 Visualize** — **always** do this before training. Look for missing frames, camera blur, unreachable targets, inconsistent object positions.
+**4.7 Visualize a sample of newly recorded episodes.** Look for missing frames, camera blur, unreachable targets and inconsistent object positions.
 After upload: https://huggingface.co/spaces/lerobot/visualize_dataset → paste `${HF_USER}/my_task`. Works for **any LeRobot-formatted Hub dataset** — use it to scout other datasets, inspect episode quality, or debug your own data before retraining.
 
 **4.8 Replay an episode** (sanity check)
@@ -142,7 +128,7 @@ lerobot-replay --robot.type=so101_follower --robot.port=<FOLLOWER_PORT> --robot.
   --dataset.repo_id=${HF_USER}/my_task --dataset.episode=0
 ```
 
-**4.9 Train** (default: ACT — fastest, lowest memory). Apple silicon: `--policy.device=mps`. No local GPU? Add `--job.target=<flavor>` (e.g. `a10g-small`, list them with `hf jobs hardware`) to run on Hugging Face Jobs instead. See §6/§7 for policy and duration.
+**4.9 Train** (ACT example). Apple silicon: `--policy.device=mps`. No local GPU? Add `--job.target=<flavor>` (e.g. `a10g-small`, list them with `hf jobs hardware`) to run on Hugging Face Jobs instead. See §6/§7 for policy and duration.
 
 ```bash
 lerobot-train \
@@ -172,13 +158,13 @@ lerobot-record \
 
 ## 5. Data collection tips (beginner → reliable policy)
 
-Good data beats clever models. Adopt these defaults and deviate only with evidence.
+The examples below describe a first SO-101 imitation-learning task. Choose settings that cover the task conditions and the observations your policy will use.
 
 ### 5.1 Setup & ergonomics
 
 - **Fix the rig and cameras** before touching the software. If the rig vibrates or the operator gets frustrated, fix that first — more bad data won't help.
 - **Lighting matters more than resolution.** Diffuse, consistent light. Avoid moving shadows.
-- **"Can you do the task from the camera view alone?"** If no, your cameras are wrong. Fix before recording.
+- **Check what the policy can observe.** For a vision-only task, use the camera view to check that the target, gripper and relevant motion are visible.
 - Enable **action interpolation** for rollouts when available for smoother trajectories.
 
 ### 5.2 Practice before you record
@@ -194,9 +180,9 @@ Deliberate, high-quality execution beats fast sloppy runs. Optimize for speed on
 
 Same grasp, approach vector, and timing. Coherent strategies are much easier to learn than wildly varying movements.
 
-### 5.5 Start small, then extend (the golden rule)
+### 5.5 Start small, then extend
 
-- **First 50 episodes = constrained version** of the task: one object, fixed position, fixed camera setup, one operator.
+- A pilot with one object, position, camera setup and operator can help locate failures before expanding collection.
 - Train a quick ACT model. See what fails.
 - **Then add diversity** along one axis at a time: more positions → more lighting → more objects → more operators.
 - Don't try to collect the "perfect dataset" on day one. Iterate.
@@ -204,14 +190,14 @@ Same grasp, approach vector, and timing. Coherent strategies are much easier to 
 ### 5.6 Policy choice for beginners
 
 - **Laptop / first time / want results fast → ACT.** Works surprisingly well, trains fast even on a laptop GPU.
-- **Bigger GPU / language-conditioned / multi-task → SmolVLA.** Unfreezing the vision encoder (see §7) is a big win here.
-- Defer π0 / π0.5 / Wall-X / X-VLA until you have a proven ACT baseline and a 20+ GB GPU.
+- **Language-conditioned or multi-task work.** SmolVLA is one candidate. See §7 for the vision-encoder setting.
+- For π0, π0.5, Wall-X or X-VLA, check whether the model supports the task and profile the intended training configuration (§6).
 
-### 5.7 Recommended defaults for your first task
+### 5.7 Example settings for a first SO-101 task
 
 | Setting          | Value                                                                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Episodes         | **50** to start, scale to 100–300 after first training                                                                                                |
+| Episodes         | 50 in the example recording command. Use pilot results to decide which conditions need more examples.                                                |
 | Episode length   | 20–45 s (shorter is fine for grasp/place)                                                                                                             |
 | Reset time       | 10 s                                                                                                                                                  |
 | FPS              | 30                                                                                                                                                    |
@@ -220,9 +206,9 @@ Same grasp, approach vector, and timing. Coherent strategies are much easier to 
 
 ### 5.8 Troubleshooting signal
 
-- Policy fails at one specific stage → record 10–20 more episodes **targeting that stage**.
-- Policy flaps / oscillates → likely inconsistent demos, or need more training; re-record worst episodes (use **←** to redo).
-- Policy ignores the object → camera framing or lighting issue, not a model issue.
+- **Failure at one stage.** Compare a failed rollout with a demonstration at that stage. Collect targeted examples if the failing condition is missing from the data.
+- **Oscillation.** Compare the recorded actions, policy outputs and executed motion to locate where the oscillation first appears.
+- **Object ignored.** Inspect the images delivered to the policy. If the object is visible, compare predictions across object positions and check whether the demonstrations cover them.
 
 See also: [What makes a good dataset](https://huggingface.co/blog/lerobot-datasets#what-makes-a-good-dataset).
 
@@ -234,15 +220,15 @@ Match the policy to the user's **GPU memory** and **time budget**. Numbers below
 
 ### 6.1 Profiling snapshot (indicative)
 
-All policies typically train for **5–10 epochs** (see §7).
+This snapshot measures the cost of one update. See §7 for choosing how long to train.
 
-> **Human-facing version:** the [Compute Hardware Guide](./docs/source/hardware_guide.mdx) reuses the table below and adds a cloud-GPU tier guide and a Hugging Face Jobs pointer.
+> For separate memory and runtime estimates and cloud GPU options, see the [Compute Hardware Guide](./docs/source/hardware_guide.mdx).
 
 | Policy      | Batch | Update (ms) | Peak GPU mem (GB) | Best for                                                                                         |
 | ----------- | ----: | ----------: | ----------------: | ------------------------------------------------------------------------------------------------ |
 | `act`       |     4 |    **83.9** |          **0.94** | First-time users, laptops, single-task. Fast and reliable.                                       |
 | `diffusion` |     4 |       168.6 |              4.94 | Multi-modal action distributions; needs mid-range GPU.                                           |
-| `smolvla`   |     1 |       357.8 |              3.93 | Language-conditioned, multi-task, small VLA. **Unfreeze vision encoder for big gains** (see §7). |
+| `smolvla`   |     1 |       357.8 |              3.93 | Language-conditioned, multi-task, small VLA. See §7.6 for vision-encoder settings.                |
 | `xvla`      |     1 |       731.6 |             15.52 | Large VLA, multi-task.                                                                           |
 | `wall_x`    |     1 |       716.5 |             15.95 | Large VLA with world-model objective.                                                            |
 | `pi0`       |     1 |       940.3 |             15.50 | Strong large VLA baseline (Physical Intelligence).                                               |
@@ -251,27 +237,24 @@ All policies typically train for **5–10 epochs** (see §7).
 **Critical caveats:**
 
 - **Optimizer:** measured with **SGD**. LeRobot's default is **AdamW**, which keeps extra optimizer state → **peak memory will be noticeably higher** with the default, especially for `pi0`, `pi05`, `wall_x`, `xvla`.
-- **Batch size:** the large policies were profiled at batch 1. In practice use a **larger batch** for stable training (see §7.4). Memory scales roughly linearly with batch.
+- **Batch size:** the large policies were profiled at batch 1. Measure memory again when changing the batch size (§7.4).
 
-### 6.2 Decision rules
+### 6.2 Starting points by available compute
 
 - **< 8 GB VRAM (laptop, 3060, M-series Mac):** → `act`. Maybe `diffusion` if you have ~6–8 GB free.
-- **12–16 GB VRAM (4070/4080, A4000):** → `smolvla` with defaults, or `act`/`diffusion` with larger batch. `pi0`/`pi05`/`wall_x`/`xvla` feasible only with small batch + gradient accumulation.
-- **24+ GB VRAM (3090/4090/A5000):** → any policy. Prefer `smolvla` (unfrozen) for multi-task; `act` for single-task grasp-and-place (still often the best ROI). Could experiment with `pi0` or `pi05` or `xvla`
-- **80 GB (A100/H100):** → any, with healthy batch. `pi05`, `xvla`, `wall_x` become comfortable.
+- **12–16 GB VRAM (4070/4080, A4000).** Consider `smolvla`, `act` or `diffusion`. Some larger policies approached or exceeded this capacity at batch 1 with SGD in the table above.
+- **24 GB and above (3090/4090/A5000, A100/H100).** Larger VLAs are candidates. Measure peak memory with the actual optimizer, precision and batch size.
 - **CPU only:** → don't train here. Use Google Colab (see [`docs/source/notebooks.mdx`](./docs/source/notebooks.mdx)) or a rented GPU.
 
 ---
 
 ## 7. How long should I train?
 
-Robotics imitation learning usually converges in a **few epochs over the dataset**, not hundreds of thousands of raw steps. Think **epochs first**, then translate to steps.
+Epochs describe how many times training samples are seen. Use them to estimate a run budget, then evaluate checkpoints on the task.
 
 ### 7.1 Rule of thumb
 
-- **Typical total: 5–10 epochs.** Start at 5, eval, then decide if more helps.
-- Very small datasets (< 30 episodes) may want slightly more epochs — but first, **collect more data**.
-- VLAs with a pretrained vision backbone typically need **fewer** epochs than training from scratch.
+- For a first run, 5 and 10 epochs are example checkpoints. Choose further training or collection based on held-out performance and coverage of the failing conditions.
 
 ### 7.2 Steps ↔ epochs conversion
 
@@ -295,10 +278,10 @@ Pass the resulting total with `--steps=<N>`; eval at intermediate checkpoints (`
 
 | Policy         | Batch | Steps (first run) | Notes                                                             |
 | -------------- | ----: | ----------------: | ----------------------------------------------------------------- |
-| `act`          |  8–16 |           30k–80k | Usually converges under 50k for single-task.                      |
-| `diffusion`    |  8–16 |          80k–150k | Benefits from longer training than ACT.                           |
-| `smolvla`      |   4–8 |           30k–80k | Pretrained VLM → converges fast.                                  |
-| `pi0` / `pi05` |   1–4 |           30k–80k | Memory-bound; use gradient accumulation for effective batch ≥ 16! |
+| `act`          |  8–16 |           30k–80k | Evaluate intermediate checkpoints within the run budget.          |
+| `diffusion`    |  8–16 |          80k–150k | Check held-out performance before extending the run.              |
+| `smolvla`      |   4–8 |           30k–80k | Record which pretrained components are frozen.                    |
+| `pi0` / `pi05` |   1–4 |           30k–80k | Gradient accumulation is an option when memory limits batch size. |
 
 ### 7.4 Batch size guidance
 
@@ -308,7 +291,7 @@ Pass the resulting total with `--steps=<N>`; eval at intermediate checkpoints (`
 
 ### 7.5 Scale LR schedule & checkpoints with `--steps`
 
-LeRobot's default schedulers (e.g. SmolVLA's cosine decay) use `scheduler_decay_steps=30_000`, which is sized for long training runs. When you shorten training (e.g. 5k–10k steps on a small dataset), **scale the scheduler down to match** — otherwise the LR stays near the peak and never decays. Same for checkpoint frequency.
+SmolVLA configures `scheduler_decay_steps=30_000`. For a shorter run, choose the warmup and decay lengths for the learning-rate curve you want to evaluate. The example below also saves a checkpoint at the final step.
 
 ```bash
 lerobot-train ... \
@@ -319,9 +302,9 @@ lerobot-train ... \
 
 Rule of thumb: set `scheduler_decay_steps ≈ steps`, and `save_freq` to whatever granularity you want for eval (e.g. every 1k–5k steps). Match `scheduler_warmup_steps` proportionally if your run is very short.
 
-### 7.6 SmolVLA: unfreeze the vision encoder for real gains
+### 7.6 SmolVLA vision encoder
 
-SmolVLA ships with `freeze_vision_encoder=True`. Unfreezing usually **improves performance substantially** on specialized tasks, at the cost of more VRAM and slower steps. Enable with:
+SmolVLA ships with `freeze_vision_encoder=True`. To test whether unfreezing helps on your task, compare with the frozen baseline on the same held-out conditions. The following command enables vision-encoder training.
 
 ```bash
 lerobot-train ... --policy.type=smolvla \
@@ -331,8 +314,7 @@ lerobot-train ... --policy.type=smolvla \
 
 ### 7.7 Signals to stop / keep going
 
-- Train loss plateaus → stop, save a Hub checkpoint.
-- Train loss still dropping and you're under 10 epochs → keep going.
+Compare intermediate checkpoints on held-out episodes or task rollouts. The training loss helps diagnose optimization. Use evaluation performance to decide whether further training helps.
 
 ---
 
@@ -370,7 +352,7 @@ lerobot-eval \
 ```
 
 - Use `--policy.path=outputs/train/.../checkpoints/<step>/pretrained_model` for local checkpoints.
-- `--eval.n_episodes` should be ≥ 50 for a stable success-rate estimate.
+- Choose `--eval.n_episodes` for the precision the comparison needs. Report successes and total attempts.
 - Available envs live in `src/lerobot/envs/`. See [`docs/source/libero.mdx`](./docs/source/libero.mdx), [`metaworld.mdx`](./docs/source/metaworld.mdx), [`robocasa.mdx`](./docs/source/robocasa.mdx), [`vlabench.mdx`](./docs/source/vlabench.mdx) for specific benchmarks.
 - To add a new benchmark, see [`docs/source/adding_benchmarks.mdx`](./docs/source/adding_benchmarks.mdx) and [`envhub.mdx`](./docs/source/envhub.mdx).
 
@@ -401,9 +383,9 @@ docker run --gpus all --rm -it \
 
 See [`docker/README.md`](./docker/README.md) for base-image details.
 
-### 8.3 Target success rates
+### 8.3 Interpreting success rates
 
-Single-task grasp-and-place with 50 clean episodes: ACT should reach **> 70% success** on the training configuration. Less → data problem (see §5), not model problem. Expect a drop when generalizing to new positions — scale episodes or diversity to recover.
+Define success for the task before evaluation. Report results on familiar and new positions separately and compare with the baseline under matching conditions. Use failed rollouts to distinguish gaps in demonstrations from observation, model or execution errors (§5.8).
 
 ---
 
@@ -412,5 +394,3 @@ Single-task grasp-and-place with 50 clean episodes: ACT should reach **> 70% suc
 - **Getting started:** [`installation.mdx`](./docs/source/installation.mdx) · [`il_robots.mdx`](./docs/source/il_robots.mdx) · [What makes a good dataset](https://huggingface.co/blog/lerobot-datasets)
 - **Per-policy docs:** browse [`docs/source/*.mdx`](./docs/source/) (policies, hardware, benchmarks, advanced training).
 - **Community:** [Discord](https://discord.com/invite/s3KuuzsPFb) · [Hub `LeRobot` tag](https://huggingface.co/datasets?other=LeRobot) · [Dataset visualizer](https://huggingface.co/spaces/lerobot/visualize_dataset)
-
-> Keep this file current. If you learn a rule that would prevent a class of user mistakes, add it here and in [`AGENTS.md`](./AGENTS.md).

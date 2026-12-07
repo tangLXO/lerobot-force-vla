@@ -1,0 +1,1776 @@
+diff --git a/examples/force_teacher/DESKTOP_UI.md b/examples/force_teacher/DESKTOP_UI.md
+index ef5ebd86..26a39007 100644
+--- a/examples/force_teacher/DESKTOP_UI.md
++++ b/examples/force_teacher/DESKTOP_UI.md
+@@ -1,6 +1,6 @@
+ # B601 中文操作工作台（Teacher capture）
+ 
+-默认入口为 Qt 六页工作台，使用现有 50 Hz 七轴遥操和录制后端。
++默认入口为 Qt 工作台。示范采集使用现有 50 Hz 七轴遥操，RL Teacher 使用独立的夹爪会话。
+ 
+ ```powershell
+ uv sync --locked --extra rebot --extra dataset --extra force-teacher-ui
+@@ -18,6 +18,37 @@ Qt 与原 Tk 入口默认读取项目根目录下唯一的日常参数文件 `b6
+ - **诊断与记录**：运行状态、错误、退出证据、只读复核及日志目录。
+ - **学生训练**：逐条分配训练／验证数据，运行 MLP／GRU，查看损失、完整序列曲线和 checkpoint。
+ - **学生部署**：加载模型、离线回放并启动七轴遥操。可在 Teacher 对照、Shadow 和学生保力之间切换。
++- **RL Teacher**：重建原生力窗口、预训练 BC、使用静止机械臂进行夹爪 SAC 微调，以及导出评估和奖励审计。
++
++## RL Teacher
++
++1. 在「数据与预训练」添加完整的 Teacher 会话目录。训练与验证目录按会话分开。同一个物体、两个目标的既有六条瓶子示教可用于训练集诊断。输入窗口从 Sidecar v2 的 Raw 力重建，默认保留决策时刻实际可用的最近 0.4 秒原生记录。要训练瓶子降力对照中使用的 BC，在预训练配置里设 `bc.relative_force_rate=true`。模型使用双侧力相对目标的偏差，以及从当前历史窗口估计的平均力变化率。这个选择随检查点保存，Shadow 使用相同的输入处理。
++2. 在「准备与配置」核对 I-P 硬件速度上限。本机张开和闭合均为 3000 °/s，闭合为正。「读取 I-P 硬件速度上限」只更新 Replay 和奖励使用的速度参考。默认 Actor 将高斯变量 `x` 映射为速度 `u = 400 × tanh(20 × x / 400)`，网络输出范围为 ±400 °/s。BC 和 Critic 使用 `v = u / 20`，零速附近初始探索标准差约 3 °/s，Actor 学习率为 `1e-7`。检查数据报告中的 `overrange`，超出网络输出范围的示教保留原始速度并从 BC 监督中排除。导出配置并运行 BC，再选择此次运行的 `best.pt` 与 `config.json`。旧模型须配套旧配置使用，采用新动作坐标需重新训练 BC。
++3. 在「准备与配置」填写物体标识并连接只读。关闭七轴示范录制准备，确认机械臂静止、物体有支撑、夹爪方向及力通道，手移出夹爪行程后再启动 RL 夹爪。硬件、I-P、Safety 和通信参数仍通过工作台原有的设备与调参入口设置。所有候选位置都由同一个 Owner 经 Safety 检查后提交。
++4. 在「模型与部署」先执行 BC Shadow。看到有效推理后，在「在线微调」切换 BC 接管，再开始微调。开始微调即使用原 BC 均值加配置的探索、按既定序列切换目标，经验进入 RL Replay；Actor 和温度保持冻结，只更新 Critic。达到最少预热次数只表示可以申请下一步，不代表 Critic 已可靠。核验在线经验和 Critic 后，单独点击“启用 Actor 更新”。此后才更新 Actor/温度，并在目标段边界切入 SAC 快照；自动冻结评估要求实际发生过 Actor 更新。暂停后继续沿用本会话的选择，新会话包括恢复会话均需重新启用 Actor。
++5. 「暂停微调」切回 I-P 并暂停更新和调度。「继续微调」使用原有经验和阶段。RL 页的「结束并保存」结束控制并走现有失能流程，随后提交 Sidecar。分别查看失能反馈、checkpoint 和 Sidecar 的保存结果。
++6. 下次启动时，使用原 BC checkpoint 和保存的 `rl/last.pt` 恢复学习。可单独修改 Actor、Critic、温度学习率及 `sac.utd`，模型、优化器动量、Replay（包括失败样本）和进度均保留，优化参数变更写入新检查点。`utd` 表示每条采样经验对应的 Critic 更新次数；额外轮次只更新 Critic，每组最后最多更新一次 Actor 和温度，与仓库官方 SAC 的额外 Critic 更新流程一致。例如 `utd=4` 为 4 次 Critic、最多 1 次 Actor 更新；Critic 预热及手动冻结仍不更新 Actor。其余 SAC 设置、输入/归一化/动作契约、奖励和 Replay 配置必须一致。恢复沿用保存的 Actor 权重，不自动回退或重新做 BC；预热采样仍用原 BC 均值加探索，启用 Actor 前需核验保存策略。单独部署选择 `rl/deployment.pt`，通过部署 Shadow 后再切换确定性部署。「评估对比」可分别运行 I-P、冻结 BC 和冻结 SAC。「标记扰动」只记录时间点。需要统计 2 N 偏差时，把 2 N 加入评估目标序列。
++
++新动作坐标下默认关闭 Critic 的 CQL 惩罚（`sac.conservative_weight=0`）和 Actor 白化（`sac.whiten_actor=false`）。BC 的观测标准化由 `bc.normalize_inputs` 控制。
++
++每次在线会话在对应运行目录保存 `rl/config.json`、`rl/last.pt`、`rl/deployment.pt` 和 `rl/evidence/`。最后一项是独立的 Sidecar v2 数据集，包含单夹爪状态、触觉当前帧、最终指令及原生 Raw/Sync。并行的 `stream/` 证据记录每个控制周期、动作来源、动作提议、故障与奖励分项。「记录与诊断」可对已封存的 `stream/` 导出 JSON、分段 CSV 和叠加 PNG，也可以按编辑后的奖励配置从原生力重算。默认故障终止奖励为 −2030。熵备份关闭时默认值为 −2020。正常截断有有效最终观测时保留自举。[SAC 备份公式](https://spinningup.openai.com/en/latest/algorithms/sac.html) · [时间限制处理](https://proceedings.mlr.press/v80/pardo18a.html)
++
++本机可用现有 RTX 5070 Python 环境加 Qt 与串口临时依赖启动。这个启动方式可用于「数据与预训练」和在线 Learner，Owner 推理仍在 CPU。
++
++```powershell
++$env:UV_PROJECT_ENVIRONMENT = 'outputs/force_student/.venv'
++uv run --no-sync --with 'PySide6==6.12.0' --with 'pyqtgraph==0.14.0' --with 'pyserial>=3.5,<4.0' python examples/force_teacher/b601_desktop.py
++```
++
++从命令行运行同一份离线训练时，可以直接读取原 I-P 速度设置。
++
++```powershell
++$env:PYTHONPATH = (Resolve-Path src).Path
++uv run --no-sync python -m lerobot.force_rl.offline --ip-settings b601_capture_parameters.json --output outputs/force_rl/bottle_bc_new --train outputs/teacher_bottle_grasp_3n_home_20261103 outputs/teacher_bottle_grasp_5n_home_20261103
++uv run --no-sync python -m lerobot.force_rl.demo --output outputs/force_rl/demo_new
++```
++
++## 遥操与示范录制
+ 
+ 首页的力曲线根据当前可见时间范围内的曲线极值自动缩放纵轴；横向拖动、缩放或新反馈到来时会更新。上方卡片显示最新值和各曲线在可见范围内界面采样点的最小、最大值，目标为请求目标。这些极值不等同于原始力数据的全速极值；断连或力反馈无效时不会显示相应的实时读数，历史曲线与其可见极值仍可查看。
+ 
+diff --git a/examples/force_teacher/b601_full_arm_recovery.py b/examples/force_teacher/b601_full_arm_recovery.py
+index 7f9e9ef5..a1dbdb39 100644
+--- a/examples/force_teacher/b601_full_arm_recovery.py
++++ b/examples/force_teacher/b601_full_arm_recovery.py
+@@ -110,11 +110,14 @@ def query_disabled_arm(
+         receipt["errors"].append(f"{type(exc).__name__}: {exc}")
+     finally:
+         if device is not None:
+-            try:
+-                if device.has_resources:
++            # Keep the serial close on the same query-only Owner.
++            for _ in range(2):
++                if not device.has_resources:
++                    break
++                try:
+                     device.close()
+-            except Exception as exc:
+-                receipt["errors"].append(f"close: {type(exc).__name__}: {exc}")
++                except Exception as exc:
++                    receipt["errors"].append(f"close: {type(exc).__name__}: {exc}")
+             receipt["transport_closed"] = not device.has_resources
+             if device.has_resources and retain is not None:
+                 retain(device)
+diff --git a/examples/force_teacher/b601_session.py b/examples/force_teacher/b601_session.py
+index 0bcb3f2f..9978762e 100644
+--- a/examples/force_teacher/b601_session.py
++++ b/examples/force_teacher/b601_session.py
+@@ -70,6 +70,7 @@ _UI_ACTIONS = frozenset(
+         "recover",
+         "start",
+         "student_mode",
++        "rl_command",
+         "preflight",
+         "apply",
+         "target",
+@@ -420,6 +421,8 @@ class SessionController:
+             save_settings="" if hardware_edit else "请先停止并断开设备",
+             load_calibration="" if hardware_edit else "请先停止并断开设备",
+         )
++        if self._retained:
++            result.update(connect="前次只读资源关闭未确认", recover="前次只读资源关闭未确认")
+         for key in ("resume", "approach", "position", "release"):
+             result[key] = "" if active else "请先启动控制会话"
+         if active:
+@@ -436,6 +439,12 @@ class SessionController:
+             if active and self._config is not None and self._config.student is not None
+             else "请从学生部署页启动会话"
+         )
++        rl_running = active and self._config is not None and self._config.rl is not None
++        result["rl_command"] = "" if rl_running else "请先启动 RL Teacher 夹爪会话"
++        if rl_running:
++            for key in ("apply", "resume", "approach", "position", "release", "edit_live"):
++                result[key] = "RL 会话使用已审定的夹爪配置及 RL Teacher 操作"
++            result["target"] = ""
+         for key in ("record_start", "record_finish", "record_discard", "record_outcome"):
+             result[key] = "请先启用录制准备并启动遥操"
+         if record_ready and not blocked_record and self._recording_values.get("enabled"):
+@@ -712,6 +721,16 @@ class SessionController:
+                 raise ValueError("请先加载 checkpoint 并启动部署")
+             self._live.submit("student_mode", mode)
+             self._changed("已提交保力动作来源切换")
++        elif action == "rl_command":
++            from lerobot.force_rl.online import COMMANDS
++
++            if self._capabilities()["rl_command"]:
++                raise ValueError(self._capabilities()["rl_command"])
++            command = payload.get("value")
++            if not isinstance(command, str) or command not in COMMANDS:
++                raise ValueError("未知 RL Teacher 操作")
++            self._live.submit("rl_command", command)
++            self._changed("已提交 RL 操作，等待 Owner 确认")
+         elif action == "preflight":
+             self._changed("正在检查参数与录制目录…", state="preflighting", error="")
+             if not self.demo:
+@@ -907,6 +926,8 @@ class SessionController:
+         if payload.get("confirmed") is not True:
+             raise ValueError("请确认机械设置、闭合方向和力通道，手已移开")
+         if self.demo:
++            if payload.get("rl") is not None:
++                raise ValueError("离线演示请使用 RL Teacher 数据页的合成演练")
+             self._control_is_gripper = payload.get("mode") in (
+                 "force",
+                 "gripper_hybrid",
+@@ -934,6 +955,22 @@ class SessionController:
+         self._changed("正在检查配置和录制目录…", state="preflighting", error="")
+         mode = payload.get("mode", "force" if self.gripper_only else "hybrid")
+         config = self._build_config(mode, confirmed=True, payload=payload)
++        rl_document = payload.get("rl")
++        if rl_document is not None:
++            from lerobot.force_rl.config import RLConfig
++
++            if self._recording_values.get("enabled"):
++                raise ValueError("请关闭七轴示范录制准备。RL 会话独立保存原生证据。")
++            object_id = rl_document.get("object_id", config.runtime.object_id)
++            if (
++                not isinstance(object_id, str)
++                or not 1 <= len(object_id.strip()) <= 128
++                or not object_id.isprintable()
++            ):
++                raise ValueError("请填写本次 RL 支撑物体的标识")
++            config = replace(config, runtime=replace(config.runtime, object_id=object_id.strip()))
++            rl_config = RLConfig.from_document(rl_document["settings"])
++            rl_config.validate_profile(config)
+         if payload.get("deployment") is not None:
+             if mode != "hybrid" or len(config.runtime.joint_names) != 7:
+                 raise ValueError("学生部署使用七轴遥操入口")
+@@ -960,6 +997,19 @@ class SessionController:
+             raise ValueError("预检后反馈已过期，请重新取得失能反馈")
+         folder = self._output_root / uuid.uuid4().hex
+         folder.mkdir(parents=True, exist_ok=False)
++        if rl_document is not None:
++            from lerobot.scripts.lerobot_force_teacher import RLDeploymentConfig
++
++            settings_path = folder / "rl_settings.json"
++            rl_config.save(settings_path)
++            checkpoints = {
++                field: Path(rl_document[field]).expanduser().resolve() if rl_document.get(field) else None
++                for field in ("bc_checkpoint", "deployment_checkpoint", "resume_checkpoint")
++            }
++            if checkpoints["bc_checkpoint"] is None:
++                raise ValueError("请选择 BC 预训练 checkpoint")
++            config = replace(config, rl=RLDeploymentConfig(settings=settings_path, **checkpoints))
++            config.validate()
+         path = folder / "reviewed.json"
+         config = replace(config, trace_root=folder / "run/stream")
+         operator_values = dict(self._values)
+@@ -1157,6 +1207,9 @@ class SessionController:
+         self._unconfirmed_calibration = result.get("calibration")
+         if isinstance(result.get("recording"), dict):
+             self._recording = copy.deepcopy(result["recording"])
++        final_rl = self._rl_result_status(result, path)
++        if final_rl is not None:
++            self._telemetry = final_rl
+         report = stop_report(result, path)
+         self._result_errors = tuple(str(error) for error in (result.get("errors") or ()))
+         self._error = report["summary"] if result.get("errors") else ""
+@@ -1165,6 +1218,38 @@ class SessionController:
+             state=None if initializing else ("disconnected" if self._exit_confirmed else "recovery_required"),
+         )
+ 
++    @staticmethod
++    def _rl_result_status(result, path):
++        """Retain final RL receipts and inspect legacy files as read-only evidence."""
++        if isinstance(result.get("rl_final"), dict):
++            return copy.deepcopy(result["rl_final"])
++        if not isinstance(result.get("config", {}).get("rl"), dict):
++            return None
++        folder = Path(path).parent
++        try:
++            with (folder / "stream/control.jsonl").open("rb") as handle:
++                handle.seek(0, io.SEEK_END)
++                offset = max(0, handle.tell() - 262_144)
++                handle.seek(offset)
++                lines = handle.read().splitlines()
++            if offset:
++                lines = lines[1:]
++            terminal = json.loads(lines[-1])
++            if not isinstance(terminal.get("rl"), dict):
++                return None
++            manifest = json.loads((folder / "stream/manifest.json").read_text(encoding="utf-8"))
++            terminal["rl_sidecar"] = manifest.get("metadata", {}).get("rl_sidecar", {})
++        except (OSError, ValueError, TypeError, AttributeError, IndexError):
++            return None
++        checkpoint, deployment = folder / "rl/last.pt", folder / "rl/deployment.pt"
++        if checkpoint.is_file():
++            terminal["rl"]["saved"] = {
++                "path": str(checkpoint.resolve()),
++                "deployment_path": str(deployment.resolve()) if deployment.is_file() else None,
++                "evidence": "existing_files",
++            }
++        return terminal
++
+     def _recover(self, generation):
+         if self.demo:
+             self._exit_confirmed = True
+@@ -1278,23 +1363,31 @@ class SessionController:
+         token = uuid.uuid4().hex
+         started = time.perf_counter_ns()
+         observed, cleanup = {}, {}
++        validated_ns = None
++        port = self._values["port"]
++        calibration_identity = asdict(calibration)
++        joint_age_ms = positive("只读位置年龄", float(self._values["start_feedback_max_age_ms"]))
++        force_age_ms = positive("只读力年龄", float(self._values["force_max_age_ms"]))
+         self._stop_monitor.clear()
+         self._changed("正在原串口只读复核夹爪失能及新鲜力反馈…", state="recovering")
+ 
+         def publish(row):
++            nonlocal validated_ns
+             reference = dict(row, monitor_session=token)
++            checked_ns = time.perf_counter_ns()
+             if not readonly_exit_reference(
+                 reference,
+                 session_token=token,
+                 started_ns=started,
+-                now_ns=time.perf_counter_ns(),
+-                joint_age_ms=float(self._values["start_feedback_max_age_ms"]),
+-                force_age_ms=float(self._values["force_max_age_ms"]),
++                now_ns=checked_ns,
++                joint_age_ms=joint_age_ms,
++                force_age_ms=force_age_ms,
+             ):
+                 raise ValueError("夹爪失能或力反馈未通过新鲜只读复核")
+             if not calibration.minimum_deg <= reference["q_measured_deg"] <= calibration.maximum_deg:
+                 raise ValueError("失能位置超出当前校准范围")
+             observed.update(reference)
++            validated_ns = checked_ns
+             self._stop_monitor.set()
+ 
+         self._services.get("monitor", monitor)(
+@@ -1305,34 +1398,50 @@ class SessionController:
+             cleanup.update,
+             retained=self._retained,
+         )
++        closed_ns = time.perf_counter_ns()
+         self._assert_current(generation)
+         calibration.require_unchanged()
+         if (
+             not observed
+             or self._retained
++            or asdict(calibration) != calibration_identity
++            or self._values["port"].casefold() != port.casefold()
++            or cleanup.get("read_only") is not True
++            or cleanup.get("motion_attempted") is not False
++            or cleanup.get("parameter_writes") is not False
+             or cleanup.get("transport_closed") is not True
+             or cleanup.get("sensor_closed") is not True
+         ):
+             raise ValueError("夹爪只读反馈或资源关闭证据不完整")
+-        if not readonly_exit_reference(
+-            observed,
+-            session_token=token,
+-            started_ns=started,
+-            now_ns=time.perf_counter_ns(),
+-            joint_age_ms=float(self._values["start_feedback_max_age_ms"]),
+-            force_age_ms=float(self._values["force_max_age_ms"]),
++        if (
++            not readonly_exit_reference(
++                observed,
++                session_token=token,
++                started_ns=started,
++                now_ns=validated_ns,
++                joint_age_ms=joint_age_ms,
++                force_age_ms=force_age_ms,
++            )
++            or not started <= validated_ns <= closed_ns
+         ):
+-            raise ValueError("夹爪只读复核收据已过期")
++            raise ValueError("夹爪只读复核观测时刻证据无效")
+         evidence = {
+             "source": "fresh_query_only_monitor",
+-            "port": self._values["port"],
++            "session_id": token,
++            "started_ns": started,
++            "validated_ns": validated_ns,
++            "closed_ns": closed_ns,
++            "freshness_scope": "at_validation_timestamp",
++            "joint_max_age_ms": joint_age_ms,
++            "force_max_age_ms": force_age_ms,
++            "port": port,
+             "motor_id": 7,
+             "read_only": True,
+             "motion_attempted": False,
+             "parameter_writes": False,
+             "hardware_ack": "unknown",
+             "disabled_feedback_observed": True,
+-            "calibration": asdict(calibration),
++            "calibration": calibration_identity,
+             "reference": observed,
+             "cleanup": cleanup,
+             "previous_exit_log": str(self._last_result_path),
+@@ -1344,7 +1453,9 @@ class SessionController:
+         self._recovery_evidence, self._exit_confirmed = evidence, True
+         self._telemetry = {}
+         self._changed(
+-            "夹爪已只读观察到失能且资源已关闭；请重新连接后确认启动", state="disconnected", error=""
++            "夹爪在复核观测时失能且资源已关闭；请重新连接取得新鲜反馈后确认启动",
++            state="disconnected",
++            error="",
+         )
+ 
+     def _camera_command(self, action, payload, generation):
+@@ -1585,6 +1696,20 @@ class SessionController:
+ 
+     def _poll(self):
+         self._drain_completions()
++        if self._retained and self._resources_stopped():
++            # A retained entry can outlive its handles. Unknown resource types
++            # still block recovery; a fresh query remains required after pruning.
++            retained = [
++                entry
++                for entry in self._retained
++                if any(
++                    getattr(resource, "has_resources", True)
++                    for resource in (entry[:2] if isinstance(entry, tuple) else (entry,))
++                )
++            ]
++            if len(retained) != len(self._retained):
++                self._retained[:] = retained
++                self._changed()
+         self._poll_verification()
+         if self.demo:
+             self._demo_poll()
+diff --git a/examples/force_teacher/b601_session_support.py b/examples/force_teacher/b601_session_support.py
+index dbc5c129..f954877a 100644
+--- a/examples/force_teacher/b601_session_support.py
++++ b/examples/force_teacher/b601_session_support.py
+@@ -177,14 +177,13 @@ def query_only_connection_failure(result, log_path=None):
+     if (
+         result.get("startup_evidence") is not None
+         or evidence.get("transport_closed") is not True
+-        or reason not in ("owner_connection_failed", "invalid_joint_feedback")
+         or disposition.get("status") != "not_attempted"
+         or disposition.get("per_joint_results") != []
+     ):
+         return False
+     # Older connection errors retained their complete audit in the result alone.
+-    # Feedback failures can drain it into control.jsonl, so their cause label is
+-    # never sufficient without a bound, complete trace closure.
++    # All other pre-start failures require the bound, complete query-only
++    # trace closure, independently of their controller or sensor error text.
+     if reason == "owner_connection_failed":
+         standalone = _query_only_audit(audit, 1)
+         if standalone is not None and standalone[1] > 0:
+@@ -375,7 +374,7 @@ def stop_report(result, path):
+         reason = f"历史日志只读重验通过：{reason}"
+     scope_label = "全臂七关节" if full_arm_result(result) else "夹爪"
+     exit_text = (
+-        "仅连接检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
++        "启动前检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
+         if query_only_connection_failure(result, log_path=path)
+         else f"已观察{scope_label}失能且串口关闭"
+         if exit_confirmation(result, log_path=path)
+@@ -569,6 +568,20 @@ def startup_description(receipt):
+     )
+ 
+ 
++def _close_monitor(device, sensor, lease):
++    """Close the serial transport and release the Sensor on the monitor thread."""
++    try:
++        if device.has_resources:
++            device.close()
++    finally:
++        try:
++            if lease is not None:
++                sensor.release_recorder(lease)
++        finally:
++            if sensor.has_resources:
++                sensor.disconnect()
++
++
+ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=None):
+     """Query-only preview; close both devices before transferring ownership."""
+     calibration.require_unchanged()
+@@ -578,12 +591,20 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
+     device = ReadonlyB601Transport(v["port"], DEFAULT_B601_JOINTS[-1:], baudrate=v["baudrate"])
+     sensor = X518Sensor(sensor_config(v))
+     lease = None
++    cleanup_errors = []
+     try:
+-        sensor.connect()
+-        lease = sensor.acquire_recorder()
+-        device.open()
+-        if not device.read_mapping(max_read_duration_s=v["startup_budget_s"]).is_valid:
+-            raise RuntimeError("电机映射读回失败")
++        try:
++            sensor.connect()
++            lease = sensor.acquire_recorder()
++        except Exception as exc:
++            raise RuntimeError(f"X518 连接失败（B601 串口尚未打开）。{exc}") from exc
++        try:
++            device.open()
++        except Exception as exc:
++            raise RuntimeError(f"B601 串口 {v['port']} 打开失败。{exc}") from exc
++        mapping = device.read_mapping(max_read_duration_s=v["startup_budget_s"])
++        if not mapping.is_valid:
++            raise RuntimeError(f"B601 映射读回失败。{mapping.error}")
+         deadline = time.monotonic() + v["startup_timeout_s"]
+         seen = False
+         while not stop.is_set():
+@@ -595,9 +616,9 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
+             now = time.perf_counter_ns()
+             try:
+                 force = sensor.read_latest_before(now, max_age_ms=v["force_max_age_ms"])
+-            except (RuntimeError, TimeoutError):
++            except (RuntimeError, TimeoutError) as exc:
+                 if seen or time.monotonic() >= deadline:
+-                    raise
++                    raise RuntimeError(f"X518 力反馈读取失败。{exc}") from exc
+                 stop.wait(v["monitor_interval_ms"] / 1000)
+                 continue
+             if not force.is_valid:
+@@ -624,24 +645,27 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None, *, retained=Non
+             stop.wait(v["monitor_interval_ms"] / 1000)
+     finally:
+         try:
+-            if device.has_resources:
+-                device.close()
+-        finally:
+-            try:
+-                if lease is not None:
+-                    sensor.release_recorder(lease)
+-            finally:
++            # A worker can finish just after a close timeout. Only this thread
++            # can finish closing the serial handle it opened.
++            for _ in range(2):
+                 try:
+-                    if sensor.has_resources:
+-                        sensor.disconnect()
+-                finally:
+-                    cleanup = {
+-                        "read_only": True,
+-                        "motion_attempted": False,
+-                        "transport_closed": not device.has_resources,
+-                        "sensor_closed": not sensor.has_resources,
+-                    }
+-                    if device.has_resources or sensor.has_resources:
+-                        retained.append((device, sensor, lease))
+-                    if cleanup_publish is not None:
+-                        cleanup_publish(cleanup)
++                    _close_monitor(device, sensor, lease)
++                except Exception as exc:
++                    cleanup_errors.append(f"{type(exc).__name__}: {exc}")
++                if not device.has_resources and not sensor.has_resources:
++                    break
++        finally:
++            cleanup = {
++                "read_only": True,
++                "motion_attempted": False,
++                "parameter_writes": False,
++                "transport_closed": not device.has_resources,
++                "sensor_closed": not sensor.has_resources,
++                "errors": cleanup_errors,
++            }
++            if not cleanup["transport_closed"] or not cleanup["sensor_closed"]:
++                retained.append((device, sensor, lease))
++            if cleanup_publish is not None:
++                cleanup_publish(cleanup)
++    if not cleanup["transport_closed"] or not cleanup["sensor_closed"]:
++        raise RuntimeError("只读资源关闭未确认。" + " / ".join(cleanup_errors))
+diff --git a/examples/force_teacher/b601_supervised_bench.py b/examples/force_teacher/b601_supervised_bench.py
+index 903d1433..f040841c 100644
+--- a/examples/force_teacher/b601_supervised_bench.py
++++ b/examples/force_teacher/b601_supervised_bench.py
+@@ -133,6 +133,9 @@ def run(output, *, execute=False, reviewed_config=None, live=None):
+     )
+     if live is not None and getattr(live, "recording", None) is not None:
+         result["recording"] = live.recording
++    final_rl = manifest.get("metadata", {}).get("rl_final")
++    if isinstance(final_rl, dict):
++        result["rl_final"] = final_rl
+     if config.student is not None and manifest and (config.trace_root / "control.jsonl").is_file():
+         from lerobot.force_student.deployment_report import summarize_deployment
+ 
+diff --git a/examples/force_teacher/b601_tuner.py b/examples/force_teacher/b601_tuner.py
+index 2bd3c30d..4e5530a4 100644
+--- a/examples/force_teacher/b601_tuner.py
++++ b/examples/force_teacher/b601_tuner.py
+@@ -19,6 +19,7 @@ import draccus
+ from b601_full_arm_recovery import query_disabled_arm
+ from b601_operator_panel import OperatorArmPage
+ from b601_profile_review import full_arm_profile_text, operator_teleoperation_summary, require_profile_pin
++from b601_session_support import query_only_connection_failure
+ from b601_supervised_bench import run
+ from b601_tuner_process import ProcessLive, run_in_process
+ from b601_tuner_recording import TASK_RESULTS, RecordingPage, load_full_arm_profile
+@@ -85,159 +86,6 @@ def closed_transport_evidence(result):
+     return isinstance(evidence, dict) and evidence.get("transport_closed") is True
+ 
+ 
+-def _query_only_audit(audit, next_sequence):
+-    """Validate one undropped audit segment, allowing an empty shutdown tail."""
+-    if (
+-        not isinstance(audit, dict)
+-        or audit.get("complete") is not True
+-        or not isinstance(audit.get("events"), list)
+-    ):
+-        return None
+-    queries = 0
+-    for event in audit["events"]:
+-        if (
+-            not isinstance(event, dict)
+-            or type(event.get("sequence")) is not int
+-            or event["sequence"] != next_sequence
+-        ):
+-            return None
+-        next_sequence += 1
+-        if event.get("kind") == "query_rx":
+-            continue
+-        if event.get("kind") != "query_attempt":
+-            return None
+-        queries += 1
+-        try:
+-            packet = bytes.fromhex(event.get("data_hex", ""))
+-        except (TypeError, ValueError):
+-            return None
+-        if (
+-            len(packet) != 30
+-            or packet[:4] != b"\x55\xaa\x1e\x03"
+-            or int.from_bytes(packet[13:17], "little") != 0x7FF
+-            or packet[23] not in (0x33, 0xCC)
+-        ):
+-            return None
+-    return next_sequence, queries
+-
+-
+-def _query_only_control_closure(result, log_path, shutdown_audit):
+-    """Bind drained control audits to this result's fixed sibling trace files, read-only."""
+-    try:
+-        result_path = Path(log_path).expanduser().resolve(strict=True)
+-        if not result_path.is_file():
+-            return False
+-        # The queue retains tuples while JSON stores lists. Compare the same
+-        # serialized representation before trusting a caller-provided path.
+-        recorded = json.loads(result_path.read_bytes())
+-        if recorded != json.loads(json.dumps(result, allow_nan=False)):
+-            return False
+-        stream = (result_path.parent / "stream").resolve(strict=True)
+-        if stream.parent != result_path.parent:
+-            return False
+-        manifest_path = (stream / "manifest.json").resolve(strict=True)
+-        control_path = (stream / "control.jsonl").resolve(strict=True)
+-        if manifest_path.parent != stream or control_path.parent != stream:
+-            return False
+-        manifest = json.loads(manifest_path.read_bytes())
+-        if not isinstance(manifest, dict):
+-            return False
+-        run_uid = manifest.get("run_uid")
+-        if not isinstance(run_uid, str) or not run_uid:
+-            return False
+-        metadata = manifest.get("metadata")
+-        configuration = recorded.get("config")
+-        manifest_config = metadata.get("config") if isinstance(metadata, dict) else None
+-        if not isinstance(configuration, dict) or not isinstance(manifest_config, dict):
+-            return False
+-        if any(
+-            manifest_config.get(key) != configuration.get(key) for key in ("b601", "runtime", "initial_mode")
+-        ):
+-            return False
+-        files = manifest.get("files")
+-        control = files.get("control.jsonl") if isinstance(files, dict) else None
+-        if (
+-            not isinstance(control, dict)
+-            or type(control.get("rows")) is not int
+-            or control["rows"] < 0
+-            or type(control.get("size_bytes")) is not int
+-            or control["size_bytes"] < 0
+-            or not isinstance(control.get("sha256"), str)
+-        ):
+-            return False
+-        digest = hashlib.sha256()
+-        rows = size = queries = 0
+-        next_sequence = 1
+-        before = control_path.stat()
+-        with control_path.open("rb") as handle:
+-            for raw in handle:
+-                digest.update(raw)
+-                size += len(raw)
+-                if not raw.strip():
+-                    continue
+-                row = json.loads(raw)
+-                if (
+-                    not isinstance(row, dict)
+-                    or row.get("run_uid") != run_uid
+-                    or row.get("startup_evidence") is not None
+-                    or row.get("send_status") != "none"
+-                    or row.get("send_start_ns") is not None
+-                    or row.get("send_end_ns") is not None
+-                    or row.get("q_sent_deg") is not None
+-                    or row.get("submitted_action") not in (None, {})
+-                ):
+-                    return False
+-                part = _query_only_audit(row.get("device_io_evidence"), next_sequence)
+-                if part is None:
+-                    return False
+-                next_sequence, count = part
+-                queries += count
+-                rows += 1
+-        after = control_path.stat()
+-        if (
+-            (before.st_size, before.st_mtime_ns, before.st_ino)
+-            != (after.st_size, after.st_mtime_ns, after.st_ino)
+-            or rows != control["rows"]
+-            or size != control["size_bytes"]
+-            or digest.hexdigest() != control["sha256"]
+-        ):
+-            return False
+-        tail = _query_only_audit(shutdown_audit, next_sequence)
+-        return tail is not None and queries + tail[1] > 0
+-    except (OSError, ValueError, TypeError, RuntimeError):
+-        return False
+-
+-
+-def query_only_connection_failure(result, log_path=None):
+-    """Permit retry after a closed, proven pre-start query failure; never claim motor-off."""
+-    if not isinstance(result, dict):
+-        return False
+-    evidence = result.get("shutdown_evidence") or {}
+-    if not isinstance(evidence, dict):
+-        return False
+-    disposition = evidence.get("fault_disposition") or {}
+-    audit = evidence.get("device_io_evidence") or {}
+-    if not isinstance(disposition, dict) or not isinstance(audit, dict):
+-        return False
+-    reason = disposition.get("reason")
+-    if (
+-        result.get("startup_evidence") is not None
+-        or evidence.get("transport_closed") is not True
+-        or reason not in ("owner_connection_failed", "invalid_joint_feedback")
+-        or disposition.get("status") != "not_attempted"
+-        or disposition.get("per_joint_results") != []
+-    ):
+-        return False
+-    # Older connection errors retained their complete audit in the result alone.
+-    # Feedback failures can drain it into control.jsonl, so their cause label is
+-    # never sufficient without a bound, complete trace closure.
+-    if reason == "owner_connection_failed":
+-        standalone = _query_only_audit(audit, 1)
+-        if standalone is not None and standalone[1] > 0:
+-            return True
+-    return log_path is not None and _query_only_control_closure(result, log_path, audit)
+-
+-
+ def exit_confirmation(result, log_path=None):
+     """GUI restarts cannot erase an unconfirmed motor disposition."""
+     if not isinstance(result, dict):
+@@ -421,7 +269,7 @@ def stop_report(result, path):
+         reason = f"历史日志只读重验通过：{reason}"
+     scope_label = "全臂七关节" if full_arm_result(result) else "夹爪"
+     exit_text = (
+-        "仅连接检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
++        "启动前检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
+         if query_only_connection_failure(result, log_path=path)
+         else f"已观察{scope_label}失能且串口关闭"
+         if exit_confirmation(result, log_path=path)
+@@ -683,6 +531,7 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None):
+                     cleanup = {
+                         "read_only": True,
+                         "motion_attempted": False,
++                        "parameter_writes": False,
+                         "transport_closed": not device.has_resources,
+                         "sensor_closed": not sensor.has_resources,
+                     }
+diff --git a/examples/force_teacher/b601_tuner_process.py b/examples/force_teacher/b601_tuner_process.py
+index b8766b1d..d1f4449c 100644
+--- a/examples/force_teacher/b601_tuner_process.py
++++ b/examples/force_teacher/b601_tuner_process.py
+@@ -70,6 +70,7 @@ class ProcessLive:
+             "parameters",
+             "target",
+             "student_mode",
++            "rl_command",
+             "resume",
+             "approach",
+             "position",
+@@ -317,6 +318,8 @@ def control_worker(output, reviewed_config, live, result_queue):
+             for evidence in completed:
+                 if isinstance(result, dict):
+                     result.update(shutdown_evidence=evidence["shutdown_evidence"], valid=False)
++                    if isinstance(evidence.get("rl_final"), dict):
++                        result["rl_final"] = evidence["rl_final"]
+                     result.setdefault("errors", []).extend(evidence["cleanup_errors"])
+                     try:
+                         (Path(output) / "result.json").write_text(
+diff --git a/examples/force_teacher/desktop/window.py b/examples/force_teacher/desktop/window.py
+index 4d93b7b2..11ca6bcd 100644
+--- a/examples/force_teacher/desktop/window.py
++++ b/examples/force_teacher/desktop/window.py
+@@ -24,6 +24,7 @@ from .widgets import CollapsibleBox, MetricCard, PreviewDecoder, PreviewLabel, c
+ 
+ require_package("PySide6", "force-teacher-ui")
+ 
++from .rl_pages import RLTeacherPage  # noqa: E402
+ from .student_pages import StudentDeploymentPage, StudentTrainingPage  # noqa: E402
+ 
+ JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll")
+@@ -276,7 +277,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
+         self.navigation = QtWidgets.QListWidget()
+         self.navigation.setObjectName("navigation")
+         self.navigation.setFixedWidth(162)
+-        self.navigation.addItems(("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署"))
++        self.navigation.addItems(
++            ("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署", "RL Teacher")
++        )
+         body.addWidget(self.navigation)
+         self.pages = QtWidgets.QStackedWidget()
+         body.addWidget(self.pages, 1)
+@@ -292,6 +295,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
+         self.student_deployment = StudentDeploymentPage(self)
+         self.student_training = StudentTrainingPage(self, self.student_deployment.set_checkpoint)
+         self.pages.addWidget(self.student_deployment.page)
++        self.rl_teacher = RLTeacherPage(self)
++        self.pages.addWidget(self.rl_teacher.page)
+         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
+         self.navigation.currentRowChanged.connect(self._page_changed)
+         self.navigation.setCurrentRow(0)
+@@ -1692,6 +1697,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
+             "preview_cameras": "相机预览",
+             "bind_cameras": "保存相机绑定",
+             "close_camera_preview": "关闭相机预览",
++            "rl_command": "切换 RL Teacher 阶段",
+             "load_settings": "加载参数",
+             "save_settings": "保存参数",
+             "load_calibration": "加载校准",
+@@ -2032,6 +2038,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
+                     )
+             self._last_results = results
+         self.student_deployment.refresh(snapshot)
++        self.rl_teacher.refresh(snapshot)
+ 
+     @staticmethod
+     def _set_tone(widget, property_name, tone):
+@@ -2330,6 +2337,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
+             if self.pages.currentIndex() in (0, 1):
+                 self.charts.append(self.controller.snapshot().telemetry or {})
+             self.charts.render()
++            if (
++                self.pages.currentWidget() == self.rl_teacher.page
++                and self.rl_teacher.tabs.currentIndex() == 2
++            ):
++                self.rl_teacher.render(self.controller.snapshot().telemetry or {})
+             if self.pages.currentIndex() == 0 and self.charts.revision != previous_revision:
+                 self._refresh_home_force_extrema()
+         except Exception as exc:
+@@ -2380,7 +2392,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
+             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(directory)))
+ 
+     def closeEvent(self, event):  # noqa: N802 - Qt virtual method.
+-        jobs = (self.student_training.job, self.student_deployment.job)
++        jobs = (self.student_training.job, self.student_deployment.job, *self.rl_teacher.jobs)
+         for job in jobs:
+             job.cancel()
+         if not self.controller.closed:
+diff --git a/src/lerobot/force_control/runtime.py b/src/lerobot/force_control/runtime.py
+index b535dcf9..696de349 100644
+--- a/src/lerobot/force_control/runtime.py
++++ b/src/lerobot/force_control/runtime.py
+@@ -106,7 +106,7 @@ _MODE_COMMANDS = frozenset(
+         "student_episode",
+     )
+ )
+-_OWNER_COMMANDS = _MODE_COMMANDS | {"parameters", "target", "segment"}
++_OWNER_COMMANDS = _MODE_COMMANDS | {"parameters", "target", "segment", "rl_command"}
+ 
+ 
+ @dataclass(frozen=True)
+@@ -237,6 +237,7 @@ class ForceRuntime:
+         stop_event=None,
+         student=None,
+         student_mode="teacher",
++        rl_control=None,
+     ):
+         """Validate disconnected interfaces and retain no hardware access in the controller."""
+         self.device, self.sensor, self.controller, self.safety, self.trace = (
+@@ -273,6 +274,7 @@ class ForceRuntime:
+         self._leader_input_cache = None
+         self._leader_sample_cache = None
+         self._stop = threading.Event() if stop_event is None else stop_event
++        self._priority_stop_reason = None
+         self.epoch = 0
+         self.segment_id = 0
+         self.tick_id = 0
+@@ -288,6 +290,9 @@ class ForceRuntime:
+         self.mode = "TEACHER"
+         self.student = student
+         self.student_mode = student_mode
++        self.rl_control = rl_control
++        self._rl_fault_time = None
++        self._rl_fault_reason = None
+         self._shadow_error = None
+         self._handover_after_ns = None
+         self._fault_disposition = None
+@@ -373,8 +378,10 @@ class ForceRuntime:
+         if not self._started or self.owner != threading.get_ident():
+             raise RuntimeError("Runtime operation must run in the active bus owner")
+ 
+-    def request_stop(self):
++    def request_stop(self, reason=None):
+         """Latch a priority user stop, independently of the ordinary mailbox."""
++        if reason is not None and self._priority_stop_reason is None:
++            self._priority_stop_reason = reason
+         self._stop.set()
+ 
+     def post(self, kind, *, version, epoch, value=None):
+@@ -406,10 +413,11 @@ class ForceRuntime:
+ 
+     def _fault(self, reason):
+         if self._fault_disposition is None:
++            if self.rl_control is not None:
++                self._rl_fault_time = self.clock()
++                self._rl_fault_reason = reason
+             self.controller.fault(reason)
+             self.safety.latch_fault(reason)
+-            self._close_force_subscription()
+-            self._invalidate_reference(preserve_last_sent=True)
+             try:
+                 self._fault_disposition = self.device.emergency_stop(reason)
+             except Exception as exc:
+@@ -420,6 +428,11 @@ class ForceRuntime:
+                     "error": repr(exc),
+                     "reason": reason,
+                 }
++            try:
++                self._close_force_subscription()
++            except Exception as exc:
++                self._fault_disposition["force_unsubscribe_error"] = repr(exc)
++            self._invalidate_reference(preserve_last_sent=True)
+ 
+     def _close_force_subscription(self):
+         if self._force_subscription is not None:
+@@ -445,6 +458,8 @@ class ForceRuntime:
+                 sample = subscription.get_nowait()
+             except queue.Empty:
+                 break
++            if self.rl_control is not None:
++                self.rl_control.observe_raw(sample)
+             if not sample.is_valid:
+                 continue
+             now = self.clock()
+@@ -509,9 +524,13 @@ class ForceRuntime:
+             self.controller.reset_fault()
+             self.safety.reset_fault()
+             self._stop.clear()
++            self._priority_stop_reason = None
+             self._fault_disposition = None
+             self._invalidate_reference()
+             self._reset_force_subscription()
++            if self.rl_control is not None:
++                self.rl_control.reset_reference(now, "operator_reset")
++                self._rl_fault_time = self._rl_fault_reason = None
+             if self._cached_feedback:
+                 self.device._latest_snapshot = None
+                 session = getattr(self.device, "_full_validation_session", None)
+@@ -596,6 +615,8 @@ class ForceRuntime:
+             self.last_sent = measured
+             self.last_success_tick = self.last_send_start = None
+             self.last_tick_start = self.clock()
++            if self.rl_control is not None:
++                self.rl_control.reset_reference(self.last_tick_start, "start")
+         elif command.kind == "resume":
+             self.controller.resume(now, measured, force_N=force.mean_N)
+             self.safety.reset_motion_reference(preserve_budget=True)
+@@ -676,6 +697,12 @@ class ForceRuntime:
+             self._check_validation_target(target=command.value)
+             self.controller.set_target(command.value)
+             self.last_success_tick = None
++        elif command.kind == "rl_command":
++            if self.rl_control is None:
++                raise ValueError("RL Teacher session is unavailable")
++            result = self.rl_control.request(command.value)
++            if result is None and command.value == "mark_disturbance":
++                self.event = "contact_change_recovery"
+         elif command.kind == "student_mode":
+             if command.value not in ("teacher", "shadow", "student") or (
+                 command.value != "teacher" and self.student is None
+@@ -872,7 +899,7 @@ class ForceRuntime:
+                 return self._finish_tick(row, start, 1 / self.config.control_hz)
+             reset_applied = False
+             if self._stop.is_set():
+-                self._fault("user_stop")
++                self._fault(self._priority_stop_reason or "user_stop")
+             # Reset is an explicit owner event, accepted even while normal reads are blocked.
+             # It only enters DISABLED; the following tick must reacquire valid inputs.
+             if self.controller.phase == ControlPhase.FAULT:
+@@ -1069,6 +1096,11 @@ class ForceRuntime:
+                     snapshot.is_valid,
+                     **self._leader_inputs(intent),
+                 )
++                if self.rl_control is not None and self.controller.phase in (
++                    ControlPhase.APPROACH,
++                    ControlPhase.FORCE_TRACK,
++                ):
++                    self.rl_control.before_proposal(self, anchor, force)
+                 proposal = self.controller.propose(inputs)
+                 if self.mode == "TELEOP":
+                     if intent is None or "gripper.pos" not in dict(intent.goals):
+@@ -1124,10 +1156,15 @@ class ForceRuntime:
+                     blocked_direction=decision.blocked_direction,
+                 )
+                 if decision.fault_reason or proposal.failure_reason:
++                    if self.rl_control is not None and decision.fault_reason:
++                        row["rl_safety_rejection"] = decision.fault_reason
+                     self._fault(decision.fault_reason or proposal.failure_reason)
++                elif self.rl_control is not None and self.rl_control.finished:
++                    # Keep the final observation for Replay without submitting another action.
++                    row["teacher_active"] = False
+                 elif proposal.command_enabled:
+                     if self._stop.is_set():
+-                        self._fault("user_stop_before_send")
++                        self._fault(self._priority_stop_reason or "user_stop_before_send")
+                     elif self.clock() >= (
+                         start + 2 * self._period_ns
+                         if self._cached_feedback
+@@ -1142,7 +1179,9 @@ class ForceRuntime:
+                         age_check = self.safety.check_inputs(inputs, now_ns=self.clock())
+                         if age_check is not None:
+                             self._fault(age_check.fault_reason)
+-                        elif self._stop.is_set() or self.clock() >= (
++                        elif self._stop.is_set():
++                            self._fault(self._priority_stop_reason or "user_stop_before_send")
++                        elif self.clock() >= (
+                             start + 2 * self._period_ns
+                             if self._cached_feedback
+                             else start + self.config.tick_deadline_ms * 1e6
+@@ -1279,7 +1318,7 @@ class ForceRuntime:
+                                     and proposal.next_phase == ControlPhase.FORCE_TRACK
+                                     and proposal.delta_contact_deg == 0
+                                     and self.mode != "TELEOP"
+-                                    and row["gripper_action_source"] != "student"
++                                    and row["gripper_action_source"] not in ("student", "force_rl")
+                                 )
+                                 if result.clipped_deg != decision.q_after_safety_deg:
+                                     row["clip_flags"].append("driver_clip")
+@@ -1346,6 +1385,14 @@ class ForceRuntime:
+         elif proposal.phase != ControlPhase.FORCE_TRACK or self.controller.contact_alignment_pending:
+             source = "transition" if proposal.next_phase == ControlPhase.FORCE_TRACK else "teacher"
+         row["gripper_action_source"] = source
++        if self.rl_control is not None:
++            aligned = (
++                source == "teacher"
++                and proposal.phase == proposal.next_phase == ControlPhase.FORCE_TRACK
++                and not self.controller.contact_alignment_pending
++                and proposal.delta_contact_deg == 0
++            )
++            return self.rl_control.propose(row, proposal, aligned)
+         if self.student is None or self.student_mode == "teacher":
+             return proposal
+         from lerobot.force_student.data import holding_decision
+@@ -1408,6 +1455,11 @@ class ForceRuntime:
+ 
+     def _finish_tick(self, row, start, dt, *, startup=False):
+         """Publish every transition and retain failed/disabled evidence."""
++        if self.rl_control is not None and not startup and self.controller.phase != ControlPhase.FAULT:
++            try:
++                self._check_force_peaks()
++            except Exception as exc:
++                self._fault(str(exc))
+         elapsed = (self.clock() - start) / 1e9
+         if (
+             self._cached_feedback
+@@ -1500,6 +1552,22 @@ class ForceRuntime:
+             row["contact_event"] = (
+                 "contact_lost" if row["contact_estimate"] == "no_contact" else "contact_restored"
+             )
++        rl_messages = []
++        if self.rl_control is not None:
++            try:
++                rl_messages = self.rl_control.finish_tick(
++                    row, self.clock(), self._rl_fault_time, self._rl_fault_reason
++                )
++            except Exception as exc:
++                self._fault(f"rl_evidence_error: {exc}")
++                row.update(
++                    phase=str(ControlPhase.FAULT),
++                    label_valid=False,
++                    safety_override=True,
++                    failure_reason=self.controller.fault_reason,
++                    fault_disposition=self._fault_disposition,
++                )
++            row["rl_cycle_ns"] = self.clock() - start
+         if not self.trace.submit(row):
+             self._fault("control_trace_incomplete")
+             # Consumers must never bind a frame to an unpersistable successful-looking tick.
+@@ -1511,6 +1579,21 @@ class ForceRuntime:
+                 fault_disposition=self._fault_disposition,
+             )
+             row.update(annotate_capture(row))
++        else:
++            for kind, value in rl_messages:
++                try:
++                    self.rl_control.learner.submit(kind, value)
++                except Exception as exc:
++                    self._fault(f"rl_learner_transport: {exc}")
++                    row = {
++                        **row,
++                        "phase": str(ControlPhase.FAULT),
++                        "label_valid": False,
++                        "safety_override": True,
++                        "failure_reason": self.controller.fault_reason,
++                        "fault_disposition": self._fault_disposition,
++                    }
++                    break
+         self.latest_row = row
+         self.tick_id += 1
+         return row
+@@ -1539,7 +1622,7 @@ class ForceRuntime:
+             if on_service is not None:
+                 on_service()
+             if self._stop.is_set():
+-                return self.tick(communication_only=True, io_error="user_stop")
++                return self.tick(communication_only=True, io_error=self._priority_stop_reason or "user_stop")
+             remaining = (deadline_ns - self.clock()) / 1e9
+             if remaining > 0:
+                 interval = (
+@@ -1580,7 +1663,7 @@ class ForceRuntime:
+                 self.controller.phase not in (ControlPhase.DISABLED, ControlPhase.FAULT)
+                 or self.mode == "TELEOP"
+             ):
+-                self._fault("owner_teardown_while_active")
++                self._fault(self._priority_stop_reason or "owner_teardown_while_active")
+         except BaseException as exc:
+             errors.append(exc)
+         try:
+@@ -1589,8 +1672,12 @@ class ForceRuntime:
+             errors.append(exc)
+         finally:
+             self._started = False
+-            self._close_force_subscription()
+-            self._capture_shutdown_evidence()
++            try:
++                self._close_force_subscription()
++            except BaseException as exc:
++                errors.append(exc)
++            finally:
++                self._capture_shutdown_evidence()
+         if len(errors) == 1:
+             raise errors[0]
+         if errors:
+diff --git a/src/lerobot/scripts/lerobot_force_teacher.py b/src/lerobot/scripts/lerobot_force_teacher.py
+index 9601ec12..1e55e07d 100644
+--- a/src/lerobot/scripts/lerobot_force_teacher.py
++++ b/src/lerobot/scripts/lerobot_force_teacher.py
+@@ -6,9 +6,11 @@
+ # SI unit N remains explicit in configuration dimensions.
+ # ruff: noqa: N815
+ 
++import gc
+ import json
+ import time
+ import uuid
++from collections import deque
+ from dataclasses import asdict, dataclass, field, replace
+ from pathlib import Path
+ 
+@@ -58,6 +60,24 @@ class StudentDeploymentConfig:
+             raise ValueError(f"Checkpoint not found: {self.checkpoint}")
+ 
+ 
++@dataclass(frozen=True)
++class RLDeploymentConfig:
++    """Reviewed RL settings and policy artifacts for the stationary-arm gripper owner."""
++
++    settings: Path
++    bc_checkpoint: Path
++    deployment_checkpoint: Path | None = None
++    resume_checkpoint: Path | None = None
++
++    def validate(self, profile):
++        from lerobot.force_rl.config import RLConfig
++
++        for path in (self.settings, self.bc_checkpoint, self.deployment_checkpoint, self.resume_checkpoint):
++            if path is not None and not path.is_file():
++                raise ValueError(f"RL settings or checkpoint file not found: {path}")
++        RLConfig.load(self.settings).validate_profile(profile)
++
++
+ def _remember_exit_errors(trace, errors):
+     """Retain earlier failures while resource cleanup needs another observation."""
+     recorded = trace.metadata.setdefault("cleanup_errors", [])
+@@ -103,6 +123,7 @@ def finalize_retained_benches() -> list[dict]:
+         service, sensor, trace = session[:3]
+         leader = session[3] if len(session) >= 4 else None
+         capture = session[4] if len(session) >= 5 else None
++        rl_session = session[5] if len(session) >= 6 else None
+         if service.has_resources or (leader is not None and leader.has_resources):
+             continue
+         if capture is not None:
+@@ -111,6 +132,15 @@ def finalize_retained_benches() -> list[dict]:
+             except Exception as exc:
+                 _remember_exit_errors(trace, [exc])
+                 continue
++        if rl_session is not None and rl_session.has_resources:
++            try:
++                rl_session.close(timeout_s=0.1)
++            except Exception as exc:
++                _remember_exit_errors(trace, [exc])
++                if rl_session.has_resources:
++                    continue
++        if rl_session is not None:
++            trace.metadata["rl_final"] = rl_session.status_row(service.runtime.latest_row or {})
+         if leader is not None:
+             trace.metadata["leader_shutdown"] = {
+                 "resources_retained": False,
+@@ -138,6 +168,7 @@ def finalize_retained_benches() -> list[dict]:
+                 "shutdown_evidence": shutdown,
+                 "cleanup_errors": list(trace.metadata.get("cleanup_errors", [])),
+                 "valid": False,
++                **({"rl_final": trace.metadata["rl_final"]} if rl_session is not None else {}),
+             }
+         )
+     return completed
+@@ -180,6 +211,7 @@ class ForceTeacherRunConfig:
+     trace_join_timeout_s: float = 2.0
+     recording: TeacherRecordConfig | None = None
+     student: StudentDeploymentConfig | None = None
++    rl: RLDeploymentConfig | None = None
+     fake_sample_rate_hz: float = 200.0
+     fake_response_time_s: float = 0.03
+     fake_relaxation_N_s: float = 0.0
+@@ -188,6 +220,8 @@ class ForceTeacherRunConfig:
+         """Validate intent and profile before any transport may be opened."""
+         if self.student is not None:
+             self.student.validate()
++        if self.rl is not None:
++            self.rl.validate(self)
+         if self.recording is not None:
+             self.recording.validate()
+             if self.runtime.control_hz != 50:
+@@ -494,7 +528,10 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+     leader = _leader_worker(config)
+     leader_version = None
+     capture = None
++    rl_session = None
+     preview_at = 0.0
++    gc_callback = None
++    gc_events = deque(maxlen=64)
+ 
+     def publish_leader():
+         nonlocal leader_version
+@@ -521,6 +558,30 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+                 if str(exc) != "Timed out waiting for owner evidence":
+                     raise
+ 
++    def wait_fresh_sample(*, not_before_ns=None):
++        ready_by = time.monotonic() + config.startup_timeout_s
++        while True:
++            if live is not None and live.stop.is_set():
++                raise RuntimeError("user_stop_before_owner_start")
++            anchor_ns = time.perf_counter_ns()
++            try:
++                sample = sensor.read_latest_before(anchor_ns, max_age_ms=config.safety.force_max_age_ms)
++            except (RuntimeError, TimeoutError):
++                sample = None
++            if (
++                sample is not None
++                and sample.sequence >= trace.start_sequence
++                and (
++                    not_before_ns is None
++                    or (sample.timestamp_ns >= not_before_ns and sample.arrival_timestamp_ns >= not_before_ns)
++                )
++            ):
++                return sample, anchor_ns
++            if time.monotonic() >= ready_by:
++                stage = "post-subscription" if not_before_ns is None else "post-GC"
++                raise TimeoutError(f"No fresh {stage} force sample")
++            time.sleep(min(1 / config.runtime.control_hz, max(0, ready_by - time.monotonic())))
++
+     errors, started, complete = [], False, False
+     owner_start_attempted = False
+     try:
+@@ -531,6 +592,17 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+ 
+             runtime.student = StudentInference(config.student.checkpoint)
+             trace.metadata["student_checkpoint"] = runtime.student.identity
++        if config.rl is not None:
++            from lerobot.force_rl.session import RLSession
++
++            rl_session = RLSession(config)
++            runtime.rl_control = rl_session.start(lambda: live is not None and live.stop.is_set())
++            trace.metadata["rl_config"] = rl_session.config.document()
++            trace.metadata["rl_checkpoint"] = {
++                "bc": rl_session.bc.version,
++                "deployment": rl_session.deployment.version,
++                "resume": config.rl.resume_checkpoint,
++            }
+         if live is not None and live.stop.is_set():
+             raise RuntimeError("user_stop_before_connect")
+         if config.recording is not None:
+@@ -561,21 +633,47 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+         sensor.connect()
+         trace.start()
+         started = True
+-        ready_by = time.monotonic() + config.startup_timeout_s
+-        while True:
+-            if live is not None and live.stop.is_set():
+-                raise RuntimeError("user_stop_before_owner_start")
+-            try:
+-                sample = sensor.read_latest_before(
+-                    time.perf_counter_ns(), max_age_ms=config.safety.force_max_age_ms
++        wait_fresh_sample()
++        if rl_session is not None:
++            rl_session.start_evidence(
++                sensor,
++                service,
++                force_instance=config.runtime.force_instance,
++                timeout_s=config.startup_timeout_s,
++            )
++        if live is not None and live.stop.is_set():
++            raise RuntimeError("user_stop_before_owner_start")
++        if rl_session is not None:
++
++            def record_gc(phase, info):
++                gc_events.append(
++                    {
++                        "phase": phase,
++                        "perf_ns": time.perf_counter_ns(),
++                        "generation": info["generation"],
++                        "collected": info["collected"],
++                    }
+                 )
+-            except (RuntimeError, TimeoutError):
+-                sample = None
+-            if sample is not None and sample.sequence >= trace.start_sequence:
+-                break
+-            if time.monotonic() >= ready_by:
+-                raise TimeoutError("No fresh post-subscription force sample")
+-            time.sleep(min(1 / config.runtime.control_hz, max(0, ready_by - time.monotonic())))
++
++            gc_callback = record_gc
++            gc.callbacks.append(gc_callback)
++            # Finish the cold RL/Sidecar object graph before the Owner starts
++            # its feedback deadlines. Automatic GC remains enabled afterwards.
++            preflight_gc = {"generation": 2, "start_ns": time.perf_counter_ns()}
++            trace.metadata["gc_preflight"] = preflight_gc
++            try:
++                preflight_gc["collected"] = gc.collect(2)
++            finally:
++                preflight_gc["end_ns"] = time.perf_counter_ns()
++            sample, anchor_ns = wait_fresh_sample(not_before_ns=preflight_gc["end_ns"])
++            preflight_gc["fresh_sample"] = {
++                "timestamp_ns": sample.timestamp_ns,
++                "arrival_timestamp_ns": sample.arrival_timestamp_ns,
++                "sequence": sample.sequence,
++                "decision_anchor_ns": anchor_ns,
++            }
++        if live is not None and live.stop.is_set():
++            raise RuntimeError("user_stop_before_owner_start")
+         owner_start_attempted = True
+         service.start(timeout_s=config.startup_timeout_s)
+         if config.explicit_arm:
+@@ -605,8 +703,21 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+             if not release_quiesced:
+                 publish_leader()
+             snapshot = service.snapshot()
++            if rl_session is not None:
++                if (
++                    snapshot.row["phase"] != "FAULT"
++                    and snapshot.row.get("rl", {}).get("requested_stage") == "finished"
++                ):
++                    if live is not None:
++                        live.latest = rl_session.status_row(snapshot.row)
++                    break
++                try:
++                    rl_session.poll()
++                except Exception as exc:
++                    runtime.request_stop(f"rl_background_failure: {exc}")
++                    raise
+             if live is not None:
+-                live.latest = snapshot.row
++                live.latest = snapshot.row if rl_session is None else rl_session.status_row(snapshot.row)
+                 if capture is not None:
+                     live.recording = capture.status()
+                     if time.monotonic() >= preview_at:
+@@ -620,6 +731,18 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+                 pending = live.take() if finish_deadline is None else None
+                 if pending is not None:
+                     kind, value = pending
++                    if rl_session is not None:
++                        try:
++                            rl_session.validate_request(kind, value, snapshot.row)
++                        except ValueError as exc:
++                            live.latest = {
++                                **snapshot.row,
++                                "rl": {
++                                    **snapshot.row.get("rl", {}),
++                                    "request_error": str(exc),
++                                },
++                            }
++                            continue
+                     if kind.startswith("record_"):
+                         if capture is None:
+                             live.recording = {
+@@ -656,6 +779,12 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+                         version = service.post(kind, value=value)
+                     applied = wait_command(version)
+                     snapshot = applied
++                    if (
++                        kind == "rl_command"
++                        and applied.row.get("rl", {}).get("requested_stage") == "finished"
++                    ):
++                        live.latest = rl_session.status_row(applied.row)
++                        break
+                     if kind == "parameters":
+                         live.applied = applied.row.get("parameter_update")
+                     elif kind == "release_and_finish":
+@@ -781,17 +910,34 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+                 "resources_retained": leader.has_resources,
+                 "status": leader.latest().error,
+             }
++        if rl_session is not None and not service.has_resources:
++            try:
++                rl_session.close(timeout_s=rl_session.config.session.save_timeout_s)
++            except BaseException as exc:
++                errors.append(exc)
++                complete = False
++            if rl_session.sidecar is not None:
++                trace.metadata["rl_sidecar"] = rl_session.sidecar.status
++            trace.metadata["rl_final"] = rl_session.status_row(runtime.latest_row or {})
++            if live is not None:
++                live.latest = trace.metadata["rl_final"]
++        if gc_callback is not None:
++            gc.callbacks.remove(gc_callback)
++            trace.metadata["gc_events"] = list(gc_events)
+         retained = (
+-            (service, sensor, trace, leader, capture)
++            (service, sensor, trace, leader, capture, rl_session)
++            if rl_session is not None
++            else (service, sensor, trace, leader, capture)
+             if capture is not None
+-            else (service, sensor, trace)
+-            if leader is None
+             else (service, sensor, trace, leader)
++            if leader is not None
++            else (service, sensor, trace)
+         )
+         if (
+             service.has_resources
+             or (leader is not None and leader.has_resources)
+             or (capture is not None and capture.has_resources)
++            or (rl_session is not None and rl_session.has_resources)
+         ):
+             if live is not None:
+                 live.latest = {
+@@ -829,6 +975,8 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+     )
+     if capture is not None:
+         report["recording"] = capture.status()
++    if rl_session is not None:
++        report["rl_final"] = trace.metadata.get("rl_final")
+     return report
+ 
+ 
+diff --git a/tests/force_control/test_b601_supervised_runner.py b/tests/force_control/test_b601_supervised_runner.py
+index 877e8bd4..d38b87a4 100644
+--- a/tests/force_control/test_b601_supervised_runner.py
++++ b/tests/force_control/test_b601_supervised_runner.py
+@@ -55,12 +55,16 @@ def test_runner_preserves_canonical_runtime_result_and_failure_shutdown(
+         "transport_closed": True,
+         "fault_disposition": {"disabled_feedback_observed": True, "status": "submitted", "error": None},
+     }
++    final_rl = {
++        "phase": "FAULT" if failure else "DISABLED",
++        "rl": {"stage": "train", "saved": {"path": "last.pt", "deployment_path": "deployment.pt"}},
++    }
+ 
+     def execute(config, live):
+         called.append((config, live))
+         config.trace_root.mkdir(parents=True)
+         (config.trace_root / "manifest.json").write_text(
+-            json.dumps({"metadata": {"shutdown_evidence": shutdown}})
++            json.dumps({"metadata": {"shutdown_evidence": shutdown, "rl_final": final_rl}})
+         )
+         if failure:
+             raise RuntimeError("injected_send_failure")
+@@ -72,9 +76,11 @@ def test_runner_preserves_canonical_runtime_result_and_failure_shutdown(
+     assert len(called) == 1 and called[0][1] is live
+     assert called[0][0].trace_root == tmp_path / "run/stream"
+     assert result["shutdown_evidence"] == shutdown
++    assert result["rl_final"] == final_rl
+     assert bool(result["errors"]) == failure
+     saved = json.loads((tmp_path / "run/result.json").read_text())
+     assert saved["hardware_ack"] == "unknown" and saved["calibration"] == asdict(calibration)
++    assert saved["rl_final"] == final_rl
+     assert panel.exit_confirmation(saved)
+ 
+ 
+diff --git a/tests/force_control/test_desktop_session.py b/tests/force_control/test_desktop_session.py
+index 993b89db..7df5595f 100644
+--- a/tests/force_control/test_desktop_session.py
++++ b/tests/force_control/test_desktop_session.py
+@@ -125,6 +125,72 @@ def test_snapshot_keeps_all_original_result_errors_until_cleared(make_controller
+     assert controller.snapshot().result_errors == ()
+ 
+ 
++def test_final_rl_receipt_retains_fault_and_distinct_saved_artifacts(make_controller, tmp_path):
++    controller = make_controller(start=False)
++    terminal = {
++        "phase": "FAULT",
++        "failure_reason": "rl_contact_lost",
++        "rl": {
++            "stage": "train",
++            "learner": {"updates": 1016},
++            "saved": {
++                "path": "run/rl/last.pt",
++                "deployment_path": "run/rl/deployment.pt",
++            },
++        },
++        "rl_sidecar": {"state": "saved", "frame_count": 1556},
++    }
++    controller._accept_result(
++        {"config": {}, "errors": ["rl_contact_lost"], "rl_final": terminal}, tmp_path / "result.json"
++    )
++    view = controller.snapshot()
++    assert view.telemetry["phase"] == "FAULT"
++    assert view.telemetry["rl"]["saved"]["path"] == "run/rl/last.pt"
++    assert view.telemetry["rl"]["saved"]["deployment_path"] == "run/rl/deployment.pt"
++    assert view.telemetry["rl_sidecar"]["state"] == "saved"
++    terminal["rl"]["saved"]["path"] = "changed"
++    assert view.telemetry["rl"]["saved"]["path"] == "run/rl/last.pt"
++
++
++def test_legacy_rl_result_discovers_checkpoint_files_read_only(make_controller, tmp_path):
++    controller = make_controller(start=False)
++    folder = tmp_path / "legacy/run"
++    (folder / "stream").mkdir(parents=True)
++    (folder / "rl").mkdir()
++    for name in ("last.pt", "deployment.pt"):
++        (folder / "rl" / name).write_bytes(b"file existence is not a save receipt")
++    (folder / "stream/control.jsonl").write_text(
++        json.dumps(
++            {
++                "phase": "FAULT",
++                "failure_reason": "rl_contact_lost",
++                "rl": {"stage": "train", "saved": None},
++            }
++        )
++        + "\n",
++        encoding="utf-8",
++    )
++    (folder / "stream/manifest.json").write_text(
++        json.dumps(
++            {
++                "metadata": {"rl_sidecar": {"state": "saved", "frame_count": 20}},
++            }
++        ),
++        encoding="utf-8",
++    )
++    before = {
++        path: (path.read_bytes(), path.stat().st_mtime_ns) for path in folder.rglob("*") if path.is_file()
++    }
++    controller._accept_result({"config": {"rl": {}}, "errors": ["rl_contact_lost"]}, folder / "result.json")
++    view = controller.snapshot()
++    saved = view.telemetry["rl"]["saved"]
++    assert view.telemetry["phase"] == "FAULT" and view.telemetry["rl"]["stage"] == "train"
++    assert saved["evidence"] == "existing_files"
++    assert saved["path"] == str((folder / "rl/last.pt").resolve())
++    assert saved["deployment_path"] == str((folder / "rl/deployment.pt").resolve())
++    assert all((path.read_bytes(), path.stat().st_mtime_ns) == content for path, content in before.items())
++
++
+ def test_default_capture_profile_does_not_load_legacy_tuning_values(
+     session_module, calibration_path, tmp_path, monkeypatch
+ ):
+@@ -402,6 +468,111 @@ def test_close_does_not_confirm_exit_with_retained_resources(make_controller):
+     wait_for(lambda: controller.closed)
+ 
+ 
++@pytest.mark.parametrize("combined", [False, True])
++def test_released_readonly_resources_allow_recovery_without_confirming_exit(make_controller, combined):
++    controller = make_controller()
++    resource = SimpleNamespace(has_resources=True)
++    entry = (SimpleNamespace(has_resources=False), resource, None) if combined else resource
++    controller._retained.append(entry)
++    controller._exit_confirmed = False
++    controller._changed(state="recovery_required")
++    assert controller.snapshot().capabilities["connect"]
++    assert controller.snapshot().capabilities["recover"]
++    resource.has_resources = False
++    wait_for(lambda: not controller.snapshot().capabilities["connect"])
++    assert not controller._retained
++    assert not controller.snapshot().capabilities["recover"]
++    assert not controller.snapshot().exit_confirmed
++    assert controller.snapshot().capabilities["start"]
++
++
++@pytest.mark.parametrize("failure", ["x518", "serial", "first_close", "every_close"])
++def test_monitor_attributes_startup_failure_and_closes_on_same_thread(session_module, monkeypatch, failure):
++    support = importlib.import_module("b601_session_support")
++    closed = []
++
++    class Device:
++        has_resources = False
++        open_attempted = False
++
++        def open(self):
++            self.open_attempted = True
++            if failure == "serial":
++                raise PermissionError("port busy")
++            self.owner = threading.current_thread()
++            self.has_resources = True
++
++        def read_mapping(self, **kwargs):
++            return SimpleNamespace(is_valid=True)
++
++        def close(self):
++            assert threading.current_thread() is self.owner
++            self.has_resources = False
++            closed.append("serial")
++
++    class Sensor:
++        has_resources = False
++        close_attempts = 0
++
++        def connect(self):
++            if failure == "x518":
++                raise TimeoutError("no response")
++            self.owner = threading.current_thread()
++            self.has_resources = True
++
++        def acquire_recorder(self):
++            return object()
++
++        def release_recorder(self, lease):
++            pass
++
++        def disconnect(self):
++            assert threading.current_thread() is self.owner
++            self.close_attempts += 1
++            if failure == "every_close" or failure == "first_close" and self.close_attempts == 1:
++                raise TimeoutError("sensor cleanup timeout")
++            self.has_resources = False
++            closed.append("sensor")
++
++    device, sensor = Device(), Sensor()
++    monkeypatch.setattr(support, "ReadonlyB601Transport", lambda *a, **kw: device)
++    monkeypatch.setattr(support, "X518Sensor", lambda config: sensor)
++    monkeypatch.setattr(support, "sensor_config", lambda _: None)
++    cleanup, retained, stop = {}, [], threading.Event()
++    stop.set()
++    error = {
++        "x518": "X518 连接失败.*B601 串口尚未打开",
++        "serial": "B601 串口 FAKE_PORT 打开失败.*port busy",
++        "every_close": "只读资源关闭未确认.*sensor cleanup timeout",
++    }.get(failure)
++
++    def run_monitor():
++        support.monitor(
++            stop,
++            lambda row: pytest.fail("No feedback expected"),
++            {"port": "FAKE_PORT", "baudrate": 921600, "startup_budget_s": 0.1, "startup_timeout_s": 0.1},
++            SimpleNamespace(require_unchanged=lambda: None),
++            cleanup.update,
++            retained=retained,
++        )
++
++    if error:
++        with pytest.raises(RuntimeError, match=error):
++            run_monitor()
++    else:
++        run_monitor()
++    assert device.open_attempted is (failure != "x518")
++    assert cleanup["transport_closed"]
++    assert cleanup["sensor_closed"] is (failure != "every_close")
++    assert bool(retained) is (failure == "every_close")
++    if failure == "first_close":
++        assert closed == ["serial", "sensor"]
++        assert sensor.close_attempts == 2 and len(cleanup["errors"]) == 1
++    if failure == "every_close":
++        assert closed == ["serial"]
++        assert sensor.close_attempts == 2 and len(cleanup["errors"]) == 2
++
++
+ def recovery_receipt(module, port, calibration, *, session_id, fault=None):
+     started = time.perf_counter_ns()
+     observed, closed = started + 100, started + 200
+@@ -957,7 +1128,8 @@ def test_full_arm_preflight_requires_explicit_confirmation_and_then_validates_wi
+ 
+ 
+ @pytest.mark.parametrize(
+-    "fault", [None, "missing_force", "out_of_range", "stale", "cancel", "close", "retained"]
++    "fault",
++    [None, "slow_close", "missing_force", "out_of_range", "stale", "cancel", "close", "retained", "write"],
+ )
+ def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
+     make_controller, calibration_path, fault
+@@ -993,7 +1165,17 @@ def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
+             if fault == "cancel":
+                 controller.stop()
+         finally:
+-            cleanup({"transport_closed": fault != "close", "sensor_closed": True})
++            if fault == "slow_close":
++                time.sleep(0.18)
++            cleanup(
++                {
++                    "transport_closed": fault != "close",
++                    "sensor_closed": True,
++                    "read_only": True,
++                    "motion_attempted": False,
++                    "parameter_writes": fault == "write",
++                }
++            )
+ 
+     controller = make_controller(services={"monitor": monitor}, gripper_only=True)
+     controller._last_result = {"config": {"runtime": {"joint_names": ["gripper"]}}}
+@@ -1002,15 +1184,26 @@ def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
+     controller._unconfirmed_calibration = asdict(controller._calibration)
+     controller._changed(state="recovery_required")
+     result = command(controller, "recover")
+-    assert result["success"] is (fault is None), result["message"]
+-    assert controller.snapshot().exit_confirmed is (fault is None)
++    success = fault in (None, "slow_close")
++    assert result["success"] is success, result["message"]
++    assert controller.snapshot().exit_confirmed is success
+     proofs = list((controller._output_root / "readonly_recovery").glob("*-gripper.json"))
+-    assert len(proofs) == (1 if fault is None else 0)
+-    if fault is None:
++    assert len(proofs) == (1 if success else 0)
++    if success:
+         assert controller.snapshot().state == "disconnected" and not controller._telemetry
+         evidence = json.loads(proofs[0].read_text(encoding="utf-8"))
+         assert evidence["read_only"] and not evidence["motion_attempted"]
+         assert evidence["hardware_ack"] == "unknown"
++        assert evidence["started_ns"] <= evidence["validated_ns"] <= evidence["closed_ns"]
++        assert evidence["session_id"] == evidence["reference"]["monitor_session"]
++        assert evidence["freshness_scope"] == "at_validation_timestamp"
++        if fault == "slow_close":
++            assert evidence["closed_ns"] - evidence["validated_ns"] >= 180_000_000
++            assert evidence["force_max_age_ms"] == float(controller._values["force_max_age_ms"])
++            controller._telemetry = evidence["reference"]
++            with pytest.raises(ValueError, match="新鲜只读反馈"):
++                controller._start_control({"confirmed": True}, controller._generation)
++            assert controller._live is None and controller._owner_thread is None
+ 
+ 
+ @pytest.mark.parametrize("history", ["unknown_exit", "malformed"])
+diff --git a/tests/force_control/test_query_only_connection_recovery.py b/tests/force_control/test_query_only_connection_recovery.py
+index 6fa383ba..b3a9db55 100644
+--- a/tests/force_control/test_query_only_connection_recovery.py
++++ b/tests/force_control/test_query_only_connection_recovery.py
+@@ -298,6 +298,45 @@ def test_prestart_feedback_failure_requires_complete_readonly_trace_closure(pane
+     assert {file: (file.read_bytes(), file.stat().st_mtime_ns) for file in before} == before
+ 
+ 
++@pytest.mark.parametrize("change", [None, "motion", "incomplete_audit", "hash", "open_transport"])
++def test_prestart_sensor_failure_uses_exact_query_closure_for_both_desktops(panel, prestart_trace, change):
++    import b601_session_support
++
++    result, path = prestart_trace["result"], prestart_trace["path"]
++    result["errors"] = ["SensorDataUnavailableError: X518Sensor has no valid causal sample"]
++    result["config"]["runtime"]["joint_names"] = ["gripper"]
++    result["shutdown_evidence"]["fault_disposition"]["reason"] = "X518Sensor has no valid causal sample"
++    row = prestart_trace["rows"][0]
++    row["phase_before"] = "ARMED"
++    if change == "motion":
++        row["send_status"] = "submitted"
++        row["q_sent_deg"] = -239.0
++        row["submitted_action"] = {"gripper.pos": -239.0}
++    elif change == "incomplete_audit":
++        row["device_io_evidence"]["complete"] = False
++    elif change == "open_transport":
++        result["shutdown_evidence"]["transport_closed"] = False
++    write_trace_closure(prestart_trace)
++    if change == "hash":
++        manifest_path = path.parent / "stream/manifest.json"
++        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
++        manifest["files"]["control.jsonl"]["sha256"] = "0" * 64
++        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
++    before = {
++        file: (file.read_bytes(), file.stat().st_mtime_ns)
++        for file in path.parent.rglob("*")
++        if file.is_file()
++    }
++    for implementation in (panel, b601_session_support):
++        assert implementation.query_only_connection_failure(result) is False
++        assert implementation.exit_confirmation(result, log_path=path) is (change is None)
++        summary = implementation.stop_report(result, path)["summary"]
++        if change is None:
++            assert "未提交使能或运动命令" in summary and "串口已关闭" in summary
++            assert "已观察夹爪失能" not in summary
++    assert all((file.read_bytes(), file.stat().st_mtime_ns) == original for file, original in before.items())
++
++
+ def test_trace_closure_accepts_empty_or_contiguous_shutdown_tail(panel, prestart_trace):
+     result = prestart_trace["result"]
+     events = prestart_trace["rows"][0]["device_io_evidence"]["events"]
+diff --git a/tests/force_control/test_runtime.py b/tests/force_control/test_runtime.py
+index 06648a88..13f981a3 100644
+--- a/tests/force_control/test_runtime.py
++++ b/tests/force_control/test_runtime.py
+@@ -374,6 +374,24 @@ def test_peak_subscription_is_independent_bounded_and_released(bench):
+         sensor.unsubscribe(recording)
+ 
+ 
++def test_failed_force_unsubscribe_cannot_precede_disable_or_hide_fault(bench, monkeypatch):
++    track(bench)
++    runtime, device, sensor, _, _ = bench
++
++    def fail_unsubscribe(subscription):
++        assert device.calls[-1][0] == "emergency_stop"
++        raise TimeoutError("sensor unsubscribe stalled")
++
++    with monkeypatch.context() as patch:
++        patch.setattr(sensor, "unsubscribe", fail_unsubscribe)
++        row = step(bench, runtime.safety.config.hard_force_limit_left_N)
++
++    assert row["phase"] == "FAULT"
++    assert "left_force_hard_limit" in row["failure_reason"]
++    assert row["fault_disposition"]["status"] == "submitted"
++    assert "sensor unsubscribe stalled" in row["fault_disposition"]["force_unsubscribe_error"]
++
++
+ @pytest.mark.parametrize(
+     "valid,peak,should_fault", [(True, 5.0, True), (True, 4.999, False), (False, 6.0, False)]
+ )
+diff --git a/tests/force_control/test_tuner_fault_recovery.py b/tests/force_control/test_tuner_fault_recovery.py
+index 99813a23..32175ebe 100644
+--- a/tests/force_control/test_tuner_fault_recovery.py
++++ b/tests/force_control/test_tuner_fault_recovery.py
+@@ -125,6 +125,27 @@ def test_recovery_cannot_query_while_another_owner_holds_the_bus(readonly_scope,
+     assert owner.has_resources  # Recovery cannot close or steal the other owner's port.
+ 
+ 
++def test_seven_axis_close_timeout_does_not_keep_the_port_after_cleanup(
++    readonly_scope, recovery_module, monkeypatch
++):
++    scope = readonly_scope
++    close = scope.serial.close
++    failures = 0
++
++    def delayed_close():
++        nonlocal failures
++        if not failures:
++            failures += 1
++            raise TimeoutError("serial close timeout")
++        close()
++
++    monkeypatch.setattr(scope.serial, "close", delayed_close)
++    receipt = inspect(scope, recovery_module)
++    assert receipt["transport_closed"] and not scope.retained and not scope.devices[0].has_resources
++    assert not receipt["complete"] and "serial close timeout" in receipt["errors"][0]
++    assert_query_only(scope.serial)
++
++
+ @pytest.mark.parametrize("fault", ["enabled", "bounds", "missing", "stale", "calibration", "stop", "close"])
+ def test_failed_seven_axis_observation_never_unlocks(readonly_scope, recovery_module, fault):
+     scope = readonly_scope

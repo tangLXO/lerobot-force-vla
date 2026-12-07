@@ -1,0 +1,14 @@
+{
+  "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+  "mode": "oracle_plan",
+  "tracker": "local",
+  "measured_lead_deg": null,
+  "clock": "recorded_virtual",
+  "reason": "plan_pose_mismatch",
+  "ticks": 1328,
+  "submitted_ticks": 222,
+  "gru_ticks": 0,
+  "first_stop": 238,
+  "reset": null,
+  "first_open": null
+}

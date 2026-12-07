@@ -1,0 +1,20 @@
+{
+  "original_sources_unchanged": true,
+  "captured_originals": 44,
+  "frozen_files_verified": 50,
+  "source_files_verified": 1374,
+  "metric_crosschecks": 48,
+  "actor_windows_replayed": 9758,
+  "python": "3.12.13 (main, May 10 2026, 19:35:37) [MSC v.1944 64 bit (AMD64)]",
+  "packages": {
+    "numpy": "2.2.6",
+    "matplotlib": "3.11.2",
+    "torch": "2.11.0+cu128"
+  },
+  "hardware_checks": "not_run",
+  "training": "not_run",
+  "repository_tests": "not_run; source unchanged; analysis assertions and independent metric/replay verification used",
+  "visual_qa": "Final PNGs inspected; one_page_record.pdf and actor_rate_cycle_evidence.pdf independently rendered with Poppler and inspected. No clipping or overlap observed.",
+  "errors": [],
+  "pdf_text_extraction_check": "Not completed: bundled pdftotext exited 0xC0000135; PDF render verification passed. SVG retains editable text; PDF uses TrueType font embedding."
+}

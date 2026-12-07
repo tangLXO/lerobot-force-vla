@@ -1,0 +1,191 @@
+{
+  "schema": "force_rl_contact_loss_audit_v1",
+  "audit_date_local": "2026-11-05",
+  "run_root": "C:/Users/BEAR/Desktop/lerobot-force-vla/outputs/force_teacher_tuning/2c42cf30d63c41d79d8905256b5f89d2/run",
+  "source_access": "read_only",
+  "hardware_access": false,
+  "checkpoint": {
+    "path": "C:/Users/BEAR/Desktop/lerobot-force-vla/outputs/force_teacher_tuning/2c42cf30d63c41d79d8905256b5f89d2/run/rl/last.pt",
+    "kind": "sac",
+    "size_bytes": 12060412,
+    "loaded_on_cpu": true,
+    "saved_updates": 1016,
+    "critic_only_warmup_updates": 1000,
+    "actor_phase_updates": 16,
+    "last_ui_updates": 1010,
+    "ui_status_explanation": "Learner status is published at ten-update intervals. The saved checkpoint contains 1016 completed updates while the last retained UI snapshot reports 1010.",
+    "warming_up": false,
+    "actor_training": true,
+    "target_training": false,
+    "optimizer_state_counts": {
+      "actor_optimizer": 16,
+      "critic_optimizer": 20,
+      "temperature_optimizer": 1
+    },
+    "random_states_present": [
+      "replay_rng",
+      "torch_rng"
+    ],
+    "progress": {
+      "contact_s": 20.19924269999999,
+      "evaluation_index": 0,
+      "target_index": 1,
+      "bc_sha256": "b6a3714fd6617181c98419918a6727f26d7b69434ecb86856f1b2a51338bedfa",
+      "exploration_actions": 16,
+      "pending_update_batches": 4
+    },
+    "input_contract": "force_rl_native_history_v1",
+    "input_source": "verified_teacher",
+    "replay_rows": 1564,
+    "replay_objects": {
+      "bottle": 1564
+    },
+    "stored_observations": 1564,
+    "resume_probe": {
+      "mode": "in_memory_cpu_only",
+      "start_updates": 1016,
+      "end_updates": 1017,
+      "critic_loss": 16063.45701240863,
+      "actor_loss": -4.616907926707114,
+      "temperature": 0.010050685751062296,
+      "checkpoint_written": false
+    }
+  },
+  "fault_transition": {
+    "count": 1,
+    "fault_kind": "rl_contact_lost",
+    "action_tick": 10697,
+    "fault_tick": 10698,
+    "action_ns": 99721280310700,
+    "fault_timestamp_ns": 99721294825700,
+    "action": 0.02916821651160717,
+    "submitted_speed_deg_s": 87.50475111165862,
+    "reward": -2030.0,
+    "terminated": true,
+    "truncated": false,
+    "next_observation_present": false,
+    "bootstrap": false,
+    "reward_version": "force-rl-reward-v1:afcd9bbf00338b78e16069b5959c77a1268b12f0e99cecbf3ed314cdfe26f72b",
+    "terminal_target_probe": {
+      "actor_and_target_inference_guarded": true,
+      "critic_target": -2030.0,
+      "bootstrap_rows": 0,
+      "entropy_clipped_rows": 0
+    }
+  },
+  "sidecar": {
+    "root": "C:/Users/BEAR/Desktop/lerobot-force-vla/outputs/force_teacher_tuning/2c42cf30d63c41d79d8905256b5f89d2/run/rl/evidence",
+    "episode_uid": "8c840208-e243-4457-b6bd-5351718783ca",
+    "transaction_state": "COMMITTED",
+    "recorder_state": "saved",
+    "reader_verification": "SensorStreamReader(episode_index=0, verify='full', cache_mb=0)",
+    "reader_passed": true,
+    "main_frames": 10695,
+    "sync_rows": 10695,
+    "raw_rows": 85614,
+    "first_tick": 3,
+    "last_tick": 10697,
+    "first_anchor_ns": 99507375284400,
+    "last_anchor_ns": 99721275110100,
+    "frame_span_s": 213.8998257,
+    "first_raw_sequence": 139,
+    "last_raw_sequence": 85752,
+    "raw_publication_rate_hz": 399.96683470316157,
+    "raw_invalid_count": 0,
+    "raw_sequence_gaps": 0,
+    "raw_queue_overflow_count": 0,
+    "all_tactile_raw_refs_match": true,
+    "all_state_action_owner_refs_match": true,
+    "all_sync_refs_causal": true,
+    "force_min_N": [
+      -0.32263877987861633,
+      -0.32754209637641907
+    ],
+    "force_max_N": [
+      5.061212062835693,
+      5.038656711578369
+    ],
+    "writer_lock_present": false,
+    "active_transaction_pointer_present": false,
+    "staging_entries": []
+  },
+  "bench_trace": {
+    "manifest_complete": false,
+    "terminal_state": "FAULT",
+    "failure_reason": "rl_contact_lost",
+    "control_rows_read": 10700,
+    "raw_rows_manifest": 87314,
+    "control_span_s": 214.0602593,
+    "control_sha256_match": true,
+    "control_size_match": true,
+    "raw_sha256_match": true,
+    "raw_size_match": true,
+    "control_sha256": "b6c92450507ad70e1ff11fb02524f3f38dc64b1c40d597862d8e65f9567bb3fb",
+    "raw_sha256": "68a165ddfe9256f704cdb00600438d03b2abe0a6e19db54e085f91bffd0b3b67"
+  },
+  "observed_control": {
+    "bc_5N": {
+      "control_rows": 545,
+      "span_s": 10.8802816,
+      "raw_rows": 4352,
+      "mean_force_N": 4.9615594059886305,
+      "min_mean_force_N": 4.91803503036499,
+      "max_mean_force_N": 5.013159275054932,
+      "force_mae_N": 0.03869901312624707,
+      "raw_fraction_within_0_2N": 1.0
+    },
+    "deterministic_bc_during_critic_warmup_5N": {
+      "control_rows": 1002,
+      "span_s": 20.0198681,
+      "raw_rows": 8007,
+      "mean_force_N": 4.998301315950784,
+      "min_mean_force_N": 4.966087341308594,
+      "max_mean_force_N": 5.032772779464722,
+      "force_mae_N": 0.014871760702198686,
+      "raw_fraction_within_0_2N": 1.0
+    },
+    "sac_execution": {
+      "executed_model_version": "sac:1000",
+      "stochastic_actions": 16,
+      "target_change": [
+        5.0,
+        1.0
+      ],
+      "force_track_rows_in_train_stage": 17,
+      "force_track_span_s": 0.3203522,
+      "submitted_speed_range_deg_s": [
+        -662.7143548833388,
+        469.69509969374604
+      ],
+      "end_reason": "rl_contact_lost",
+      "later_updated_actor_weights_executed": false
+    },
+    "automatic_evaluations_completed": 0,
+    "proven_1_to_10N_closed_loop": false
+  },
+  "shutdown_evidence": {
+    "transport_closed": true,
+    "disable_gripper_submission": "submitted",
+    "disabled_feedback_observed": true,
+    "hardware_ack": "unknown",
+    "hardware_stop_confirmed": false
+  },
+  "transition_plot": {
+    "path": "C:/Users/BEAR/Desktop/lerobot-force-vla/outputs/force_rl/contact_loss_audit_20261105/transition.png",
+    "time_origin": "First stochastic SAC action at tick 10682",
+    "first_stochastic_action_tick": 10682,
+    "first_stochastic_action_delay_from_origin_s": 0.0
+  },
+  "source_integrity": {
+    "checkpoint_size_and_mtime_unchanged": true,
+    "sidecar_file_tree_sizes_and_mtimes_unchanged": true,
+    "source_file_mutations": 0,
+    "hardware_parameter_writes": 0,
+    "new_outputs": [
+      "result.json",
+      "REPORT.md",
+      "transition.png"
+    ]
+  },
+  "usable_boundary": "The checkpoint is recoverable and the committed Sidecar preserves the submitted pre-fault prefix. The run demonstrates 5 N deterministic BC holding and completed critic warmup, followed by 16 stochastic actions from sac:1000 and contact-loss termination. Full 1–10 N closed-loop performance and frozen SAC evaluation remain unproven."
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "annotation_procedure": "Inspected synchronized native front/wrist frames (phase_review contact sheets and archived airborne/placement crops), the frozen airborne and settled annotations, and the recorded six measured joints before reading any predicted arm angles. All bounds are local zero-based, start inclusive and stop exclusive. Conservative examples of each maneuver, not boundaries of physical load transfer. Everything outside a marked window is reported as unscored context.",
+  "source_annotations_sha256": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+  "7816e7b8": {
+    "object": "红盖瓶",
+    "windows": {"approach": [125,387], "lift": [480,510], "transport": [520,562], "descent": [573,598]},
+    "notes": "The camera approaches the bottle, then the bottle stays between the fingers. Front-camera size/position and wrist-view background change during initial raising and lateral transfer. At the destination the bottle and gripper lower together in 573–597, with little shoulder-pan change and shoulder-lift moving in the opposite direction to the lift. Table-contact frame is unknown."
+  },
+  "9d6d8602": {
+    "object": "小玩偶",
+    "windows": {"approach": [160,451], "lift": [536,564], "transport": [564,596], "descent": null},
+    "supplement": {"placement_adjust": [609,651]},
+    "notes": "The gripper approaches the plush. During 536–563 the plush travels with the fingers as the arm rises and begins traversing, followed by clear lateral transfer. At the final pad the plush and its support interface are occluded. The arm shifts and aligns near the bottle, but no standalone downward approach is independently visible. Mark descent unavailable and quantify visible final positioning separately."
+  },
+  "scoring": {
+    "truth": "Teacher session submitted six named arm goal angles at target tick; arm source teleop. Same unit as model output, physical degrees.",
+    "baseline": "Constant six-vector of pre-decision measured follower state at source frame 50 * floor(t/50), held for the entire actual queue block.",
+    "movement": "Primary phase and axis motion requires |Teacher[t]-Teacher[source]| > h AND |Teacher[t]-measured[source]| > h. The first excludes mere steady tracking offset. The second removes near-zero direction denominators. h = 0.5 degree, also report h=0.25, 1.0. Also report all phase frames and air-only pooled metrics.",
+    "direction": "Sign of predicted displacement from measured[source] equals sign of Teacher target displacement from that same measured origin on the motion mask. Exact zero is not correct. Report signed median predicted/Teacher amplitude ratio and a pooled absolute amplitude ratio (sum |dpred| / sum |dteacher|), along with support counts.",
+    "boundary": "At each real refill t>0 report model step, recorded Teacher command step, signed and absolute excess step (pred[t]-pred[t-1])-(teacher[t]-teacher[t-1]); compare absolute excess to within-plan residual step distribution. Count 26 boundaries per recording. Do not infer commanded or physical robot jerk from joint goals.",
+    "summary": "Compare absolute angular MAE against constant baseline for each recording and axis on pooled primary confirmed-phase moving ticks. Consistent improvement requires a strictly smaller MAE in both recordings (report air-only separately). Mixed/underpowered axes retain their counts. No deployment threshold.",
+    "worst": "One worst contiguous 10-frame segment entirely in each annotated recording's task windows (maximize average absolute single-axis model error, prioritizing simple absolute failure); one worst confirmed-air segment per recording; and the largest absolute excess single-axis boundary step across the whole recording. Export 50-frame context clips, source frame indices and axis."
+  }
+}

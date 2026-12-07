@@ -1,0 +1,14 @@
+{
+  "exact_historical_rows": 14117,
+  "frozen_l1_max_absolute_difference": {
+    "force_N": 0.0,
+    "grasp": 5.5277174393353334e-08,
+    "release": 2.9798471246067493e-08
+  },
+  "language_queries_all_methods": 2664,
+  "real_scene_language_queries_all_methods": 2880,
+  "recorded_rows_all_methods": 42351,
+  "training_checkpoint": "2885bbc937ffaf0161c94eeba748d4d89b0d7571a27120b6cb9768a3a283f583",
+  "fixed_split": "481781c55d044ed097a058ebfb0f431bfbca5ad6594e5e8ebe5ef5245364d2f3",
+  "source_cases_replacing_actions": 0
+}

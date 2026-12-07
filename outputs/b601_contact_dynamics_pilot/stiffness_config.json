@@ -1,0 +1,32 @@
+{
+  "feedback_period_ms": 19.9903,
+  "native_period_ms": 2.5297,
+  "encoder_step_deg": 0.021856938854455166,
+  "quiet_window_n": 383,
+  "settled_window_n": 261,
+  "settled_position_span_p95_deg": 0.10928469427227583,
+  "quiet_position_span_p95_deg": 1.7157697000751153,
+  "min_position_span_deg": 3.4315394001502306,
+  "quiet_force_span_p95_N": {
+    "left": 0.00882598478347063,
+    "right": 0.00784531980752945,
+    "mean": 0.004412992345169187
+  },
+  "feedback_gap_limit_ms": 39.9806,
+  "force_age_limit_ms": 7.5891,
+  "contact_threshold_N": 0.1,
+  "arm_limit_deg": 1.0,
+  "window_feedbacks": 8,
+  "stride_feedbacks": 4,
+  "direction_efficiency_min": 0.7,
+  "seed": 602,
+  "block_length": 3,
+  "bootstrap_draws": 400,
+  "force_bin_lower_bounds_N": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

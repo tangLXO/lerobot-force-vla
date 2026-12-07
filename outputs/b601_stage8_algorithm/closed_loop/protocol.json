@@ -1,0 +1,504 @@
+{
+  "version": "1.0.0",
+  "scope": "Hypothetical action-dependent local feedback only; no slip, object transport, material calibration or physical grasp outcome.",
+  "plant": {
+    "ticks": 250,
+    "pulse_start_s": 2.0,
+    "pulse_end_s": 2.8,
+    "surface_displacement_deg": 4.0,
+    "initial_force_n": 0.22,
+    "lower_angle_deg": -310.0,
+    "upper_angle_deg": 20.0,
+    "max_increment_deg": 2.4,
+    "finger_limit_n": 12.0,
+    "band_n": 0.35,
+    "sustain_ticks": 10
+  },
+  "native_hz": 400,
+  "control_hz": 50,
+  "contact_profiles": [
+    {
+      "name": "train_soft1",
+      "family": "soft",
+      "split": "train",
+      "stiffness_n_deg": 0.14,
+      "curvature": 0.3,
+      "relaxation_fraction": 0.12,
+      "relaxation_s": 0.4,
+      "servo_s": 0.036,
+      "delay_samples": 6,
+      "max_speed_deg_s": 80,
+      "noise_n": 0.024
+    },
+    {
+      "name": "train_soft2",
+      "family": "soft",
+      "split": "train",
+      "stiffness_n_deg": 0.26,
+      "curvature": 0.07,
+      "relaxation_fraction": 0.04,
+      "relaxation_s": 0.75,
+      "servo_s": 0.05,
+      "delay_samples": 3,
+      "max_speed_deg_s": 100,
+      "noise_n": 0.036
+    },
+    {
+      "name": "train_firm1",
+      "family": "firm",
+      "split": "train",
+      "stiffness_n_deg": 0.47,
+      "curvature": 0.15,
+      "relaxation_fraction": 0.04,
+      "relaxation_s": 0.6,
+      "servo_s": 0.035,
+      "delay_samples": 4,
+      "max_speed_deg_s": 85,
+      "noise_n": 0.024
+    },
+    {
+      "name": "train_firm2",
+      "family": "firm",
+      "split": "train",
+      "stiffness_n_deg": 0.75,
+      "curvature": 0.08,
+      "relaxation_fraction": 0.09,
+      "relaxation_s": 0.3,
+      "servo_s": 0.05,
+      "delay_samples": 7,
+      "max_speed_deg_s": 100,
+      "noise_n": 0.035
+    },
+    {
+      "name": "dev_soft",
+      "family": "soft",
+      "split": "dev",
+      "stiffness_n_deg": 0.19,
+      "curvature": 0.22,
+      "relaxation_fraction": 0.17,
+      "relaxation_s": 0.55,
+      "servo_s": 0.043,
+      "delay_samples": 5,
+      "max_speed_deg_s": 85,
+      "noise_n": 0.03
+    },
+    {
+      "name": "dev_firm",
+      "family": "firm",
+      "split": "dev",
+      "stiffness_n_deg": 0.61,
+      "curvature": 0.18,
+      "relaxation_fraction": 0.07,
+      "relaxation_s": 0.48,
+      "servo_s": 0.043,
+      "delay_samples": 6,
+      "max_speed_deg_s": 90,
+      "noise_n": 0.03
+    },
+    {
+      "name": "test_soft1",
+      "family": "soft",
+      "split": "test",
+      "stiffness_n_deg": 0.105,
+      "curvature": 0.42,
+      "relaxation_fraction": 0.18,
+      "relaxation_s": 0.65,
+      "servo_s": 0.054,
+      "delay_samples": 8,
+      "max_speed_deg_s": 75,
+      "noise_n": 0.031
+    },
+    {
+      "name": "test_soft2",
+      "family": "soft",
+      "split": "test",
+      "stiffness_n_deg": 0.3,
+      "curvature": 0.58,
+      "relaxation_fraction": 0.07,
+      "relaxation_s": 0.33,
+      "servo_s": 0.033,
+      "delay_samples": 4,
+      "max_speed_deg_s": 90,
+      "noise_n": 0.038
+    },
+    {
+      "name": "test_firm1",
+      "family": "firm",
+      "split": "test",
+      "stiffness_n_deg": 0.86,
+      "curvature": 0.13,
+      "relaxation_fraction": 0.03,
+      "relaxation_s": 0.38,
+      "servo_s": 0.047,
+      "delay_samples": 7,
+      "max_speed_deg_s": 95,
+      "noise_n": 0.033
+    },
+    {
+      "name": "test_firm2",
+      "family": "firm",
+      "split": "test",
+      "stiffness_n_deg": 0.53,
+      "curvature": 0.35,
+      "relaxation_fraction": 0.22,
+      "relaxation_s": 0.95,
+      "servo_s": 0.06,
+      "delay_samples": 9,
+      "max_speed_deg_s": 80,
+      "noise_n": 0.025
+    }
+  ],
+  "trial_initialization": "0.22 N relaxed equilibrium; 420 ms of stationary, noisy prehistory. Contact opening is random and independent of profile, uniformly -238..-105 motor degrees. No arm or grasp acquisition.",
+  "disturbance": "The surface moves by signed 4 motor degrees from 2.0 to 2.8 s then returns; + weakens load and - compresses. Zero is a paired undisturbed control. Joint travel, not force, is held equal.",
+  "target_sets": {
+    "train": [
+      3.0,
+      5.0
+    ],
+    "gain_development": [
+      4.0
+    ],
+    "held_out_sim": [
+      3.5,
+      6.0
+    ],
+    "exposure": "A goal may be untrained for synthetic policy II yet previously queried or trained in real-data I. 3.5 and 6 are simulation test goals; 6 was previously probed in real project."
+  },
+  "seeds": {
+    "tune": [
+      111,
+      222
+    ],
+    "synthetic_collection": [
+      313,
+      414,
+      515,
+      616,
+      717,
+      818
+    ],
+    "final_evaluation": [
+      1103,
+      1207,
+      1301
+    ],
+    "weights": [
+      42,
+      43,
+      44
+    ]
+  },
+  "trials": {
+    "tuning": 60,
+    "demonstrations": 144,
+    "evaluation": 216
+  },
+  "two_supervisors": {
+    "mixed_AB": "A=(2.5,12) and B=(2,25); balance trial assignment within each train profile/target/disturbance across six seeds. Both are genuine recorded I-P settings.",
+    "family_selected": "Use the development-frozen best gain pair for a supplied broad soft/firm family. The learned policy is never told either the family or the gain."
+  },
+  "classic_tuning": {
+    "grid_kp_ki": [
+      [
+        0.0,
+        4.0
+      ],
+      [
+        0.0,
+        8.0
+      ],
+      [
+        0.0,
+        12.0
+      ],
+      [
+        0.0,
+        18.0
+      ],
+      [
+        0.0,
+        25.0
+      ],
+      [
+        0.0,
+        36.0
+      ],
+      [
+        0.0,
+        50.0
+      ],
+      [
+        0.0,
+        72.0
+      ],
+      [
+        0.5,
+        4.0
+      ],
+      [
+        0.5,
+        8.0
+      ],
+      [
+        0.5,
+        12.0
+      ],
+      [
+        0.5,
+        18.0
+      ],
+      [
+        0.5,
+        25.0
+      ],
+      [
+        0.5,
+        36.0
+      ],
+      [
+        0.5,
+        50.0
+      ],
+      [
+        0.5,
+        72.0
+      ],
+      [
+        1.25,
+        4.0
+      ],
+      [
+        1.25,
+        8.0
+      ],
+      [
+        1.25,
+        12.0
+      ],
+      [
+        1.25,
+        18.0
+      ],
+      [
+        1.25,
+        25.0
+      ],
+      [
+        1.25,
+        36.0
+      ],
+      [
+        1.25,
+        50.0
+      ],
+      [
+        1.25,
+        72.0
+      ],
+      [
+        2.0,
+        4.0
+      ],
+      [
+        2.0,
+        8.0
+      ],
+      [
+        2.0,
+        12.0
+      ],
+      [
+        2.0,
+        18.0
+      ],
+      [
+        2.0,
+        25.0
+      ],
+      [
+        2.0,
+        36.0
+      ],
+      [
+        2.0,
+        50.0
+      ],
+      [
+        2.0,
+        72.0
+      ],
+      [
+        2.5,
+        4.0
+      ],
+      [
+        2.5,
+        8.0
+      ],
+      [
+        2.5,
+        12.0
+      ],
+      [
+        2.5,
+        18.0
+      ],
+      [
+        2.5,
+        25.0
+      ],
+      [
+        2.5,
+        36.0
+      ],
+      [
+        2.5,
+        50.0
+      ],
+      [
+        2.5,
+        72.0
+      ],
+      [
+        3.5,
+        4.0
+      ],
+      [
+        3.5,
+        8.0
+      ],
+      [
+        3.5,
+        12.0
+      ],
+      [
+        3.5,
+        18.0
+      ],
+      [
+        3.5,
+        25.0
+      ],
+      [
+        3.5,
+        36.0
+      ],
+      [
+        3.5,
+        50.0
+      ],
+      [
+        3.5,
+        72.0
+      ],
+      [
+        5.0,
+        4.0
+      ],
+      [
+        5.0,
+        8.0
+      ],
+      [
+        5.0,
+        12.0
+      ],
+      [
+        5.0,
+        18.0
+      ],
+      [
+        5.0,
+        25.0
+      ],
+      [
+        5.0,
+        36.0
+      ],
+      [
+        5.0,
+        50.0
+      ],
+      [
+        5.0,
+        72.0
+      ],
+      [
+        7.0,
+        4.0
+      ],
+      [
+        7.0,
+        8.0
+      ],
+      [
+        7.0,
+        12.0
+      ],
+      [
+        7.0,
+        18.0
+      ],
+      [
+        7.0,
+        25.0
+      ],
+      [
+        7.0,
+        36.0
+      ],
+      [
+        7.0,
+        50.0
+      ],
+      [
+        7.0,
+        72.0
+      ]
+    ],
+    "families": [
+      "soft",
+      "firm"
+    ],
+    "selector": "Compare preregistered tuples lexicographically: early-stop fraction, pre-disturbance settling failure, all-disturbance recovery failure, mean horizon-penalized MAE+0.002*mean absolute correction travel+0.035*mean peak overshoot. Break numeric ties by grid order. Each complete setup/paired seed weighs one. Uniform and broad-family controllers use the same search. No retuning on final held-out profiles or goals."
+  },
+  "experiments": {
+    "I": {
+      "real_only": [
+        "S0",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "weight_seed_preselected": 42,
+      "legacy": [
+        "frozen_20261117",
+        "round3_total_s42"
+      ]
+    },
+    "II": {
+      "synthetic_only": [
+        "S0",
+        "S1",
+        "S2",
+        "S4"
+      ],
+      "sources": [
+        "mixed_AB",
+        "family_selected"
+      ],
+      "training": "Three fixed seeds, each 500 AdamW updates, batch128, lr3e-4, SmoothL1, fixed last step, training-only finite-value normalization. Same architecture/input encoder for I and II. No augmenting real actions with false goals."
+    }
+  },
+  "diagnostic": "Real 2735 actions: fixed A, fixed B, two-parameter least squares only on 2237 training actions, oracle recorded gains, three Stage7 B2 no-gain models. Test in two development recordings. Use archived exact I-P counterfactual basis, no extra real-data acquisition or re-audit.",
+  "metrics": {
+    "primary": "Mean absolute target error in N over simulated true mean two-finger force; observed and fixed-horizon early-stop penalty (12 N per missing tick) are both stored.",
+    "band": "+/-0.35 N, first ten consecutive in-band decisions before pulse; post-pulse first ten consecutive in-band decisions, measured from 2.80 s. Report median only among successes and failure denominator.",
+    "recovery": "For all nonzero pulse trials require pre-pulse settling, a completed run and sustained post-pulse band return. A separate stricter denominator additionally requires an actual band departure during pulse; non-departures are counted separately.",
+    "safety": "12 N measured single-finger software threshold stops simulated actions; count stops/rate, physical peak overshoot and peak per finger, score full planned duration for in-band fraction. No hardware safety claim.",
+    "motion": "Sum of absolute submitted delta degrees, and sign reversals on successive moves larger than 0.02 degrees ignoring intermediate holds."
+  },
+  "stopping": "One fixed plant and protocol, one 64-pair calibration on train/development, 24 synthetic weights, one paired final evaluation. Verify deterministic dynamics, strong reference on benign cases, model reload and independent trace recomputation. Stop after budget even if a learned variant fails."
+}

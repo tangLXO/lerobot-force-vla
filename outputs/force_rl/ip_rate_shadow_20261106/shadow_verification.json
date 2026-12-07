@@ -1,0 +1,250 @@
+{
+  "scope": "Standard offline CLI training and CPU inference. B601 admission and online Shadow's proposal/commit logic executed on archived I-P data. No motor, sensor, hardware connection or actual real-time Shadow session.",
+  "bc_kind": "verified_teacher",
+  "bc_root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\ip_rate_shadow_20261106\\bc",
+  "config_sha256": "c4c26be7c287b1d5262a5a1eda520d31a5dc37bb0fe17e4037fa65dd5a27fcbd",
+  "policy_sha256": "521e8c34e1904ba953d9569ff61515f58ed3aea7c730bb5279a886dd0fbb6b00",
+  "experiment_sha256": "867d4e1a5b157ccfb4264628ff2e61a14fc9689779cf8b09c9afdcdee6bb3f91",
+  "episodes": 6,
+  "train_run_uids": [
+    "82fb8e0b-0e23-4291-a4f3-719b880d9f48",
+    "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+  ],
+  "eligible_train_labels": 9584,
+  "config_change": "bc.relative_force_rate = true",
+  "model_config": {
+    "gru_width": 128,
+    "gru_layers": 1,
+    "state_widths": [
+      64,
+      64
+    ],
+    "actor_widths": [
+      128,
+      128
+    ],
+    "critic_widths": [
+      256,
+      256
+    ],
+    "activation": "silu",
+    "initialization": "default",
+    "log_std_min": -3.9893647059037445,
+    "log_std_max": -0.6931471805599453
+  },
+  "action": {
+    "opening_deg_s": 3000.0,
+    "closing_deg_s": 3000.0,
+    "learning_scale_deg_s": 20,
+    "policy_limit_deg_s": 400
+  },
+  "independent_training_validation": false,
+  "production_b601_admission": true,
+  "mismatched_legacy_input_config_rejected": true,
+  "weights_identical_to_experiment": true,
+  "fit_normalization_stats_max_diff": 0.0,
+  "cases": [
+    {
+      "session": "8ce87919219949629fecb832db45b555",
+      "run_uid": "7a188ab7-99a4-43cc-98a4-bf3871d8fa13",
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "first": {
+        "tick": 3577,
+        "ip": -23.649402725626523,
+        "official": -23.743534460663795,
+        "experiment": -23.743534460663795
+      },
+      "all_collated_history_state_mask_equal_with_same_normalization": true,
+      "same_weights_max_difference": 0.0,
+      "regions": {
+        "all": {
+          "n": 5648,
+          "official_vs_ip_mae": 0.4290129753084304,
+          "experiment_vs_ip_mae": 0.4290129753084304,
+          "official_vs_ip_signed_bias": -0.42492067184169835,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "first_second": {
+          "n": 51,
+          "official_vs_ip_mae": 0.33713591193623865,
+          "experiment_vs_ip_mae": 0.33713591193623865,
+          "official_vs_ip_signed_bias": -0.1443451901288249,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "last_second": {
+          "n": 51,
+          "official_vs_ip_mae": 0.6779562060419102,
+          "experiment_vs_ip_mae": 0.6779562060419102,
+          "official_vs_ip_signed_bias": -0.6779562060419102,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        }
+      },
+      "raw_shadow": {
+        "tick": 3577,
+        "shadow_command": "shadow_bc",
+        "candidate_identity_preserved": true,
+        "proposal_source": "teacher",
+        "bc_shadow_verified_on_archived_ip_receipt": true,
+        "learning": false,
+        "owner_predicted_deg_s": -23.743528872728348,
+        "verified_raw_rows": 160
+      }
+    },
+    {
+      "session": "19f3b239389d43bfa671bce6e2aaca83",
+      "run_uid": "af40ae59-064b-43a4-84a5-5509bce60a1d",
+      "from_N": 3.0,
+      "to_N": 7.0,
+      "first": {
+        "tick": 2154,
+        "ip": 48.11983523261766,
+        "official": 47.28073999285698,
+        "experiment": 47.28073999285698
+      },
+      "all_collated_history_state_mask_equal_with_same_normalization": true,
+      "same_weights_max_difference": 0.0,
+      "regions": {
+        "all": {
+          "n": 899,
+          "official_vs_ip_mae": 0.19878152748880204,
+          "experiment_vs_ip_mae": 0.19878152748880204,
+          "official_vs_ip_signed_bias": -0.15992788464793642,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "first_second": {
+          "n": 51,
+          "official_vs_ip_mae": 0.3312315744320048,
+          "experiment_vs_ip_mae": 0.3312315744320048,
+          "official_vs_ip_signed_bias": -0.3302799663573696,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "last_second": {
+          "n": 51,
+          "official_vs_ip_mae": 0.15139577656824021,
+          "experiment_vs_ip_mae": 0.15139577656824021,
+          "official_vs_ip_signed_bias": -0.15139577656824021,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        }
+      },
+      "raw_shadow": {
+        "tick": 2154,
+        "shadow_command": "shadow_bc",
+        "candidate_identity_preserved": true,
+        "proposal_source": "teacher",
+        "bc_shadow_verified_on_archived_ip_receipt": true,
+        "learning": false,
+        "owner_predicted_deg_s": 47.28073999285698,
+        "verified_raw_rows": 160
+      }
+    },
+    {
+      "session": "19f3b239389d43bfa671bce6e2aaca83",
+      "run_uid": "af40ae59-064b-43a4-84a5-5509bce60a1d",
+      "from_N": 7.0,
+      "to_N": 10.0,
+      "first": {
+        "tick": 3053,
+        "ip": 35.97041246026985,
+        "official": 35.775767639279366,
+        "experiment": 35.775767639279366
+      },
+      "all_collated_history_state_mask_equal_with_same_normalization": true,
+      "same_weights_max_difference": 0.0,
+      "regions": {
+        "all": {
+          "n": 841,
+          "official_vs_ip_mae": 0.2121952205770054,
+          "experiment_vs_ip_mae": 0.2121952205770054,
+          "official_vs_ip_signed_bias": -0.16824003608676213,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "first_second": {
+          "n": 50,
+          "official_vs_ip_mae": 0.3069927558553125,
+          "experiment_vs_ip_mae": 0.3069927558553125,
+          "official_vs_ip_signed_bias": -0.29455329696078486,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "last_second": {
+          "n": 51,
+          "official_vs_ip_mae": 0.29969127130845474,
+          "experiment_vs_ip_mae": 0.29969127130845474,
+          "official_vs_ip_signed_bias": -0.29969127130845474,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        }
+      },
+      "raw_shadow": {
+        "tick": 3053,
+        "shadow_command": "shadow_bc",
+        "candidate_identity_preserved": true,
+        "proposal_source": "teacher",
+        "bc_shadow_verified_on_archived_ip_receipt": true,
+        "learning": false,
+        "owner_predicted_deg_s": 35.775767639279366,
+        "verified_raw_rows": 160
+      }
+    },
+    {
+      "session": "19f3b239389d43bfa671bce6e2aaca83",
+      "run_uid": "af40ae59-064b-43a4-84a5-5509bce60a1d",
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "first": {
+        "tick": 3894,
+        "ip": -107.91128119777744,
+        "official": -106.01639002561569,
+        "experiment": -106.01639002561569
+      },
+      "all_collated_history_state_mask_equal_with_same_normalization": true,
+      "same_weights_max_difference": 0.0,
+      "regions": {
+        "all": {
+          "n": 782,
+          "official_vs_ip_mae": 0.4214478402783351,
+          "experiment_vs_ip_mae": 0.4214478402783351,
+          "official_vs_ip_signed_bias": -0.18008342323339793,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "first_second": {
+          "n": 50,
+          "official_vs_ip_mae": 2.0830543629662386,
+          "experiment_vs_ip_mae": 2.0830543629662386,
+          "official_vs_ip_signed_bias": 1.4229990970238016,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        },
+        "last_second": {
+          "n": 50,
+          "official_vs_ip_mae": 0.3423263438476565,
+          "experiment_vs_ip_mae": 0.3423263438476565,
+          "official_vs_ip_signed_bias": -0.3423263438476565,
+          "official_minus_experiment_mae": 0.0,
+          "official_minus_experiment_abs_max": 0.0
+        }
+      },
+      "raw_shadow": {
+        "tick": 3894,
+        "shadow_command": "shadow_bc",
+        "candidate_identity_preserved": true,
+        "proposal_source": "teacher",
+        "bc_shadow_verified_on_archived_ip_receipt": true,
+        "learning": false,
+        "owner_predicted_deg_s": -106.01639002561569,
+        "verified_raw_rows": 160
+      }
+    }
+  ],
+  "total_observations": 8170,
+  "max_actual_retraining_diff_deg_s": 0.0
+}

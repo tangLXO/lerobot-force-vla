@@ -9,7 +9,7 @@ import threading
 import time
 import tkinter as tk
 import uuid
-from collections import Counter, deque
+from collections import deque
 from contextlib import suppress
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -19,6 +19,7 @@ import draccus
 from b601_full_arm_recovery import query_disabled_arm
 from b601_operator_panel import OperatorArmPage
 from b601_profile_review import full_arm_profile_text, operator_teleoperation_summary, require_profile_pin
+from b601_session_support import close_monitor_resources, query_only_connection_failure, stop_report
 from b601_supervised_bench import run
 from b601_tuner_process import ProcessLive, run_in_process
 from b601_tuner_recording import TASK_RESULTS, RecordingPage, load_full_arm_profile
@@ -31,7 +32,6 @@ from lerobot.force_control.config import (
     validate_motion_request,
 )
 from lerobot.force_control.runtime import DEFAULT_FEEDBACK_BUDGET_MS, DEFAULT_TICK_DEADLINE_MS
-from lerobot.force_control.trace import validate_trace
 from lerobot.force_control.tuning import (  # noqa: F401 - existing panel helpers remain importable.
     FIELD_PAGES,
     FIELDS,
@@ -83,159 +83,6 @@ def closed_transport_evidence(result):
     """Only an explicit final transport fact permits a subsequent read-only owner."""
     evidence = result.get("shutdown_evidence") if isinstance(result, dict) else None
     return isinstance(evidence, dict) and evidence.get("transport_closed") is True
-
-
-def _query_only_audit(audit, next_sequence):
-    """Validate one undropped audit segment, allowing an empty shutdown tail."""
-    if (
-        not isinstance(audit, dict)
-        or audit.get("complete") is not True
-        or not isinstance(audit.get("events"), list)
-    ):
-        return None
-    queries = 0
-    for event in audit["events"]:
-        if (
-            not isinstance(event, dict)
-            or type(event.get("sequence")) is not int
-            or event["sequence"] != next_sequence
-        ):
-            return None
-        next_sequence += 1
-        if event.get("kind") == "query_rx":
-            continue
-        if event.get("kind") != "query_attempt":
-            return None
-        queries += 1
-        try:
-            packet = bytes.fromhex(event.get("data_hex", ""))
-        except (TypeError, ValueError):
-            return None
-        if (
-            len(packet) != 30
-            or packet[:4] != b"\x55\xaa\x1e\x03"
-            or int.from_bytes(packet[13:17], "little") != 0x7FF
-            or packet[23] not in (0x33, 0xCC)
-        ):
-            return None
-    return next_sequence, queries
-
-
-def _query_only_control_closure(result, log_path, shutdown_audit):
-    """Bind drained control audits to this result's fixed sibling trace files, read-only."""
-    try:
-        result_path = Path(log_path).expanduser().resolve(strict=True)
-        if not result_path.is_file():
-            return False
-        # The queue retains tuples while JSON stores lists. Compare the same
-        # serialized representation before trusting a caller-provided path.
-        recorded = json.loads(result_path.read_bytes())
-        if recorded != json.loads(json.dumps(result, allow_nan=False)):
-            return False
-        stream = (result_path.parent / "stream").resolve(strict=True)
-        if stream.parent != result_path.parent:
-            return False
-        manifest_path = (stream / "manifest.json").resolve(strict=True)
-        control_path = (stream / "control.jsonl").resolve(strict=True)
-        if manifest_path.parent != stream or control_path.parent != stream:
-            return False
-        manifest = json.loads(manifest_path.read_bytes())
-        if not isinstance(manifest, dict):
-            return False
-        run_uid = manifest.get("run_uid")
-        if not isinstance(run_uid, str) or not run_uid:
-            return False
-        metadata = manifest.get("metadata")
-        configuration = recorded.get("config")
-        manifest_config = metadata.get("config") if isinstance(metadata, dict) else None
-        if not isinstance(configuration, dict) or not isinstance(manifest_config, dict):
-            return False
-        if any(
-            manifest_config.get(key) != configuration.get(key) for key in ("b601", "runtime", "initial_mode")
-        ):
-            return False
-        files = manifest.get("files")
-        control = files.get("control.jsonl") if isinstance(files, dict) else None
-        if (
-            not isinstance(control, dict)
-            or type(control.get("rows")) is not int
-            or control["rows"] < 0
-            or type(control.get("size_bytes")) is not int
-            or control["size_bytes"] < 0
-            or not isinstance(control.get("sha256"), str)
-        ):
-            return False
-        digest = hashlib.sha256()
-        rows = size = queries = 0
-        next_sequence = 1
-        before = control_path.stat()
-        with control_path.open("rb") as handle:
-            for raw in handle:
-                digest.update(raw)
-                size += len(raw)
-                if not raw.strip():
-                    continue
-                row = json.loads(raw)
-                if (
-                    not isinstance(row, dict)
-                    or row.get("run_uid") != run_uid
-                    or row.get("startup_evidence") is not None
-                    or row.get("send_status") != "none"
-                    or row.get("send_start_ns") is not None
-                    or row.get("send_end_ns") is not None
-                    or row.get("q_sent_deg") is not None
-                    or row.get("submitted_action") not in (None, {})
-                ):
-                    return False
-                part = _query_only_audit(row.get("device_io_evidence"), next_sequence)
-                if part is None:
-                    return False
-                next_sequence, count = part
-                queries += count
-                rows += 1
-        after = control_path.stat()
-        if (
-            (before.st_size, before.st_mtime_ns, before.st_ino)
-            != (after.st_size, after.st_mtime_ns, after.st_ino)
-            or rows != control["rows"]
-            or size != control["size_bytes"]
-            or digest.hexdigest() != control["sha256"]
-        ):
-            return False
-        tail = _query_only_audit(shutdown_audit, next_sequence)
-        return tail is not None and queries + tail[1] > 0
-    except (OSError, ValueError, TypeError, RuntimeError):
-        return False
-
-
-def query_only_connection_failure(result, log_path=None):
-    """Permit retry after a closed, proven pre-start query failure; never claim motor-off."""
-    if not isinstance(result, dict):
-        return False
-    evidence = result.get("shutdown_evidence") or {}
-    if not isinstance(evidence, dict):
-        return False
-    disposition = evidence.get("fault_disposition") or {}
-    audit = evidence.get("device_io_evidence") or {}
-    if not isinstance(disposition, dict) or not isinstance(audit, dict):
-        return False
-    reason = disposition.get("reason")
-    if (
-        result.get("startup_evidence") is not None
-        or evidence.get("transport_closed") is not True
-        or reason not in ("owner_connection_failed", "invalid_joint_feedback")
-        or disposition.get("status") != "not_attempted"
-        or disposition.get("per_joint_results") != []
-    ):
-        return False
-    # Older connection errors retained their complete audit in the result alone.
-    # Feedback failures can drain it into control.jsonl, so their cause label is
-    # never sufficient without a bound, complete trace closure.
-    if reason == "owner_connection_failed":
-        standalone = _query_only_audit(audit, 1)
-        if standalone is not None and standalone[1] > 0:
-            return True
-    return log_path is not None and _query_only_control_closure(result, log_path, audit)
 
 
 def exit_confirmation(result, log_path=None):
@@ -316,135 +163,6 @@ def readonly_exit_reference(row, *, session_token, started_ns, now_ns, joint_age
     except (ValueError, TypeError):
         return False
     return True
-
-
-def stop_report(result, path):
-    historical_errors = None
-    legacy_audit_errors = {
-        "B601 I/O event sequence/time is not contiguous and monotonic",
-        "B601 I/O event has malformed kind or bytes",
-    }
-    original_errors = result.get("errors") or []
-    config = result.get("config") or {}
-    candidate = Path(path).parent / "stream"
-    if (
-        result.get("valid") is False
-        and original_errors
-        and isinstance(result.get("run_uid"), str)
-        and bool(result["run_uid"])
-        and isinstance(config, dict)
-        and config.get("backend") == "b601"
-        and set(original_errors) <= legacy_audit_errors
-        and (candidate / "manifest.json").is_file()
-    ):
-        # Old results remain evidence. Recheck canonical files with today's
-        # strict reader rather than showing a known historical verifier bug
-        # forever or rewriting the original result/manifest.
-        checked = validate_trace(candidate)
-        if checked.get("run_uid") == result.get("run_uid"):
-            historical_errors = dict(Counter(original_errors))
-            result = {**result, "valid": checked["valid"], "errors": checked["errors"]}
-    error_counts = Counter(result.get("errors") or [])
-    errors = list(error_counts)
-    reason = "; ".join(
-        error if count == 1 else f"{error}（{count} 次）" for error, count in list(error_counts.items())[:32]
-    ) or result.get("terminal_phase", result.get("terminal_state", "会话结束"))
-    shutdown = result.get("shutdown_evidence")
-    disposition = shutdown.get("fault_disposition") if isinstance(shutdown, dict) else None
-    device_reason = disposition.get("reason") if isinstance(disposition, dict) else None
-    startup = result.get("startup_evidence") or {}
-    capture = result.get("capture_summary") or {}
-    phases = capture.get("phase_counts", {}) if isinstance(capture, dict) else {}
-    if (
-        device_reason == "user_stop_during_startup"
-        and isinstance(startup, dict)
-        and startup.get("complete") is True
-        and any(
-            phases.get(phase, 0) > 0
-            for phase in ("FOLLOW", "FORCE_TRACK", "FOLLOW_WAIT_CLEAR", "POSITION_HOLD")
-        )
-    ):
-        device_reason = "user_stop（运行期间停止；历史原始标签为 user_stop_during_startup）"
-    if isinstance(device_reason, str) and device_reason and device_reason not in reason:
-        reason = f"{reason}；设备停止原因：{device_reason}"
-    config = result.get("config")
-    config = config if isinstance(config, dict) else {}
-    runtime = config.get("runtime")
-    runtime = runtime if isinstance(runtime, dict) else {}
-    safety = config.get("safety")
-    safety = safety if isinstance(safety, dict) else {}
-    query_errors = (
-        error.partition("joint_error:")[2].strip()
-        for error in result.get("errors") or []
-        if "invalid_joint_feedback" in error and "joint_error:" in error
-    )
-    timeout_messages = (
-        "B601 read-only deadline expired",
-        "B601 write has less than one millisecond remaining",
-        "B601 read has less than one millisecond remaining",
-        "B601 response arrived after deadline",
-        "B601 no response before deadline",
-        "B601 response incomplete at deadline",
-    )
-    query_timeout = next(
-        (
-            error
-            for error in query_errors
-            if error.startswith("TimeoutError:") and any(text in error for text in timeout_messages)
-        ),
-        None,
-    )
-    if query_timeout:
-        diagnosis = (
-            "位置反馈查询预算耗尽（发起查询时剩余时间不足 1 ms）"
-            if "B601 write has less than one millisecond remaining" in query_timeout
-            else "位置反馈查询超时"
-        )
-        explanation = (
-            f"{diagnosis}：本次查询 / 周期工作预算 "
-            f"{parameter_number_text(runtime.get('feedback_budget_ms'))} / "
-            f"{parameter_number_text(runtime.get('tick_deadline_ms'))} ms。"
-            "停止并断开后检查通信耗时，再调整并保存预算；"
-            f"B601 默认 {DEFAULT_FEEDBACK_BUDGET_MS:g} / {DEFAULT_TICK_DEADLINE_MS:g} ms 仅供参照，"
-            "不会自动替代本次设置。"
-        )
-        reason = f"{explanation} 原始原因：{reason}"
-    else:
-        for side, label in (("left", "左"), ("right", "右")):
-            if f"{side}_force_hard_limit" in reason:
-                threshold = parameter_number_text(safety.get(f"hard_force_limit_{side}_N"))
-                reason = f"{label}侧原始力触发过力保护，停止阈值 {threshold} N；原始原因：{reason}"
-                break
-    if result.get("valid") is False:
-        reason = f"证据核验失败：{reason}"
-    elif historical_errors is not None:
-        reason = f"历史日志只读重验通过：{reason}"
-    scope_label = "全臂七关节" if full_arm_result(result) else "夹爪"
-    exit_text = (
-        "仅连接检查失败，未提交使能或运动命令且串口已关闭；重新只读连接后可重试"
-        if query_only_connection_failure(result, log_path=path)
-        else f"已观察{scope_label}失能且串口关闭"
-        if exit_confirmation(result, log_path=path)
-        else "退出失能未确认，禁止新会话"
-    )
-    return {
-        "summary": f"{reason}；{exit_text}",
-        "details": json.dumps(
-            {
-                "errors": errors[:32],
-                "error_counts": dict(list(error_counts.items())[:32]),
-                "total_error_count": sum(error_counts.values()),
-                "unique_errors_omitted": max(0, len(errors) - 32),
-                "historical_error_counts": historical_errors,
-                "shutdown": result.get("shutdown_evidence"),
-                "runtime_config": runtime,
-                "safety_config": safety,
-                "log": str(path),
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-    }
 
 
 def parameter_number_text(value, *, scale=1.0):
@@ -668,28 +386,7 @@ def monitor(stop, publish, v, calibration, cleanup_publish=None):
             )
             stop.wait(v["monitor_interval_ms"] / 1000)
     finally:
-        try:
-            if device.has_resources:
-                device.close()
-        finally:
-            try:
-                if lease is not None:
-                    sensor.release_recorder(lease)
-            finally:
-                try:
-                    if sensor.has_resources:
-                        sensor.disconnect()
-                finally:
-                    cleanup = {
-                        "read_only": True,
-                        "motion_attempted": False,
-                        "transport_closed": not device.has_resources,
-                        "sensor_closed": not sensor.has_resources,
-                    }
-                    if device.has_resources or sensor.has_resources:
-                        _UNSTOPPED_PREVIEWS.append((device, sensor, lease))
-                    if cleanup_publish is not None:
-                        cleanup_publish(cleanup)
+        close_monitor_resources(device, sensor, lease, _UNSTOPPED_PREVIEWS, cleanup_publish)
 
 
 class Tuner:
@@ -789,6 +486,7 @@ class Tuner:
         self.save_button.pack(side="left")
         self.load_button = ttk.Button(files, text="加载参数…", command=self.load_parameters)
         self.load_button.pack(side="left", padx=6)
+        ttk.Button(files, text="失能并退出", command=self.close).pack(side="right")
         self.fixed_widgets.extend((self.save_button, self.load_button))
         self.profile_label = tk.StringVar(value="可保存未填完的参数草稿；加载后需重新只读确认，不自动运动")
         ttk.Label(files, textvariable=self.profile_label, wraplength=950).pack(side="left", padx=8)
@@ -1404,7 +1102,13 @@ class Tuner:
         )
         stopped = self.next_run is None or self.live is None or self.live.stop.is_set()
         error = getattr(self, "pending_start_error", None)
-        if closed and not error and not stopped and not _UNSTOPPED_PREVIEWS:
+        if (
+            closed
+            and not cleanup.get("handoff_cancelled")
+            and not error
+            and not stopped
+            and not _UNSTOPPED_PREVIEWS
+        ):
             execute, self.next_run = self.next_run, None
             self.running = True
             self.recording_final = False
@@ -1987,14 +1691,15 @@ class Tuner:
         try:
             if kind == "record_start":
                 value = {"config": self.recording_page.config()}
-            elif kind == "record_discard":
-                value = {"rerecord": True}
+            elif kind in ("record_discard", "record_pause"):
+                value = {"rerecord": kind == "record_discard"}
+                kind = "record_discard"
             elif kind in ("record_finish", "record_outcome"):
                 value = {"task_result": TASK_RESULTS[self.recording_page.task_result.get()]}
             else:
                 raise ValueError("未知录制操作")
             self.live.submit(kind, value)
-            self.status.set("录制请求已发送；等待保存与完整性核验收据，控制会话继续")
+            self.status.set("录制请求已提交，遥操继续")
         except (ValueError, TypeError, OSError, RuntimeError, queue.Full, KeyError) as exc:
             self.status.set(str(exc) or "上一录制操作尚未接收")
 
@@ -2084,7 +1789,9 @@ class Tuner:
                 teacher = applied.get("teacher") or {}
                 self.status.set(
                     f"已实际应用 Kp={teacher.get('kp_deg_per_N')}°/N，"
-                    f"Ki={teacher.get('ki_deg_per_N_s')}°/(N·s)，目标={teacher.get('force_target_N')} N"
+                    f"Ki={teacher.get('ki_deg_per_N_s')}°/(N·s)，目标={teacher.get('force_target_N')} N，"
+                    f"目标变化增益={teacher.get('setpoint_gain_deg_per_N', 0)} °/N，"
+                    f"P 滤波 τ={teacher.get('p_force_filter_tau_s', 0)} s"
                 )
 
     def _drain_messages(self):

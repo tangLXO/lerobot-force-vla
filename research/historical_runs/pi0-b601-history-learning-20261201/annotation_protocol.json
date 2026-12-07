@@ -1,0 +1,12 @@
+{
+  "fps": 50,
+  "intervals": "0-indexed, half open",
+  "air": "Conservative subinterval of the lifted transfer as jointly seen in front and wrist recordings. Poorly visible lift/landing boundaries are excluded.",
+  "stable": "Visually at final pad position, stays there after opening. Before the effective opening require >=5 consecutive frames, >=3 distinct capture timestamps per camera, <=2 native pixels median wrist-background displacement relative to R-3 with >=12 consistent tracks, and <=0.5 degrees on all six measured arm joints relative to their median R-5:R. Start at the latest of these bounds and the reviewed visual bound. An unconfirmed interval is left missing.",
+  "load_observation": "No support load sensor. A stationary camera view and arm pose cannot settle the first frame of physical load transfer.",
+  "leader": "First strict decrease of the final sustained opening movement in the signed, mapped master command. A reversal or >=10 frames between opening increments separates strokes. Earlier adjustments may exist. This measurement does not observe human intent.",
+  "effective": "First confirmed transfer from Teacher force control to teleop with an opening gripper target submitted on that tick; tactile force can still be at target.",
+  "inference": "Scoring labels only. Do not pass phase, frame, timestamps, operator command, future force, or outcomes to the model as features. Original camera view may include the operator.",
+  "model_rule": "Probability HOLD >=0.5. First-step HOLD-to-FOLLOW is an immediate release signal. A plan that includes FOLLOW while its whole 50-step horizon is in the annotated air span is an early forecast. Distinguish all windows from physical demos. Compute strict-before-leader and before-effective windows separately.",
+  "annotations_sha256": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994"
+}

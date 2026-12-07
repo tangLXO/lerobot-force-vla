@@ -1,0 +1,73 @@
+{
+  "python": "3.12.13",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "pyarrow": "25.0.0",
+  "saved_ticks": 14117,
+  "native_samples": 112917,
+  "segments": 122,
+  "models": {
+    "original": {
+      "paired_origins": 2494,
+      "label_rows": 9976,
+      "metric_rows_recomputed": 640
+    },
+    "wide": {
+      "paired_origins": 2494,
+      "label_rows": 9976,
+      "metric_rows_recomputed": 640
+    }
+  },
+  "source_sha256": {
+    "59db3149-aa21-4f5c-bcf7-ed3586188990": {
+      "control": "ec40ba7ce7d156287cef88e3570c5352a248ca898de4187d545d7bc88858e202",
+      "frames": "349e0ee2cbb9822b71c3db733aee92ab14cb958d390232dfb97b404dc88b8205",
+      "raw_force_parquet": "0fbfb20d6e51882eac90bda3a8f0982f7223a46367f1659c5652bc809f355c22"
+    },
+    "f9d458c7-f242-4f30-84ba-466da9a2d813": {
+      "control": "ae30f27bb38676544df89171591823ff2f51fbee7fcfe3a8e4116235b4c35932",
+      "frames": "b1d5dd0b31dd3505fb48e48439c304911dfa8de5b1a391c88a4a3d083d44b757",
+      "raw_force_parquet": "3fe7c37b6e6ccfd27ca9eede2aaa408c7f97981edcd078d6308229a0a71d1866"
+    },
+    "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": {
+      "control": "7ad7a1e0614bd107142ecf65d84dfbbb82e79049e00f58244796d18ae8093359",
+      "frames": "45409a336f92c16b893d8ed356efe078cabf30752b282580e329cf9250e5ba40",
+      "raw_force_parquet": "75a2695b21541a34a0935daf521f4f984ecdee49c54685a2cbb56152eaf2f7d2"
+    },
+    "9d6d8602-f8c4-4377-bbde-326fb7bc955a": {
+      "control": "f265af08fc5d528f92bb399233bbc182ff4b7a6d9e83a5f6e40420be0bc3d44d",
+      "frames": "04856e505193443cc5ae1bf0916a4076af8828e22727a286fb301dd4ea85b9e5",
+      "raw_force_parquet": "3f21ae85c38f133ac1b49b14d46e26980460954b64adbb7c43f27ac929b01b7f"
+    },
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": {
+      "control": "deebdf9ce141057581c98897c5752738be73935512644295af768a5ad711a419",
+      "frames": "9e15a884cc804a25cb3eacfc41cf514592508282339d08faa695f5dd4f941bb2",
+      "raw_force_parquet": "e6eadb7a58d5133aa1ce07388d3a34227adaa7f144caa96a5d41fd84b4973635"
+    },
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": {
+      "control": "0928c4e84aec242052ecce19fcd6b1ccfc05230fbe4baabfb6fa2b03716ecf76",
+      "frames": "eded232506e433a269186fed810f62b39197dface47b362b497979be807e76c6",
+      "raw_force_parquet": "11bed64bc65fc715508ccb93fec252b2db25362fe3f3372ba05a6a77bddbf6a4"
+    },
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae": {
+      "control": "148fb452d1557b6932adffba81bc98e980c3f49df34eec3139754f56d643a635",
+      "frames": "0ca99c4df1dd0d27342f265a40e2df3964327af71d07a1d11beb6cebae3e21b9",
+      "raw_force_parquet": "507739d9dd164fe7deaae30c8c942920a2eb3be308f6a319d780e0e8a5d668a2"
+    },
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": {
+      "control": "e45b626318b239fc586cd2e16f74ed3571cb00dc03065bc74887b668257fe78d",
+      "frames": "6afd9c8a95d111e2e59bb388aa7e76668fe2d950994fa9fcc969430daf9fc9f2",
+      "raw_force_parquet": "0eafd88ffc52baf70d349953ad51170181b88ae0b5e03b4f880bb33844f67ae3"
+    },
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b": {
+      "control": "0ab9588363b5751f1f89319fe657f6e71a9026678868092ac5380cad9ba15dd2",
+      "frames": "75a1b51f77c5fa2a6c3700abf3d5a065a439bf442fe2150f5bf8a1560b4879a9",
+      "raw_force_parquet": "87378b4be0c39f24d6b3508a02a7f67b2301181562339ebac670e38ea1765fcc"
+    },
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": {
+      "control": "883835b65809f75a133d84ec7eaf2c96ec016189130c63189c8a183699af1cd5",
+      "frames": "f9684da90ead95fb17ff22415bb22ba359baace748a8221f5ed838a26722a035",
+      "raw_force_parquet": "ac88ad4df6431f9840365527749bdc0f10654aefdfeb5557ab62e95950ce1537"
+    }
+  }
+}

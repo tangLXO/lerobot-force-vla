@@ -1,0 +1,44 @@
+{
+  "seed": 2026111704,
+  "schedule": [
+    "no_force",
+    "teacher",
+    "force",
+    "force",
+    "teacher",
+    "no_force"
+  ],
+  "blocks": [
+    [
+      "no_force",
+      "teacher",
+      "force"
+    ],
+    [
+      "force",
+      "teacher",
+      "no_force"
+    ]
+  ],
+  "hold_s": 5,
+  "target_N": 5,
+  "unit": "one physical trial; samples within a trial are not independent repetitions",
+  "interpretation": "Two short reversed-order blocks on one bottle/day, descriptive pilot only; no inferential or generalization claim",
+  "primary_window_s_after_reset": [
+    2,
+    5
+  ],
+  "metrics": [
+    "mean force",
+    "mean absolute target error",
+    "force peak",
+    "force standard deviation"
+  ],
+  "disturbance": "none; user explicitly limited this stage to no external disturbance; recovery remains pending",
+  "no_force_saved_checkpoint_invariance_verified": true,
+  "model_and_runner_sha256": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\force.pt": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\no_force.pt": "0f8e82a39868eb3bc52216f5485a96e0c4f2484cfc99373a0172628e10dc1298",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\run_stage.py": "53ea101298e6c32323513d9532ab293db0f22ea426f821178e787ca34942e837"
+  }
+}

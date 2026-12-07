@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import queue
 import threading
 import time
@@ -23,7 +24,14 @@ from .config import (
     validate_motion_request,
     validate_profile,
 )
-from .types import ControlInputs, ControlPhase, ForceObservation
+from .types import (
+    HANDOFF_CONTRACT,
+    ControlInputs,
+    ControlPhase,
+    FeedbackStage,
+    ForceObservation,
+    PolicyGripperIntent,
+)
 
 DEFAULT_FEEDBACK_BUDGET_MS = 15.0
 DEFAULT_TICK_DEADLINE_MS = 40.0
@@ -104,9 +112,10 @@ _MODE_COMMANDS = frozenset(
         "position",
         "student_mode",
         "student_episode",
+        "probe_lock",
     )
 )
-_OWNER_COMMANDS = _MODE_COMMANDS | {"parameters", "target", "segment"}
+_OWNER_COMMANDS = _MODE_COMMANDS | {"parameters", "target", "segment", "rl_command", "contact_probe"}
 
 
 @dataclass(frozen=True)
@@ -221,6 +230,14 @@ class ArmMailbox:
             self._epoch, self._version, self._value = epoch, -1, None
 
 
+class _NativeForceLimitError(RuntimeError):
+    """Preserve the measured safety event when the Owner is between decisions."""
+
+    def __init__(self, reason, sample):
+        super().__init__(reason)
+        self.sample = sample
+
+
 class ForceRuntime:
     """Run any compatible proposal source behind the same owner and safety boundary."""
 
@@ -237,6 +254,9 @@ class ForceRuntime:
         stop_event=None,
         student=None,
         student_mode="teacher",
+        rl_control=None,
+        observation_context=None,
+        contact_probe=None,
     ):
         """Validate disconnected interfaces and retain no hardware access in the controller."""
         self.device, self.sensor, self.controller, self.safety, self.trace = (
@@ -248,6 +268,15 @@ class ForceRuntime:
         )
         self.config = config or RuntimeConfig()
         self.config.validate()
+        self.contact_probe = contact_probe
+        if contact_probe is not None:
+            if (
+                self.config.control_hz != 50 or tuple(self.config.joint_names) != ("gripper",)
+                or self.config.arm_intent_required or student is not None or rl_control is not None
+                or sensor.config.sample_rate_hz != 400
+            ):
+                raise ValueError("Contact probe needs the 50 Hz gripper-only Teacher and 400 Hz native force")
+            contact_probe.profile.check_controller(controller.config, safety.config)
         self._cached_feedback = (
             getattr(getattr(device, "config", None), "command_feedback_mode", None) == "cached"
         )
@@ -273,6 +302,7 @@ class ForceRuntime:
         self._leader_input_cache = None
         self._leader_sample_cache = None
         self._stop = threading.Event() if stop_event is None else stop_event
+        self._priority_stop_reason = None
         self.epoch = 0
         self.segment_id = 0
         self.tick_id = 0
@@ -288,6 +318,13 @@ class ForceRuntime:
         self.mode = "TEACHER"
         self.student = student
         self.student_mode = student_mode
+        self._causal_student = False
+        if student is not None or observation_context is not None:
+            self.set_student(student, observation_context=observation_context)
+        self.rl_control = rl_control
+        self._rl_fault_time = None
+        self._rl_fault_sample = None
+        self._rl_fault_reason = None
         self._shadow_error = None
         self._handover_after_ns = None
         self._fault_disposition = None
@@ -306,6 +343,21 @@ class ForceRuntime:
             else None
         )
         self._check_validation_target()
+
+    def set_student(self, student, *, observation_context=None):
+        """Attach a loaded model before startup; causal history requires an explicit context."""
+        if getattr(self, "_started", False):
+            raise RuntimeError("Attach student before owner startup")
+        contract = getattr(student, "contract", None)
+        if contract not in (None, "legacy", "causal_contact_observation_v1"):
+            raise ValueError(f"Unknown student history contract: {contract}")
+        causal = contract == "causal_contact_observation_v1"
+        if causal != (observation_context is not None):
+            raise ValueError("Causal checkpoint requires its explicit matching observation context")
+        if causal:
+            positive("contact_force_threshold_N", self.controller.config.contact_force_threshold_N)
+            student.bind_context(observation_context)
+        self.student, self._causal_student = student, causal
 
     def _check_validation_target(self, *, teacher=None, safety=None, target=None):
         """Keep short validation bound to its reviewed force, gains and protections."""
@@ -373,14 +425,18 @@ class ForceRuntime:
         if not self._started or self.owner != threading.get_ident():
             raise RuntimeError("Runtime operation must run in the active bus owner")
 
-    def request_stop(self):
+    def request_stop(self, reason=None):
         """Latch a priority user stop, independently of the ordinary mailbox."""
+        if reason is not None and self._priority_stop_reason is None:
+            self._priority_stop_reason = reason
         self._stop.set()
 
     def post(self, kind, *, version, epoch, value=None):
         """Submit explicit arm/start/release/target/reset/segment intent from another context."""
         if not isinstance(kind, str) or kind not in _OWNER_COMMANDS:
             raise ValueError("Unsupported owner event")
+        if kind in ("probe_lock", "contact_probe") and self.contact_probe is None:
+            raise ValueError("Contact probe mode has not been configured")
         return self.mailbox.put(
             OwnerCommand(kind, version, epoch, self.clock(), int(self.config.command_ttl_ms * 1e6), value)
         )
@@ -406,10 +462,11 @@ class ForceRuntime:
 
     def _fault(self, reason):
         if self._fault_disposition is None:
+            if self.rl_control is not None:
+                self._rl_fault_time = self.clock()
+                self._rl_fault_reason = reason
             self.controller.fault(reason)
             self.safety.latch_fault(reason)
-            self._close_force_subscription()
-            self._invalidate_reference(preserve_last_sent=True)
             try:
                 self._fault_disposition = self.device.emergency_stop(reason)
             except Exception as exc:
@@ -420,6 +477,11 @@ class ForceRuntime:
                     "error": repr(exc),
                     "reason": reason,
                 }
+            try:
+                self._close_force_subscription()
+            except Exception as exc:
+                self._fault_disposition["force_unsubscribe_error"] = repr(exc)
+            self._invalidate_reference(preserve_last_sent=True)
 
     def _close_force_subscription(self):
         if self._force_subscription is not None:
@@ -445,7 +507,11 @@ class ForceRuntime:
                 sample = subscription.get_nowait()
             except queue.Empty:
                 break
+            if self.rl_control is not None:
+                self.rl_control.observe_raw(sample)
             if not sample.is_valid:
+                if self.contact_probe is not None:
+                    self.contact_probe.guard_force(False, None, None)
                 continue
             now = self.clock()
             if max(sample.timestamp_ns, sample.arrival_timestamp_ns) > now:
@@ -453,9 +519,11 @@ class ForceRuntime:
             left = finite_number("left_N", sample.values[self.config.left_feature])
             right = finite_number("right_N", sample.values[self.config.right_feature])
             if left >= self.safety.config.hard_force_limit_left_N:
-                raise RuntimeError("left_force_hard_limit")
+                raise _NativeForceLimitError("left_force_hard_limit", sample)
             if right >= self.safety.config.hard_force_limit_right_N:
-                raise RuntimeError("right_force_hard_limit")
+                raise _NativeForceLimitError("right_force_hard_limit", sample)
+            if self.contact_probe is not None:
+                self.contact_probe.guard_force(True, left, right)
         if subscription.overflowed:
             raise RuntimeError("force_peak_subscription_incomplete")
 
@@ -504,14 +572,21 @@ class ForceRuntime:
             return False
         self.command_version = command.version
         self.event = command.kind
+        if self.contact_probe is not None and self.contact_probe.command(self, command, now, measured, force):
+            return True
         if command.kind == "reset":
             # An explicit reset starts DISABLED, never resumes a cached closing command.
             self.controller.reset_fault()
             self.safety.reset_fault()
             self._stop.clear()
+            self._priority_stop_reason = None
             self._fault_disposition = None
             self._invalidate_reference()
             self._reset_force_subscription()
+            if self.rl_control is not None:
+                self.rl_control.reset_reference(now, "operator_reset")
+                self._rl_fault_time = self._rl_fault_reason = None
+                self._rl_fault_sample = None
             if self._cached_feedback:
                 self.device._latest_snapshot = None
                 session = getattr(self.device, "_full_validation_session", None)
@@ -596,6 +671,8 @@ class ForceRuntime:
             self.last_sent = measured
             self.last_success_tick = self.last_send_start = None
             self.last_tick_start = self.clock()
+            if self.rl_control is not None:
+                self.rl_control.reset_reference(self.last_tick_start, "start")
         elif command.kind == "resume":
             self.controller.resume(now, measured, force_N=force.mean_N)
             self.safety.reset_motion_reference(preserve_budget=True)
@@ -645,6 +722,8 @@ class ForceRuntime:
                 "force_target_N",
                 "kp_deg_per_N",
                 "ki_deg_per_N_s",
+                "setpoint_gain_deg_per_N",
+                "p_force_filter_tau_s",
                 "integral_deadband_N",
                 "gripper_follow_speed_deg_s",
                 "contact_force_threshold_N",
@@ -676,14 +755,23 @@ class ForceRuntime:
             self._check_validation_target(target=command.value)
             self.controller.set_target(command.value)
             self.last_success_tick = None
+        elif command.kind == "rl_command":
+            if self.rl_control is None:
+                raise ValueError("RL Teacher session is unavailable")
+            result = self.rl_control.request(command.value)
+            if result is None and command.value == "mark_disturbance":
+                self.event = "contact_change_recovery"
         elif command.kind == "student_mode":
             if command.value not in ("teacher", "shadow", "student") or (
                 command.value != "teacher" and self.student is None
             ):
                 raise ValueError("Invalid student mode or no loaded checkpoint")
+            preserve_history = (
+                self._causal_student and self.student_mode == "shadow" and command.value == "student"
+            )
             self.student_mode = command.value
             self._shadow_error = None
-            if self.student is not None:
+            if self.student is not None and not preserve_history:
                 self.student.reset("student_mode")
         elif command.kind == "student_episode":
             if self.student is not None:
@@ -752,6 +840,20 @@ class ForceRuntime:
         ):
             return dict(cached[3])
         metadata = self._intent_metadata(intent)
+        if metadata.get("source") == "policy":
+            expected = {f"{name}.pos" for name in self.config.joint_names}
+            goals = dict(intent.goals)
+            if set(goals) != expected:
+                raise RuntimeError("hybrid_requires_complete_joint_intent")
+            finite_number("policy_gripper_deg", goals["gripper.pos"])
+            sequence = metadata.get("policy_sequence")
+            if type(sequence) is not int or sequence < 0:
+                raise RuntimeError("hybrid_requires_policy_sequence")
+            values = {
+                "policy_intent": PolicyGripperIntent(goals["gripper.pos"], sequence, intent.captured_ns)
+            }
+            self._leader_input_cache = (intent, intent.metadata_json, self.config.joint_names, dict(values))
+            return values
         if not isinstance(metadata, dict) or not isinstance(metadata.get("raw_action_deg"), dict):
             raise RuntimeError("hybrid_requires_leader_metadata")
         expected = {f"{name}.pos" for name in self.config.joint_names}
@@ -793,6 +895,7 @@ class ForceRuntime:
             "segment_id": self.segment_id,
             "epoch": self.epoch,
             "mode": self.mode,
+            "student_mode_before": self.student_mode,
             "phase_at_tick_start": str(self.controller.phase),
             "phase_before": str(self.controller.phase),
             "controller_id": self.controller.config.controller_id,
@@ -864,6 +967,8 @@ class ForceRuntime:
         }
         self._intertick_receive_work_ns = 0
         try:
+            if isinstance(io_error, _NativeForceLimitError):
+                raise io_error
             if io_error is not None:
                 raise RuntimeError(io_error)
             if communication_only:
@@ -872,7 +977,7 @@ class ForceRuntime:
                 return self._finish_tick(row, start, 1 / self.config.control_hz)
             reset_applied = False
             if self._stop.is_set():
-                self._fault("user_stop")
+                self._fault(self._priority_stop_reason or "user_stop")
             # Reset is an explicit owner event, accepted even while normal reads are blocked.
             # It only enters DISABLED; the following tick must reacquire valid inputs.
             if self.controller.phase == ControlPhase.FAULT:
@@ -1018,6 +1123,8 @@ class ForceRuntime:
                     force_status=sample.status,
                 )
                 self._check_force_peaks()
+                if self.contact_probe is not None:
+                    self.contact_probe.guard_unloading_angle(feedback.position_deg, self.safety.config)
                 changed = self._apply_event(anchor, feedback.position_deg, force)
                 row["phase_before"] = str(self.controller.phase)
                 if changed and self.event == "start" and self._startup_performed:
@@ -1069,7 +1176,23 @@ class ForceRuntime:
                     snapshot.is_valid,
                     **self._leader_inputs(intent),
                 )
-                proposal = self.controller.propose(inputs)
+                if self.rl_control is not None and self.controller.phase in (
+                    ControlPhase.APPROACH,
+                    ControlPhase.FORCE_TRACK,
+                ):
+                    self.rl_control.before_proposal(self, anchor, force)
+                    if self.rl_control.has_student:
+                        self.student_mode = (
+                            "student" if self.rl_control.stage == "evaluate_student" else "teacher"
+                        )
+                if self.mode == "TELEOP":
+                    self.controller.reset_feedback_extensions()
+                proposal = self.controller.propose(
+                    inputs, force_feedback=self.student is None or self.student_mode != "student"
+                )
+                probing = self.contact_probe is not None and self.contact_probe.locked
+                if probing and proposal.failure_reason is None:
+                    proposal = self.contact_probe.propose(self, inputs, proposal, row)
                 if self.mode == "TELEOP":
                     if intent is None or "gripper.pos" not in dict(intent.goals):
                         raise RuntimeError("teleop_requires_fresh_gripper_intent")
@@ -1083,6 +1206,11 @@ class ForceRuntime:
                         delta_i_deg=0.0,
                         delta_p_deg=0.0,
                         delta_contact_deg=0.0,
+                        delta_setpoint_deg=0.0,
+                        p_force_N=None,
+                        p_filter_active=False,
+                        setpoint_reference_N=None,
+                        teacher_feedback_active=False,
                         tracking_tag="teleop",
                     )
                 row.update(
@@ -1092,11 +1220,16 @@ class ForceRuntime:
                     target_version=proposal.target_version,
                     teacher_active=proposal.command_enabled
                     and self.mode != "TELEOP"
-                    and proposal.next_phase not in (ControlPhase.FOLLOW, ControlPhase.FOLLOW_WAIT_CLEAR),
+                    and proposal.next_phase not in (ControlPhase.FOLLOW, ControlPhase.FOLLOW_WAIT_CLEAR)
+                    and proposal.feedback_stage not in (FeedbackStage.PRE_CONTACT, FeedbackStage.RESET),
                     error_N=proposal.error_N,
                     delta_i_deg=proposal.delta_i_deg,
                     delta_p_deg=proposal.delta_p_deg,
                     delta_contact_deg=proposal.delta_contact_deg,
+                    delta_setpoint_deg=proposal.delta_setpoint_deg,
+                    p_force_N=proposal.p_force_N,
+                    p_filter_active=proposal.p_filter_active,
+                    setpoint_reference_N=proposal.setpoint_reference_N,
                     delta_raw_deg=proposal.delta_raw_deg,
                     u_raw_deg_s=proposal.u_raw_deg_s,
                     tracking_tag=proposal.tracking_tag,
@@ -1107,7 +1240,19 @@ class ForceRuntime:
                     if proposal.contact_reference is None
                     else asdict(proposal.contact_reference),
                 )
-                proposal = self._select_gripper_candidate(row, proposal)
+                if proposal.feedback_stage is not None and self.mode != "TELEOP":
+                    row.update(
+                        handoff_contract=HANDOFF_CONTRACT,
+                        feedback_stage=str(proposal.feedback_stage),
+                        delta_student_deg=proposal.delta_student_deg,
+                    )
+                if probing:
+                    row.update(
+                        teacher_active=False, gripper_action_source="contact_probe",
+                        candidate_source="operator_contact_probe", controller_algorithm="contact_probe",
+                    )
+                else:
+                    proposal = self._select_gripper_candidate(row, proposal)
                 if self.controller.hybrid_active:
                     row["arm_filtered_keys"] = (
                         []
@@ -1124,10 +1269,20 @@ class ForceRuntime:
                     blocked_direction=decision.blocked_direction,
                 )
                 if decision.fault_reason or proposal.failure_reason:
+                    if self.rl_control is not None and decision.fault_reason:
+                        row["rl_safety_rejection"] = decision.fault_reason
                     self._fault(decision.fault_reason or proposal.failure_reason)
+                elif probing and (
+                    decision.safety_override or decision.clip_flags
+                    or not math.isclose(decision.q_after_safety_deg, proposal.q_candidate_deg, rel_tol=0, abs_tol=1e-10)
+                ):
+                    self._fault("probe_reference_blocked_by_safety")
+                elif self.rl_control is not None and self.rl_control.finished:
+                    # Keep the final observation for Replay without submitting another action.
+                    row["teacher_active"] = False
                 elif proposal.command_enabled:
                     if self._stop.is_set():
-                        self._fault("user_stop_before_send")
+                        self._fault(self._priority_stop_reason or "user_stop_before_send")
                     elif self.clock() >= (
                         start + 2 * self._period_ns
                         if self._cached_feedback
@@ -1142,7 +1297,9 @@ class ForceRuntime:
                         age_check = self.safety.check_inputs(inputs, now_ns=self.clock())
                         if age_check is not None:
                             self._fault(age_check.fault_reason)
-                        elif self._stop.is_set() or self.clock() >= (
+                        elif self._stop.is_set():
+                            self._fault(self._priority_stop_reason or "user_stop_before_send")
+                        elif self.clock() >= (
                             start + 2 * self._period_ns
                             if self._cached_feedback
                             else start + self.config.tick_deadline_ms * 1e6
@@ -1169,6 +1326,9 @@ class ForceRuntime:
                             ):
                                 raise RuntimeError("arm_intent_expired_before_send")
                             submission_ns = self.clock()
+                            probe_deadline = row["probe"]["send_by_ns"] if probing else None
+                            if probe_deadline is not None and submission_ns >= probe_deadline:
+                                raise RuntimeError("probe_registered_deadline_before_send")
                             if (
                                 not 0
                                 <= submission_ns - inputs.now_ns
@@ -1204,11 +1364,21 @@ class ForceRuntime:
                                 if self._cached_feedback
                                 else None
                             )
+                            if probe_deadline is not None and not self._cached_feedback:
+                                send_deadline_ns = min(
+                                    probe_deadline,
+                                    start + int(self.config.tick_deadline_ms * 1e6),
+                                    inputs.now_ns + int(self.safety.config.decision_max_age_ms * 1e6),
+                                    inputs.force.timestamp_ns + int(self.safety.config.force_max_age_ms * 1e6),
+                                    feedback.receive_timestamp_ns + int(self.safety.config.joint_feedback_max_age_ms * 1e6),
+                                )
                             row["effective_send_deadline_ns"] = send_deadline_ns
                             self._active_decision_deadline_ns = send_deadline_ns
                             if tuple(self.config.joint_names) == ("gripper",):
                                 receipt = self.device.send_gripper_position(
-                                    decision.q_after_safety_deg, feedback_snapshot=snapshot
+                                    decision.q_after_safety_deg,
+                                    feedback_snapshot=snapshot,
+                                    **({"deadline_ns": send_deadline_ns} if probe_deadline is not None else {}),
                                 )
                             else:
                                 receipt = self.device.send_joint_positions_partial(
@@ -1267,6 +1437,8 @@ class ForceRuntime:
                                 if self.last_send_start is None
                                 else (receipt.send_start_ns - self.last_send_start) / 1e9,
                             )
+                            if probing and success:
+                                self.contact_probe.check_receipt(row, result)
                             if control_success and not late_stop:
                                 row["u_label_deg_s"] = (
                                     self.controller.close_sign * (result.submitted_deg - q_prev) / dt
@@ -1279,7 +1451,7 @@ class ForceRuntime:
                                     and proposal.next_phase == ControlPhase.FORCE_TRACK
                                     and proposal.delta_contact_deg == 0
                                     and self.mode != "TELEOP"
-                                    and row["gripper_action_source"] != "student"
+                                    and row["gripper_action_source"] not in ("student", "force_rl")
                                 )
                                 if result.clipped_deg != decision.q_after_safety_deg:
                                     row["clip_flags"].append("driver_clip")
@@ -1327,6 +1499,8 @@ class ForceRuntime:
         except Exception as exc:
             if row["send_status"] == "unknown" and row["send_end_ns"] is None:
                 row["send_end_ns"] = self.clock()
+            if isinstance(exc, _NativeForceLimitError):
+                self._rl_fault_sample = exc.sample
             row["failure_reason"] = repr(exc)
             self._fault(str(exc))
         finally:
@@ -1334,7 +1508,7 @@ class ForceRuntime:
         return self._finish_tick(row, start, dt)
 
     def _select_gripper_candidate(self, row, proposal):
-        """Keep the existing lifecycle and replace only the post-alignment force candidate."""
+        """Observe contact entry and let Student act only on a force feedback decision."""
         if not proposal.command_enabled:
             return proposal
         source = "teacher"
@@ -1342,29 +1516,44 @@ class ForceRuntime:
             ControlPhase.FOLLOW,
             ControlPhase.FOLLOW_WAIT_CLEAR,
         ):
-            source = "teleop"
+            source = row.get("arm_intent_metadata", {}).get("source", "teleop")
         elif proposal.phase != ControlPhase.FORCE_TRACK or self.controller.contact_alignment_pending:
             source = "transition" if proposal.next_phase == ControlPhase.FORCE_TRACK else "teacher"
         row["gripper_action_source"] = source
+        if self.rl_control is not None:
+            aligned = (
+                source == "teacher"
+                and proposal.phase == proposal.next_phase == ControlPhase.FORCE_TRACK
+                and not self.controller.contact_alignment_pending
+                and proposal.delta_contact_deg == 0
+            )
+            proposal = self.rl_control.propose(row, proposal, aligned)
+            if self.rl_control.stage != "evaluate_student":
+                return proposal
         if self.student is None or self.student_mode == "teacher":
             return proposal
-        from lerobot.force_student.data import holding_decision
+        from lerobot.force_student.data import student_decision
 
         row.update(
             phase_after=str(proposal.next_phase),
             event=self.event,
             contact_force_threshold_N=self.controller.config.contact_force_threshold_N,
         )
-        if not holding_decision(row):
+        holding = student_decision(row)
+        if not self._causal_student and not holding:
             return proposal
         if self._shadow_error is not None and self.student_mode == "shadow":
             return proposal
-        if self.student_mode == "student":
-            row["gripper_action_source"] = "student"
-            row["candidate_source"] = "force_student"
-            row["teacher_active"] = False
         try:
-            suggestion = self.student.step(row)
+            if self._causal_student:
+                row["student_observation"] = self.student.observe(row, owner=self)
+                if not holding:
+                    return proposal
+            if self.student_mode == "student":
+                row["gripper_action_source"] = "student"
+                row["candidate_source"] = "force_student"
+                row["teacher_active"] = False
+            suggestion = self.student.predict(row) if self._causal_student else self.student.step(row)
         except Exception as exc:
             row["student_error"] = f"{type(exc).__name__}: {exc}"
             if self.student_mode == "student":
@@ -1384,30 +1573,54 @@ class ForceRuntime:
         if self.student_mode == "shadow":
             return proposal
         rate = suggestion["rate_deg_s"]
-        delta = rate * proposal.inputs.dt_control_s
+        dt = proposal.inputs.dt_control_s
+        if self.rl_control is not None and self.rl_control.stage == "evaluate_student":
+            limit = self.rl_control.settings.proposal_limit_deg_s
+            delta = min(limit, max(-limit, rate)) * self.rl_control.learned_period(proposal.inputs)
+            rate = delta / dt
+            candidate = proposal.inputs.q_prev_sent_deg + self.controller.close_sign * delta
+        else:
+            delta = rate * dt
+            candidate = suggestion["candidate_deg"]
         row.update(
-            q_candidate_deg=suggestion["candidate_deg"],
+            q_candidate_deg=candidate,
             u_raw_deg_s=rate,
             delta_raw_deg=delta,
             delta_student_deg=delta,
             delta_i_deg=0.0,
             delta_p_deg=0.0,
+            delta_setpoint_deg=0.0,
+            p_force_N=None,
+            p_filter_active=False,
+            setpoint_reference_N=None,
             tracking_tag="student",
             controller_algorithm="student",
         )
         return replace(
             proposal,
-            q_candidate_deg=suggestion["candidate_deg"],
+            q_candidate_deg=candidate,
             u_raw_deg_s=rate,
             delta_raw_deg=delta,
             delta_student_deg=delta,
             delta_i_deg=0.0,
             delta_p_deg=0.0,
+            delta_setpoint_deg=0.0,
+            p_force_N=None,
+            p_filter_active=False,
+            setpoint_reference_N=None,
+            teacher_feedback_active=False,
             tracking_tag="student",
         )
 
     def _finish_tick(self, row, start, dt, *, startup=False):
         """Publish every transition and retain failed/disabled evidence."""
+        if self.rl_control is not None and not startup and self.controller.phase != ControlPhase.FAULT:
+            try:
+                self._check_force_peaks()
+            except Exception as exc:
+                if isinstance(exc, _NativeForceLimitError):
+                    self._rl_fault_sample = exc.sample
+                self._fault(str(exc))
         elapsed = (self.clock() - start) / 1e9
         if (
             self._cached_feedback
@@ -1469,11 +1682,15 @@ class ForceRuntime:
             ),
         )
         if self.student is not None:
-            if row.get("student_prediction") is None or row["phase"] != "FORCE_TRACK":
+            if not self._causal_student and (
+                row.get("student_prediction") is None or row["phase"] != "FORCE_TRACK"
+            ):
                 self.student.reset(row["phase"] if not row.get("student_error") else "inference_error")
             row["student_shadow_error"] = self._shadow_error
         row["action_sources"] = {
-            name: row.get("gripper_action_source") if name == "gripper.pos" else "teleop"
+            name: row.get("gripper_action_source")
+            if name == "gripper.pos"
+            else row.get("arm_intent_metadata", {}).get("source", "teleop")
             for name in row["submitted_action"]
         }
         if hasattr(self.device, "take_io_evidence"):
@@ -1487,6 +1704,8 @@ class ForceRuntime:
                     failure_reason="device_io_evidence_incomplete",
                     fault_disposition=self._fault_disposition,
                 )
+        if self.contact_probe is not None:
+            self.contact_probe.finish(row)
         row.update(annotate_capture(row))
         previous = self.latest_row
         if (
@@ -1500,6 +1719,47 @@ class ForceRuntime:
             row["contact_event"] = (
                 "contact_lost" if row["contact_estimate"] == "no_contact" else "contact_restored"
             )
+        rl_messages = []
+        if self.rl_control is not None:
+            sample = self._rl_fault_sample
+            if sample is not None:
+                row["rl_native_fault"] = {
+                    "sequence": sample.sequence, "source_ns": sample.timestamp_ns,
+                    "arrival_ns": sample.arrival_timestamp_ns,
+                }
+            try:
+                rl_messages = self.rl_control.finish_tick(
+                    row, self.clock(), self._rl_fault_time, self._rl_fault_reason
+                )
+            except Exception as exc:
+                self._fault(f"rl_evidence_error: {exc}")
+                row.update(
+                    phase=str(ControlPhase.FAULT),
+                    label_valid=False,
+                    safety_override=True,
+                    failure_reason=self.controller.fault_reason,
+                    fault_disposition=self._fault_disposition,
+                )
+            row["rl_cycle_ns"] = self.clock() - start
+        if self._causal_student:
+            try:
+                self.student.finish(row)
+            except Exception as exc:
+                row["student_error"] = f"finish: {type(exc).__name__}: {exc}"
+                if self.student_mode == "student":
+                    self._fault("student_finish_error")
+                    row.update(
+                        phase=str(ControlPhase.FAULT),
+                        label_valid=False,
+                        safety_override=True,
+                        failure_reason=self.controller.fault_reason,
+                        fault_disposition=self._fault_disposition,
+                    )
+                    row.update(annotate_capture(row))
+                else:
+                    self._shadow_error = row["student_error"]
+                    row["student_shadow_error"] = self._shadow_error
+                self.student.reset("finish_error")
         if not self.trace.submit(row):
             self._fault("control_trace_incomplete")
             # Consumers must never bind a frame to an unpersistable successful-looking tick.
@@ -1511,6 +1771,23 @@ class ForceRuntime:
                 fault_disposition=self._fault_disposition,
             )
             row.update(annotate_capture(row))
+        else:
+            for kind, value in rl_messages:
+                try:
+                    self.rl_control.learner.submit(kind, value)
+                except Exception as exc:
+                    self._fault(f"rl_learner_transport: {exc}")
+                    row = {
+                        **row,
+                        "phase": str(ControlPhase.FAULT),
+                        "label_valid": False,
+                        "safety_override": True,
+                        "failure_reason": self.controller.fault_reason,
+                        "fault_disposition": self._fault_disposition,
+                    }
+                    break
+        if self._causal_student and row["phase"] == "FAULT":
+            self.student.reset("final_fault")
         self.latest_row = row
         self.tick_id += 1
         return row
@@ -1531,7 +1808,8 @@ class ForceRuntime:
                     getattr(self, "_intertick_receive_work_ns", 0) + self.clock() - started
                 )
                 return self.tick(
-                    communication_only=True, io_error=f"intertick_io: {type(exc).__name__}: {exc}"
+                    communication_only=True,
+                    io_error=exc if isinstance(exc, _NativeForceLimitError) else f"intertick_io: {type(exc).__name__}: {exc}",
                 )
             self._intertick_receive_work_ns = (
                 getattr(self, "_intertick_receive_work_ns", 0) + self.clock() - started
@@ -1539,7 +1817,7 @@ class ForceRuntime:
             if on_service is not None:
                 on_service()
             if self._stop.is_set():
-                return self.tick(communication_only=True, io_error="user_stop")
+                return self.tick(communication_only=True, io_error=self._priority_stop_reason or "user_stop")
             remaining = (deadline_ns - self.clock()) / 1e9
             if remaining > 0:
                 interval = (
@@ -1580,7 +1858,7 @@ class ForceRuntime:
                 self.controller.phase not in (ControlPhase.DISABLED, ControlPhase.FAULT)
                 or self.mode == "TELEOP"
             ):
-                self._fault("owner_teardown_while_active")
+                self._fault(self._priority_stop_reason or "owner_teardown_while_active")
         except BaseException as exc:
             errors.append(exc)
         try:
@@ -1589,8 +1867,12 @@ class ForceRuntime:
             errors.append(exc)
         finally:
             self._started = False
-            self._close_force_subscription()
-            self._capture_shutdown_evidence()
+            try:
+                self._close_force_subscription()
+            except BaseException as exc:
+                errors.append(exc)
+            finally:
+                self._capture_shutdown_evidence()
         if len(errors) == 1:
             raise errors[0]
         if errors:

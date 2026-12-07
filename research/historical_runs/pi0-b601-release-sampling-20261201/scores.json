@@ -1,0 +1,213 @@
+{
+  "training": {
+    "old": {
+      "steps": 512,
+      "distinct_mode_readout_rows": 27,
+      "distinct_starts": 512,
+      "release_windows": 11,
+      "release_runs": 6,
+      "draws": {
+        "ordinary": 512
+      },
+      "train_valid_hold_fraction": 0.22076990515661113,
+      "valid_supervision_steps": 25094,
+      "initial_parameter_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+      "final_parameter_sha": "9dbbe896eb049562b82791d32911be5c87079b25f81214eb0abecb316e57d540"
+    },
+    "new": {
+      "steps": 512,
+      "distinct_mode_readout_rows": 44,
+      "distinct_starts": 512,
+      "release_windows": 66,
+      "release_runs": 8,
+      "draws": {
+        "hold_while_opening": 128,
+        "at_or_after_release": 64,
+        "ordinary": 256,
+        "cross_release": 64
+      },
+      "train_valid_hold_fraction": 0.41192765839566264,
+      "valid_supervision_steps": 25269,
+      "initial_parameter_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+      "final_parameter_sha": "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89"
+    }
+  },
+  "held_out": {
+    "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": {
+      "object": "红盖瓶",
+      "frames": 1328,
+      "arms": {
+        "old": {
+          "teacher_start": 387,
+          "teacher_exit": 656,
+          "teacher_exit_s": 13.1198271,
+          "holding_frames": 269,
+          "correct_hold_frames": 0,
+          "first_held_frame": null,
+          "entry_lag_frames": null,
+          "entry_lag_ms": null,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [],
+          "first_release_frame": null,
+          "first_release_status": "never_entered_hold",
+          "first_release_error_frames": null,
+          "first_release_error_ms": null,
+          "hold_at_exit_minus_one": false,
+          "hold_at_exit": false,
+          "release_from_hold_at_true_exit_or_after": null,
+          "release_from_hold_after_delay_ms": null,
+          "release_in_five_frame_window": false,
+          "held_without_early_drop_and_released_in_window": false,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 0,
+          "recorded_force_at_teacher_exit_N": 4.976874875,
+          "recorded_force_at_first_model_exit_N": null,
+          "p_hold_at_teacher_exit": 0.3215665817260742,
+          "p_hold_range": [
+            0.22786679863929749,
+            0.34581974148750305
+          ]
+        },
+        "new": {
+          "teacher_start": 387,
+          "teacher_exit": 656,
+          "teacher_exit_s": 13.1198271,
+          "holding_frames": 269,
+          "correct_hold_frames": 248,
+          "first_held_frame": 408,
+          "entry_lag_frames": 21,
+          "entry_lag_ms": 420.3849,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            660
+          ],
+          "first_release_frame": 660,
+          "first_release_status": "on_time",
+          "first_release_error_frames": 4,
+          "first_release_error_ms": 79.9486,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 660,
+          "release_from_hold_after_delay_ms": 79.9486,
+          "release_in_five_frame_window": true,
+          "held_without_early_drop_and_released_in_window": true,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 4,
+          "recorded_force_at_teacher_exit_N": 4.976874875,
+          "recorded_force_at_first_model_exit_N": 3.0861527549999996,
+          "p_hold_at_teacher_exit": 0.5270916819572449,
+          "p_hold_range": [
+            0.39683207869529724,
+            0.5579079985618591
+          ]
+        }
+      }
+    },
+    "9d6d8602-f8c4-4377-bbde-326fb7bc955a": {
+      "object": "小玩偶",
+      "frames": 1339,
+      "arms": {
+        "old": {
+          "teacher_start": 451,
+          "teacher_exit": 682,
+          "teacher_exit_s": 13.6400223,
+          "holding_frames": 231,
+          "correct_hold_frames": 0,
+          "first_held_frame": null,
+          "entry_lag_frames": null,
+          "entry_lag_ms": null,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [],
+          "first_release_frame": null,
+          "first_release_status": "never_entered_hold",
+          "first_release_error_frames": null,
+          "first_release_error_ms": null,
+          "hold_at_exit_minus_one": false,
+          "hold_at_exit": false,
+          "release_from_hold_at_true_exit_or_after": null,
+          "release_from_hold_after_delay_ms": null,
+          "release_in_five_frame_window": false,
+          "held_without_early_drop_and_released_in_window": false,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 0,
+          "recorded_force_at_teacher_exit_N": 4.9817782,
+          "recorded_force_at_first_model_exit_N": null,
+          "p_hold_at_teacher_exit": 0.3289450705051422,
+          "p_hold_range": [
+            0.23514139652252197,
+            0.3417387902736664
+          ]
+        },
+        "new": {
+          "teacher_start": 451,
+          "teacher_exit": 682,
+          "teacher_exit_s": 13.6400223,
+          "holding_frames": 231,
+          "correct_hold_frames": 190,
+          "first_held_frame": 492,
+          "entry_lag_frames": 41,
+          "entry_lag_ms": 819.7023,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            690
+          ],
+          "first_release_frame": 690,
+          "first_release_status": "late",
+          "first_release_error_frames": 8,
+          "first_release_error_ms": 160.2582,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 690,
+          "release_from_hold_after_delay_ms": 160.2582,
+          "release_in_five_frame_window": false,
+          "held_without_early_drop_and_released_in_window": false,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 8,
+          "recorded_force_at_teacher_exit_N": 4.9817782,
+          "recorded_force_at_first_model_exit_N": 3.341125655,
+          "p_hold_at_teacher_exit": 0.5324727892875671,
+          "p_hold_range": [
+            0.40343716740608215,
+            0.5521470904350281
+          ]
+        }
+      }
+    }
+  },
+  "inference_checks": {
+    "frames_per_arm": 2667,
+    "starting_saved_frames": {
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": 1328,
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a": 384
+    },
+    "max_cached_probability_differences": {
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": 8.940696716308594e-08,
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a": 5.960464477539063e-08
+    },
+    "checkpoint_signatures": [
+      "9dbbe896eb049562b82791d32911be5c87079b25f81214eb0abecb316e57d540",
+      "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89"
+    ],
+    "threshold": 0.5,
+    "smoothing": false,
+    "full_10_step_checks": 24,
+    "maximum_verified_error": 8.940696716308594e-08,
+    "borderline_decisions_replaced": 0,
+    "model_batch_size": 4,
+    "gpu": "Tesla V100-SXM2-32GB",
+    "job": "1888853",
+    "method": "frozen prefix shared between arms for the same current observation, native first denoise mode logits, single-frame full-path border checks"
+  }
+}

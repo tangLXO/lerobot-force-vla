@@ -62,7 +62,7 @@ def test_v9_settings_retire_only_the_legacy_field_without_rewriting(calibration,
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
     saved = tuning.save_settings(tmp_path / "new.json", values, enabled, source)
     current = json.loads(saved.read_text(encoding="utf-8"))
-    assert current["schema_version"] == 10 and "manual_step_deg" not in current["values"]
+    assert current["schema_version"] == 12 and "manual_step_deg" not in current["values"]
     document["values"]["unexpected"] = "0"
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(ValueError, match="参数字段"):
@@ -96,7 +96,7 @@ def test_old_motion_field_names_migrate_readonly_and_save_only_canonical_names(
     assert (path.read_bytes(), path.stat().st_mtime_ns) == (original, mtime)
     saved = tuning.save_settings(tmp_path / "canonical.json", restored, switches, source)
     encoded = json.loads(saved.read_text(encoding="utf-8"))
-    assert encoded["schema_version"] == 10
+    assert encoded["schema_version"] == 12
     assert encoded["values"] == values
     assert not LEGACY_TEACHER_FIELDS.keys() & encoded["values"].keys()
     config = tuning.build_config(restored, switches, calibration, tmp_path / "trace")

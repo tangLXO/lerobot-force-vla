@@ -1,0 +1,8 @@
+usage: stage10_cerebellum.py [-h] (--check | --hardware | --mock) --method
+                             {ip,adaptive-ip,bc,student,sac,train-residual,train-sac}
+                             [--settings SETTINGS] [--trial TRIAL]
+                             [--config CONFIG] [--bc BC]
+                             [--checkpoint CHECKPOINT]
+                             [--legacy-sha256 LEGACY_SHA256] [--resume RESUME]
+                             [--adaptive ADAPTIVE] --output OUTPUT
+stage10_cerebellum.py: error: Select the supervised BC or frozen deployment artifact, not a full training checkpoint

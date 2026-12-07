@@ -1,0 +1,159 @@
+{
+  "runs": [
+    {
+      "stream": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\software\\contact_triplet\\stream",
+      "zero_load_interval_ns": null,
+      "steady_selection": "probe_ready",
+      "zero_load_N": {
+        "left.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        },
+        "right.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        }
+      },
+      "steady_native_N": {
+        "left.normal_force": {
+          "count": 48,
+          "p05": 0.9990978915764597,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022011954143,
+          "std": 1.2511713131298404e-06
+        },
+        "right.normal_force": {
+          "count": 48,
+          "p05": 0.9990978915764597,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022011954143,
+          "std": 1.2511713131298404e-06
+        }
+      },
+      "steady_selected_N": {
+        "left.normal_force": {
+          "count": 10,
+          "p05": 0.9990978085329723,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022807643312,
+          "std": 1.5348724427615158e-06
+        },
+        "right.normal_force": {
+          "count": 10,
+          "p05": 0.9990978085329723,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022807643312,
+          "std": 1.5348724427615158e-06
+        }
+      },
+      "start_state_observed": {
+        "lead_deg": {
+          "count": 10,
+          "p05": -2.1905408060352015e-06,
+          "median": 1.7861683687669938e-08,
+          "p95": 2.1997446351340583e-06,
+          "std": 1.5067812354516809e-06
+        },
+        "left_N": {
+          "count": 10,
+          "p05": 0.9990978085329723,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022807643312,
+          "std": 1.5348724427615158e-06
+        },
+        "measured_close_deg": {
+          "count": 10,
+          "p05": 1.9990978496784473,
+          "median": 1.9991000315613987,
+          "p95": 1.9991022399638885,
+          "std": 1.5067812354516809e-06
+        },
+        "right_N": {
+          "count": 10,
+          "p05": 0.9990978085329723,
+          "median": 0.9991000312370986,
+          "p95": 0.9991022807643312,
+          "std": 1.5348724427615158e-06
+        },
+        "trend_left_N_s": {
+          "count": 10,
+          "p05": -0.00010142867000407302,
+          "median": 8.196552781746187e-07,
+          "p95": 0.0001002675204037167,
+          "std": 6.925861764621142e-05
+        },
+        "trend_right_N_s": {
+          "count": 10,
+          "p05": -0.00010142867000407302,
+          "median": 8.196552781746187e-07,
+          "p95": 0.0001002675204037167,
+          "std": 6.925861764621142e-05
+        }
+      },
+      "candidate_match_spans_p05_p95": {
+        "lead_deg": 4.39028544116926e-06,
+        "left_N": 4.4722313589096174e-06,
+        "measured_close_deg": 4.390285441191466e-06,
+        "right_N": 4.4722313589096174e-06,
+        "trend_left_N_s": 0.0002016961904077897,
+        "trend_right_N_s": 0.0002016961904077897
+      },
+      "timing": {
+        "control_period_ms": {
+          "count": 217,
+          "p05": 19.62544,
+          "median": 20.0031,
+          "p95": 20.38932,
+          "std": 0.2537343420130149
+        },
+        "valid_native_interval_ms": {
+          "count": 1737,
+          "p05": 2.04388,
+          "median": 2.5197,
+          "p95": 2.8211199999999996,
+          "std": 0.23496449961175508
+        },
+        "position_receipt_interval_ms": {
+          "count": 216,
+          "p05": 19.646975,
+          "median": 19.9994,
+          "p95": 20.410425,
+          "std": 0.2596151763671999
+        },
+        "force_arrival_lag_ms": {
+          "count": 1738,
+          "p05": 0.016,
+          "median": 0.03435,
+          "p95": 0.10941999999999989,
+          "std": 0.03358402554751795
+        }
+      },
+      "raw_rows": 1738,
+      "valid_native_unique": 1738,
+      "valid_native_rate_hz_over_recording": 399.78773733858196,
+      "position_changes_deg": {
+        "count": 187,
+        "p05": 4.0037446196183885e-07,
+        "median": 0.007859899995413144,
+        "p95": 0.10065937113060834,
+        "std": 0.03233521599526677
+      },
+      "minimum_observed_position_change_deg": 1.2234280255540853e-09,
+      "candidate_label_tolerance_ms": {
+        "force": 1.4105599999999998,
+        "position": 10.2052125
+      }
+    }
+  ],
+  "horizon_offsets": {
+    "max_abs_force_offset_ms": 0.8594,
+    "max_abs_position_offset_ms": 0.2549,
+    "max_abs_position_minus_force_ms": 0.6493
+  }
+}

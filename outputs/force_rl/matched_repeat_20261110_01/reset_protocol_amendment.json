@@ -1,0 +1,31 @@
+{
+  "authorized_by": "User instruction: directly open gripper to a fixed angle for subsequent experiments, without manual opening.",
+  "effective_from": "R05",
+  "manual_reset_formal_runs": [
+    "R01",
+    "R02",
+    "R03",
+    "R04"
+  ],
+  "automatic_reset_formal_runs": [
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12"
+  ],
+  "fixed_open_angle_deg": -255.0,
+  "position_speed_deg_s": 150.0,
+  "safety_limits_changed": false,
+  "policy_and_ip_freezes_changed": false,
+  "require_before_next_trial": [
+    "position within 0.1 deg of -255",
+    "both force channels abs<0.1N for >=1s observed",
+    "clean stop with disabled feedback and closed transport",
+    "next trial obtains fresh disabled feedback"
+  ],
+  "analysis": "Maintain matched reset procedure within each pair; report manual versus automatic reset strata separately."
+}

@@ -1,0 +1,19 @@
+{
+  "verified_teacher_windows": 2735,
+  "matched_training_table_feedback_rows": 2735,
+  "native_left_and_right_force_pairs_matched": 2735,
+  "sidecar_raw_sync_force_pairs_matched": 2735,
+  "verified_metric_groups": 66,
+  "native_reference": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\05_comparison_force\\run\\stream",
+  "native_counts": {
+    "ticks": 276,
+    "observed_windows": 273,
+    "alignment_windows": 1,
+    "preserved_handoffs": 0,
+    "reproduced_predictions": 254,
+    "single_frame_predictions": 0,
+    "recorded_error_rows": 0
+  },
+  "max_reference_difference_deg_s": 0.0,
+  "max_reference_difference_deg": 0.0
+}

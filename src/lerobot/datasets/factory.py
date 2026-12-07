@@ -15,8 +15,11 @@
 # limitations under the License.
 import logging
 import math
+from pathlib import Path
 from pprint import pformat
 
+import numpy as np
+import pyarrow.parquet as pq
 import torch
 
 from lerobot.configs import PreTrainedConfig
@@ -33,7 +36,9 @@ from lerobot.utils.constants import (
     REWARD,
 )
 from lerobot.utils.feature_utils import validate_sensor_feature_rename_map
+from lerobot.utils.utils import unflatten_dict
 
+from .compute_stats import aggregate_stats
 from .dataset_metadata import LeRobotDatasetMetadata
 from .lerobot_dataset import LeRobotDataset
 from .multi_dataset import MultiLeRobotDataset
@@ -41,6 +46,61 @@ from .sensor_window import SensorWindowDataset
 from .storage import DEFAULT_STORAGE_FORMAT, load_dataset_metadata
 from .streaming_dataset import StreamingLeRobotDataset
 from .utils import resolve_episode_indices
+
+
+def selected_episode_stats(root: Path, episodes: list[int]) -> dict:
+    """Aggregate existing v3 episode statistics without changing dataset files.
+
+    Dataset readers select rows, but metadata stats describe the whole root. Force
+    A/B training needs the selected training sessions' statistics instead.
+    """
+    selected = set(episodes)
+    found = set()
+    stats = []
+    for path in sorted((Path(root) / "meta" / "episodes").rglob("*.parquet")):
+        columns = [
+            name
+            for name in pq.read_schema(path).names
+            if name == "episode_index" or name.startswith("stats/")
+        ]
+        for row in pq.read_table(path, columns=columns).to_pylist():
+            index = row["episode_index"]
+            if index not in selected:
+                continue
+            values = {
+                key.removeprefix("stats/"): np.asarray(value)
+                for key, value in row.items()
+                if key.startswith("stats/") and value is not None
+            }
+            if not values or index in found:
+                raise ValueError(f"Missing or duplicate episode statistics: {index}")
+            found.add(index)
+            stats.append(unflatten_dict(values))
+    if not selected or found != selected:
+        raise ValueError("Selected episode statistics are incomplete")
+    return aggregate_stats(stats)
+
+
+def _use_selected_force_stats(cfg, dataset, episodes) -> bool:
+    """Install train-only statistics for force conditioning and PI05 Teacher data."""
+    if episodes is None:
+        return False
+    policy = cfg.trainable_config
+    if getattr(policy, "force_conditioning", "none") != "none":
+        dataset.meta.stats = selected_episode_stats(dataset.root, episodes)
+        return True
+    if (
+        getattr(policy, "type", None) == "pi05"
+        and dataset.meta.storage_format == DEFAULT_STORAGE_FORMAT
+        and len(set(episodes)) < dataset.meta.total_episodes
+        and (
+            "teacher.action_pre_safety" in dataset.meta.features
+            or (dataset.meta.root / "meta" / "teacher_capture.json").is_file()
+        )
+    ):
+        dataset.meta.stats = selected_episode_stats(dataset.meta.root, episodes)
+        return True
+    return False
 
 
 def resolve_delta_timestamps(
@@ -220,6 +280,7 @@ def make_dataset(cfg: TrainPipelineConfig) -> LeRobotDataset | MultiLeRobotDatas
             f"{pformat(dataset.repo_id_to_index, indent=2)}"
         )
 
+    _use_selected_force_stats(cfg, dataset, episodes)
     if cfg.dataset.use_imagenet_stats:
         for key in dataset.meta.camera_keys:
             if key in dataset.meta.depth_keys:
@@ -318,6 +379,9 @@ def make_train_eval_datasets(
         tolerance_s=cfg.tolerance_s,
         repo_type=cfg.dataset.repo_type,
     )
+
+    if _use_selected_force_stats(cfg, train_dataset, train_episodes):
+        eval_dataset.meta.stats = train_dataset.meta.stats
 
     if cfg.dataset.sensor_windows:
         train_dataset = SensorWindowDataset(

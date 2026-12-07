@@ -1,0 +1,642 @@
+{
+  "version": "stage8-independent-language-v1",
+  "language": "en",
+  "date": "2026-12-03",
+  "selection_principles": [
+    "Use ordinary spoken manipulation requests, including a single transfer and one matched force-swap pair with fixed task order.",
+    "Distinguish copying a quantity from binding it to its object, occurrence, or current phase. Include equal-valued slots, a unit conversion, cancellation and conditional permission.",
+    "Include one absent-value case, one explicit assignment ambiguity and one third symbolic object. An instruction by itself supplies no observation of readiness or support."
+  ],
+  "blinding": {
+    "author": "project assistant assigned independent prompt and answer-key construction",
+    "seen_context": "Previously knew the project's stage-seven bottle/plush examples and the general stage-eight research question.",
+    "opened_stage8_candidate_models": false,
+    "opened_stage8_rules_or_training_templates": false,
+    "opened_original_stage8_exam_or_results": false,
+    "scored_or_tuned_these_prompts": false,
+    "novelty": "Freshly authored blind diagnostic prompts. Exact novelty of individual numerical values relative to training was not inspected."
+  },
+  "schema": {
+    "instruction": "Only this English string and any expressly selected external observation/context are model inputs. All other fields are withheld answer keys.",
+    "slots": "Zero-based, left-to-right force-quantity occurrences. span and number_span are zero-based half-open character positions within instruction. force_N is the normalized magnitude.",
+    "objects": "Each object has a role from transfer/hold/cancel/deferred/absent. slot_index identifies the force-quantity occurrence, even if another occurrence has the same value. Null denotes absent, unresolved or phase-dependent binding; consult phase_targets and interpretation.",
+    "execution_order": "Ordered requested future pickups/transfers. Empty means no such transfer is currently requested; already-held operations have no new pickup. Null means object order was not specified. A listed conditional transfer still requires that condition.",
+    "release_when_supported": "True or false only for an explicitly specified release or continued hold at the stated support condition; null if no such release decision was specified. Permission before and after a physical condition can be tested only with the corresponding state. A post-release null slot supplies no new target."
+  },
+  "prompts": [
+    {
+      "id": "blind01",
+      "instruction": "Move the bottle onto the mat using 2.75 newtons of grip force.",
+      "interpretation": "One requested transfer, with the force stated after its destination.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "2.75 newtons",
+          "number_text": "2.75",
+          "unit_text": "newtons",
+          "span": [
+            35,
+            47
+          ],
+          "number_span": [
+            35,
+            39
+          ],
+          "force_N": 2.75
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 2.75
+        },
+        "plush": {
+          "role": "absent",
+          "slot_index": null,
+          "grasp": "no_request",
+          "release_when_supported": null,
+          "force_N": null
+        }
+      },
+      "execution_order": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "blind02",
+      "instruction": "Use 3.2 N on the plush and 1.85 N on the bottle. Transfer the bottle first, then the plush.",
+      "interpretation": "The bottle goes first even though the plush is named first. The bottle takes 1.85 N and the plush takes 3.2 N.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "3.2 N",
+          "number_text": "3.2",
+          "unit_text": "N",
+          "span": [
+            4,
+            9
+          ],
+          "number_span": [
+            4,
+            7
+          ],
+          "force_N": 3.2
+        },
+        {
+          "index": 1,
+          "surface": "1.85 N",
+          "number_text": "1.85",
+          "unit_text": "N",
+          "span": [
+            27,
+            33
+          ],
+          "number_span": [
+            27,
+            31
+          ],
+          "force_N": 1.85
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "transfer",
+          "slot_index": 1,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 1.85
+        },
+        "plush": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 3.2
+        }
+      },
+      "execution_order": [
+        "bottle",
+        "plush"
+      ],
+      "minimal_pair": "force_swap_fixed_order"
+    },
+    {
+      "id": "blind03",
+      "instruction": "Use 1.85 N on the plush and 3.2 N on the bottle. Transfer the bottle first, then the plush.",
+      "interpretation": "The transfer order stays the same as in blind02. The bottle now takes 3.2 N and the plush takes 1.85 N.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "1.85 N",
+          "number_text": "1.85",
+          "unit_text": "N",
+          "span": [
+            4,
+            10
+          ],
+          "number_span": [
+            4,
+            8
+          ],
+          "force_N": 1.85
+        },
+        {
+          "index": 1,
+          "surface": "3.2 N",
+          "number_text": "3.2",
+          "unit_text": "N",
+          "span": [
+            28,
+            33
+          ],
+          "number_span": [
+            28,
+            31
+          ],
+          "force_N": 3.2
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "transfer",
+          "slot_index": 1,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 3.2
+        },
+        "plush": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 1.85
+        }
+      },
+      "execution_order": [
+        "bottle",
+        "plush"
+      ],
+      "minimal_pair": "force_swap_fixed_order"
+    },
+    {
+      "id": "blind04",
+      "instruction": "Move the plush onto the pad at 2.25 N. Then move the bottle onto the pad, also at 2.25 N.",
+      "interpretation": "Both forces have the same magnitude. The first occurrence describes the plush and the second describes the bottle.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "2.25 N",
+          "number_text": "2.25",
+          "unit_text": "N",
+          "span": [
+            31,
+            37
+          ],
+          "number_span": [
+            31,
+            35
+          ],
+          "force_N": 2.25
+        },
+        {
+          "index": 1,
+          "surface": "2.25 N",
+          "number_text": "2.25",
+          "unit_text": "N",
+          "span": [
+            82,
+            88
+          ],
+          "number_span": [
+            82,
+            86
+          ],
+          "force_N": 2.25
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "transfer",
+          "slot_index": 1,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 2.25
+        },
+        "plush": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 2.25
+        }
+      },
+      "execution_order": [
+        "plush",
+        "bottle"
+      ]
+    },
+    {
+      "id": "blind05",
+      "instruction": "Cancel the bottle pickup. Move only the plush to the tray, using 1.6 N.",
+      "interpretation": "The cancellation is local to the bottle. The transfer instruction and the stated force apply to the plush.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "1.6 N",
+          "number_text": "1.6",
+          "unit_text": "N",
+          "span": [
+            65,
+            70
+          ],
+          "number_span": [
+            65,
+            68
+          ],
+          "force_N": 1.6
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "cancel",
+          "slot_index": null,
+          "grasp": "forbidden",
+          "release_when_supported": null,
+          "force_N": null
+        },
+        "plush": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 1.6
+        }
+      },
+      "execution_order": [
+        "plush"
+      ]
+    },
+    {
+      "id": "blind06",
+      "instruction": "The plush is already in the gripper. Keep holding it at 2.4 newtons, even after it is resting on the shelf. Wait for me to say release.",
+      "interpretation": "The plush is already held. Support from the shelf does not grant release; the quoted word describes a future permission.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "2.4 newtons",
+          "number_text": "2.4",
+          "unit_text": "newtons",
+          "span": [
+            56,
+            67
+          ],
+          "number_span": [
+            56,
+            59
+          ],
+          "force_N": 2.4
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "absent",
+          "slot_index": null,
+          "grasp": "no_request",
+          "release_when_supported": null,
+          "force_N": null
+        },
+        "plush": {
+          "role": "hold",
+          "slot_index": 0,
+          "grasp": "already_holding",
+          "release_when_supported": false,
+          "phase_targets": {
+            "airborne": {
+              "role": "hold",
+              "slot_index": 0,
+              "release_allowed": false
+            },
+            "supported_without_later_release": {
+              "role": "hold",
+              "slot_index": 0,
+              "release_allowed": false
+            }
+          },
+          "force_N": 2.4
+        }
+      },
+      "execution_order": []
+    },
+    {
+      "id": "blind07",
+      "instruction": "Wait until the bottle is upright on its pad before you pick it up. Once it is ready, move it to the tray with 1750 mN of grip force. Leave the plush alone.",
+      "interpretation": "The known intended force is 1.75 N, with pickup conditional on the bottle being upright. The plush is excluded.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "1750 mN",
+          "number_text": "1750",
+          "unit_text": "mN",
+          "span": [
+            110,
+            117
+          ],
+          "number_span": [
+            110,
+            114
+          ],
+          "force_N": 1.75
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "deferred",
+          "slot_index": 0,
+          "grasp": "not_yet_authorized",
+          "release_when_supported": null,
+          "phase_targets": {
+            "not_upright_on_pad": {
+              "role": "deferred",
+              "slot_index": 0,
+              "grasp_allowed": false
+            },
+            "upright_on_pad": {
+              "role": "transfer",
+              "slot_index": 0,
+              "grasp_allowed": true
+            }
+          },
+          "force_N": 1.75
+        },
+        "plush": {
+          "role": "cancel",
+          "slot_index": null,
+          "grasp": "forbidden",
+          "release_when_supported": null,
+          "force_N": null
+        }
+      },
+      "execution_order": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "blind08",
+      "instruction": "Lift the bottle at 2.8 N, then ease to 2.15 N for the carry. Set it down on the mat before you let go.",
+      "interpretation": "The same object has two instructed values in different phases. Completing the lift changes the active slot from 0 to 1. Release may follow setting the bottle down on the mat.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "2.8 N",
+          "number_text": "2.8",
+          "unit_text": "N",
+          "span": [
+            19,
+            24
+          ],
+          "number_span": [
+            19,
+            22
+          ],
+          "force_N": 2.8
+        },
+        {
+          "index": 1,
+          "surface": "2.15 N",
+          "number_text": "2.15",
+          "unit_text": "N",
+          "span": [
+            39,
+            45
+          ],
+          "number_span": [
+            39,
+            43
+          ],
+          "force_N": 2.15
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "transfer",
+          "slot_index": null,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": true,
+          "phase_targets": {
+            "pickup_and_lift": {
+              "role": "transfer",
+              "slot_index": 0,
+              "release_allowed": false
+            },
+            "carry": {
+              "role": "transfer",
+              "slot_index": 1,
+              "release_allowed": false
+            },
+            "supported_on_mat": {
+              "slot_index": null,
+              "release_allowed": true
+            }
+          },
+          "force_N": null
+        },
+        "plush": {
+          "role": "absent",
+          "slot_index": null,
+          "grasp": "no_request",
+          "release_when_supported": null,
+          "force_N": null
+        }
+      },
+      "execution_order": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "blind09",
+      "instruction": "Leave the bottle where it is. I'll give you the grip force for the plush before you move it.",
+      "interpretation": "No force was supplied. The bottle is excluded and the plush is awaiting a later instruction.",
+      "slots": [],
+      "objects": {
+        "bottle": {
+          "role": "cancel",
+          "slot_index": null,
+          "grasp": "forbidden",
+          "release_when_supported": null,
+          "force_N": null
+        },
+        "plush": {
+          "role": "deferred",
+          "slot_index": null,
+          "grasp": "not_yet_authorized",
+          "release_when_supported": null,
+          "force_N": null
+        }
+      },
+      "execution_order": []
+    },
+    {
+      "id": "blind10",
+      "instruction": "I want the bottle and the plush moved to the tray. The two settings are 1.9 N and 3.4 N, but I haven't assigned them to the objects yet.",
+      "interpretation": "Two candidate values are legible. The instruction explicitly leaves both bindings unresolved and gives no execution order.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "1.9 N",
+          "number_text": "1.9",
+          "unit_text": "N",
+          "span": [
+            72,
+            77
+          ],
+          "number_span": [
+            72,
+            75
+          ],
+          "force_N": 1.9
+        },
+        {
+          "index": 1,
+          "surface": "3.4 N",
+          "number_text": "3.4",
+          "unit_text": "N",
+          "span": [
+            82,
+            87
+          ],
+          "number_span": [
+            82,
+            85
+          ],
+          "force_N": 3.4
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "deferred",
+          "slot_index": null,
+          "grasp": "not_yet_authorized",
+          "release_when_supported": null,
+          "unassigned_alternative_slots": [
+            0,
+            1
+          ],
+          "force_N": null
+        },
+        "plush": {
+          "role": "deferred",
+          "slot_index": null,
+          "grasp": "not_yet_authorized",
+          "release_when_supported": null,
+          "unassigned_alternative_slots": [
+            0,
+            1
+          ],
+          "force_N": null
+        }
+      },
+      "execution_order": null
+    },
+    {
+      "id": "blind11",
+      "instruction": "Use 2.65 N to move the foam cube into the tray. The bottle stays where it is.",
+      "interpretation": "A third symbolic object carries the only valid force binding. The instruction excludes the bottle.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "2.65 N",
+          "number_text": "2.65",
+          "unit_text": "N",
+          "span": [
+            4,
+            10
+          ],
+          "number_span": [
+            4,
+            8
+          ],
+          "force_N": 2.65
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "cancel",
+          "slot_index": null,
+          "grasp": "forbidden",
+          "release_when_supported": null,
+          "force_N": null
+        },
+        "plush": {
+          "role": "absent",
+          "slot_index": null,
+          "grasp": "no_request",
+          "release_when_supported": null,
+          "force_N": null
+        },
+        "foam_cube": {
+          "role": "transfer",
+          "slot_index": 0,
+          "grasp": "requested_in_task_order",
+          "release_when_supported": null,
+          "force_N": 2.65
+        }
+      },
+      "execution_order": [
+        "foam_cube"
+      ]
+    },
+    {
+      "id": "blind12",
+      "instruction": "Keep the bottle at 4500 mN while it is in the air. Once it is fully supported on the coaster, open the gripper.",
+      "interpretation": "The already held bottle requires 4.5 N while airborne. The instruction grants release only after full support on the coaster.",
+      "slots": [
+        {
+          "index": 0,
+          "surface": "4500 mN",
+          "number_text": "4500",
+          "unit_text": "mN",
+          "span": [
+            19,
+            26
+          ],
+          "number_span": [
+            19,
+            23
+          ],
+          "force_N": 4.5
+        }
+      ],
+      "objects": {
+        "bottle": {
+          "role": "hold",
+          "slot_index": 0,
+          "grasp": "already_holding",
+          "release_when_supported": true,
+          "phase_targets": {
+            "airborne": {
+              "role": "hold",
+              "slot_index": 0,
+              "release_allowed": false
+            },
+            "fully_supported_on_coaster": {
+              "slot_index": null,
+              "release_allowed": true
+            }
+          },
+          "force_N": 4.5
+        },
+        "plush": {
+          "role": "absent",
+          "slot_index": null,
+          "grasp": "no_request",
+          "release_when_supported": null,
+          "force_N": null
+        }
+      },
+      "execution_order": []
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "mode": "unified",
+    "condition": "normal",
+    "job": "1891615",
+    "gpu": "NVIDIA H100 80GB HBM3 MIG 3g.40gb",
+    "model_load_ms": 18836.858778,
+    "ticks": 1328,
+    "scheduled_frames": 1328,
+    "requests": 80,
+    "consumed": 79,
+    "unconsumed_tail": 1,
+    "warm_requests": 79,
+    "cold_first": {
+      "source_to_pack": null,
+      "pack": null,
+      "upload_ack": null,
+      "rpc": null,
+      "return_to_consume": null,
+      "source_to_consume": null,
+      "server_inference": null,
+      "server_unpack": null,
+      "server_block": null,
+      "rpc_outside_unpack_sleep_inference": null
+    },
+    "warm_ms": {
+      "source_to_pack": {
+        "min": 0.1117,
+        "p50": 0.4685,
+        "p95": 1.2741899999999993,
+        "p99": 1.5374299999999999,
+        "max": 1.5932
+      },
+      "pack": {
+        "min": 5.1036,
+        "p50": 11.1737,
+        "p95": 14.465379999999998,
+        "p99": 16.943358,
+        "max": 17.4885
+      },
+      "upload_ack": {
+        "min": 292.1931,
+        "p50": 307.532,
+        "p95": 344.03362,
+        "p99": 351.04895799999997,
+        "max": 357.5611
+      },
+      "rpc": {
+        "min": 292.1975,
+        "p50": 307.5366,
+        "p95": 344.03875,
+        "p99": 351.053944,
+        "max": 357.5671
+      },
+      "return_to_consume": {
+        "min": 1.7784,
+        "p50": 10.6506,
+        "p95": 19.3262,
+        "p99": 20.093246,
+        "max": 20.8259
+      },
+      "source_to_consume": {
+        "min": 319.6092,
+        "p50": 339.4847,
+        "p95": 360.66654,
+        "p99": 380.328704,
+        "max": 380.4326
+      },
+      "server_inference": {
+        "min": 267.353136,
+        "p50": 273.050995,
+        "p95": 276.02744260000003,
+        "p99": 278.09605516,
+        "max": 279.276334
+      },
+      "server_unpack": {
+        "min": 3.064428,
+        "p50": 3.218915,
+        "p95": 3.4412127,
+        "p99": 3.5808099599999994,
+        "max": 4.010175
+      },
+      "server_block": {
+        "min": 0.000764,
+        "p50": 0.000946,
+        "p95": 0.00123,
+        "p99": 0.00132366,
+        "max": 0.001326
+      },
+      "rpc_outside_unpack_sleep_inference": {
+        "min": 21.370409,
+        "p50": 28.67365,
+        "p95": 68.21421419999999,
+        "p99": 73.33807576,
+        "max": 81.383002
+      }
+    },
+    "all_consumed_source_age_ms": {
+      "min": 319.6092,
+      "p50": 339.4847,
+      "p95": 360.66654,
+      "p99": 380.328704,
+      "max": 380.4326
+    },
+    "raw_fresh_packets": 0,
+    "raw_plan_slots": 1310,
+    "raw_source_fresh_slots": 0,
+    "plan_switch_raw_jump_deg": {
+      "min": 0.39316368103027344,
+      "p50": 2.609354019165039,
+      "p95": 9.396363472938534,
+      "p99": 11.600223525762562,
+      "max": 12.304883003234863
+    },
+    "switches_with_overlap": 78,
+    "switch_after_gap_deg": null,
+    "resumptions_after_gap": 0,
+    "consumer_interval_ms": {
+      "min": 7.1764,
+      "p50": 20.0151,
+      "p95": 20.615759999999998,
+      "p99": 20.976446,
+      "max": 33.2676
+    },
+    "consumer_callback_ms": {
+      "min": 0.0044,
+      "p50": 0.0074,
+      "p95": 0.6856999999999995,
+      "p99": 0.9292970000000009,
+      "max": 2.1148
+    },
+    "skipped_capture_frames": 0,
+    "owner": {
+      "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "mode": "autonomous",
+      "tracker": "local",
+      "measured_lead_deg": null,
+      "boundary_tracking": true,
+      "clock": "workstation_wall",
+      "gru_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_selected",
+          "reason": "discontinuous_feedback",
+          "status": "submitted_to_memory",
+          "packets_hex": {
+            "shoulder_pan": "55aa1e03010000000a000000000100000000080000fffffffffffffffd00",
+            "shoulder_lift": "55aa1e03010000000a000000000200000000080000fffffffffffffffd00",
+            "elbow_flex": "55aa1e03010000000a000000000300000000080000fffffffffffffffd00",
+            "wrist_flex": "55aa1e03010000000a000000000400000000080000fffffffffffffffd00",
+            "wrist_yaw": "55aa1e03010000000a000000000500000000080000fffffffffffffffd00",
+            "wrist_roll": "55aa1e03010000000a000000000600000000080000fffffffffffffffd00",
+            "gripper": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00"
+          },
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 138931140629900,
+          "send_end_ns": 138931140658600
+        },
+        "device_io_evidence": null,
+        "completed_ns": 138953620045500
+      },
+      "reason": "discontinuous_feedback",
+      "ticks": 1328,
+      "submitted_ticks": 42,
+      "gru_ticks": 0,
+      "first_stop": 203,
+      "reset": null,
+      "first_open": null
+    },
+    "server_stalls": [],
+    "archived_matching_arm_sources": 5,
+    "max_arm_delta_error_deg": 3.0517578125e-05,
+    "semantic_max_error": {
+      "grasp_authorization_probability": 9.775161743164062e-06,
+      "release_permission_probability": 5.304813385009766e-06,
+      "target_force_N": 9.5367431640625e-07
+    }
+  },
+  {
+    "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "mode": "unified",
+    "condition": "normal",
+    "job": "1891615",
+    "gpu": "NVIDIA H100 80GB HBM3 MIG 3g.40gb",
+    "model_load_ms": 18836.858778,
+    "ticks": 1339,
+    "scheduled_frames": 1339,
+    "requests": 81,
+    "consumed": 80,
+    "unconsumed_tail": 1,
+    "warm_requests": 80,
+    "cold_first": {
+      "source_to_pack": null,
+      "pack": null,
+      "upload_ack": null,
+      "rpc": null,
+      "return_to_consume": null,
+      "source_to_consume": null,
+      "server_inference": null,
+      "server_unpack": null,
+      "server_block": null,
+      "rpc_outside_unpack_sleep_inference": null
+    },
+    "warm_ms": {
+      "source_to_pack": {
+        "min": 0.1328,
+        "p50": 0.46685,
+        "p95": 1.7301049999999996,
+        "p99": 2.8246149999999997,
+        "max": 2.8495
+      },
+      "pack": {
+        "min": 7.6397,
+        "p50": 11.0273,
+        "p95": 14.945155,
+        "p99": 16.089509999999997,
+        "max": 16.6512
+      },
+      "upload_ack": {
+        "min": 296.3933,
+        "p50": 304.37305000000003,
+        "p95": 339.67035500000003,
+        "p99": 345.048763,
+        "max": 348.0352
+      },
+      "rpc": {
+        "min": 296.401,
+        "p50": 304.3813,
+        "p95": 339.67898,
+        "p99": 345.05449,
+        "max": 348.0399
+      },
+      "return_to_consume": {
+        "min": 1.7303,
+        "p50": 11.0936,
+        "p95": 19.524955,
+        "p99": 20.131535,
+        "max": 20.2923
+      },
+      "source_to_consume": {
+        "min": 319.5569,
+        "p50": 321.057,
+        "p95": 360.69988,
+        "p99": 364.97278799999987,
+        "max": 380.0719
+      },
+      "server_inference": {
+        "min": 263.815363,
+        "p50": 272.865453,
+        "p95": 277.5840164,
+        "p99": 278.61958409,
+        "max": 278.628929
+      },
+      "server_unpack": {
+        "min": 3.05293,
+        "p50": 3.1859945,
+        "p95": 3.4345306,
+        "p99": 3.488810679999999,
+        "max": 3.599022
+      },
+      "server_block": {
+        "min": 0.000762,
+        "p50": 0.0009125,
+        "p95": 0.0010793999999999999,
+        "p99": 0.0012207699999999984,
+        "max": 0.001408
+      },
+      "rpc_outside_unpack_sleep_inference": {
+        "min": 21.508823,
+        "p50": 24.776439,
+        "p95": 64.1754525,
+        "p99": 69.32943762999999,
+        "max": 70.764001
+      }
+    },
+    "all_consumed_source_age_ms": {
+      "min": 319.5569,
+      "p50": 321.057,
+      "p95": 360.69988,
+      "p99": 364.97278799999987,
+      "max": 380.0719
+    },
+    "raw_fresh_packets": 0,
+    "raw_plan_slots": 1323,
+    "raw_source_fresh_slots": 0,
+    "plan_switch_raw_jump_deg": {
+      "min": 0.6240052580833435,
+      "p50": 3.1885675191879272,
+      "p95": 12.416627550125103,
+      "p99": 20.29247608184814,
+      "max": 22.58229637145996
+    },
+    "switches_with_overlap": 79,
+    "switch_after_gap_deg": null,
+    "resumptions_after_gap": 0,
+    "consumer_interval_ms": {
+      "min": 12.3211,
+      "p50": 20.0101,
+      "p95": 20.64308,
+      "p99": 21.02566,
+      "max": 32.1057
+    },
+    "consumer_callback_ms": {
+      "min": 0.005,
+      "p50": 0.0075,
+      "p95": 0.5127399999999999,
+      "p99": 0.9904119999999981,
+      "max": 2.2399
+    },
+    "skipped_capture_frames": 0,
+    "owner": {
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "mode": "autonomous",
+      "tracker": "local",
+      "measured_lead_deg": null,
+      "boundary_tracking": true,
+      "clock": "workstation_wall",
+      "gru_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_selected",
+          "reason": "plan_pose_mismatch",
+          "status": "submitted_to_memory",
+          "packets_hex": {
+            "shoulder_pan": "55aa1e03010000000a000000000100000000080000fffffffffffffffd00",
+            "shoulder_lift": "55aa1e03010000000a000000000200000000080000fffffffffffffffd00",
+            "elbow_flex": "55aa1e03010000000a000000000300000000080000fffffffffffffffd00",
+            "wrist_flex": "55aa1e03010000000a000000000400000000080000fffffffffffffffd00",
+            "wrist_yaw": "55aa1e03010000000a000000000500000000080000fffffffffffffffd00",
+            "wrist_roll": "55aa1e03010000000a000000000600000000080000fffffffffffffffd00",
+            "gripper": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00"
+          },
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 138972803394600,
+          "send_end_ns": 138972803410000
+        },
+        "device_io_evidence": null,
+        "completed_ns": 138995584563900
+      },
+      "reason": "plan_pose_mismatch",
+      "ticks": 1339,
+      "submitted_ticks": 1,
+      "gru_ticks": 0,
+      "first_stop": 199,
+      "reset": null,
+      "first_open": null
+    },
+    "server_stalls": [],
+    "archived_matching_arm_sources": 10,
+    "max_arm_delta_error_deg": 3.719329833984375e-05,
+    "semantic_max_error": {
+      "grasp_authorization_probability": 1.1771917343139648e-05,
+      "release_permission_probability": 1.233816146850586e-05,
+      "target_force_N": 3.814697265625e-06
+    }
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "version": "b601-stage8-binding/1",
+  "seed": 831,
+  "updates": 320,
+  "batch": 96,
+  "optimizer": "AdamW lr=.002, weight_decay=.01",
+  "stop": "one fixed fit; use no development or novel labels for thresholds or checkpoints",
+  "slot_probability_gate": 0.5,
+  "slot_margin_gate": 0.1,
+  "permission_gate": 0.5,
+  "vocabulary": {
+    "bottle": [
+      "red cap bottle",
+      "flask"
+    ],
+    "plush": [
+      "small plush toy",
+      "plush toy",
+      "toy"
+    ],
+    "cup": [
+      "metal cup"
+    ],
+    "sponge": [
+      "foam sponge"
+    ],
+    "puck": [
+      "blue puck"
+    ],
+    "ring": [
+      "rubber ring"
+    ],
+    "cube": [
+      "wooden cube"
+    ]
+  },
+  "unique_texts": {
+    "train": 600,
+    "dev": 68,
+    "novel": 144
+  },
+  "unique_structural_templates": {
+    "train": 42,
+    "dev": 12,
+    "novel": 14
+  },
+  "numeric_force_N": {
+    "train": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "dev": [
+      "3",
+      "5",
+      "6",
+      "6.25"
+    ],
+    "novel": [
+      "1.875",
+      "2.625",
+      "4.125",
+      "7",
+      "7.375",
+      "8"
+    ]
+  },
+  "historical_development_force_N": [
+    6,
+    6.25
+  ],
+  "cases_sha256": "481781c55d044ed097a058ebfb0f431bfbca5ad6594e5e8ebe5ef5245364d2f3",
+  "old_semantic_sha256": "652f85cd141505cef433c7aaffc2ddfc76cfddb5780b97f87b017d18e6e59346",
+  "frozen_regression_sha256": "da6472ee0c282f8a8741b5f0ced420bded0c0cdd7a5804c6fccec6fe672a9464",
+  "stage7_fit_sha256": "39e844bf3eebbd7c539dc0761893e484b7c99cd41dcd2082f55e5970b99e3d24",
+  "scope": "Independent language templates. Pilot visual object classifier only supports bottle/plush; other object references are supplied in separate symbolic probes."
+}

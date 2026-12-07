@@ -1,0 +1,39 @@
+{
+  "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_teacher_tuning\\11698e2eb1f1426fb14fe93a7a48cebf\\run\\rl\\last.pt",
+  "source_sha256": "3e375415f0f6454d9a0ddf58738423b5b12c331052335ff0654ebf4dcd5262dd",
+  "source_unchanged": true,
+  "changes": {
+    "utd": {
+      "before": 1,
+      "after": 4
+    }
+  },
+  "action": {
+    "opening_deg_s": 3000.0,
+    "closing_deg_s": 3000.0
+  },
+  "reward_unchanged": true,
+  "original_replay_rows": 20023,
+  "original_updates": 16947,
+  "original_actor_updates": 11329,
+  "critic_only": {
+    "updates": 16951,
+    "actor_updates": 11329,
+    "warmup": false,
+    "critic_loss": 1004.9843356074695,
+    "actor_loss": null,
+    "temperature": 0.0035879337001175284,
+    "entropy_clip_rate": 0.0
+  },
+  "actor_enabled": {
+    "updates": 16955,
+    "actor_updates": 11330,
+    "warmup": false,
+    "critic_loss": 592.9638124806088,
+    "actor_loss": 366.38987710464573,
+    "temperature": 0.003587670143580787,
+    "entropy_clip_rate": 0.0
+  },
+  "actor_weights_and_optimizer_preserved_on_resume": true,
+  "note": "Offline verification only. No new deployment policy selected; existing biased weights were not reset."
+}

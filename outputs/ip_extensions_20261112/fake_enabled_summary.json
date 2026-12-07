@@ -1,0 +1,22 @@
+{
+  "hardware_status": "hardware_not_tested",
+  "runner_valid": true,
+  "trace_valid": true,
+  "errors": [],
+  "rows": 34,
+  "weighted_rows": [
+    {
+      "tick_id": 7,
+      "force_target_effective_N": 1.5,
+      "setpoint_reference_N": 1.0,
+      "delta_setpoint_deg": 0.020000000000000004,
+      "p_force_N": 0.0,
+      "force_mean_N": 0.0,
+      "p_filter_active": true,
+      "q_sent_deg": 0.5392562000000001,
+      "clip_flags": []
+    }
+  ],
+  "filtered_rows": 31,
+  "trace": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_extensions_20261112\\fake_enabled\\run"
+}

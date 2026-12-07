@@ -1,0 +1,3380 @@
+{
+  "queries_only": true,
+  "port": "COM22",
+  "samples": [
+    {
+      "kind": "feedback",
+      "started_ns": 362522459103100,
+      "completed_ns": 362522462539500,
+      "deadline_ns": 362522509103100,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.08888888888888857,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522459537300,
+          "receive_sequence": 6,
+          "packet_hex": "aa1108110000000180087ff7f91d1a55",
+          "payload_hex": "0180087ff7f91d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.03418803418803407,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522459986100,
+          "receive_sequence": 6,
+          "packet_hex": "aa110812000000027fff7ff7fd1d1a55",
+          "payload_hex": "027fff7ff7fd1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.04786324786324769,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522460530600,
+          "receive_sequence": 6,
+          "packet_hex": "aa110813000000037fff7ff7fc1d1a55",
+          "payload_hex": "037fff7ff7fc1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522461002100,
+          "receive_sequence": 6,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522461507000,
+          "receive_sequence": 6,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522461999800,
+          "receive_sequence": 6,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.017094017094017033,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522462512600,
+          "receive_sequence": 6,
+          "packet_hex": "aa1108170000000752a47ff7fc1e1a55",
+          "payload_hex": "0752a47ff7fc1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522459518200,
+          "aa"
+        ],
+        [
+          362522459537300,
+          "1108110000000180087ff7f91d1a55"
+        ],
+        [
+          362522459968900,
+          "aa"
+        ],
+        [
+          362522459986100,
+          "110812000000027fff7ff7fd1d1a55"
+        ],
+        [
+          362522460496100,
+          "aa"
+        ],
+        [
+          362522460530600,
+          "110813000000037fff7ff7fc1d1a55"
+        ],
+        [
+          362522460976100,
+          "aa"
+        ],
+        [
+          362522461002100,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522461480700,
+          "aa"
+        ],
+        [
+          362522461507000,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522461960700,
+          "aa"
+        ],
+        [
+          362522461999800,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522462477500,
+          "aa"
+        ],
+        [
+          362522462512600,
+          "1108170000000752a47ff7fc1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522462606200,
+      "completed_ns": 362522465739400,
+      "deadline_ns": 362522512606200,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522463040500,
+          "receive_sequence": 7,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522463497000,
+          "receive_sequence": 7,
+          "packet_hex": "aa110812000000027fff7ff7fe1d1a55",
+          "payload_hex": "027fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.04786324786324769,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522463928100,
+          "receive_sequence": 7,
+          "packet_hex": "aa110813000000037fff7ff7fc1d1a55",
+          "payload_hex": "037fff7ff7fc1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522464359800,
+          "receive_sequence": 7,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522464847000,
+          "receive_sequence": 7,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522465309000,
+          "receive_sequence": 7,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522465721700,
+          "receive_sequence": 7,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522463015300,
+          "aa"
+        ],
+        [
+          362522463040500,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522463479200,
+          "aa"
+        ],
+        [
+          362522463497000,
+          "110812000000027fff7ff7fe1d1a55"
+        ],
+        [
+          362522463911000,
+          "aa"
+        ],
+        [
+          362522463928100,
+          "110813000000037fff7ff7fc1d1a55"
+        ],
+        [
+          362522464341800,
+          "aa"
+        ],
+        [
+          362522464359800,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522464830100,
+          "aa"
+        ],
+        [
+          362522464847000,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522465290400,
+          "aa"
+        ],
+        [
+          362522465309000,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522465704900,
+          "aa"
+        ],
+        [
+          362522465721700,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522465796700,
+      "completed_ns": 362522468923900,
+      "deadline_ns": 362522515796700,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.08888888888888857,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522466233900,
+          "receive_sequence": 8,
+          "packet_hex": "aa1108110000000180087ff7f91d1a55",
+          "payload_hex": "0180087ff7f91d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522466651400,
+          "receive_sequence": 8,
+          "packet_hex": "aa110812000000027fff7ff7fe1d1a55",
+          "payload_hex": "027fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.03418803418803407,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522467072700,
+          "receive_sequence": 8,
+          "packet_hex": "aa110813000000037fff7ff7fd1d1a55",
+          "payload_hex": "037fff7ff7fd1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522467538500,
+          "receive_sequence": 8,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522467997300,
+          "receive_sequence": 8,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522468417900,
+          "receive_sequence": 8,
+          "packet_hex": "aa110816000000067f447ff7fe1d1b55",
+          "payload_hex": "067f447ff7fe1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.017094017094017033,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522468892000,
+          "receive_sequence": 8,
+          "packet_hex": "aa1108170000000752a47ff7fc1e1a55",
+          "payload_hex": "0752a47ff7fc1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522466216400,
+          "aa"
+        ],
+        [
+          362522466233900,
+          "1108110000000180087ff7f91d1a55"
+        ],
+        [
+          362522466634900,
+          "aa"
+        ],
+        [
+          362522466651400,
+          "110812000000027fff7ff7fe1d1a55"
+        ],
+        [
+          362522467056200,
+          "aa"
+        ],
+        [
+          362522467072700,
+          "110813000000037fff7ff7fd1d1a55"
+        ],
+        [
+          362522467517400,
+          "aa"
+        ],
+        [
+          362522467538500,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522467980500,
+          "aa"
+        ],
+        [
+          362522467997300,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522468396600,
+          "aa"
+        ],
+        [
+          362522468417900,
+          "110816000000067f447ff7fe1d1b55"
+        ],
+        [
+          362522468854000,
+          "aa"
+        ],
+        [
+          362522468892000,
+          "1108170000000752a47ff7fc1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522468979000,
+      "completed_ns": 362522472161300,
+      "deadline_ns": 362522518979000,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522469413600,
+          "receive_sequence": 9,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.006837606837606813,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522469870500,
+          "receive_sequence": 9,
+          "packet_hex": "aa110812000000027fff7ff7ff1d1a55",
+          "payload_hex": "027fff7ff7ff1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522470354600,
+          "receive_sequence": 9,
+          "packet_hex": "aa110813000000037fff7ff7fe1d1a55",
+          "payload_hex": "037fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522470823400,
+          "receive_sequence": 9,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522471268400,
+          "receive_sequence": 9,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522471702800,
+          "receive_sequence": 9,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522472143500,
+          "receive_sequence": 9,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522469389000,
+          "aa"
+        ],
+        [
+          362522469413600,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522469851100,
+          "aa"
+        ],
+        [
+          362522469870500,
+          "110812000000027fff7ff7ff1d1a55"
+        ],
+        [
+          362522470318300,
+          "aa"
+        ],
+        [
+          362522470354600,
+          "110813000000037fff7ff7fe1d1a55"
+        ],
+        [
+          362522470805100,
+          "aa"
+        ],
+        [
+          362522470823400,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522471249700,
+          "aa"
+        ],
+        [
+          362522471268400,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522471685800,
+          "aa"
+        ],
+        [
+          362522471702800,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522472126800,
+          "aa"
+        ],
+        [
+          362522472143500,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522472220800,
+      "completed_ns": 362522475346200,
+      "deadline_ns": 362522522220800,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522472657800,
+          "receive_sequence": 10,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.006837606837606813,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522473107600,
+          "receive_sequence": 10,
+          "packet_hex": "aa110812000000027fff7ff7ff1d1a55",
+          "payload_hex": "027fff7ff7ff1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522473520200,
+          "receive_sequence": 10,
+          "packet_hex": "aa110813000000037fff7ff7fe1d1a55",
+          "payload_hex": "037fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522473960800,
+          "receive_sequence": 10,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522474383700,
+          "receive_sequence": 10,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522474856800,
+          "receive_sequence": 10,
+          "packet_hex": "aa110816000000067f447ff7fe1d1b55",
+          "payload_hex": "067f447ff7fe1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522475326700,
+          "receive_sequence": 10,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522472634900,
+          "aa"
+        ],
+        [
+          362522472657800,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522473091300,
+          "aa"
+        ],
+        [
+          362522473107600,
+          "110812000000027fff7ff7ff1d1a55"
+        ],
+        [
+          362522473503700,
+          "aa"
+        ],
+        [
+          362522473520200,
+          "110813000000037fff7ff7fe1d1a55"
+        ],
+        [
+          362522473944700,
+          "aa"
+        ],
+        [
+          362522473960800,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522474367000,
+          "aa"
+        ],
+        [
+          362522474383700,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522474833400,
+          "aa"
+        ],
+        [
+          362522474856800,
+          "110816000000067f447ff7fe1d1b55"
+        ],
+        [
+          362522475282500,
+          "aa"
+        ],
+        [
+          362522475326700,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522475394900,
+      "completed_ns": 362522478604200,
+      "deadline_ns": 362522525394900,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522475838000,
+          "receive_sequence": 11,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522476302900,
+          "receive_sequence": 11,
+          "packet_hex": "aa110812000000027fff7ff7fe1d1a55",
+          "payload_hex": "027fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.03418803418803407,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522476765600,
+          "receive_sequence": 11,
+          "packet_hex": "aa110813000000037fff7ff7fd1d1a55",
+          "payload_hex": "037fff7ff7fd1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522477202900,
+          "receive_sequence": 11,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522477671300,
+          "receive_sequence": 11,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522478120000,
+          "receive_sequence": 11,
+          "packet_hex": "aa110816000000067f447ff7fe1d1b55",
+          "payload_hex": "067f447ff7fe1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522478584200,
+          "receive_sequence": 11,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522475820100,
+          "aa"
+        ],
+        [
+          362522475838000,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522476271600,
+          "aa"
+        ],
+        [
+          362522476302900,
+          "110812000000027fff7ff7fe1d1a55"
+        ],
+        [
+          362522476745700,
+          "aa"
+        ],
+        [
+          362522476765600,
+          "110813000000037fff7ff7fd1d1a55"
+        ],
+        [
+          362522477185500,
+          "aa"
+        ],
+        [
+          362522477202900,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522477647500,
+          "aa"
+        ],
+        [
+          362522477671300,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522478085000,
+          "aa"
+        ],
+        [
+          362522478120000,
+          "110816000000067f447ff7fe1d1b55"
+        ],
+        [
+          362522478562600,
+          "aa"
+        ],
+        [
+          362522478584200,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522478659300,
+      "completed_ns": 362522481853000,
+      "deadline_ns": 362522528659300,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.06153846153846132,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522479073000,
+          "receive_sequence": 12,
+          "packet_hex": "aa1108110000000180087ff7fb1d1a55",
+          "payload_hex": "0180087ff7fb1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.006837606837606813,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522479492000,
+          "receive_sequence": 12,
+          "packet_hex": "aa110812000000027fff7ff7ff1d1a55",
+          "payload_hex": "027fff7ff7ff1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.04786324786324769,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522479907700,
+          "receive_sequence": 12,
+          "packet_hex": "aa110813000000037fff7ff7fc1d1a55",
+          "payload_hex": "037fff7ff7fc1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522480336100,
+          "receive_sequence": 12,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522480869600,
+          "receive_sequence": 12,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522481344700,
+          "receive_sequence": 12,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522481836100,
+          "receive_sequence": 12,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522479055500,
+          "aa"
+        ],
+        [
+          362522479073000,
+          "1108110000000180087ff7fb1d1a55"
+        ],
+        [
+          362522479474900,
+          "aa"
+        ],
+        [
+          362522479492000,
+          "110812000000027fff7ff7ff1d1a55"
+        ],
+        [
+          362522479891400,
+          "aa"
+        ],
+        [
+          362522479907700,
+          "110813000000037fff7ff7fc1d1a55"
+        ],
+        [
+          362522480319800,
+          "aa"
+        ],
+        [
+          362522480336100,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522480836700,
+          "aa"
+        ],
+        [
+          362522480869600,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522481326300,
+          "aa"
+        ],
+        [
+          362522481344700,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522481819800,
+          "aa"
+        ],
+        [
+          362522481836100,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522481909400,
+      "completed_ns": 362522485024900,
+      "deadline_ns": 362522531909400,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.06153846153846132,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522482321100,
+          "receive_sequence": 13,
+          "packet_hex": "aa1108110000000180087ff7fb1d1a55",
+          "payload_hex": "0180087ff7fb1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.006837606837606813,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522482765300,
+          "receive_sequence": 13,
+          "packet_hex": "aa110812000000027fff7ff7ff1d1a55",
+          "payload_hex": "027fff7ff7ff1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.03418803418803407,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522483184100,
+          "receive_sequence": 13,
+          "packet_hex": "aa110813000000037fff7ff7fd1d1a55",
+          "payload_hex": "037fff7ff7fd1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522483620200,
+          "receive_sequence": 13,
+          "packet_hex": "aa110814000000047ffd7ff8021d1b55",
+          "payload_hex": "047ffd7ff8021d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0024420024420024333,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522484070200,
+          "receive_sequence": 13,
+          "packet_hex": "aa11081500000005804b7ff7ff1e1b55",
+          "payload_hex": "05804b7ff7ff1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522484544600,
+          "receive_sequence": 13,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522484997300,
+          "receive_sequence": 13,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522482304000,
+          "aa"
+        ],
+        [
+          362522482321100,
+          "1108110000000180087ff7fb1d1a55"
+        ],
+        [
+          362522482744800,
+          "aa"
+        ],
+        [
+          362522482765300,
+          "110812000000027fff7ff7ff1d1a55"
+        ],
+        [
+          362522483167800,
+          "aa"
+        ],
+        [
+          362522483184100,
+          "110813000000037fff7ff7fd1d1a55"
+        ],
+        [
+          362522483603700,
+          "aa"
+        ],
+        [
+          362522483620200,
+          "110814000000047ffd7ff8021d1b55"
+        ],
+        [
+          362522484054000,
+          "aa"
+        ],
+        [
+          362522484070200,
+          "11081500000005804b7ff7ff1e1b55"
+        ],
+        [
+          362522484528500,
+          "aa"
+        ],
+        [
+          362522484544600,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522484964700,
+          "aa"
+        ],
+        [
+          362522484997300,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522485080300,
+      "completed_ns": 362522488296100,
+      "deadline_ns": 362522535080300,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522485538500,
+          "receive_sequence": 14,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522486000400,
+          "receive_sequence": 14,
+          "packet_hex": "aa110812000000027fff7ff7fe1d1a55",
+          "payload_hex": "027fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522486493800,
+          "receive_sequence": 14,
+          "packet_hex": "aa110813000000037fff7ff7fe1d1a55",
+          "payload_hex": "037fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522486933800,
+          "receive_sequence": 14,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0024420024420024333,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522487383900,
+          "receive_sequence": 14,
+          "packet_hex": "aa11081500000005804b7ff7ff1e1b55",
+          "payload_hex": "05804b7ff7ff1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522487854200,
+          "receive_sequence": 14,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522488279700,
+          "receive_sequence": 14,
+          "packet_hex": "aa1108170000000752a47ff7fd1e1a55",
+          "payload_hex": "0752a47ff7fd1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522485520500,
+          "aa"
+        ],
+        [
+          362522485538500,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522485965100,
+          "aa"
+        ],
+        [
+          362522486000400,
+          "110812000000027fff7ff7fe1d1a55"
+        ],
+        [
+          362522486475500,
+          "aa"
+        ],
+        [
+          362522486493800,
+          "110813000000037fff7ff7fe1d1a55"
+        ],
+        [
+          362522486916800,
+          "aa"
+        ],
+        [
+          362522486933800,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522487367200,
+          "aa"
+        ],
+        [
+          362522487383900,
+          "11081500000005804b7ff7ff1e1b55"
+        ],
+        [
+          362522487833400,
+          "aa"
+        ],
+        [
+          362522487854200,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522488263400,
+          "aa"
+        ],
+        [
+          362522488279700,
+          "1108170000000752a47ff7fd1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    },
+    {
+      "kind": "feedback",
+      "started_ns": 362522488354900,
+      "completed_ns": 362522491676800,
+      "deadline_ns": 362522538354900,
+      "feedback": [
+        {
+          "name": "shoulder_pan",
+          "motor_id": 1,
+          "feedback_id": 17,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.003242542153047978,
+          "position_deg": 0.18578398026291218,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.07521367521367495,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522488870700,
+          "receive_sequence": 15,
+          "packet_hex": "aa1108110000000180087ff7fa1d1a55",
+          "payload_hex": "0180087ff7fa1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "shoulder_lift",
+          "motor_id": 2,
+          "feedback_id": 18,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.02051282051282044,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522489333400,
+          "receive_sequence": 15,
+          "packet_hex": "aa110812000000027fff7ff7fe1d1a55",
+          "payload_hex": "027fff7ff7fe1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "elbow_flex",
+          "motor_id": 3,
+          "feedback_id": 19,
+          "model": "4340P",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.0001907377737087046,
+          "position_deg": -0.01092846942723013,
+          "velocity_rad_s": -0.0024420024420024333,
+          "torque": -0.03418803418803407,
+          "mos_temperature": 29,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522489862300,
+          "receive_sequence": 15,
+          "packet_hex": "aa110813000000037fff7ff7fd1d1a55",
+          "payload_hex": "037fff7ff7fd1d1a",
+          "mapping_values": [
+            12.5,
+            10.0,
+            28.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_flex",
+          "motor_id": 4,
+          "feedback_id": 20,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.000953688868543523,
+          "position_deg": -0.05464234713615065,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": 0.0073260073260073,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522490318500,
+          "receive_sequence": 15,
+          "packet_hex": "aa110814000000047ffd7ff8011d1b55",
+          "payload_hex": "047ffd7ff8011d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_yaw",
+          "motor_id": 5,
+          "feedback_id": 21,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": 0.028801403830014394,
+          "position_deg": 1.6501988835117494,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.0073260073260073,
+          "mos_temperature": 30,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522490755200,
+          "receive_sequence": 15,
+          "packet_hex": "aa11081500000005804b7ff7fe1e1b55",
+          "payload_hex": "05804b7ff7fe1e1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "wrist_roll",
+          "motor_id": 6,
+          "feedback_id": 22,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -0.07152666514076422,
+          "position_deg": -4.098176035211298,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.012210012210012167,
+          "mos_temperature": 29,
+          "rotor_temperature": 27,
+          "receive_timestamp_ns": 362522491202500,
+          "receive_sequence": 15,
+          "packet_hex": "aa110816000000067f447ff7fd1d1b55",
+          "payload_hex": "067f447ff7fd1d1b",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        },
+        {
+          "name": "gripper",
+          "motor_id": 7,
+          "feedback_id": 23,
+          "model": "4310",
+          "status_code": 0,
+          "status_name": "DISABLED",
+          "position_rad": -4.429503318837263,
+          "position_deg": -253.79184550856618,
+          "velocity_rad_s": -0.0073260073260073,
+          "torque": -0.017094017094017033,
+          "mos_temperature": 30,
+          "rotor_temperature": 26,
+          "receive_timestamp_ns": 362522491659000,
+          "receive_sequence": 15,
+          "packet_hex": "aa1108170000000752a47ff7fc1e1a55",
+          "payload_hex": "0752a47ff7fc1e1a",
+          "mapping_values": [
+            12.5,
+            30.0,
+            10.0
+          ],
+          "mapping_source": "session_register_readback_21_22_23",
+          "mapping_verified_on_device": true,
+          "timestamp_source": "host_serial_read_return_perf_counter_ns"
+        }
+      ],
+      "registers": [],
+      "query_packets_hex": [
+        "55aa1e03010000000a00000000ff070000000800000100cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000200cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000300cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000400cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000500cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000600cc000000000000",
+        "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      ],
+      "receive_chunks": [
+        [
+          362522488840700,
+          "aa"
+        ],
+        [
+          362522488870700,
+          "1108110000000180087ff7fa1d1a55"
+        ],
+        [
+          362522489315800,
+          "aa"
+        ],
+        [
+          362522489333400,
+          "110812000000027fff7ff7fe1d1a55"
+        ],
+        [
+          362522489838500,
+          "aa"
+        ],
+        [
+          362522489862300,
+          "110813000000037fff7ff7fd1d1a55"
+        ],
+        [
+          362522490300800,
+          "aa"
+        ],
+        [
+          362522490318500,
+          "110814000000047ffd7ff8011d1b55"
+        ],
+        [
+          362522490737700,
+          "aa"
+        ],
+        [
+          362522490755200,
+          "11081500000005804b7ff7fe1e1b55"
+        ],
+        [
+          362522491166800,
+          "aa"
+        ],
+        [
+          362522491202500,
+          "110816000000067f447ff7fd1d1b55"
+        ],
+        [
+          362522491642700,
+          "aa"
+        ],
+        [
+          362522491659000,
+          "1108170000000752a47ff7fc1e1a55"
+        ]
+      ],
+      "missing": [],
+      "error": null,
+      "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+      "hardware_measurement_timestamp": null,
+      "hardware_acknowledgement": "unavailable"
+    }
+  ],
+  "error": null,
+  "cached_motion_verified": false,
+  "loaded_teacher_behavior_verified": false,
+  "mapping": {
+    "kind": "mapping",
+    "started_ns": 362522442546000,
+    "completed_ns": 362522452547400,
+    "deadline_ns": 362523442546000,
+    "feedback": [],
+    "registers": [
+      {
+        "name": "shoulder_pan",
+        "motor_id": 1,
+        "feedback_id": 17,
+        "model": "4340P",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522443010200,
+        "receive_sequence": 1,
+        "packet_hex": "aa110811000000010033150000484155",
+        "payload_hex": "0100331500004841"
+      },
+      {
+        "name": "shoulder_pan",
+        "motor_id": 1,
+        "feedback_id": 17,
+        "model": "4340P",
+        "register_id": 22,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522443498000,
+        "receive_sequence": 2,
+        "packet_hex": "aa110811000000010033160000204155",
+        "payload_hex": "0100331600002041"
+      },
+      {
+        "name": "shoulder_pan",
+        "motor_id": 1,
+        "feedback_id": 17,
+        "model": "4340P",
+        "register_id": 23,
+        "value": 28.0,
+        "receive_timestamp_ns": 362522443963400,
+        "receive_sequence": 3,
+        "packet_hex": "aa110811000000010033170000e04155",
+        "payload_hex": "010033170000e041"
+      },
+      {
+        "name": "shoulder_lift",
+        "motor_id": 2,
+        "feedback_id": 18,
+        "model": "4340P",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522444383600,
+        "receive_sequence": 1,
+        "packet_hex": "aa110812000000020033150000484155",
+        "payload_hex": "0200331500004841"
+      },
+      {
+        "name": "shoulder_lift",
+        "motor_id": 2,
+        "feedback_id": 18,
+        "model": "4340P",
+        "register_id": 22,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522444875700,
+        "receive_sequence": 2,
+        "packet_hex": "aa110812000000020033160000204155",
+        "payload_hex": "0200331600002041"
+      },
+      {
+        "name": "shoulder_lift",
+        "motor_id": 2,
+        "feedback_id": 18,
+        "model": "4340P",
+        "register_id": 23,
+        "value": 28.0,
+        "receive_timestamp_ns": 362522445359300,
+        "receive_sequence": 3,
+        "packet_hex": "aa110812000000020033170000e04155",
+        "payload_hex": "020033170000e041"
+      },
+      {
+        "name": "elbow_flex",
+        "motor_id": 3,
+        "feedback_id": 19,
+        "model": "4340P",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522445865100,
+        "receive_sequence": 1,
+        "packet_hex": "aa110813000000030033150000484155",
+        "payload_hex": "0300331500004841"
+      },
+      {
+        "name": "elbow_flex",
+        "motor_id": 3,
+        "feedback_id": 19,
+        "model": "4340P",
+        "register_id": 22,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522446332000,
+        "receive_sequence": 2,
+        "packet_hex": "aa110813000000030033160000204155",
+        "payload_hex": "0300331600002041"
+      },
+      {
+        "name": "elbow_flex",
+        "motor_id": 3,
+        "feedback_id": 19,
+        "model": "4340P",
+        "register_id": 23,
+        "value": 28.0,
+        "receive_timestamp_ns": 362522446921100,
+        "receive_sequence": 3,
+        "packet_hex": "aa110813000000030033170000e04155",
+        "payload_hex": "030033170000e041"
+      },
+      {
+        "name": "wrist_flex",
+        "motor_id": 4,
+        "feedback_id": 20,
+        "model": "4310",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522447393600,
+        "receive_sequence": 1,
+        "packet_hex": "aa110814000000040033150000484155",
+        "payload_hex": "0400331500004841"
+      },
+      {
+        "name": "wrist_flex",
+        "motor_id": 4,
+        "feedback_id": 20,
+        "model": "4310",
+        "register_id": 22,
+        "value": 30.0,
+        "receive_timestamp_ns": 362522447838000,
+        "receive_sequence": 2,
+        "packet_hex": "aa110814000000040033160000f04155",
+        "payload_hex": "040033160000f041"
+      },
+      {
+        "name": "wrist_flex",
+        "motor_id": 4,
+        "feedback_id": 20,
+        "model": "4310",
+        "register_id": 23,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522448289700,
+        "receive_sequence": 3,
+        "packet_hex": "aa110814000000040033170000204155",
+        "payload_hex": "0400331700002041"
+      },
+      {
+        "name": "wrist_yaw",
+        "motor_id": 5,
+        "feedback_id": 21,
+        "model": "4310",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522448779300,
+        "receive_sequence": 1,
+        "packet_hex": "aa110815000000050033150000484155",
+        "payload_hex": "0500331500004841"
+      },
+      {
+        "name": "wrist_yaw",
+        "motor_id": 5,
+        "feedback_id": 21,
+        "model": "4310",
+        "register_id": 22,
+        "value": 30.0,
+        "receive_timestamp_ns": 362522449285200,
+        "receive_sequence": 2,
+        "packet_hex": "aa110815000000050033160000f04155",
+        "payload_hex": "050033160000f041"
+      },
+      {
+        "name": "wrist_yaw",
+        "motor_id": 5,
+        "feedback_id": 21,
+        "model": "4310",
+        "register_id": 23,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522449719400,
+        "receive_sequence": 3,
+        "packet_hex": "aa110815000000050033170000204155",
+        "payload_hex": "0500331700002041"
+      },
+      {
+        "name": "wrist_roll",
+        "motor_id": 6,
+        "feedback_id": 22,
+        "model": "4310",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522450185500,
+        "receive_sequence": 1,
+        "packet_hex": "aa110816000000060033150000484155",
+        "payload_hex": "0600331500004841"
+      },
+      {
+        "name": "wrist_roll",
+        "motor_id": 6,
+        "feedback_id": 22,
+        "model": "4310",
+        "register_id": 22,
+        "value": 30.0,
+        "receive_timestamp_ns": 362522450647100,
+        "receive_sequence": 2,
+        "packet_hex": "aa110816000000060033160000f04155",
+        "payload_hex": "060033160000f041"
+      },
+      {
+        "name": "wrist_roll",
+        "motor_id": 6,
+        "feedback_id": 22,
+        "model": "4310",
+        "register_id": 23,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522451116600,
+        "receive_sequence": 3,
+        "packet_hex": "aa110816000000060033170000204155",
+        "payload_hex": "0600331700002041"
+      },
+      {
+        "name": "gripper",
+        "motor_id": 7,
+        "feedback_id": 23,
+        "model": "4310",
+        "register_id": 21,
+        "value": 12.5,
+        "receive_timestamp_ns": 362522451577100,
+        "receive_sequence": 1,
+        "packet_hex": "aa110817000000070033150000484155",
+        "payload_hex": "0700331500004841"
+      },
+      {
+        "name": "gripper",
+        "motor_id": 7,
+        "feedback_id": 23,
+        "model": "4310",
+        "register_id": 22,
+        "value": 30.0,
+        "receive_timestamp_ns": 362522452037500,
+        "receive_sequence": 2,
+        "packet_hex": "aa110817000000070033160000f04155",
+        "payload_hex": "070033160000f041"
+      },
+      {
+        "name": "gripper",
+        "motor_id": 7,
+        "feedback_id": 23,
+        "model": "4310",
+        "register_id": 23,
+        "value": 10.0,
+        "receive_timestamp_ns": 362522452508100,
+        "receive_sequence": 3,
+        "packet_hex": "aa110817000000070033170000204155",
+        "payload_hex": "0700331700002041"
+      }
+    ],
+    "query_packets_hex": [
+      "55aa1e03010000000a00000000ff07000000080000010033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000010033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000010033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000020033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000020033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000020033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000030033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000030033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000030033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000040033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000040033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000040033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000050033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000050033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000050033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000060033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000060033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000060033170000000000",
+      "55aa1e03010000000a00000000ff07000000080000070033150000000000",
+      "55aa1e03010000000a00000000ff07000000080000070033160000000000",
+      "55aa1e03010000000a00000000ff07000000080000070033170000000000"
+    ],
+    "receive_chunks": [
+      [
+        362522442960900,
+        "aa"
+      ],
+      [
+        362522443010200,
+        "110811000000010033150000484155"
+      ],
+      [
+        362522443473800,
+        "aa"
+      ],
+      [
+        362522443498000,
+        "110811000000010033160000204155"
+      ],
+      [
+        362522443944700,
+        "aa"
+      ],
+      [
+        362522443963400,
+        "110811000000010033170000e04155"
+      ],
+      [
+        362522444366300,
+        "aa"
+      ],
+      [
+        362522444383600,
+        "110812000000020033150000484155"
+      ],
+      [
+        362522444837400,
+        "aa"
+      ],
+      [
+        362522444875700,
+        "110812000000020033160000204155"
+      ],
+      [
+        362522445318500,
+        "aa"
+      ],
+      [
+        362522445359300,
+        "110812000000020033170000e04155"
+      ],
+      [
+        362522445837000,
+        "aa"
+      ],
+      [
+        362522445865100,
+        "110813000000030033150000484155"
+      ],
+      [
+        362522446294800,
+        "aa"
+      ],
+      [
+        362522446332000,
+        "110813000000030033160000204155"
+      ],
+      [
+        362522446865600,
+        "aa"
+      ],
+      [
+        362522446921100,
+        "110813000000030033170000e04155"
+      ],
+      [
+        362522447367000,
+        "aa"
+      ],
+      [
+        362522447393600,
+        "110814000000040033150000484155"
+      ],
+      [
+        362522447808300,
+        "aa"
+      ],
+      [
+        362522447838000,
+        "110814000000040033160000f04155"
+      ],
+      [
+        362522448255700,
+        "aa"
+      ],
+      [
+        362522448289700,
+        "110814000000040033170000204155"
+      ],
+      [
+        362522448747400,
+        "aa"
+      ],
+      [
+        362522448779300,
+        "110815000000050033150000484155"
+      ],
+      [
+        362522449262700,
+        "aa"
+      ],
+      [
+        362522449285200,
+        "110815000000050033160000f04155"
+      ],
+      [
+        362522449689700,
+        "aa"
+      ],
+      [
+        362522449719400,
+        "110815000000050033170000204155"
+      ],
+      [
+        362522450151300,
+        "aa"
+      ],
+      [
+        362522450185500,
+        "110816000000060033150000484155"
+      ],
+      [
+        362522450604100,
+        "aa"
+      ],
+      [
+        362522450647100,
+        "110816000000060033160000f04155"
+      ],
+      [
+        362522451097700,
+        "aa"
+      ],
+      [
+        362522451116600,
+        "110816000000060033170000204155"
+      ],
+      [
+        362522451557400,
+        "aa"
+      ],
+      [
+        362522451577100,
+        "110817000000070033150000484155"
+      ],
+      [
+        362522452019000,
+        "aa"
+      ],
+      [
+        362522452037500,
+        "110817000000070033160000f04155"
+      ],
+      [
+        362522452489200,
+        "aa"
+      ],
+      [
+        362522452508100,
+        "110817000000070033170000204155"
+      ]
+    ],
+    "missing": [],
+    "error": null,
+    "packet_integrity": "bridge_framing_and_ids_only_no_host_checksum",
+    "hardware_measurement_timestamp": null,
+    "hardware_acknowledgement": "unavailable"
+  },
+  "control_state": {
+    "started_ns": 362522452637900,
+    "completed_ns": 362522459040000,
+    "deadline_ns": 362523452637900,
+    "registers": [
+      {
+        "name": "shoulder_pan",
+        "motor_id": 1,
+        "feedback_id": 17,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522453089800,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108110000000100330a0200000055"
+      },
+      {
+        "name": "shoulder_pan",
+        "motor_id": 1,
+        "feedback_id": 17,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522453543600,
+        "receive_sequence": 5,
+        "packet_hex": "aa110811000000010033090000000055"
+      },
+      {
+        "name": "shoulder_lift",
+        "motor_id": 2,
+        "feedback_id": 18,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522453999000,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108120000000200330a0200000055"
+      },
+      {
+        "name": "shoulder_lift",
+        "motor_id": 2,
+        "feedback_id": 18,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522454513400,
+        "receive_sequence": 5,
+        "packet_hex": "aa110812000000020033090000000055"
+      },
+      {
+        "name": "elbow_flex",
+        "motor_id": 3,
+        "feedback_id": 19,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522454964000,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108130000000300330a0200000055"
+      },
+      {
+        "name": "elbow_flex",
+        "motor_id": 3,
+        "feedback_id": 19,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522455406700,
+        "receive_sequence": 5,
+        "packet_hex": "aa110813000000030033090000000055"
+      },
+      {
+        "name": "wrist_flex",
+        "motor_id": 4,
+        "feedback_id": 20,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522455876500,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108140000000400330a0200000055"
+      },
+      {
+        "name": "wrist_flex",
+        "motor_id": 4,
+        "feedback_id": 20,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522456348900,
+        "receive_sequence": 5,
+        "packet_hex": "aa110814000000040033090000000055"
+      },
+      {
+        "name": "wrist_yaw",
+        "motor_id": 5,
+        "feedback_id": 21,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522456829600,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108150000000500330a0200000055"
+      },
+      {
+        "name": "wrist_yaw",
+        "motor_id": 5,
+        "feedback_id": 21,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522457281900,
+        "receive_sequence": 5,
+        "packet_hex": "aa110815000000050033090000000055"
+      },
+      {
+        "name": "wrist_roll",
+        "motor_id": 6,
+        "feedback_id": 22,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522457717000,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108160000000600330a0200000055"
+      },
+      {
+        "name": "wrist_roll",
+        "motor_id": 6,
+        "feedback_id": 22,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522458140600,
+        "receive_sequence": 5,
+        "packet_hex": "aa110816000000060033090000000055"
+      },
+      {
+        "name": "gripper",
+        "motor_id": 7,
+        "feedback_id": 23,
+        "register_id": 10,
+        "value": 2,
+        "receive_timestamp_ns": 362522458576200,
+        "receive_sequence": 4,
+        "packet_hex": "aa1108170000000700330a0200000055"
+      },
+      {
+        "name": "gripper",
+        "motor_id": 7,
+        "feedback_id": 23,
+        "register_id": 9,
+        "value": 0,
+        "receive_timestamp_ns": 362522459025400,
+        "receive_sequence": 5,
+        "packet_hex": "aa110817000000070033090000000055"
+      }
+    ],
+    "query_packets_hex": [
+      "55aa1e03010000000a00000000ff070000000800000100330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000010033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000200330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000020033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000300330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000030033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000400330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000040033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000500330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000050033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000600330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000060033090000000000",
+      "55aa1e03010000000a00000000ff070000000800000700330a0000000000",
+      "55aa1e03010000000a00000000ff07000000080000070033090000000000"
+    ],
+    "receive_chunks": [
+      [
+        362522453055700,
+        "aa"
+      ],
+      [
+        362522453089800,
+        "1108110000000100330a0200000055"
+      ],
+      [
+        362522453526700,
+        "aa"
+      ],
+      [
+        362522453543600,
+        "110811000000010033090000000055"
+      ],
+      [
+        362522453961100,
+        "aa"
+      ],
+      [
+        362522453999000,
+        "1108120000000200330a0200000055"
+      ],
+      [
+        362522454478600,
+        "aa"
+      ],
+      [
+        362522454513400,
+        "110812000000020033090000000055"
+      ],
+      [
+        362522454939300,
+        "aa"
+      ],
+      [
+        362522454964000,
+        "1108130000000300330a0200000055"
+      ],
+      [
+        362522455388500,
+        "aa"
+      ],
+      [
+        362522455406700,
+        "110813000000030033090000000055"
+      ],
+      [
+        362522455835100,
+        "aa"
+      ],
+      [
+        362522455876500,
+        "1108140000000400330a0200000055"
+      ],
+      [
+        362522456326500,
+        "aa"
+      ],
+      [
+        362522456348900,
+        "110814000000040033090000000055"
+      ],
+      [
+        362522456810800,
+        "aa"
+      ],
+      [
+        362522456829600,
+        "1108150000000500330a0200000055"
+      ],
+      [
+        362522457262400,
+        "aa"
+      ],
+      [
+        362522457281900,
+        "110815000000050033090000000055"
+      ],
+      [
+        362522457700100,
+        "aa"
+      ],
+      [
+        362522457717000,
+        "1108160000000600330a0200000055"
+      ],
+      [
+        362522458124200,
+        "aa"
+      ],
+      [
+        362522458140600,
+        "110816000000060033090000000055"
+      ],
+      [
+        362522458559700,
+        "aa"
+      ],
+      [
+        362522458576200,
+        "1108170000000700330a0200000055"
+      ],
+      [
+        362522459003200,
+        "aa"
+      ],
+      [
+        362522459025400,
+        "110817000000070033090000000055"
+      ]
+    ],
+    "missing": [],
+    "error": null,
+    "hardware_ack": "unknown",
+    "watchdog_semantics_verified": false
+  },
+  "transport_closed": true
+}

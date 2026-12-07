@@ -1,0 +1,556 @@
+{
+  "annotation_sha256": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+  "threshold": 0.5,
+  "fps": 50,
+  "horizon": 50,
+  "training": {
+    "updates": 512,
+    "schedule_sha": "690e9b955ab08f0d8102ebff9b982e16d7e354a0e738f609f949c880e2870936",
+    "common_base_initial_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+    "init_encoder_file_sha": "def3b887a90c90d5147a43db1391177e1aa12f9c53b8ac58eb18b410876c6883",
+    "encoder_param_initial_sha": "ea6f30b05b56f1194d3debf60b4d04cbe3b79e104c3661bbd048419f7106f4ff",
+    "encoder_param_final_sha": "6ea9fe1cf216ae84f489568c16381ce7125027e674b75d44edc1bc34eac1f976",
+    "head_signature": "42723d8afc9be92d506c945f198c9450f800263fa5e10793217b7e1a177d59c6",
+    "parameters": {
+      "model.action_out_proj.weight": [
+        32,
+        1024
+      ],
+      "model.action_out_proj.bias": [
+        32
+      ],
+      "model.state_proj.weight": [
+        1024,
+        32
+      ],
+      "model.state_proj.bias": [
+        1024
+      ],
+      "model.mode_head.weight": [
+        50,
+        1024
+      ],
+      "model.mode_head.bias": [
+        50
+      ],
+      "history_encoder.conv.0.weight": [
+        8,
+        2,
+        9
+      ],
+      "history_encoder.conv.0.bias": [
+        8
+      ],
+      "history_encoder.conv.2.weight": [
+        8,
+        8,
+        5
+      ],
+      "history_encoder.conv.2.bias": [
+        8
+      ],
+      "history_encoder.projection.weight": [
+        1024,
+        18
+      ]
+    },
+    "jobs_final": "1890080",
+    "gpu": "Tesla V100-PCIE-32GB",
+    "node": "fat01",
+    "torch": "2.11.0+cu126",
+    "native_window_ms": 1500,
+    "active_windows": 512,
+    "nonzero_encoder_gradient_steps": 512,
+    "matched_original_frames_and_learning_rates": 512,
+    "training_release_runs": [
+      "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+      "f9d458c7-f242-4f30-84ba-466da9a2d813"
+    ]
+  },
+  "episodes": {
+    "7816e7b8": {
+      "object": "瓶子",
+      "annotation": {
+        "run": "7816e7b8",
+        "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+        "episode_uid": "b5cab658-8cf1-426c-8ccd-afb091f3e12e",
+        "root": "ip_crossover_round1_20261119/pilot5_01_retry1",
+        "split": "held_out",
+        "frames": "1328",
+        "teacher_hold_on": "387",
+        "air_start": "488",
+        "air_stop_exclusive": "573",
+        "visual_stationary_lower_bound": "628",
+        "wrist_2px_still_start": "612",
+        "arm_half_deg_still_start": "609",
+        "stable_start": "628",
+        "stable_stop_exclusive": "656",
+        "stable_frames": "28",
+        "candidate_front_images": "28",
+        "candidate_wrist_images": "27",
+        "leader_final_open_stroke": "634",
+        "teacher_effective_open": "656",
+        "force_at_effective_open_N": "4.976874875",
+        "pre_leader_stable_frames": "6",
+        "pre_leader_stable_ms": "119.9237",
+        "pre_effective_stable_ms": "559.8722",
+        "uncertain_placement": "False"
+      },
+      "evaluation": {
+        "frames": 1328,
+        "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+        "active": 1326,
+        "resumed_from": 0,
+        "head_signature": "42723d8afc9be92d506c945f198c9450f800263fa5e10793217b7e1a177d59c6",
+        "max_reference_delta": 1.1920928955078125e-07,
+        "checks": 28,
+        "batch": 4,
+        "compute_gpu": "Tesla V100-PCIE-32GB",
+        "job": "1890089",
+        "node": "fat01",
+        "standard": "same public predictor with first denoise mode readout; checked against ten denoise steps and original current-only checkpoint"
+      },
+      "models": {
+        "current": {
+          "teacher_start": 387,
+          "teacher_exit": 656,
+          "teacher_exit_s": 13.1198271,
+          "holding_frames": 269,
+          "correct_hold_frames": 248,
+          "first_held_frame": 408,
+          "entry_lag_frames": 21,
+          "entry_lag_ms": 420.3849,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            660
+          ],
+          "first_release_frame": 660,
+          "first_release_status": "on_time",
+          "first_release_error_frames": 4,
+          "first_release_error_ms": 79.9486,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 660,
+          "release_from_hold_after_delay_ms": 79.9486,
+          "release_in_five_frame_window": true,
+          "held_without_early_drop_and_released_in_window": true,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 4,
+          "middle_airborne_example": {
+            "frame": 505,
+            "recorded_force_mean_N": 4.680714045,
+            "seconds_to_recorded_release": 3.0201812,
+            "forecast_first_follow_s": 0.340278
+          },
+          "preopen_median_force_N": 4.958487406249999,
+          "measured_force_fall": {
+            "5": {
+              "first_of_three_below_frame": 659,
+              "first_model_release_minus_force_fall_ms": 20.0843,
+              "stable_drops_before_measured_fall": []
+            },
+            "10": {
+              "first_of_three_below_frame": 659,
+              "first_model_release_minus_force_fall_ms": 20.0843,
+              "stable_drops_before_measured_fall": []
+            }
+          },
+          "air_visible_frames": 85,
+          "air_frames_with_follow_now": 0,
+          "air_frames_with_hold_now": 85,
+          "air_current_drops": [],
+          "air_whole_plan": {
+            "windows": 36,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 36,
+            "incorrect_any_follow_0_to_49": 36,
+            "end_in_follow": 36,
+            "first_follow_offset_median_when_present": 21.5
+          },
+          "common_control_holds_whole_plan": {
+            "windows": 199,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 199,
+            "incorrect_any_follow_0_to_49": 199,
+            "end_in_follow": 199,
+            "first_follow_offset_median_when_present": 19.0
+          },
+          "all_recorded_still_holding_whole_plan": {
+            "windows": 220,
+            "predict_follow_now": 21,
+            "predict_follow_in_future_1_to_49": 220,
+            "incorrect_any_follow_0_to_49": 220,
+            "end_in_follow": 220,
+            "first_follow_offset_median_when_present": 17.0
+          },
+          "pre_effective": {
+            "stable_start": 628,
+            "frames": 28,
+            "drops": [],
+            "hold_frames": 28,
+            "force_mean_range_N": [
+              4.9430419325,
+              4.989623519999999
+            ],
+            "plans_predicting_follow_before_effective": 14
+          },
+          "pre_leader": {
+            "frames": 6,
+            "drops": [],
+            "plans_predicting_follow_before_leader": 0
+          },
+          "force_at_teacher_effective_N": 4.976874875,
+          "force_at_first_model_release_N": 3.0861527549999996,
+          "force_at_post_effective_release_N": 3.0861527549999996,
+          "probability_at_effective": 0.5270916819572449,
+          "first_release_time_from_leader_ms": 519.8971
+        },
+        "history": {
+          "teacher_start": 387,
+          "teacher_exit": 656,
+          "teacher_exit_s": 13.1198271,
+          "holding_frames": 269,
+          "correct_hold_frames": 248,
+          "first_held_frame": 408,
+          "entry_lag_frames": 21,
+          "entry_lag_ms": 420.3849,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            660
+          ],
+          "first_release_frame": 660,
+          "first_release_status": "on_time",
+          "first_release_error_frames": 4,
+          "first_release_error_ms": 79.9486,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 660,
+          "release_from_hold_after_delay_ms": 79.9486,
+          "release_in_five_frame_window": true,
+          "held_without_early_drop_and_released_in_window": true,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 4,
+          "middle_airborne_example": {
+            "frame": 505,
+            "recorded_force_mean_N": 4.680714045,
+            "seconds_to_recorded_release": 3.0201812,
+            "forecast_first_follow_s": 0.340278
+          },
+          "preopen_median_force_N": 4.958487406249999,
+          "measured_force_fall": {
+            "5": {
+              "first_of_three_below_frame": 659,
+              "first_model_release_minus_force_fall_ms": 20.0843,
+              "stable_drops_before_measured_fall": []
+            },
+            "10": {
+              "first_of_three_below_frame": 659,
+              "first_model_release_minus_force_fall_ms": 20.0843,
+              "stable_drops_before_measured_fall": []
+            }
+          },
+          "air_visible_frames": 85,
+          "air_frames_with_follow_now": 0,
+          "air_frames_with_hold_now": 85,
+          "air_current_drops": [],
+          "air_whole_plan": {
+            "windows": 36,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 36,
+            "incorrect_any_follow_0_to_49": 36,
+            "end_in_follow": 36,
+            "first_follow_offset_median_when_present": 21.5
+          },
+          "common_control_holds_whole_plan": {
+            "windows": 199,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 199,
+            "incorrect_any_follow_0_to_49": 199,
+            "end_in_follow": 199,
+            "first_follow_offset_median_when_present": 19.0
+          },
+          "all_recorded_still_holding_whole_plan": {
+            "windows": 220,
+            "predict_follow_now": 21,
+            "predict_follow_in_future_1_to_49": 220,
+            "incorrect_any_follow_0_to_49": 220,
+            "end_in_follow": 220,
+            "first_follow_offset_median_when_present": 17.0
+          },
+          "pre_effective": {
+            "stable_start": 628,
+            "frames": 28,
+            "drops": [],
+            "hold_frames": 28,
+            "force_mean_range_N": [
+              4.9430419325,
+              4.989623519999999
+            ],
+            "plans_predicting_follow_before_effective": 14
+          },
+          "pre_leader": {
+            "frames": 6,
+            "drops": [],
+            "plans_predicting_follow_before_leader": 0
+          },
+          "force_at_teacher_effective_N": 4.976874875,
+          "force_at_first_model_release_N": 3.0861527549999996,
+          "force_at_post_effective_release_N": 3.0861527549999996,
+          "probability_at_effective": 0.526006817817688,
+          "first_release_time_from_leader_ms": 519.8971
+        }
+      }
+    },
+    "9d6d8602": {
+      "object": "玩偶",
+      "annotation": {
+        "run": "9d6d8602",
+        "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+        "episode_uid": "b2c85449-9889-4ff7-bc95-aa05abd52577",
+        "root": "ip_crossover_round1_20261119/pilot5_02_retry1",
+        "split": "held_out",
+        "frames": "1339",
+        "teacher_hold_on": "451",
+        "air_start": "544",
+        "air_stop_exclusive": "609",
+        "visual_stationary_lower_bound": "665",
+        "wrist_2px_still_start": "664",
+        "arm_half_deg_still_start": "651",
+        "stable_start": "665",
+        "stable_stop_exclusive": "682",
+        "stable_frames": "17",
+        "candidate_front_images": "16",
+        "candidate_wrist_images": "13",
+        "leader_final_open_stroke": "660",
+        "teacher_effective_open": "682",
+        "force_at_effective_open_N": "4.9817782",
+        "pre_leader_stable_frames": "0",
+        "pre_leader_stable_ms": "0",
+        "pre_effective_stable_ms": "339.5417",
+        "uncertain_placement": "False"
+      },
+      "evaluation": {
+        "frames": 1339,
+        "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+        "active": 1337,
+        "resumed_from": 0,
+        "head_signature": "42723d8afc9be92d506c945f198c9450f800263fa5e10793217b7e1a177d59c6",
+        "max_reference_delta": 1.1920928955078125e-07,
+        "checks": 25,
+        "batch": 4,
+        "compute_gpu": "Tesla V100-SXM2-32GB",
+        "job": "1890090",
+        "node": "gpu10",
+        "standard": "same public predictor with first denoise mode readout; checked against ten denoise steps and original current-only checkpoint"
+      },
+      "models": {
+        "current": {
+          "teacher_start": 451,
+          "teacher_exit": 682,
+          "teacher_exit_s": 13.6400223,
+          "holding_frames": 231,
+          "correct_hold_frames": 190,
+          "first_held_frame": 492,
+          "entry_lag_frames": 41,
+          "entry_lag_ms": 819.7023,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            690
+          ],
+          "first_release_frame": 690,
+          "first_release_status": "late",
+          "first_release_error_frames": 8,
+          "first_release_error_ms": 160.2582,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 690,
+          "release_from_hold_after_delay_ms": 160.2582,
+          "release_in_five_frame_window": false,
+          "held_without_early_drop_and_released_in_window": false,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 8,
+          "middle_airborne_example": {
+            "frame": 551,
+            "recorded_force_mean_N": 4.939609604999999,
+            "seconds_to_recorded_release": 2.6197312,
+            "forecast_first_follow_s": 0.5597306
+          },
+          "preopen_median_force_N": 4.996488175,
+          "measured_force_fall": {
+            "5": {
+              "first_of_three_below_frame": 685,
+              "first_model_release_minus_force_fall_ms": 100.2811,
+              "stable_drops_before_measured_fall": []
+            },
+            "10": {
+              "first_of_three_below_frame": 686,
+              "first_model_release_minus_force_fall_ms": 80.2691,
+              "stable_drops_before_measured_fall": []
+            }
+          },
+          "air_visible_frames": 65,
+          "air_frames_with_follow_now": 0,
+          "air_frames_with_hold_now": 65,
+          "air_current_drops": [],
+          "air_whole_plan": {
+            "windows": 16,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 16,
+            "incorrect_any_follow_0_to_49": 16,
+            "end_in_follow": 16,
+            "first_follow_offset_median_when_present": 27.0
+          },
+          "common_control_holds_whole_plan": {
+            "windows": 141,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 141,
+            "incorrect_any_follow_0_to_49": 141,
+            "end_in_follow": 141,
+            "first_follow_offset_median_when_present": 21.0
+          },
+          "all_recorded_still_holding_whole_plan": {
+            "windows": 182,
+            "predict_follow_now": 41,
+            "predict_follow_in_future_1_to_49": 182,
+            "incorrect_any_follow_0_to_49": 182,
+            "end_in_follow": 182,
+            "first_follow_offset_median_when_present": 17.0
+          },
+          "pre_effective": {
+            "stable_start": 665,
+            "frames": 17,
+            "drops": [],
+            "hold_frames": 17,
+            "force_mean_range_N": [
+              4.933235282499999,
+              5.071509047499999
+            ],
+            "plans_predicting_follow_before_effective": 2
+          },
+          "pre_leader": {
+            "frames": 0,
+            "drops": null,
+            "plans_predicting_follow_before_leader": null
+          },
+          "force_at_teacher_effective_N": 4.9817782,
+          "force_at_first_model_release_N": 3.341125655,
+          "force_at_post_effective_release_N": 3.341125655,
+          "probability_at_effective": 0.5324727892875671,
+          "first_release_time_from_leader_ms": 599.7686
+        },
+        "history": {
+          "teacher_start": 451,
+          "teacher_exit": 682,
+          "teacher_exit_s": 13.6400223,
+          "holding_frames": 231,
+          "correct_hold_frames": 191,
+          "first_held_frame": 491,
+          "entry_lag_frames": 40,
+          "entry_lag_ms": 799.878,
+          "early_drops": [],
+          "early_drop_details": [],
+          "early_drop_count": 0,
+          "all_drops": [
+            690
+          ],
+          "first_release_frame": 690,
+          "first_release_status": "late",
+          "first_release_error_frames": 8,
+          "first_release_error_ms": 160.2582,
+          "hold_at_exit_minus_one": true,
+          "hold_at_exit": true,
+          "release_from_hold_at_true_exit_or_after": 690,
+          "release_from_hold_after_delay_ms": 160.2582,
+          "release_in_five_frame_window": false,
+          "held_without_early_drop_and_released_in_window": false,
+          "held_for_entire_teacher_hold_and_released_in_window": false,
+          "follow_frames_before_entry_predicted_hold": 0,
+          "after_exit_predicted_hold_frames": 8,
+          "middle_airborne_example": {
+            "frame": 551,
+            "recorded_force_mean_N": 4.939609604999999,
+            "seconds_to_recorded_release": 2.6197312,
+            "forecast_first_follow_s": 0.5597306
+          },
+          "preopen_median_force_N": 4.996488175,
+          "measured_force_fall": {
+            "5": {
+              "first_of_three_below_frame": 685,
+              "first_model_release_minus_force_fall_ms": 100.2811,
+              "stable_drops_before_measured_fall": []
+            },
+            "10": {
+              "first_of_three_below_frame": 686,
+              "first_model_release_minus_force_fall_ms": 80.2691,
+              "stable_drops_before_measured_fall": []
+            }
+          },
+          "air_visible_frames": 65,
+          "air_frames_with_follow_now": 0,
+          "air_frames_with_hold_now": 65,
+          "air_current_drops": [],
+          "air_whole_plan": {
+            "windows": 16,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 16,
+            "incorrect_any_follow_0_to_49": 16,
+            "end_in_follow": 16,
+            "first_follow_offset_median_when_present": 27.5
+          },
+          "common_control_holds_whole_plan": {
+            "windows": 141,
+            "predict_follow_now": 0,
+            "predict_follow_in_future_1_to_49": 141,
+            "incorrect_any_follow_0_to_49": 141,
+            "end_in_follow": 141,
+            "first_follow_offset_median_when_present": 21.0
+          },
+          "all_recorded_still_holding_whole_plan": {
+            "windows": 182,
+            "predict_follow_now": 40,
+            "predict_follow_in_future_1_to_49": 182,
+            "incorrect_any_follow_0_to_49": 182,
+            "end_in_follow": 182,
+            "first_follow_offset_median_when_present": 17.0
+          },
+          "pre_effective": {
+            "stable_start": 665,
+            "frames": 17,
+            "drops": [],
+            "hold_frames": 17,
+            "force_mean_range_N": [
+              4.933235282499999,
+              5.071509047499999
+            ],
+            "plans_predicting_follow_before_effective": 2
+          },
+          "pre_leader": {
+            "frames": 0,
+            "drops": null,
+            "plans_predicting_follow_before_leader": null
+          },
+          "force_at_teacher_effective_N": 4.9817782,
+          "force_at_first_model_release_N": 3.341125655,
+          "force_at_post_effective_release_N": 3.341125655,
+          "probability_at_effective": 0.532233715057373,
+          "first_release_time_from_leader_ms": 599.7686
+        }
+      }
+    }
+  }
+}

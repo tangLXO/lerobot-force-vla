@@ -1,0 +1,271 @@
+{
+  "split": "train",
+  "near_zero_epsilon_deg_s": 0.01,
+  "episode_count": 6,
+  "overall": {
+    "samples": 9584,
+    "coverage": "covered",
+    "mae_deg_s": 2.272227945832736,
+    "rmse_deg_s": 4.158210253036091,
+    "zero_baseline_mae_deg_s": 4.891216299169324,
+    "zero_baseline_rmse_deg_s": 22.450154461434902,
+    "direction_agreement": 0.6657445827570309,
+    "under_force_samples": 7527,
+    "over_force_samples": 2057,
+    "prediction_under_force_close_rate": 0.3714627341570347,
+    "teacher_under_force_close_rate": 0.5461671316593596,
+    "prediction_over_force_open_rate": 0.6733106465726787,
+    "teacher_over_force_open_rate": 0.5595527467185221,
+    "prediction_near_zero_rate": 0.004695325542570952,
+    "teacher_positive_rate": 0.5157554257095158,
+    "teacher_negative_rate": 0.38950333889816363,
+    "teacher_near_zero_rate": 0.09474123539232053,
+    "segments": {
+      "stable_hold": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "low_force_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "high_force_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "contact_change_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      }
+    }
+  },
+  "episodes": {
+    "5bb41f37-25b6-46ec-bf03-f0fd87aa957a": {
+      "samples": 537,
+      "coverage": "covered",
+      "mae_deg_s": 2.650205856774565,
+      "rmse_deg_s": 5.010612109532811,
+      "zero_baseline_mae_deg_s": 5.718738575907649,
+      "zero_baseline_rmse_deg_s": 23.87780952839395,
+      "direction_agreement": 0.697286012526096,
+      "under_force_samples": 455,
+      "over_force_samples": 82,
+      "prediction_under_force_close_rate": 0.7912087912087912,
+      "teacher_under_force_close_rate": 0.5736263736263736,
+      "prediction_over_force_open_rate": 0.34146341463414637,
+      "teacher_over_force_open_rate": 0.32926829268292684,
+      "prediction_near_zero_rate": 0.0111731843575419,
+      "teacher_positive_rate": 0.5828677839851024,
+      "teacher_negative_rate": 0.3091247672253259,
+      "teacher_near_zero_rate": 0.10800744878957169,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    },
+    "cfa41abc-2061-47a8-9fb0-7727aa0b661f": {
+      "samples": 813,
+      "coverage": "covered",
+      "mae_deg_s": 2.71741593783482,
+      "rmse_deg_s": 4.363578187469901,
+      "zero_baseline_mae_deg_s": 6.762732376141672,
+      "zero_baseline_rmse_deg_s": 26.094738448695384,
+      "direction_agreement": 0.8430884184308842,
+      "under_force_samples": 520,
+      "over_force_samples": 293,
+      "prediction_under_force_close_rate": 0.5230769230769231,
+      "teacher_under_force_close_rate": 0.6019230769230769,
+      "prediction_over_force_open_rate": 0.6245733788395904,
+      "teacher_over_force_open_rate": 0.5699658703071673,
+      "prediction_near_zero_rate": 0.0024600246002460025,
+      "teacher_positive_rate": 0.5301353013530136,
+      "teacher_negative_rate": 0.4575645756457565,
+      "teacher_near_zero_rate": 0.012300123001230012,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    },
+    "d4b708a1-3983-4bbb-a09b-34797eba5225": {
+      "samples": 1989,
+      "coverage": "covered",
+      "mae_deg_s": 2.1476651566730514,
+      "rmse_deg_s": 3.4170952872278653,
+      "zero_baseline_mae_deg_s": 3.9276137370122317,
+      "zero_baseline_rmse_deg_s": 18.239248006491653,
+      "direction_agreement": 0.7016666666666667,
+      "under_force_samples": 1327,
+      "over_force_samples": 662,
+      "prediction_under_force_close_rate": 0.6201959306706858,
+      "teacher_under_force_close_rate": 0.5282592313489073,
+      "prediction_over_force_open_rate": 0.5453172205438066,
+      "teacher_over_force_open_rate": 0.5422960725075529,
+      "prediction_near_zero_rate": 0.004524886877828055,
+      "teacher_positive_rate": 0.4906988436400201,
+      "teacher_negative_rate": 0.4142785319255908,
+      "teacher_near_zero_rate": 0.09502262443438914,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    },
+    "0be99e64-489c-41ac-a941-d4b46821d3e9": {
+      "samples": 2797,
+      "coverage": "covered",
+      "mae_deg_s": 1.576828875221676,
+      "rmse_deg_s": 3.1981787269415825,
+      "zero_baseline_mae_deg_s": 3.2280343223065313,
+      "zero_baseline_rmse_deg_s": 19.101373767481174,
+      "direction_agreement": 0.5970588235294118,
+      "under_force_samples": 2480,
+      "over_force_samples": 317,
+      "prediction_under_force_close_rate": 0.18951612903225806,
+      "teacher_under_force_close_rate": 0.48951612903225805,
+      "prediction_over_force_open_rate": 0.8643533123028391,
+      "teacher_over_force_open_rate": 0.4889589905362776,
+      "prediction_near_zero_rate": 0.004290311047550947,
+      "teacher_positive_rate": 0.48158741508759384,
+      "teacher_negative_rate": 0.3693242760100107,
+      "teacher_near_zero_rate": 0.1490883089023954,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    },
+    "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3": {
+      "samples": 2281,
+      "coverage": "covered",
+      "mae_deg_s": 2.261005734877736,
+      "rmse_deg_s": 4.360818981475307,
+      "zero_baseline_mae_deg_s": 4.6290960527680385,
+      "zero_baseline_rmse_deg_s": 22.129588898050795,
+      "direction_agreement": 0.6326923076923077,
+      "under_force_samples": 1873,
+      "over_force_samples": 408,
+      "prediction_under_force_close_rate": 0.3000533902829685,
+      "teacher_under_force_close_rate": 0.5456486919380673,
+      "prediction_over_force_open_rate": 0.7794117647058824,
+      "teacher_over_force_open_rate": 0.6495098039215687,
+      "prediction_near_zero_rate": 0.005699254712845244,
+      "teacher_positive_rate": 0.5094256904866287,
+      "teacher_negative_rate": 0.40245506356861027,
+      "teacher_near_zero_rate": 0.08811924594476107,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    },
+    "a54c6473-5daa-4b27-a599-1dc488ff9954": {
+      "samples": 1167,
+      "coverage": "covered",
+      "mae_deg_s": 3.6890852514476893,
+      "rmse_deg_s": 5.966303872846254,
+      "zero_baseline_mae_deg_s": 9.347514271979968,
+      "zero_baseline_rmse_deg_s": 31.68241407623817,
+      "direction_agreement": 0.6746031746031746,
+      "under_force_samples": 872,
+      "over_force_samples": 295,
+      "prediction_under_force_close_rate": 0.3543577981651376,
+      "teacher_under_force_close_rate": 0.6880733944954128,
+      "prediction_over_force_open_rate": 0.7491525423728813,
+      "teacher_over_force_open_rate": 0.6033898305084746,
+      "prediction_near_zero_rate": 0.002570694087403599,
+      "teacher_positive_rate": 0.6118251928020566,
+      "teacher_negative_rate": 0.35989717223650386,
+      "teacher_near_zero_rate": 0.028277634961439587,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    }
+  },
+  "checkpoint": "last.pt",
+  "validation_coverage": {
+    "episode_count": 0,
+    "expected": null
+  }
+}

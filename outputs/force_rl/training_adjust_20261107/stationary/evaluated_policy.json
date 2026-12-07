@@ -1,0 +1,16 @@
+{
+  "policy_version": "sac:22300",
+  "sha256": "cdccf457d1a10fb7b27c3e85854118f4183811b03fb5ce72db7f00face97ba32",
+  "filename": "evaluated_policy.pt",
+  "source_snapshot": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\training_adjust_20261107\\stationary\\hardware_snapshots\\actor_00022300.pt",
+  "run_uid": "24d84204-846a-4d0f-b633-e922f9a095ee",
+  "status": "frozen policy retained; evaluation interrupted by feedback timeout",
+  "critic_updates": 22300,
+  "actor_updates": 15442,
+  "frozen_evaluate_submissions": 1846,
+  "finished_5N_submissions": 282,
+  "finished_5N_duration_s": 5.6202062,
+  "planned_90s_and_three_drops_completed": false,
+  "termination": "invalid_joint_feedback",
+  "audit": "hardware_audit.json"
+}

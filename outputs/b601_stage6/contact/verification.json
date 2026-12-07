@@ -1,0 +1,18 @@
+{
+  "verified": true,
+  "run_count": 10,
+  "native_force_pairs": 112917,
+  "control_frames": 14117,
+  "asof_feedback_and_force_links": 14109,
+  "window_refits": 912,
+  "max_slope_difference_N_per_deg": 2.6645352591003757e-14,
+  "recomputed_dwell_deltas": 267,
+  "max_endpoint_difference_N": 9.71445146547012e-17,
+  "landmark_sensitivity_matched_comparisons": 18,
+  "candidate_feature_rows": 2745,
+  "valid_slope_feature_rows": 963,
+  "figures_sha256": {
+    "loading_and_coverage.pdf": "7ff86b918ab2d3d52fabec3413857fb5aaa5ffd0677b9678c26b65526fbf5453",
+    "dynamics_identifiability.pdf": "4983c685e820eedf7a1d875e88c47c63f72610bf424d13f4a8954d8d70aa58d1"
+  }
+}

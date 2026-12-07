@@ -61,6 +61,43 @@ class DelayedPreparationCameras(SyntheticCameras):
         super().start()
 
 
+class DelayedCloseCameras(SyntheticCameras):
+    def close(self):
+        super().close()
+        time.sleep(10)
+
+
+def test_stuck_isolated_writer_releases_sensor_only_after_confirmed_exit(tmp_path):
+    sensor = FakeForceSensor(FakePlant(), sample_rate_hz=400)
+    owner = SyntheticOwner(sensor)
+    capture = ProcessDemonstrationController(owner, sensor, camera_factory=DelayedCloseCameras)
+    capture._writer_shutdown_grace_s = 0.5
+    settings = config(tmp_path / "dataset")
+    try:
+        capture.prepare_before_control(settings)
+        sensor.connect()
+        sensor.publish_once()
+        owner.start()
+        capture.submit("record_start", {"config": asdict(settings)})
+        wait_for(capture, "recording")
+        with pytest.raises(TimeoutError, match="ownership retained"):
+            capture.close(timeout_s=0.01)
+        assert capture.has_resources and sensor._recorder_leases
+        with pytest.raises(RuntimeError, match="shutdown deadline"):
+            capture.close(timeout_s=5)
+        assert not capture.has_resources and not sensor._recorder_leases
+        assert capture.status()["state"] == "error"
+        paths = list((tmp_path / "dataset/meta/teacher_episodes").glob("*.json"))
+        assert len(paths) == 1 and json.loads(paths[0].read_text())["complete"] is False
+    finally:
+        owner.close()
+        try:
+            capture.close()
+        finally:
+            if sensor.has_resources:
+                sensor.disconnect()
+
+
 def test_preparation_does_not_fill_ipc_before_child_receives(tmp_path):
     sensor = FakeForceSensor(FakePlant())
     owner = OwnerService(
@@ -112,6 +149,22 @@ def test_large_preview_pipe_cannot_hold_child_open(tmp_path):
     assert not capture.has_resources
 
 
+def test_stop_during_capture_preparation_never_starts_devices(tmp_path):
+    sensor = FakeForceSensor(FakePlant())
+    owner = SyntheticOwner(sensor)
+    capture = ProcessDemonstrationController(owner, sensor, camera_factory=DelayedPreparationCameras)
+    stop = threading.Event()
+    timer = threading.Timer(0.15, stop.set)
+    timer.start()
+    try:
+        with pytest.raises(InterruptedError, match="user_stop_before_owner_start"):
+            capture.prepare_before_control(config(tmp_path / "dataset"), stop=stop)
+    finally:
+        timer.join()
+        capture.close()
+    assert not capture.has_resources and not owner.is_running and not sensor.has_resources
+
+
 def test_optional_empty_snapshot_does_not_hide_owner_failure():
     owner = OwnerService(SimpleNamespace())
     owner._error = RuntimeError("owner transport failed")
@@ -157,13 +210,15 @@ def test_raw_input_gap_and_completed_tick_overflow_fail_closed():
 
 @pytest.mark.parametrize("claim_before_end", [False, True])
 @pytest.mark.parametrize("fail_start", [False, True])
+@pytest.mark.parametrize("end_command", ["record_finish", "record_discard"])
 def test_child_retains_ticks_during_delayed_recorder_start(
-    monkeypatch, tmp_path, claim_before_end, fail_start
+    monkeypatch, tmp_path, claim_before_end, fail_start, end_command
 ):
     """Exercise the actual IPC worker while its recorder startup is delayed."""
     from lerobot.force_control import capture_process
 
     received = []
+    prepared_after_discard = []
     controllers = []
 
     class Recorder:
@@ -189,16 +244,21 @@ def test_child_retains_ticks_during_delayed_recorder_start(
 
         def submit(self, kind, value):
             if kind == "record_start":
+                if end_command == "record_discard":
+                    assert len(prepared_after_discard) == len(received)
                 if fail_start:
                     raise RuntimeError("Injected recorder startup failure")
                 self._uid = "episode"
-            elif kind == "record_finish":
+            elif kind == end_command:
                 if self.subscription is None:
                     self.claim()
                 received.append([self.subscription.queue.get_nowait().tick_id for _ in range(3)])
                 self.owner.unsubscribe(self.subscription)
                 self.subscription = None
                 self._uid = None
+
+        def prepare_after_discard(self):
+            prepared_after_discard.append(len(received))
 
         def status(self):
             return {"state": "ready", "active": False}
@@ -225,7 +285,7 @@ def test_child_retains_ticks_during_delayed_recorder_start(
                                 (token, [], [SimpleNamespace(tick_id=101), SimpleNamespace(tick_id=102)]),
                             ),
                             ("data", (token, [], [SimpleNamespace(tick_id=103)])),
-                            ("end", (token, 3, 0, "record_finish", {})),
+                            ("end", (token, 3, 0, end_command, {})),
                         ]
                     ],
                     ("close", None),
@@ -495,6 +555,13 @@ def test_spawn_three_commits_resume_and_interrupted_episode(tmp_path, cached):
             owner.close()
             sensor.disconnect()
         assert not capture.has_resources and not sensor._recorder_leases
+        final = capture.status()
+        assert not final["active"]
+        assert final["state"] == ("interrupted" if resumed else "saved")
+        marker = root / "meta/teacher_episodes" / (final["episode_uid"] + ".json")
+        episode = json.loads(marker.read_text(encoding="utf-8"))
+        assert final["frame_count"] == episode["frame_count"]
+        assert final["file_complete"] == episode["complete"]
     report = validate_demonstration(root)
     assert report["valid"], report
     assert len(report["episodes"]) == 4
@@ -551,9 +618,50 @@ def test_spawn_three_commits_resume_and_interrupted_episode(tmp_path, cached):
         if json.loads(p.read_text())["complete"] is False
     ]
     assert len(incomplete) == 1
+    assert incomplete[0]["status"] == "interrupted"
     if cached:
         policy = json.loads((root / "meta/teacher_capture.json").read_text())["communication_policy"]
         assert policy["mode"] == "cached" and policy["hard_deadline_ns"] == 40_000_000
+
+
+def test_discard_without_rerecord_waits_for_manual_start(tmp_path):
+    root = tmp_path / "dataset"
+    settings = replace(config(root), camera_max_age_ms=500)
+    sensor = FakeForceSensor(FakePlant(position_deg=1.2, contact_position_deg=1), sample_rate_hz=400)
+    owner = SyntheticOwner(sensor)
+    capture = ProcessDemonstrationController(owner, sensor, camera_factory=SyntheticCameras)
+    try:
+        capture.prepare_before_control(settings)
+        sensor.connect()
+        sensor.publish_once()
+        owner.start()
+        capture.submit("record_start", {"config": asdict(settings)})
+        first = wait_for(capture, "recording")
+        time.sleep(0.2)
+        capture.submit("record_discard", {"rerecord": False})
+        wait_for(capture, "discarded")
+        tick = owner.tick_count
+        time.sleep(0.25)
+        paused = capture.status()
+        assert owner.tick_count > tick and not paused["active"] and not paused.get("busy")
+        assert paused["episode_uid"] == first["episode_uid"] and paused["episode_count"] == 0
+        assert len(list((root / "meta/teacher_episodes").glob("*.json"))) == 1
+        capture.submit("record_start", {"config": asdict(settings)})
+        second = wait_for(capture, "recording")
+        assert second["episode_uid"] != first["episode_uid"]
+        time.sleep(0.2)
+        capture.submit("record_finish", {"task_result": "unknown"})
+        assert wait_for(capture, "saved")["episode_count"] == 1
+    finally:
+        capture.close()
+        owner.close()
+        if sensor.has_resources:
+            sensor.disconnect()
+    from lerobot.force_control.demonstration_validation import validate_demonstration
+
+    checked = validate_demonstration(root)
+    assert checked["valid"] and checked["episodes"][0]["episode_uid"] == second["episode_uid"]
+    assert checked["excluded_episodes"][0]["status"] == "discarded"
 
 
 @pytest.mark.parametrize("failure", ["stop_during_save", "child_exit"])

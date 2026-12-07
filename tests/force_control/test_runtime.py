@@ -245,6 +245,81 @@ def track(bench):
     assert bench[0].controller.phase == ControlPhase.FORCE_TRACK
 
 
+def test_optional_feedback_runtime_logs_target_increment_and_raw_force(bench):
+    runtime = bench[0]
+    runtime.controller.update_config(
+        replace(
+            runtime.controller.config,
+            kp_deg_per_N=0.2,
+            setpoint_gain_deg_per_N=0.5,
+            p_force_filter_tau_s=0.02,
+        )
+    )
+    track(bench)
+    runtime.post("target", version=2, epoch=runtime.epoch, value=2.0)
+    row = step(bench, 0.8, 0.8)
+    assert row["failure_reason"] is None
+    assert row["delta_setpoint_deg"] == pytest.approx(0.5)
+    assert row["setpoint_reference_N"] == 1
+    assert row["force_mean_N"] == 0.8 and 0.8 < row["p_force_N"] < 1
+    assert row["p_filter_active"]
+    again = step(bench, 0.8, 0.8)
+    assert again["delta_setpoint_deg"] == 0 and again["setpoint_reference_N"] == 2
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"setpoint_gain_deg_per_N": 0.1},
+        {"p_force_filter_tau_s": 0.01},
+        {"setpoint_gain_deg_per_N": 0.1, "p_force_filter_tau_s": 0.01},
+    ],
+)
+def test_optional_feedback_live_parameter_command_is_accepted_and_rebased(bench, changes):
+    runtime = bench[0]
+    track(bench)
+    updated = replace(runtime.controller.config, **changes)
+    runtime.post(
+        "parameters",
+        version=2,
+        epoch=runtime.epoch,
+        value={"teacher": updated, "safety": runtime.safety.config},
+    )
+    row = step(bench, 0.8, 0.8)
+    assert row["phase"] == "FORCE_TRACK" and row["failure_reason"] is None
+    assert runtime.controller.config == updated
+    assert row["parameter_update"]["teacher"]["setpoint_gain_deg_per_N"] == updated.setpoint_gain_deg_per_N
+    assert row["parameter_update"]["teacher"]["p_force_filter_tau_s"] == updated.p_force_filter_tau_s
+    assert row["delta_p_deg"] == row["delta_setpoint_deg"] == 0
+
+
+@pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
+def test_independent_target_gain_live_with_zero_ip_and_no_replay(request, fixture_name):
+    bench = request.getfixturevalue(fixture_name)
+    runtime = bench[0]
+    track(bench)
+    updated = replace(
+        runtime.controller.config, kp_deg_per_N=0, ki_deg_per_N_s=0, setpoint_gain_deg_per_N=0.25
+    )
+    runtime.post(
+        "parameters",
+        version=2,
+        epoch=runtime.epoch,
+        value={"teacher": updated, "safety": runtime.safety.config},
+    )
+    rebase = step(bench)
+    assert rebase["failure_reason"] is None and rebase["delta_setpoint_deg"] == 0
+    runtime.post("target", version=3, epoch=runtime.epoch, value=2.0)
+    row = step(bench)
+    assert row["failure_reason"] is None and row["phase"] == "FORCE_TRACK"
+    assert row["delta_setpoint_deg"] == 0.25
+    assert row["delta_i_deg"] == row["delta_p_deg"] == 0
+    assert row["q_sent_deg"] > row["q_prev_sent_deg"]
+    again = step(bench)
+    assert again["delta_setpoint_deg"] == 0
+    assert again["q_sent_deg"] == row["q_sent_deg"]
+
+
 @pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_intertick_force_peak_stops_with_latest_sample_below_limit(request, fixture_name, side):
@@ -315,6 +390,7 @@ def test_force_peak_is_checked_outside_scheduled_ticks(bench, path):
         row = runtime.wait_for_next_tick(clock() + 10_000_000)
         assert row["phase"] == "FAULT" and row["communication_only"]
         assert "left_force_hard_limit" in row["failure_reason"]
+        assert runtime.controller.fault_reason == "left_force_hard_limit"
     else:
         with pytest.raises(RuntimeError, match="left_force_hard_limit"):
             runtime._startup_guard()
@@ -372,6 +448,24 @@ def test_peak_subscription_is_independent_bounded_and_released(bench):
         assert sensor.subscriber_count == 1 and not recording.closed
     finally:
         sensor.unsubscribe(recording)
+
+
+def test_failed_force_unsubscribe_cannot_precede_disable_or_hide_fault(bench, monkeypatch):
+    track(bench)
+    runtime, device, sensor, _, _ = bench
+
+    def fail_unsubscribe(subscription):
+        assert device.calls[-1][0] == "emergency_stop"
+        raise TimeoutError("sensor unsubscribe stalled")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sensor, "unsubscribe", fail_unsubscribe)
+        row = step(bench, runtime.safety.config.hard_force_limit_left_N)
+
+    assert row["phase"] == "FAULT"
+    assert "left_force_hard_limit" in row["failure_reason"]
+    assert row["fault_disposition"]["status"] == "submitted"
+    assert "sensor unsubscribe stalled" in row["fault_disposition"]["force_unsubscribe_error"]
 
 
 @pytest.mark.parametrize(
@@ -440,16 +534,16 @@ def test_owner_approach_switch_position_and_repeat_closure(bench):
     assert row["contact_force_threshold_N"] == 0.5
     row = step(bench, 0.3, 0.3)
     assert row["phase"] == "APPROACH"
-    assert row["delta_p_deg"] == pytest.approx(-0.02)
-    assert row["delta_final_deg"] == pytest.approx(0.02)
+    assert row["delta_p_deg"] == 0
+    assert row["delta_final_deg"] == pytest.approx(0.04)
     row = step(bench, 0.1, 0.1)
     assert row["phase"] == "APPROACH"
-    assert row["delta_p_deg"] == pytest.approx(0.02)
-    assert row["delta_final_deg"] == pytest.approx(0.04)  # Rebound cannot exceed approach speed.
+    assert row["delta_p_deg"] == 0
+    assert row["delta_final_deg"] == pytest.approx(0.04)
     row = step(bench, 0.4, 0.6)
     assert row["phase"] == "FORCE_TRACK" and not row["label_valid"]
     assert row["transition"] == "APPROACH->FORCE_TRACK"
-    assert row["delta_p_deg"] == pytest.approx(-0.04)
+    assert row["delta_p_deg"] == 0
     assert row["delta_final_deg"] == pytest.approx(0)
     assert row["hardware_ack"] == "unknown"
     runtime.post("position", version=3, epoch=runtime.epoch, value=-1)
@@ -551,7 +645,7 @@ def test_owner_rejects_conflicting_approach_alias_without_changing_profile(bench
     assert runtime.controller.config == previous
 
 
-def test_owner_contact_alignment_preserves_real_submitted_reference_and_finishes_after_slew_limit(
+def test_owner_contact_reset_preserves_real_submitted_reference_without_retry_after_slew_limit(
     bench, monkeypatch
 ):
     runtime, device, *_ = bench
@@ -572,16 +666,17 @@ def test_owner_contact_alignment_preserves_real_submitted_reference_and_finishes
     assert row["q_prev_sent_deg"] == previous["q_sent_deg"]
     assert row["q_measured_deg"] == 0
     assert row["delta_contact_deg"] == pytest.approx(-0.7)
-    assert row["delta_p_deg"] == pytest.approx(-0.05)
+    assert row["delta_p_deg"] == 0
     assert row["delta_final_deg"] == pytest.approx(-0.1)
-    assert row["contact_alignment_pending"] and not row["label_valid"]
+    assert not row["contact_alignment_pending"] and not row["label_valid"]
     for _ in range(6):
         previous, row = row, step(bench, 0.6, 0.6)
         assert row["q_prev_sent_deg"] == previous["q_sent_deg"]
-        assert row["delta_final_deg"] == pytest.approx(-0.1)
-        assert not row["label_valid"]
+        assert row["delta_contact_deg"] == 0
+        assert row["delta_final_deg"] == pytest.approx(0)
+        assert row["label_valid"]
     assert not row["contact_alignment_pending"]
-    assert row["q_sent_deg"] == pytest.approx(row["q_measured_deg"])
+    assert row["q_sent_deg"] == pytest.approx(0.6)
     row = step(bench, 0.6, 0.6)
     assert row["delta_contact_deg"] == 0 and row["label_valid"]
 

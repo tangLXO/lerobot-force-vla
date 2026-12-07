@@ -1,0 +1,5 @@
+updates,denoise,exact_seen,sources,represented_runs,mean_over_origins_six_mae_deg
+500,2,False,61,8,3.253884623311409
+500,2,True,3,3,4.518508853684697
+500,10,False,61,8,3.6253922703874917
+500,10,True,3,3,4.094747983469731

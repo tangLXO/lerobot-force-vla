@@ -1,0 +1,67 @@
+{
+  "model_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "settings_sha256": "60a1136fcdf629bb56abc65696cc2e7da10f2e6b09fec70961f122b2f4ecd095",
+  "calibration_sha256": "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+  "target_N": 5.0,
+  "max_run_time_s": 180.0,
+  "communication_gap_us": 120,
+  "training_audit": {
+    "training": {
+      "actions": 611,
+      "excluded_reset_ticks": 4,
+      "max_abs_sent_minus_ip_deg": 1.355340237346736e-05
+    },
+    "validation": {
+      "actions": 252,
+      "excluded_reset_ticks": 1,
+      "max_abs_sent_minus_ip_deg": 1.3380020567166362e-05
+    }
+  },
+  "no_force_removed": [
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "force_error_N",
+    "force_age_s",
+    "contact_estimate"
+  ],
+  "exact_no_force_invariance_windows": 64,
+  "comparison": [
+    {
+      "stage": "03_comparison_no_force",
+      "source": "student",
+      "mae_N": 1.4621631157124995,
+      "peak_mean_N": 7.062749329999999
+    },
+    {
+      "stage": "04_comparison_teacher",
+      "source": "teacher",
+      "mae_N": 0.04005517586178191,
+      "peak_mean_N": 5.1627108925
+    },
+    {
+      "stage": "05_comparison_force",
+      "source": "student",
+      "mae_N": 0.0506019863780184,
+      "peak_mean_N": 5.181833859999999
+    },
+    {
+      "stage": "06_comparison_force",
+      "source": "student",
+      "mae_N": 0.050876575677083424,
+      "peak_mean_N": 5.187717849999999
+    },
+    {
+      "stage": "07_comparison_teacher",
+      "source": "teacher",
+      "mae_N": 0.05258051056666669,
+      "peak_mean_N": 5.202427824999999
+    },
+    {
+      "stage": "08_comparison_no_force",
+      "source": "student",
+      "mae_N": 1.4983067501187495,
+      "peak_mean_N": 7.096091939999999
+    }
+  ]
+}

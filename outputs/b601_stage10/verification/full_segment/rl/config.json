@@ -1,0 +1,119 @@
+{
+  "schema": "force_rl_teacher_v1",
+  "observation": {
+    "window_s": 0.4,
+    "use_feedback_age": false
+  },
+  "model": {
+    "gru_width": 8,
+    "gru_layers": 1,
+    "state_widths": [
+      8
+    ],
+    "actor_widths": [
+      8
+    ],
+    "critic_widths": [
+      8
+    ],
+    "activation": "silu",
+    "initialization": "default",
+    "actor_target_age": true,
+    "actor_control_dt": true,
+    "log_std_min": -5.0,
+    "log_std_max": 1.0
+  },
+  "action": {
+    "opening_deg_s": 20.0,
+    "closing_deg_s": 20.0,
+    "learning_scale_deg_s": 1.0,
+    "policy_limit_deg_s": 8.0
+  },
+  "bc": {
+    "epochs": 60,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "patience": 12,
+    "huber_delta": 1.0,
+    "normalize_inputs": true,
+    "minimum_scale": 1e-05,
+    "relative_force_rate": false
+  },
+  "sac": {
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "temperature_lr": 0.0003,
+    "tau": 0.005,
+    "batch_size": 4,
+    "utd": 1,
+    "warmup_updates": 2,
+    "initial_temperature": 0.01,
+    "target_entropy": -0.5,
+    "learn_temperature": true,
+    "grad_clip": 1.0,
+    "exploration_std": 0.15,
+    "conservative_weight": 0.0,
+    "whiten_actor": false,
+    "seed": 42
+  },
+  "reward": {
+    "reference_dt_s": 0.02,
+    "error_band_n": 0.2,
+    "settle_deadline_s": 0.5,
+    "hold_duration_s": 1.0,
+    "overshoot_scale_n": 0.5,
+    "sample_max_age_s": 0.025,
+    "band_weight": 1.0,
+    "error_weight": 1.0,
+    "overshoot_weight": 2.0,
+    "late_weight": 1.0,
+    "action_weight": 0.02,
+    "smoothness_weight": 0.05,
+    "safety_weight": 0.5,
+    "hold_weight": 5.0,
+    "normal_negative_bound": 20.0,
+    "normal_positive_cap": 3.0,
+    "gamma": 0.99,
+    "entropy_backup_bound": 0.1,
+    "entropy_backup_enabled": true,
+    "fault_margin": 20.0,
+    "manual_fault_penalty": null,
+    "force_damping_weight": 0.0,
+    "force_damping_window_s": 0.05,
+    "force_damping_band_n": 0.25,
+    "force_damping_rate_n_s": 1.0,
+    "interval_clock": "decision_v3"
+  },
+  "session": {
+    "target_min_N": 0.8,
+    "target_max_N": 1.6,
+    "target_hold_s": 0.6,
+    "training_budget_s": 3.0,
+    "evaluation_interval_s": 300.0,
+    "evaluation_hold_s": 0.6,
+    "evaluation_rounds": 1,
+    "evaluation_targets_N": [
+      1,
+      1.25,
+      1
+    ],
+    "contact_loss_threshold_N": 0.2,
+    "contact_loss_s": 0.15,
+    "replay_capacity": 512,
+    "balance_objects": true,
+    "historical_mix": 0.0,
+    "transition_queue": 256,
+    "learner_device": "cpu",
+    "learner_start_timeout_s": 180.0,
+    "save_timeout_s": 300.0,
+    "weights_interval_updates": 100,
+    "display_hz": 5.0,
+    "plot_seconds": 20.0,
+    "frozen_only": false,
+    "proposal_limit_deg_s": 8.0,
+    "residual_limit_deg_s": null
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variant": "object",
+  "seed": 42,
+  "base_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "epoch": 16,
+  "weights_sha256": "aab450b3cd8022fed4ef0b5d162c4b78b912d0bec9f863f9324b5f81cb8ff1a1",
+  "order_sha256": "d3025104ea8ff8aa99fe9876fb0e54ee330eca18b18efce6b09081cb2926cb68",
+  "seconds": 2.4429405000119004,
+  "cpu_export_max_diff_deg": 2.5914969635110197e-05
+}

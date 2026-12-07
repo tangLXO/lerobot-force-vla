@@ -1046,9 +1046,16 @@ class PI0Policy(PreTrainedPolicy):
         return images, img_masks
 
     def prepare_state(self, batch):
-        """Pad state"""
-        state = pad_vector(batch[OBS_STATE], self.config.max_state_dim)
-        return state
+        """Build action-expert conditioning without changing the robot-state field."""
+        state = batch[OBS_STATE]
+        if self.config.force_conditioning != "none":
+            tactile = (
+                batch["observation.tactile"]
+                if self.config.force_conditioning == "language_tactile"
+                else state.new_zeros((*state.shape[:-1], 2))
+            )
+            state = torch.cat((state, tactile), dim=-1)
+        return pad_vector(state, self.config.max_state_dim)
 
     def prepare_action(self, batch):
         """Pad action"""

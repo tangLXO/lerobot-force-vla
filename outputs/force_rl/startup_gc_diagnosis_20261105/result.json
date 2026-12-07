@@ -1,0 +1,43 @@
+{
+  "source_run": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_teacher_tuning\\914cf1b882d34a9b812a0b166455b99c\\run",
+  "fault_tick": 2,
+  "failure": "RuntimeError('invalid_joint_feedback')",
+  "gc_generation": 2,
+  "gc_duration_ms": 57.2112,
+  "gc_start_after_tick_start_ms": 0.0356,
+  "gc_stop_after_joint_deadline_ms": 42.2468,
+  "gc_events": [
+    {
+      "phase": "start",
+      "perf_ns": 101267012873900,
+      "generation": 2,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 101267070085100,
+      "generation": 2,
+      "collected": 110
+    },
+    {
+      "phase": "start",
+      "perf_ns": 101267232265400,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 101267232342200,
+      "generation": 0,
+      "collected": 41
+    }
+  ],
+  "joint_budget_ms": 15,
+  "tick_deadline_ms": 40,
+  "all_control_send_status_none": true,
+  "fault_tick_device_io_events": [],
+  "startup_evidence": null,
+  "transport_closed": true,
+  "finding": "A generation-2 GC pause overlapped and exceeded the joint-read deadline before any motion session. The hardware query had not begun in the fault tick.",
+  "next_change": "Collect startup cold objects before Owner starts, then require a fresh causal post-collection force sample using the existing thresholds. Keep runtime GC and all hardware/timing parameters unchanged."
+}

@@ -90,6 +90,50 @@ def consume(scope):
 
 
 @pytest.mark.parametrize("scope", [("cached", 120, 0.05)], indirect=True)
+def test_cached_empty_poll_has_one_guard_before_driver_access(scope, monkeypatch):
+    session = scope.device._full_validation_session
+    consume(scope)
+    events = []
+    original = type(scope.serial).in_waiting.fget
+    session.guard = lambda: events.append("guard")
+    monkeypatch.setattr(
+        type(scope.serial),
+        "in_waiting",
+        property(lambda port: (events.append("driver"), original(port))[1]),
+    )
+    session.pipeline.poll()
+    assert events == ["guard", "driver"]
+
+
+@pytest.mark.parametrize("scope", [("cached", 120, 0.05)], indirect=True)
+@pytest.mark.parametrize("after_queue", [False, True])
+def test_cached_stop_still_blocks_read_at_both_driver_boundaries(scope, monkeypatch, after_queue):
+    replies = hold_replies(scope, monkeypatch)
+    send(scope)
+    scope.serial.pending.extend(replies[0])
+    session = scope.device._full_validation_session
+    stopped = not after_queue
+    original = type(scope.serial).in_waiting.fget
+
+    def queued(port):
+        nonlocal stopped
+        stopped = True
+        return original(port)
+
+    def guard():
+        if stopped:
+            raise RuntimeError("user_stop")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(scope.serial), "in_waiting", property(queued))
+        patch.setattr(scope.serial, "read", lambda size: pytest.fail("Stopped RX must not read"))
+        patch.setattr(session, "guard", guard)
+        with pytest.raises(RuntimeError, match="user_stop"):
+            session.pipeline.poll()
+    assert bytes(scope.serial.pending) == replies[0]
+
+
+@pytest.mark.parametrize("scope", [("cached", 120, 0.05)], indirect=True)
 def test_cached_feedback_reuses_one_missing_axis_until_original_receive_expires(scope, monkeypatch):
     first = consume(scope)
     assert first.is_valid

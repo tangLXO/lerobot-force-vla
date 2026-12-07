@@ -1,0 +1,23 @@
+{
+  "study": "A5 paired observation-time brain tactile ablation",
+  "split": "stage7 DATA_CONTRACT 1.0.0, eight training and two repeatedly used development videos",
+  "variants": {
+    "H0": "frozen dual-camera visual features + frozen raw PI0 text summary + seven measured joint angles",
+    "H1": "H0 and current left/right normal forces",
+    "H2": "H1 and causal native 100ms bilateral means, net force changes and availability",
+    "H3": "H2 and the small brain's native 200ms ordered bilateral force summary, eight 25ms bins including validity"
+  },
+  "targets": ["meter_contact", "pregrant", "feedback_intent", "support_release", "airborne_vs_supported"],
+  "positive_contact_definition": "recorded causal mean bilateral force >= recorded contact threshold; an instrument-derived diagnostic",
+  "release_definition": "video-confirmed supported frames positive; from entry until end of certified airborne core negative; ambiguous placement unscored",
+  "hold_definition": "confirmed airborne versus supported phase; no observed slip negatives qualify for failure detection",
+  "warm_history": "observation boundaries only; no Teacher mode or exit boundaries, no post-decision fields",
+  "seeds": [42, 43, 44],
+  "updates": 180,
+  "optimizer": "AdamW lr 0.003, weight_decay 0.01",
+  "capacity": "one shared-shape 24-unit hidden-layer intent head, all variants reserve all slots",
+  "batch": "16 train frames per task and class drawn by uniform recording then uniform eligible frame; same schedules for all variants",
+  "selection": "threshold 0.5 fixed, no tuning on the development videos; report every seed, every development recording and support event",
+  "promotion": "retain a modality for physical release study only if at least two paired seeds on BOTH development grasps improve support recall without introducing any in-air release over H0; missing real slip/perturbation labels remain unidentified",
+  "end": "one matched training campaign; no further fusion architecture or threshold sweep"
+}

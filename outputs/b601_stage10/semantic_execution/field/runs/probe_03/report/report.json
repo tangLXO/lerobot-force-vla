@@ -1,0 +1,108 @@
+{
+  "registered_attempts": 3,
+  "attempt_counts": {
+    "completed": 3
+  },
+  "exclusion_reasons": {},
+  "trace_inputs": [
+    {
+      "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\semantic_execution\\field\\runs\\probe_03",
+      "backend": "b601",
+      "run_uid": "da9c5c1a-6f41-411d-8d4a-8aebca4b708b",
+      "trace_complete": true,
+      "trace_integrity": true,
+      "trace_errors": [],
+      "trace_statistics": {
+        "control_tick_count": 161,
+        "communication_row_count": 0,
+        "raw_attempt_count": 1289,
+        "label_valid_count": 12,
+        "measured_control_hz": 49.99554727157113,
+        "decision_interval_s": {
+          "count": 160,
+          "min": 0.0040215,
+          "p50": 0.020000650000000002,
+          "p95": 0.02042161,
+          "p99": 0.020627317,
+          "max": 0.0361767
+        },
+        "dt_control_s": {
+          "count": 161,
+          "min": 0.0033895,
+          "p50": 0.0199963,
+          "p95": 0.020337,
+          "p99": 0.02040054,
+          "max": 0.0205021
+        },
+        "send_duration_ms": {
+          "count": 157,
+          "min": 0.9427,
+          "p50": 1.7184,
+          "p95": 2.0222399999999996,
+          "p99": 2.285676,
+          "max": 2.4229
+        },
+        "selected_force_age_ms": {
+          "count": 161,
+          "min": 0.2944,
+          "p50": 0.8674,
+          "p95": 1.1808,
+          "p99": 2.1077400000000077,
+          "max": 16.9475
+        },
+        "deadline_miss_count": 0,
+        "force_sample_updates": 161,
+        "feedback_updates": 161,
+        "measured_feedback_update_hz": 49.995192649756774,
+        "selected_force_reuse_count": 0,
+        "raw_valid_response_hz": 399.7512603648239,
+        "force_track_mae_N": 0.0419829749999998,
+        "force_track_rmse_N": 0.0420319160215347,
+        "force_track_max_overshoot_N": 0.045135112499999686,
+        "saturation_tick_count": 0,
+        "safety_override_tick_count": 0,
+        "submission_failure_tick_count": 0,
+        "band_N": null,
+        "force_track_in_band_fraction": null,
+        "recovery_dwell_s": null,
+        "segment_recovery": [],
+        "software_submission_only": true
+      },
+      "registration_sha256": "21d54a2559e523e09f59ac5532efb6ed4dfe28e04abc58e66ff69e611e1f18a1",
+      "stream_manifest_sha256": "48411f22a53a41d15e9b633defe678b4a6d517f36193ae3791f1388a4c5f20c5",
+      "support_confirmation": "operator_confirmed_before_arm",
+      "field_observation_status": "onsite_review_pending",
+      "field_observation_error": null
+    }
+  ],
+  "horizons_ms": {
+    "20": {
+      "registered": 3,
+      "evaluated": 3,
+      "valid": 0,
+      "matched": 0
+    },
+    "100": {
+      "registered": 3,
+      "evaluated": 3,
+      "valid": 0,
+      "matched": 0
+    },
+    "200": {
+      "registered": 3,
+      "evaluated": 3,
+      "valid": 0,
+      "matched": 0
+    }
+  },
+  "timing": {
+    "max_abs_force_offset_ms": null,
+    "max_abs_position_offset_ms": null,
+    "max_abs_position_minus_force_ms": null
+  },
+  "evaluation_error": null,
+  "held_references_verified": 3,
+  "paired_contrasts": 0,
+  "no_resolved_movement_labels": 0,
+  "probe_manifest_sha256": "c88c2686eb84c11c2a8c66cb45004d0184f2ad9d9560dde6e4cae38ce45bffba"
+}

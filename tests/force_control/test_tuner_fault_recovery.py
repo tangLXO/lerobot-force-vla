@@ -125,6 +125,27 @@ def test_recovery_cannot_query_while_another_owner_holds_the_bus(readonly_scope,
     assert owner.has_resources  # Recovery cannot close or steal the other owner's port.
 
 
+def test_seven_axis_close_timeout_does_not_keep_the_port_after_cleanup(
+    readonly_scope, recovery_module, monkeypatch
+):
+    scope = readonly_scope
+    close = scope.serial.close
+    failures = 0
+
+    def delayed_close():
+        nonlocal failures
+        if not failures:
+            failures += 1
+            raise TimeoutError("serial close timeout")
+        close()
+
+    monkeypatch.setattr(scope.serial, "close", delayed_close)
+    receipt = inspect(scope, recovery_module)
+    assert receipt["transport_closed"] and not scope.retained and not scope.devices[0].has_resources
+    assert not receipt["complete"] and "serial close timeout" in receipt["errors"][0]
+    assert_query_only(scope.serial)
+
+
 @pytest.mark.parametrize("fault", ["enabled", "bounds", "missing", "stale", "calibration", "stop", "close"])
 def test_failed_seven_axis_observation_never_unlocks(readonly_scope, recovery_module, fault):
     scope = readonly_scope

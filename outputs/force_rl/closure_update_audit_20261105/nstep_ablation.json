@@ -1,0 +1,496 @@
+[
+  {
+    "step": 0,
+    "elapsed_s": 0.0,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.6991150379180908,
+        "median_gradient": 37.9605827331543,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.078125,
+        "median_gradient": -51.884483337402344,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.78125,
+        "median_gradient": 16.593660354614258,
+        "actor_speed_median": 30.83338737487793
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.6991150379180908,
+        "median_gradient": 37.9605827331543,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.078125,
+        "median_gradient": -51.884483337402344,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.78125,
+        "median_gradient": 16.593660354614258,
+        "actor_speed_median": 30.83338737487793
+      }
+    }
+  },
+  {
+    "step": 250,
+    "elapsed_s": 6.671999999991385,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.6017699241638184,
+        "median_gradient": 14.642568588256836,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.0234375,
+        "median_gradient": -63.31296157836914,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.390625,
+        "median_gradient": -7.878672122955322,
+        "actor_speed_median": 30.83338737487793
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.6725663542747498,
+        "median_gradient": 27.417285919189453,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.03125,
+        "median_gradient": -60.236759185791016,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.5234375,
+        "median_gradient": 1.1944236755371094,
+        "actor_speed_median": 30.83338737487793
+      }
+    }
+  },
+  {
+    "step": 500,
+    "elapsed_s": 12.764999999999418,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.3451327383518219,
+        "median_gradient": -15.44357681274414,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -74.72402954101562,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.078125,
+        "median_gradient": -33.834598541259766,
+        "actor_speed_median": 30.83338737487793
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.47787609696388245,
+        "median_gradient": -3.629863739013672,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.0234375,
+        "median_gradient": -72.85437774658203,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.265625,
+        "median_gradient": -19.096574783325195,
+        "actor_speed_median": 30.83338737487793
+      }
+    }
+  },
+  {
+    "step": 750,
+    "elapsed_s": 18.671999999991385,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.1592920422554016,
+        "median_gradient": -40.63469314575195,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -86.65110778808594,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -44.81303405761719,
+        "actor_speed_median": 30.83338737487793
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.44247788190841675,
+        "median_gradient": -12.473220825195312,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -81.38180541992188,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.2578125,
+        "median_gradient": -22.051944732666016,
+        "actor_speed_median": 30.83338737487793
+      }
+    }
+  },
+  {
+    "step": 1000,
+    "elapsed_s": 24.75,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.07079645991325378,
+        "median_gradient": -54.10722351074219,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -96.80387115478516,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -58.071800231933594,
+        "actor_speed_median": 30.83338737487793
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.44247788190841675,
+        "median_gradient": -8.023916244506836,
+        "actor_speed_median": 60.100284576416016
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -83.2546157836914,
+        "actor_speed_median": 16.556215286254883
+      },
+      "near": {
+        "closing_fraction": 0.296875,
+        "median_gradient": -18.211151123046875,
+        "actor_speed_median": 30.83338737487793
+      }
+    }
+  },
+  {
+    "step": 1250,
+    "elapsed_s": 35.01499999999942,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.044247787445783615,
+        "median_gradient": -66.28372192382812,
+        "actor_speed_median": 55.29310607910156
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -106.25249481201172,
+        "actor_speed_median": 12.789321899414062
+      },
+      "near": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -70.12602996826172,
+        "actor_speed_median": 25.34197998046875
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.3451327383518219,
+        "median_gradient": -31.288803100585938,
+        "actor_speed_median": 62.55298614501953
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -95.62570190429688,
+        "actor_speed_median": 17.72993278503418
+      },
+      "near": {
+        "closing_fraction": 0.1484375,
+        "median_gradient": -37.10112762451172,
+        "actor_speed_median": 33.13361358642578
+      }
+    }
+  },
+  {
+    "step": 1500,
+    "elapsed_s": 45.125,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.02654867246747017,
+        "median_gradient": -75.78010559082031,
+        "actor_speed_median": 51.578712463378906
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -117.78800201416016,
+        "actor_speed_median": 10.049863815307617
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -80.50060272216797,
+        "actor_speed_median": 21.2127685546875
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.21238937973976135,
+        "median_gradient": -48.036285400390625,
+        "actor_speed_median": 65.0373764038086
+      },
+      "over": {
+        "closing_fraction": 0.015625,
+        "median_gradient": -106.8318862915039,
+        "actor_speed_median": 18.926891326904297
+      },
+      "near": {
+        "closing_fraction": 0.109375,
+        "median_gradient": -52.696041107177734,
+        "actor_speed_median": 35.46656036376953
+      }
+    }
+  },
+  {
+    "step": 1750,
+    "elapsed_s": 55.48399999999674,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.044247787445783615,
+        "median_gradient": -77.29168701171875,
+        "actor_speed_median": 47.985679626464844
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -129.95010375976562,
+        "actor_speed_median": 7.647989273071289
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -80.93804931640625,
+        "actor_speed_median": 17.29708480834961
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.21238937973976135,
+        "median_gradient": -51.41132354736328,
+        "actor_speed_median": 67.37297821044922
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -117.95800018310547,
+        "actor_speed_median": 20.01036834716797
+      },
+      "near": {
+        "closing_fraction": 0.1171875,
+        "median_gradient": -53.104217529296875,
+        "actor_speed_median": 37.636322021484375
+      }
+    }
+  },
+  {
+    "step": 2000,
+    "elapsed_s": 65.51499999999942,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.008849557489156723,
+        "median_gradient": -93.26538848876953,
+        "actor_speed_median": 44.610877990722656
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -145.30783081054688,
+        "actor_speed_median": 5.436921119689941
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -96.62390899658203,
+        "actor_speed_median": 13.708563804626465
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.06194690242409706,
+        "median_gradient": -88.8050765991211,
+        "actor_speed_median": 69.3104019165039
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -131.13961791992188,
+        "actor_speed_median": 20.90374755859375
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -84.6648941040039,
+        "actor_speed_median": 39.35810852050781
+      }
+    }
+  },
+  {
+    "step": 2250,
+    "elapsed_s": 75.67199999999139,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.008849557489156723,
+        "median_gradient": -95.9349365234375,
+        "actor_speed_median": 41.11796951293945
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -160.46759033203125,
+        "actor_speed_median": 3.2304511070251465
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -105.1351547241211,
+        "actor_speed_median": 10.048903465270996
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.044247787445783615,
+        "median_gradient": -100.29680633544922,
+        "actor_speed_median": 70.42805480957031
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -142.42459106445312,
+        "actor_speed_median": 21.48944664001465
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -96.8575439453125,
+        "actor_speed_median": 40.170833587646484
+      }
+    }
+  },
+  {
+    "step": 2500,
+    "elapsed_s": 85.98399999999674,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.008849557489156723,
+        "median_gradient": -103.57848358154297,
+        "actor_speed_median": 37.6793212890625
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -175.08126831054688,
+        "actor_speed_median": 1.0600088834762573
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -113.23755645751953,
+        "actor_speed_median": 6.548379421234131
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.08849557489156723,
+        "median_gradient": -88.18721771240234,
+        "actor_speed_median": 70.4738998413086
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -154.39486694335938,
+        "actor_speed_median": 21.86182975769043
+      },
+      "near": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -85.1491470336914,
+        "actor_speed_median": 39.78207015991211
+      }
+    }
+  },
+  {
+    "step": 2750,
+    "elapsed_s": 96.32799999999406,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.0,
+        "median_gradient": -124.6041488647461,
+        "actor_speed_median": 34.21208190917969
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -191.60289001464844,
+        "actor_speed_median": -1.075789213180542
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -126.38551330566406,
+        "actor_speed_median": 2.9315192699432373
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.07079645991325378,
+        "median_gradient": -94.66090393066406,
+        "actor_speed_median": 70.61590576171875
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -159.67184448242188,
+        "actor_speed_median": 21.716751098632812
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -85.82898712158203,
+        "actor_speed_median": 39.50164794921875
+      }
+    }
+  },
+  {
+    "step": 3000,
+    "elapsed_s": 106.46899999999732,
+    "one_step": {
+      "under": {
+        "closing_fraction": 0.0,
+        "median_gradient": -126.89358520507812,
+        "actor_speed_median": 30.63405418395996
+      },
+      "over": {
+        "closing_fraction": 0.0,
+        "median_gradient": -209.89718627929688,
+        "actor_speed_median": -3.244264602661133
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -127.7325668334961,
+        "actor_speed_median": -0.8038356900215149
+      }
+    },
+    "five_step": {
+      "under": {
+        "closing_fraction": 0.03539822995662689,
+        "median_gradient": -118.2304458618164,
+        "actor_speed_median": 69.46417236328125
+      },
+      "over": {
+        "closing_fraction": 0.0078125,
+        "median_gradient": -176.2130126953125,
+        "actor_speed_median": 20.956138610839844
+      },
+      "near": {
+        "closing_fraction": 0.0,
+        "median_gradient": -109.80311584472656,
+        "actor_speed_median": 37.767642974853516
+      }
+    }
+  }
+]

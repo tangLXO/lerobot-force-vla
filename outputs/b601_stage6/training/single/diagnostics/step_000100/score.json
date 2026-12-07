@@ -1,0 +1,65 @@
+{
+  "by_noise_window": [
+    [
+      {
+        "mae": 0.62447190284729,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 0.9115833635195408,
+        "shape": 0.10156620313301223,
+        "direction": 1.0,
+        "fk_mm": 8.142157567363869,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 1.5406543775039523
+      }
+    ],
+    [
+      {
+        "mae": 0.7608065009117126,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 0.926267025406439,
+        "shape": 0.16012851821918836,
+        "direction": 1.0,
+        "fk_mm": 9.147123756539884,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 0.8556068628779657
+      }
+    ],
+    [
+      {
+        "mae": 0.6178289651870728,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 1.103614295556408,
+        "shape": 0.11675726945062938,
+        "direction": 1.0,
+        "fk_mm": 10.056482363545323,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 1.084242907166788
+      }
+    ]
+  ],
+  "by_window": [
+    {
+      "window": [
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+        750
+      ],
+      "passed": true,
+      "mae": 0.62447190284729,
+      "hold_mae": 6.021732807159424,
+      "amplitude": 0.926267025406439,
+      "shape": 0.11675726945062938,
+      "direction": 1.0,
+      "fk_mm": 9.147123756539884,
+      "hold_fk_mm": 157.0409796173729,
+      "orientation_deg": 1.084242907166788
+    }
+  ],
+  "passed": true,
+  "step": 100,
+  "actual_updates": 100,
+  "scheduler_position": 100,
+  "cumulative_windows": 200,
+  "elapsed_s": 21.535322146002727,
+  "stop": false,
+  "mode": "single"
+}

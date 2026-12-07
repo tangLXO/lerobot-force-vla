@@ -7,6 +7,8 @@ from collections import Counter
 
 import numpy as np
 
+from lerobot.force_control.types import FeedbackStage, logged_feedback_stage
+
 FEATURES = (
     "force_left_N",
     "force_right_N",
@@ -53,8 +55,25 @@ def history_boundary(previous, row):
 
 
 def position_candidate(row, rate):
-    """Convert closing-positive velocity into a physical reference from the actual last send."""
-    return row["q_prev_sent_deg"] + row["close_sign"] * rate * row["dt_control_s"]
+    """Apply model motion after an explicit contact reset, without rewriting sent history."""
+    reset = 0.0
+    if row.get("student_contact_reset") is True:
+        if row.get("transition") not in ("APPROACH->FORCE_TRACK", "FOLLOW->FORCE_TRACK"):
+            raise ValueError("Student contact reset requires a contact transition")
+        reset = -max(0.0, row["close_sign"] * (row["q_prev_sent_deg"] - row["q_measured_deg"]))
+    return row["q_prev_sent_deg"] + row["close_sign"] * (reset + rate * row["dt_control_s"])
+
+
+def student_decision(row):
+    """Select feedback decisions, including historical same-tick contact takeovers."""
+    stage = logged_feedback_stage(row)
+    if stage is not None:
+        return stage == FeedbackStage.FORCE_FEEDBACK
+    return holding_decision(row) or (
+        row.get("student_contact_reset") is True
+        and row.get("transition") in ("APPROACH->FORCE_TRACK", "FOLLOW->FORCE_TRACK")
+        and row.get("mode") != "TELEOP"
+    )
 
 
 def holding_decision(row):

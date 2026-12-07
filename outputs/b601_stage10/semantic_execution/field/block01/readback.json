@@ -1,0 +1,203 @@
+[
+  {
+    "slot": "B1-G1",
+    "method": "bc",
+    "uid": "7ea29a49-650d-416b-b6f3-b7fcb4800b35",
+    "placement_observed": {
+      "slot": "B1-G1",
+      "evidence": "已脱离、重新摆回并轻压，手已离开，承托和急停就绪",
+      "source": "在台操作者，本次对话",
+      "method": "bc",
+      "independent_reseat_confirmed": true,
+      "hands_clear": true,
+      "support_confirmed": true
+    },
+    "passive_before": {
+      "q_close_deg": -235.3008752376927,
+      "left_N": 1.7112604249999999,
+      "right_N": 1.6867438
+    },
+    "control_rows": 19,
+    "raw_count": 525,
+    "valid_raw": 525,
+    "preload_submitted_ticks": 14,
+    "preload_native_mean_time_weighted_mae_N": 0.13009710644046285,
+    "preload_duration_s": 0.25974310000000006,
+    "preload_elapsed_s": 0.2597431,
+    "selected_preload_range_N": [
+      1.69851178,
+      1.7024344399999998
+    ],
+    "peak_abs_native_N_entire_record": {
+      "left": 1.717144415,
+      "right": 1.693608455
+    },
+    "candidate_preload_sequences_ticks": [],
+    "max_candidate_settle_ms": 0,
+    "evaluation_ticks": 0,
+    "observed_evaluation_indices": [],
+    "adaptive_usable_evaluation_ticks": 0,
+    "adaptive_nonunit_multiplier_ticks": 0,
+    "learning_updates": 0,
+    "interaction_training_steps": 0,
+    "receipt_outcome": "failed",
+    "final_failure": "gripper: TimeoutError: B601 read-only deadline expired",
+    "operator_error": "RuntimeError('Expected Owner state was not reached: gripper: TimeoutError: B601 read-only deadline expired')",
+    "run_error": "RuntimeError('gripper: TimeoutError: B601 read-only deadline expired')",
+    "shutdown_disabled_status": true,
+    "transport_closed": true,
+    "source_sha256": {
+      "runs\\B1-G1\\physical_observation.json": "513c7687c25460348a83523ff1fa1f160cd7e98f685266fde0c30c9e24d702ee",
+      "runs\\B1-G1\\trial.json": "bedc6bda687e560f76cf611b5e6a2f3a7bfe109ef083bf3544c7d8ae8d54d0ae",
+      "runs\\B1-G1\\run_receipt.json": "f48c7da57a610f6bf77c7d7c893ad92cdfe7f118fcf125b10625aaed625346c9",
+      "runs\\B1-G1\\trace\\manifest.json": "37984f304d35d77d288e575aaf954eae8f1bdbbe114cf4279074f12378e15151",
+      "B1-G1_before.json": "99b00f63f8e6c1a14e087b690954236847b358b1d33fc543a2dd19d0f317a86d",
+      "B1-G1_reseat.json": "20f00c4dee0d53e210400ea27b1d20f2e5e655509e099fb46b5a4cb7d0ee668e"
+    }
+  },
+  {
+    "slot": "B1-G2",
+    "method": "ip",
+    "uid": "842f1da4-33a9-4270-89f2-314219347d09",
+    "placement_observed": {
+      "slot": "B1-G2",
+      "method": "ip",
+      "source": "在台操作者，本次对话",
+      "evidence": "上格无可见滑移或干预，已独立重摆、双手离开、承托和急停就绪",
+      "independent_reseat_confirmed": true,
+      "hands_clear": true,
+      "support_confirmed": true
+    },
+    "passive_before": {
+      "q_close_deg": -235.3008752376927,
+      "left_N": 1.7053764349999998,
+      "right_N": 1.6818404749999998
+    },
+    "control_rows": 324,
+    "raw_count": 2841,
+    "valid_raw": 2841,
+    "preload_submitted_ticks": 320,
+    "preload_native_mean_time_weighted_mae_N": 0.09009362794061425,
+    "preload_duration_s": 6.379535100000006,
+    "preload_elapsed_s": 6.3795351,
+    "selected_preload_range_N": [
+      1.6906664599999999,
+      1.9726076474999998
+    ],
+    "peak_abs_native_N_entire_record": {
+      "left": 1.9917306149999998,
+      "right": 1.9681946549999998
+    },
+    "candidate_preload_sequences_ticks": [
+      [
+        44,
+        44
+      ],
+      [
+        57,
+        57
+      ],
+      [
+        88,
+        88
+      ],
+      [
+        104,
+        104
+      ],
+      [
+        134,
+        134
+      ],
+      [
+        193,
+        193
+      ],
+      [
+        239,
+        239
+      ],
+      [
+        269,
+        269
+      ]
+    ],
+    "max_candidate_settle_ms": 0.0,
+    "evaluation_ticks": 0,
+    "observed_evaluation_indices": [],
+    "adaptive_usable_evaluation_ticks": 0,
+    "adaptive_nonunit_multiplier_ticks": 0,
+    "learning_updates": 0,
+    "interaction_training_steps": 0,
+    "receipt_outcome": "failed",
+    "final_failure": "user_stop",
+    "operator_error": "RuntimeError('Expected Owner state was not reached: None')",
+    "run_error": null,
+    "shutdown_disabled_status": true,
+    "transport_closed": true,
+    "source_sha256": {
+      "runs\\B1-G2\\physical_observation.json": "c5bbb8115afae6b838506a9826a7f615ec5fbb78fd1e59b2e75b962a853f1521",
+      "runs\\B1-G2\\trial.json": "60ecdf678115353dc2b24977712e4552671fde5531493cd5e11085986012dd6f",
+      "runs\\B1-G2\\run_receipt.json": "6318d912978338555ee241bdd2d914b7fb2304eacaf545fd4a4488d1a434674b",
+      "runs\\B1-G2\\trace\\manifest.json": "2be579518932010690678376baf9104d7325c0cf77232086de4ff60f074030c0",
+      "B1-G2_before.json": "188db5fc3705dd7376b5aadee544c692a7f67650e2a66b84c18859333eedc8c0",
+      "B1-G2_reseat.json": "75d69e7c1d427f68c006e98473d44924bd94383f7bf873807da50c981769e02b"
+    }
+  },
+  {
+    "slot": "B1-G3",
+    "method": "adaptive-ip",
+    "uid": "e8654436-cd1a-493c-a2b3-ae1e043575a7",
+    "placement_observed": {
+      "slot": "B1-G3",
+      "method": "adaptive-ip",
+      "source": "在台操作者，本次对话",
+      "evidence": "上格无可见滑移或干预，第三格已重摆并撤手，承托和急停就绪",
+      "independent_reseat_confirmed": true,
+      "hands_clear": true,
+      "support_confirmed": true
+    },
+    "passive_before": {
+      "q_close_deg": -235.12601972685704,
+      "left_N": 1.8730701499999998,
+      "right_N": 1.850514855
+    },
+    "control_rows": 18,
+    "raw_count": 481,
+    "valid_raw": 481,
+    "preload_submitted_ticks": 13,
+    "preload_native_mean_time_weighted_mae_N": 0.023727596236060865,
+    "preload_duration_s": 0.23962569999999997,
+    "preload_elapsed_s": 0.2396257,
+    "selected_preload_range_N": [
+      1.8529665174999999,
+      1.85541818
+    ],
+    "peak_abs_native_N_entire_record": {
+      "left": 1.8691474899999998,
+      "right": 1.846592195
+    },
+    "candidate_preload_sequences_ticks": [],
+    "max_candidate_settle_ms": 0,
+    "evaluation_ticks": 0,
+    "observed_evaluation_indices": [],
+    "adaptive_usable_evaluation_ticks": 0,
+    "adaptive_nonunit_multiplier_ticks": 0,
+    "learning_updates": 0,
+    "interaction_training_steps": 0,
+    "receipt_outcome": "failed",
+    "final_failure": "tick_deadline_after_send",
+    "operator_error": "RuntimeError('Expected Owner state was not reached: tick_deadline_after_send')",
+    "run_error": "RuntimeError('tick_deadline_after_send')",
+    "shutdown_disabled_status": true,
+    "transport_closed": true,
+    "source_sha256": {
+      "runs\\B1-G3\\physical_observation.json": "d4105bd5ad72c4347dca0b406e0673823a16be83bf60cf1123db790ed2c0796b",
+      "runs\\B1-G3\\trial.json": "97439c415f771bfbca55d1d170c04067d743e0ba7ccf43ebde5661f9b2484bb6",
+      "runs\\B1-G3\\run_receipt.json": "5070eb4bb5dd06fc8adc98dd1ac26f8dfe85925a10bbe61432e3a177990736b4",
+      "runs\\B1-G3\\trace\\manifest.json": "3056dadb88305be7a08db42bebd3202d23c1cfc200a16c000420b05fed84c75f",
+      "B1-G3_before.json": "46faeb04dca82ffd23afb49238dad2fb66242570cea248b42b335a3bb8e628e8",
+      "B1-G3_reseat.json": "a9a83d19f53befd9d038d71c974b5a82c853f462660aefb35470fd2a6774bd56"
+    }
+  }
+]

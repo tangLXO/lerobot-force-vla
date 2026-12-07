@@ -1,0 +1,25 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": 0.025,
+    "right_N": 0.025,
+    "measured_close_deg": 0.025,
+    "trend_left_N_s": 0.35,
+    "trend_right_N_s": 0.35,
+    "lead_deg": 0.018
+  },
+  "trials": [
+    {
+      "run_uid": "816d346a-0c6f-420d-b29a-c1266d0d2645",
+      "episode_uid": "816d346a-0c6f-420d-b29a-c1266d0d2645",
+      "split": "dev",
+      "session_id": "mock-dc46f58933af47998a98c95de07408ff",
+      "condition_id": "single_supported_mock",
+      "minimum_distinct_command_deg": 0.08,
+      "external_intervention_intervals_ns": [],
+      "probes": [],
+      "unavailable_reason": "no_verified_probe_origin",
+      "unavailable_probes": []
+    }
+  ]
+}

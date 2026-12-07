@@ -74,7 +74,7 @@ class Capture:
     def preview(self):
         return {}
 
-    def prepare_before_control(self, config):
+    def prepare_before_control(self, config, *, stop=None):
         assert not self.owner.has_resources and not self.owner.is_running
         self.prepared = True
 
@@ -82,7 +82,10 @@ class Capture:
         self.events.append((kind, value))
         self.owner_open_during_events.append(self.owner.has_resources)
 
-    def close(self, timeout_s):
+    def request_shutdown(self, *, error=None):
+        pass
+
+    def close(self, timeout_s, *, error=None):
         self.closed_after_owner = not self.owner.has_resources
         self.closed = True
 
@@ -134,6 +137,22 @@ def test_recording_events_dispatch_to_capture_and_stop_preserves_final_status(tm
     assert result["recording"]["received_events"] == 4
 
 
+def test_fatal_recorder_error_stops_owner_and_releases_sensor_without_another_command(tmp_path, monkeypatch):
+    class FailedCapture(Capture):
+        def status(self):
+            if self.events:
+                return {"state": "error", "error": "camera stopped"}
+            return super().status()
+
+    live = Requests([("record_start", None)])
+    monkeypatch.setattr(runner, "DemonstrationController", FailedCapture)
+    with pytest.raises(RuntimeError, match="camera stopped"):
+        runner.run(hybrid_config(tmp_path), live=live)
+    capture = FailedCapture.instances[-1]
+    assert capture.closed_after_owner and not capture.sensor.has_resources
+    assert not runner._UNSTOPPED_BENCHES
+
+
 def test_unconfigured_recording_event_cannot_reach_motor_owner(tmp_path, monkeypatch):
     motor_events = observe_commands(monkeypatch)
     live = Requests([("record_start", None)])
@@ -151,7 +170,7 @@ def test_capture_preparation_failure_or_stop_never_opens_motor_owner(tmp_path, m
     class FailedPreparation(Capture):
         instances = []
 
-        def prepare_before_control(self, config):
+        def prepare_before_control(self, config, *, stop=None):
             super().prepare_before_control(config)
             if outcome == "failure":
                 raise RuntimeError("injected camera initialization failure")
@@ -214,11 +233,11 @@ def test_delayed_preowner_cleanup_preserves_unopened_transport_receipt(tmp_path,
         instances = []
         release_cleanup = False
 
-        def prepare_before_control(self, config):
+        def prepare_before_control(self, config, *, stop=None):
             super().prepare_before_control(config)
             raise RuntimeError("injected resume preparation failure")
 
-        def close(self, timeout_s):
+        def close(self, timeout_s, *, error=None):
             if not self.release_cleanup:
                 raise TimeoutError("injected delayed capture cleanup")
             super().close(timeout_s)
@@ -251,7 +270,7 @@ def test_unconfirmed_capture_shutdown_retains_sensor_until_retry(tmp_path, monke
         instances = []
         release_cleanup = False
 
-        def close(self, timeout_s):
+        def close(self, timeout_s, *, error=None):
             if not self.release_cleanup:
                 raise TimeoutError("injected encoder cleanup timeout")
             super().close(timeout_s)

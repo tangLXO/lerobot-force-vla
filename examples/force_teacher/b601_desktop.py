@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from communication_options import communication_description, resolve_command_tx_gap
+from desktop_defaults import DEFAULT_PROFILE, apply_defaults, load_defaults
 
 from lerobot.utils.import_utils import require_package
 
@@ -18,6 +19,10 @@ def main(argv=None):
     parser.add_argument("--connect", action="store_true", help="Explicitly start query-only monitoring")
     parser.add_argument("--calibration-file", type=Path)
     parser.add_argument("--settings-file", type=Path)
+    parser.add_argument("--deployment-defaults", type=Path, default=DEFAULT_PROFILE)
+    parser.add_argument(
+        "--no-deployment-defaults", action="store_true", help="Open without the pinned Student preset"
+    )
     parser.add_argument("--gripper-only", action="store_true")
     parser.add_argument("--demo", action="store_true", help="Synthetic offline UI; never opens hardware")
     parser.add_argument("--legacy-ui", action="store_true", help="Open the original Tk panel")
@@ -35,8 +40,22 @@ def main(argv=None):
         help="Minimum asynchronous write-start interval: CLI > MOTORBRIDGE_TX_GAP_US > 120 us",
     )
     args = parser.parse_args(argv)
+    defaults = None
+    profile_gap = False
+    if not (args.no_deployment_defaults or args.demo or args.legacy_ui):
+        try:
+            defaults = load_defaults(args.deployment_defaults)
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
+        if args.settings_file is None:
+            args.settings_file = defaults["settings_file"]
+        if args.command_tx_gap_us is None:
+            args.command_tx_gap_us = defaults["command_tx_gap_us"]
+            profile_gap = True
     try:
         gap, gap_source = resolve_command_tx_gap(args.command_tx_gap_us)
+        if profile_gap:
+            gap_source = "部署默认配置"
     except ValueError as exc:
         parser.error(str(exc))
     if args.legacy_ui:
@@ -90,6 +109,8 @@ def main(argv=None):
     application.aboutToQuit.connect(lambda: None if controller.closed else controller.close())
     controller.start()
     window.show()
+    if defaults is not None:
+        apply_defaults(window, defaults)
     if args.smoke_test:
         QtCore.QTimer.singleShot(350, window.close)
     elif args.connect:

@@ -25,22 +25,31 @@ def approaching(sign=1, **config):
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_contact_removes_closing_lead_without_clearing_p_or_rewriting_submitted_reference(sign):
+def test_contact_removes_closing_lead_without_feedback_or_rewriting_submitted_reference(sign):
     teacher = approaching(sign)
+    q = 0.0
+    for tick in range(24):
+        approach = teacher.propose(inputs(0.1 + tick % 2 * 0.3, q=q))
+        assert approach.delta_i_deg == approach.delta_p_deg == approach.delta_setpoint_deg == 0
+        assert approach.delta_raw_deg == pytest.approx(0.04)
+        submit(teacher, approach)
+        q = approach.q_candidate_deg
     inp = inputs(0.6, q=sign * 0.8, measured=sign * 0.1)
     proposal = teacher.propose(inp)
     assert proposal.inputs.q_prev_sent_deg == sign * 0.8
     assert proposal.delta_contact_deg == pytest.approx(-0.7)
-    assert proposal.delta_p_deg == pytest.approx(-0.05)
-    assert proposal.delta_raw_deg == pytest.approx(-0.75)
-    assert proposal.q_candidate_deg == pytest.approx(sign * 0.05)
+    assert proposal.delta_p_deg == 0
+    assert proposal.delta_raw_deg == pytest.approx(-0.7)
+    assert proposal.q_candidate_deg == pytest.approx(sign * 0.1)
     assert teacher.phase == ControlPhase.APPROACH and not teacher.contact_alignment_pending
     assert teacher.propose(inp) == proposal  # Unsubmitted proposals do not change alignment or force history.
     submit(teacher, proposal)
     assert not teacher.contact_alignment_pending
-    next_proposal = teacher.propose(inputs(0.7, q=sign * 0.05, measured=0))
+    next_proposal = teacher.propose(inputs(0.7, q=proposal.q_candidate_deg, measured=0))
     assert next_proposal.delta_contact_deg == 0  # Ordinary force control does not continually rebase.
     assert next_proposal.delta_p_deg == pytest.approx(-0.01)
+    submit(teacher, next_proposal)
+    assert teacher.propose(inputs(0.8)).delta_p_deg == pytest.approx(-0.01)
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
@@ -48,39 +57,46 @@ def test_contact_removes_closing_lead_without_clearing_p_or_rewriting_submitted_
 def test_contact_never_removes_opening_lead_or_adds_closing_alignment(sign, q):
     proposal = approaching(sign).propose(inputs(0.6, q=sign * q, measured=sign * 0.1))
     assert proposal.delta_contact_deg == 0
-    assert proposal.q_candidate_deg == pytest.approx(sign * (q - 0.05))
+    assert proposal.q_candidate_deg == pytest.approx(sign * q)
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_speed_limited_alignment_continues_until_old_lead_is_removed(sign):
+@pytest.mark.parametrize("acceleration,first_step", [(None, -0.1), (100.0, -0.04)])
+def test_speed_limited_contact_resets_once_then_uses_actual_sent_reference(sign, acceleration, first_step):
     teacher = approaching(sign)
-    safety = SafetySupervisor(SafetyConfig.fake(acceleration_limit_deg_s2=None), sign)
+    safety = SafetySupervisor(SafetyConfig.fake(acceleration_limit_deg_s2=acceleration), sign)
     q = sign * 0.8
     for tick in range(7):
         inp = inputs(0.6, q=q, measured=sign * 0.1, now=1_000_000_000 + tick * 20_000_000)
         proposal = teacher.propose(inp)
-        assert proposal.delta_contact_deg == pytest.approx(-sign * (q - sign * 0.1))
-        assert proposal.delta_p_deg == pytest.approx(-0.05 if tick == 0 else 0)
+        assert proposal.delta_contact_deg == pytest.approx(-0.7 if tick == 0 else 0)
+        assert proposal.delta_p_deg == 0
         decision = safety.apply(inp, proposal)
         assert decision.fault_reason is None
-        assert sign * (decision.q_after_safety_deg - q) == pytest.approx(-0.1)
+        assert sign * (decision.q_after_safety_deg - q) == pytest.approx(first_step if tick == 0 else 0)
+        if tick == 0:
+            assert "speed" in decision.clip_flags
+            if acceleration is not None:
+                assert "acceleration" in decision.clip_flags
+        else:
+            assert proposal.q_candidate_deg == q
         teacher.commit(proposal, q_sent_deg=decision.q_after_safety_deg, software_success=True)
         safety.commit(q, decision.q_after_safety_deg, inp.dt_control_s, True)
         q = decision.q_after_safety_deg
-        assert teacher.contact_alignment_pending == (tick < 6)
-    assert q == pytest.approx(sign * 0.1)
+        assert not teacher.contact_alignment_pending
+    assert q == pytest.approx(sign * (0.8 + first_step))
     assert teacher.propose(inputs(0.6, q=q, measured=sign * 0.1)).delta_contact_deg == 0
 
 
-def test_driver_clipping_keeps_alignment_pending_and_wire_rounding_can_complete_it():
+def test_driver_clipping_and_quantization_do_not_retry_reset():
     teacher = approaching()
     proposal = teacher.propose(inputs(0.6, q=0.8, measured=0.1))
-    teacher.commit(proposal, q_sent_deg=0.7, q_accepted_deg=0.7, software_success=True)
-    assert teacher.contact_alignment_pending
-    proposal = teacher.propose(inputs(0.6, q=0.7, measured=0.1))
-    assert proposal.delta_contact_deg == pytest.approx(-0.6)
-    teacher.commit(proposal, q_sent_deg=0.10001, q_accepted_deg=0.1, software_success=True)
+    teacher.commit(proposal, q_sent_deg=0.69, q_accepted_deg=0.7, software_success=True)
     assert not teacher.contact_alignment_pending
+    proposal = teacher.propose(inputs(0.7, q=0.69, measured=0.2))
+    assert proposal.delta_contact_deg == 0
+    assert proposal.delta_p_deg == pytest.approx(-0.01)
+    assert proposal.q_candidate_deg == pytest.approx(0.68)
 
 
 def test_failed_alignment_submission_faults_without_accepting_the_new_reference():
@@ -90,7 +106,7 @@ def test_failed_alignment_submission_faults_without_accepting_the_new_reference(
     assert teacher.phase == ControlPhase.FAULT and not teacher.contact_alignment_pending
 
 
-def test_integral_blocking_retains_contact_correction_and_does_not_retire_it_early():
+def test_one_shot_contact_correction_does_not_request_integral_motion():
     teacher = approaching()
     teacher.update_config(replace(teacher.config, ki_deg_per_N_s=1000))
     inp = inputs(0.6, q=0.8, measured=0.1)
@@ -99,21 +115,32 @@ def test_integral_blocking_retains_contact_correction_and_does_not_retire_it_ear
         SafetyConfig.fake(max_relative_target_deg=0.7, acceleration_limit_deg_s2=None), 1
     )
     decision = safety.apply(inp, proposal)
-    assert decision.i_blocked and decision.fault_reason is None
+    assert not decision.i_blocked and decision.fault_reason is None
     assert decision.q_after_safety_deg == pytest.approx(0.7)
-    teacher.commit(proposal, q_sent_deg=decision.q_after_safety_deg, software_success=True, i_blocked=True)
-    assert teacher.contact_alignment_pending
+    teacher.commit(proposal, q_sent_deg=decision.q_after_safety_deg, software_success=True)
+    assert not teacher.contact_alignment_pending
+    following = teacher.propose(inputs(0.6, q=decision.q_after_safety_deg, measured=0.1))
+    assert following.delta_contact_deg == 0
+    assert following.q_candidate_deg == pytest.approx(decision.q_after_safety_deg + following.delta_i_deg)
     teacher.move_to(2_000_000_000, 0.1, 0.1)
     assert not teacher.contact_alignment_pending
 
 
-def test_new_integral_advance_is_retained_after_old_lead_is_removed():
+def test_integral_and_p_start_together_using_submitted_reset_force():
     teacher = approaching()
     teacher.update_config(replace(teacher.config, ki_deg_per_N_s=4))
     proposal = teacher.propose(inputs(0.6, q=0.8, measured=0.1))
-    assert proposal.delta_i_deg == pytest.approx(0.032)
-    assert proposal.q_candidate_deg == pytest.approx(0.132)
+    assert proposal.delta_i_deg == 0
+    assert proposal.q_candidate_deg == pytest.approx(0.1)
     submit(teacher, proposal)
+    following = teacher.propose(inputs(0.7, q=proposal.q_candidate_deg, measured=0.1))
+    assert following.target_N == proposal.target_N
+    assert following.delta_i_deg == pytest.approx(4 * 0.02 * (proposal.target_N - 0.7))
+    assert following.delta_p_deg == pytest.approx(-teacher.config.kp_deg_per_N * (0.7 - 0.6))
+    assert following.delta_contact_deg == 0
+    assert following.q_candidate_deg == pytest.approx(
+        proposal.q_candidate_deg + following.delta_i_deg + following.delta_p_deg
+    )
     assert not teacher.contact_alignment_pending
 
 

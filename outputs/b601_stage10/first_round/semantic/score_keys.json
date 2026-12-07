@@ -1,0 +1,346 @@
+{
+  "dual_position0_number0_0": {
+    "object": "plush",
+    "track": "right",
+    "phase": "grasp",
+    "slot": {
+      "start": 26,
+      "number_end": 27,
+      "end": 29,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position0_number0_1": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 7,
+      "number_end": 8,
+      "end": 10,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position0_number1_0": {
+    "object": "plush",
+    "track": "right",
+    "phase": "grasp",
+    "slot": {
+      "start": 26,
+      "number_end": 27,
+      "end": 29,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position0_number1_1": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 7,
+      "number_end": 8,
+      "end": 10,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position1_number0_0": {
+    "object": "plush",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 26,
+      "number_end": 27,
+      "end": 29,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position1_number0_1": {
+    "object": "bottle",
+    "track": "right",
+    "phase": "grasp",
+    "slot": {
+      "start": 7,
+      "number_end": 8,
+      "end": 10,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position1_number1_0": {
+    "object": "plush",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 26,
+      "number_end": 27,
+      "end": 29,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "dual_position1_number1_1": {
+    "object": "bottle",
+    "track": "right",
+    "phase": "grasp",
+    "slot": {
+      "start": 7,
+      "number_end": 8,
+      "end": 10,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "same_grasp_early_0": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 31,
+      "number_end": 32,
+      "end": 34,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "same_grasp_early_2": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "hold",
+    "slot": {
+      "start": 66,
+      "number_end": 67,
+      "end": 69,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "same_grasp_early_4": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "hold",
+    "slot": {
+      "start": 66,
+      "number_end": 67,
+      "end": 69,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "same_grasp_late_0": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 31,
+      "number_end": 32,
+      "end": 34,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "same_grasp_late_2": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": {
+      "start": 31,
+      "number_end": 32,
+      "end": 34,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "same_grasp_late_4": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "hold",
+    "slot": {
+      "start": 66,
+      "number_end": 67,
+      "end": 69,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "symbolic_still_hold": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "hold",
+    "slot": {
+      "start": 48,
+      "number_end": 49,
+      "end": 51,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "symbolic_allow_release": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "hold",
+    "slot": {
+      "start": 21,
+      "number_end": 22,
+      "end": 24,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": true
+  },
+  "symbolic_unassigned": {
+    "object": "bottle",
+    "track": "left",
+    "phase": "grasp",
+    "slot": null,
+    "grasp": false,
+    "release": false
+  },
+  "7816e7b8_original_approach": {
+    "object": "bottle",
+    "track": "single",
+    "phase": "grasp",
+    "slot": {
+      "start": 28,
+      "number_end": 29,
+      "end": 31,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "7816e7b8_original_supported": {
+    "object": "bottle",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 28,
+      "number_end": 29,
+      "end": 31,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": true
+  },
+  "7816e7b8_hold": {
+    "object": "bottle",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 48,
+      "number_end": 49,
+      "end": 51,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "7816e7b8_release": {
+    "object": "bottle",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 21,
+      "number_end": 22,
+      "end": 24,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": true
+  },
+  "9d6d8602_original_approach": {
+    "object": "plush",
+    "track": "single",
+    "phase": "grasp",
+    "slot": {
+      "start": 29,
+      "number_end": 30,
+      "end": 32,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": true,
+    "release": false
+  },
+  "9d6d8602_original_supported": {
+    "object": "plush",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 29,
+      "number_end": 30,
+      "end": 32,
+      "newtons": "5",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": true
+  },
+  "9d6d8602_hold": {
+    "object": "plush",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 47,
+      "number_end": 48,
+      "end": 50,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": false
+  },
+  "9d6d8602_release": {
+    "object": "plush",
+    "track": "single",
+    "phase": "hold",
+    "slot": {
+      "start": 20,
+      "number_end": 21,
+      "end": 23,
+      "newtons": "3",
+      "unit": "N"
+    },
+    "grasp": false,
+    "release": true
+  }
+}

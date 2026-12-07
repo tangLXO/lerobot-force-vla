@@ -1,0 +1,186 @@
+{
+  "base_source": "3f1330c88a65cf43c1722e98494014bc47df8b7a",
+  "window_manifest_sha256": "414a840292584b03c0366936a3e6ec2109683fe4db5f0eff3cc064ddc6775b7e",
+  "policy_keys": "raw dataset projection",
+  "conditions": {
+    "A6": {
+      "train_windows": 11058,
+      "dev_windows": 2569,
+      "train_windows_per_run": {
+        "59db3149-aa21-4f5c-bcf7-ed3586188990": 1343,
+        "f9d458c7-f242-4f30-84ba-466da9a2d813": 2319,
+        "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": 1118,
+        "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": 948,
+        "0514c6f9-9e9b-41e0-840a-1658e8345eae": 1211,
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": 1398,
+        "bdf590db-e283-4448-b96f-9882aa5dcd1b": 1231,
+        "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": 1490
+      },
+      "dev_windows_per_run": {
+        "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": 1279,
+        "9d6d8602-f8c4-4377-bbde-326fb7bc955a": 1290
+      },
+      "projected_feature_names": [
+        "shoulder_pan.pos",
+        "shoulder_lift.pos",
+        "elbow_flex.pos",
+        "wrist_flex.pos",
+        "wrist_yaw.pos",
+        "wrist_roll.pos"
+      ],
+      "raw_sample_keys": [
+        "action",
+        "observation.images.front",
+        "observation.images.wrist",
+        "observation.state",
+        "task"
+      ],
+      "action_std": [
+        3.7025935649871826,
+        10.291316986083984,
+        6.700970649719238,
+        8.15832805633545,
+        3.921619176864624,
+        4.090968608856201
+      ],
+      "action_mean": [
+        0.04757196456193924,
+        2.3327584266662598,
+        -4.780481815338135,
+        -8.11661148071289,
+        -0.156565323472023,
+        0.16370204091072083
+      ],
+      "label_shape": [
+        50,
+        6
+      ],
+      "independent_stats_match_rtol": 2e-06,
+      "state_shape": [
+        7
+      ]
+    },
+    "A7": {
+      "train_windows": 11058,
+      "dev_windows": 2569,
+      "train_windows_per_run": {
+        "59db3149-aa21-4f5c-bcf7-ed3586188990": 1343,
+        "f9d458c7-f242-4f30-84ba-466da9a2d813": 2319,
+        "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": 1118,
+        "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": 948,
+        "0514c6f9-9e9b-41e0-840a-1658e8345eae": 1211,
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": 1398,
+        "bdf590db-e283-4448-b96f-9882aa5dcd1b": 1231,
+        "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": 1490
+      },
+      "dev_windows_per_run": {
+        "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": 1279,
+        "9d6d8602-f8c4-4377-bbde-326fb7bc955a": 1290
+      },
+      "projected_feature_names": [
+        "shoulder_pan.pos",
+        "shoulder_lift.pos",
+        "elbow_flex.pos",
+        "wrist_flex.pos",
+        "wrist_yaw.pos",
+        "wrist_roll.pos",
+        "gripper.pos"
+      ],
+      "raw_sample_keys": [
+        "action",
+        "observation.images.front",
+        "observation.images.wrist",
+        "observation.state",
+        "task"
+      ],
+      "action_std": [
+        3.7025935649871826,
+        10.291316986083984,
+        6.700970649719238,
+        8.15832805633545,
+        3.921619176864624,
+        4.090968608856201,
+        62.24298858642578
+      ],
+      "action_mean": [
+        0.04757196456193924,
+        2.3327584266662598,
+        -4.780481815338135,
+        -8.11661148071289,
+        -0.156565323472023,
+        0.16370204091072083,
+        -222.17608642578125
+      ],
+      "label_shape": [
+        50,
+        7
+      ],
+      "independent_stats_match_rtol": 2e-06,
+      "state_shape": [
+        7
+      ]
+    }
+  },
+  "all_window_id_pairs_identical": true,
+  "all_first_six_statistics_identical": true,
+  "patch": {
+    "path": "../native_training.patch",
+    "sha256": "f3879b2d8a7ca681f9752d259d2d56fde94b1f198f7d50842cb24cdabcc7da37",
+    "base_commit": "3f1330c88a65cf43c1722e98494014bc47df8b7a",
+    "clean_base_apply_check": "PASS: git apply --cached --check --whitespace=error in isolated index initialized with base commit",
+    "files": [
+      "A6_STANDARD_PI0_CONFIG.json",
+      "A7_STANDARD_PI0_CONFIG.json",
+      "STANDARD_PI0_BASELINE_CONFIG.json",
+      "src/lerobot/configs/default.py",
+      "src/lerobot/datasets/teacher_pilot.py",
+      "src/lerobot/datasets/teacher_action_view.py",
+      "src/lerobot/policies/factory.py",
+      "src/lerobot/policies/pi0/configuration_pi0.py",
+      "src/lerobot/policies/pi0/modeling_pi0.py",
+      "src/lerobot/policies/pi0/processor_pi0.py",
+      "src/lerobot/scripts/lerobot_train.py",
+      "src/lerobot/scripts/teacher_training_budget.py",
+      "tests/datasets/test_teacher_action_view.py",
+      "tests/datasets/test_teacher_training_budget.py"
+    ]
+  },
+  "raw_observation_whitelist": [
+    "observation.images.front",
+    "observation.images.wrist",
+    "observation.state",
+    "task"
+  ],
+  "tokenized_observation_whitelist": [
+    "observation.images.base_0_rgb",
+    "observation.images.left_wrist_0_rgb",
+    "observation.state",
+    "observation.language.tokens",
+    "observation.language.attention_mask"
+  ],
+  "supervision_only": [
+    "action"
+  ],
+  "test_evidence": {
+    "junit": "native_view_tests.xml",
+    "passed": 6,
+    "host": "CPU Windows",
+    "coverage": "whole-episode split, shared six-channel statistics/identity, joint metadata fail-closed, strict tokenizer boundary with excluded-field pollution, reload and native normalization roundtrip, simulated accumulation/skipped-update accounting and checkpoint resume",
+    "physical_robot": "none",
+    "training_optimizer_updates": 0
+  },
+  "configuration_entry": {
+    "source_dir": "~/work/force-vla/runs/b601-stage5-native-20261202/training-source",
+    "config_dir": "~/work/force-vla/runs/b601-stage5-native-20261202",
+    "python": "~/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/runtime/bin/python",
+    "export": "export PYTHONPATH=$PWD/training-source/src HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1",
+    "verified_zero_entry": "python -m lerobot.scripts.lerobot_train --config_path=A7_STANDARD_PI0_CONFIG.json",
+    "zero_behavior": "Parses the native config, then exits before creating Accelerator, optimizer, scheduler or EMA. The dedicated zero-update H100 runner separately executes model/data checks.",
+    "training_after_approval_only": "python -m lerobot.scripts.lerobot_train --config_path=A6_STANDARD_PI0_CONFIG.json --steps=<optimizer_update_budget_times_accumulation> --batch_size=<micro_batch> --accelerator.gradient_accumulation.steps=<accumulation> --save_freq=<checkpoint_interval_in_micro_batches>",
+    "resume_after_approval_only": "python -m lerobot.scripts.lerobot_train --config_path=<run>/checkpoints/last/pretrained_model/train_config.json --resume=true",
+    "A7": "Substitute A7_STANDARD_PI0_CONFIG.json and its dedicated output directory.",
+    "pairing": "Use identical seed, data/window index, total samples, effective batch size, optimizer update count and LR at each update. When micro-batch sizes differ, check actual per-update exposures especially across epoch tails; keep the same batch/accumulation throughout an individual resumed run.",
+    "trace": "teacher_steps_from_<micro_step>_<timestamp>.jsonl records each observed micro-batch, cumulative examples, update_applied, cumulative real updates, scheduler steps and the pre/post group learning rates. Per-checkpoint training_state/teacher_budget.json restores counters and new trace segments preserve old data.",
+    "schedule": "Only action-view runs use complete optimizer-update units for constructing and advancing native cosine schedule. Overflow-skipped and accumulation-only micro-batches do not advance it. Source checkpoint schedule/pilot budget should be kept unchanged on resume."
+  }
+}

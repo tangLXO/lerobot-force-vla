@@ -1,0 +1,181 @@
+{
+  "conclusion": "Runtime waiting/preemption is a demonstrated source of >20 ms inference wall-time in offline replay. R09 is consistent with runtime latency variation, but its unique wait source is not proven.",
+  "confirmed": [
+    "R09 decision-expiry guard rejected an unsent candidate; 160-point window valid, pack 0.4875ms, force age1.0174ms.",
+    "2618 causal inputs replayed with identical speeds; fault input is not deterministically slow in isolation.",
+    "Normal GRU CPU cost differs by Windows efficiency class; pinning the inference thread alone does not prevent long tails.",
+    "With real recorder code and a Fake sensor, fixed-core replay reproduced 53.1441ms; removing phase hooks still reproduced 38.1367ms.",
+    "The three no-hook >20ms calls had no overlapping GC or measured Raw Parquet flush; other locking, serialization and scheduling remain possible.",
+    "Raw acquisition completion interval reached12.6109ms contemporaneously; parent delivery max2.0839ms in the +/-100ms neighborhood, not a large parent IPC backlog."
+  ],
+  "unresolved": [
+    "R09 lacks thread CPU cycles, core IDs, exact inference start/end, GC markers and CSwitch/ReadyThread trace.",
+    "Cannot distinguish OS ready-queue preemption from GIL/native lock waits in historical R09.",
+    "GC/Raw flush negative findings apply to observed offline outliers only; historical R09 did not record those markers."
+  ],
+  "wpr_attempt": {
+    "command": "wpr -start CPU -filemode",
+    "exit_code": 1,
+    "error_code": "0xc5585011",
+    "message": "Failed to enable the policy to profile system performance.",
+    "current_token_administrator": false,
+    "after_status": "WPR is not recording",
+    "next_capture_script": "capture_scheduler.ps1",
+    "profile_includes": [
+      "CSwitch",
+      "ReadyThread",
+      "SampledProfile",
+      "ThreadPriority"
+    ]
+  },
+  "policy_decision": "Keep hardware stopped. Do not increase decision validity, deploy affinity/switch changes as a fix, or alter either frozen controller. Collect scheduler evidence first.",
+  "methods": {
+    "physical_hardware_access": false,
+    "fake_recording_scope": "Existing RLSidecarRecorder + BenchTrace + FakeForceSensor, 50 Hz completed-frame publication. No serial, no Modbus, no ForceRuntime actuation, no learner process. Actor inputs remain the saved R09 real observations, independent of the Fake sensor used to exercise recording.",
+    "replay_windows": 2618,
+    "prediction_count": 24500,
+    "maximum_output_error_deg_s": 0.0,
+    "threads": "torch intra-op=1; inter-op=14; CPU actor, unchanged weights. Affinity/switch changes were diagnostic-process-only and restored or ended on process exit.",
+    "clock_caveat": "QueryThreadCycleTime counts are not converted to elapsed time. Windows thread_time_ns was quantized at 15.625 ms here; per-call zeros do not mean zero CPU work.",
+    "comparison_caveat": "Sequential, nonrandomized mechanism probes of different workloads; no statistical or production-reliability claim. Zero observed overruns in 1500/3000 calls do not establish zero failure risk.",
+    "native_sampling_caveat": "FakeForceSensor is an in-process Python thread, while real X518 acquisition uses a child process. Real serial I/O, full Owner scheduling and learner are absent.",
+    "source_invariants": {
+      "src/lerobot/force_rl/model.py": true,
+      "src/lerobot/force_rl/online.py": true,
+      "src/lerobot/force_rl/observations.py": true,
+      "src/lerobot/force_rl/process.py": true,
+      "src/lerobot/force_control/safety.py": true,
+      "src/lerobot/force_control/runtime.py": true,
+      "balanced_weights": true,
+      "final_ip": true,
+      "stop_latch_present": true
+    }
+  },
+  "core_class_summary": {
+    "1": {
+      "n": 3025,
+      "median_ms": 2.5874,
+      "p95_ms": 3.055559999999999
+    },
+    "0": {
+      "n": 213,
+      "median_ms": 6.3243,
+      "p95_ms": 6.54058
+    }
+  },
+  "probes": [
+    {
+      "name": "R09全部输入，无记录负载",
+      "file": "baseline_phases.json",
+      "timing": {
+        "n": 5000,
+        "median": 2.6694,
+        "p95": 6.251735,
+        "p99": 6.527309000000001,
+        "max": 8.2606,
+        "over20": 0
+      }
+    },
+    {
+      "name": "故障帧，50 Hz",
+      "file": "fault_frame_paced.json",
+      "timing": {
+        "n": 3000,
+        "median": 3.32765,
+        "p95": 6.595964999999999,
+        "p99": 7.905628999999961,
+        "max": 12.2097,
+        "over20": 0
+      }
+    },
+    {
+      "name": "故障帧 + 实际Sidecar/Fake",
+      "file": "fault_frame_sidecar.json",
+      "timing": {
+        "n": 3000,
+        "median": 3.2599,
+        "p95": 6.683559999999999,
+        "p99": 7.759394999999965,
+        "max": 13.5734,
+        "over20": 0
+      }
+    },
+    {
+      "name": "故障帧 + Sidecar与Trace/Fake",
+      "file": "fault_frame_both_recorders.json",
+      "timing": {
+        "n": 3000,
+        "median": 3.33995,
+        "p95": 6.633455,
+        "p99": 8.154296999999993,
+        "max": 11.9918,
+        "over20": 0
+      }
+    },
+    {
+      "name": "相同记录负载，推理固定核心8",
+      "file": "both_recorders_core8.json",
+      "timing": {
+        "n": 3000,
+        "median": 3.10255,
+        "p95": 5.944489999999997,
+        "p99": 7.7900959999999975,
+        "max": 53.1441,
+        "over20": 4
+      }
+    },
+    {
+      "name": "固定核心8，去掉分阶段计时钩子",
+      "file": "both_recorders_core8_nohooks.json",
+      "timing": {
+        "n": 3000,
+        "median": 3.0575,
+        "p95": 4.7250599999999965,
+        "p99": 8.790388999999974,
+        "max": 38.1367,
+        "over20": 3
+      }
+    },
+    {
+      "name": "核心8 + 人工JSON线程竞争",
+      "file": "json_positive_control.json",
+      "timing": {
+        "n": 1500,
+        "median": 3.1097,
+        "p95": 7.137639999999998,
+        "p99": 10.529611,
+        "max": 31.0133,
+        "over20": 4
+      }
+    },
+    {
+      "name": "同上，解释器切换间隔1 ms",
+      "file": "json_switch1ms.json",
+      "timing": {
+        "n": 1500,
+        "median": 3.0260999999999996,
+        "p95": 6.690475,
+        "p99": 8.729106999999999,
+        "max": 26.8488,
+        "over20": 1
+      }
+    },
+    {
+      "name": "同样JSON负载移至独立进程",
+      "file": "json_process_isolation.json",
+      "timing": {
+        "n": 1500,
+        "median": 3.0637,
+        "p95": 5.02312,
+        "p99": 6.0745059999999995,
+        "max": 16.3402,
+        "over20": 0
+      }
+    }
+  ],
+  "sources": {
+    "windows_cycles": "https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime",
+    "windows_cpu_classes": "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-system_cpu_set_information",
+    "python_switch_interval": "https://docs.python.org/3.12/library/sys.html#sys.setswitchinterval"
+  }
+}

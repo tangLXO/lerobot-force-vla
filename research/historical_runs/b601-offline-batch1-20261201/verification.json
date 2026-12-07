@@ -1,0 +1,41 @@
+{
+  "recording_frames": 14117,
+  "aligned_two_recording_frames": 2667,
+  "joined_gru_feedback_frames": 498,
+  "jointly_authorized_forwarded_arm_vectors_compared": 1807,
+  "independent_gru_window_checks": 2735,
+  "handoff_checks_passed": 8,
+  "other_chat_gripper_primary": {
+    "7816e7b8": {
+      "frames": 256,
+      "distinct_refills": 6,
+      "mean_absolute_error_deg": {
+        "hold_last": 0.5014101633861637,
+        "A": 7.90993124892381,
+        "C": 8.913884944221051,
+        "B": 8.331325299045117
+      },
+      "difference_from_keep_last_deg": {
+        "A": 7.408521085537646,
+        "C": 8.412474780834888,
+        "B": 7.829915135658953
+      }
+    },
+    "9d6d8602": {
+      "frames": 182,
+      "distinct_refills": 4,
+      "mean_absolute_error_deg": {
+        "hold_last": 1.932687403019735,
+        "A": 58.521025099023255,
+        "C": 62.286439745716905,
+        "B": 50.29974058900813
+      },
+      "difference_from_keep_last_deg": {
+        "A": 56.58833769600352,
+        "C": 60.35375234269717,
+        "B": 48.3670531859884
+      }
+    }
+  },
+  "other_chat_score_sha256": "2eb4bd65d62983e9c508d555a97b228cedc1aa2b531ae5caa9f445b37cca4faa"
+}

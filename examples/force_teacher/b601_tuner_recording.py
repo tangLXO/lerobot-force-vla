@@ -201,6 +201,7 @@ class RecordingPage:
             (
                 ("record_start", "开始录制（不使能）"),
                 ("record_finish", "结束并保存（不追加动作）"),
+                ("record_pause", "丢弃并暂停"),
                 ("record_discard", "丢弃并重录"),
                 ("record_outcome", "确认当前 / 最近 episode 人工结果"),
             )
@@ -292,9 +293,12 @@ class RecordingPage:
         self.status.set(recording_description(snapshot))
         state = snapshot.get("state", snapshot.get("status")) if isinstance(snapshot, dict) else None
         capturing = snapshot.get("active", False) if isinstance(snapshot, dict) else False
-        ready = active and state not in ("preparing", "saving")
+        busy = isinstance(snapshot, dict) and snapshot.get("busy")
+        ready = active and not busy and state not in ("preparing", "saving")
         for kind, button in self.buttons.items():
-            allowed = ready and (capturing if kind in ("record_finish", "record_discard") else not capturing)
+            allowed = ready and (
+                capturing if kind in ("record_finish", "record_discard", "record_pause") else not capturing
+            )
             if kind == "record_start":
                 allowed = allowed and self.enabled.get()
             elif kind == "record_outcome":

@@ -1,0 +1,545 @@
+{
+  "contract": {
+    "inputs": "Physical joint goals from the synchronous 50-step candidate queue reset at recorded frame 0. New decision every 50 ticks, increasing sequence on each consumed joint target, same observation stamp within a chunk.",
+    "controller": "Unmodified ForceTeacher.propose and commit on every matched tick with the recorded force, measured follower position, previous submitted position and control interval. Each counterfactual candidate is assumed admitted and successfully sent. No transport, observation age rejection, safety shell, joint limit replay, plant dynamics or mode-bit actuation.",
+    "reading": "Only an inferred local switch from FORCE_TRACK to FOLLOW_WAIT_CLEAR counts as exit; loss of object or physical opening is not observed in counterfactual replay. Feedback after divergence is still the original human demonstration."
+  },
+  "episodes": {
+    "7816e7b8": {
+      "annotation": {
+        "run": "7816e7b8",
+        "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+        "episode_uid": "b5cab658-8cf1-426c-8ccd-afb091f3e12e",
+        "root": "ip_crossover_round1_20261119/pilot5_01_retry1",
+        "split": "held_out",
+        "frames": "1328",
+        "teacher_hold_on": "387",
+        "air_start": "488",
+        "air_stop_exclusive": "573",
+        "visual_stationary_lower_bound": "628",
+        "wrist_2px_still_start": "612",
+        "arm_half_deg_still_start": "609",
+        "stable_start": "628",
+        "stable_stop_exclusive": "656",
+        "stable_frames": "28",
+        "candidate_front_images": "28",
+        "candidate_wrist_images": "27",
+        "leader_final_open_stroke": "634",
+        "teacher_effective_open": "656",
+        "force_at_effective_open_N": "4.976874875",
+        "pre_leader_stable_frames": "6",
+        "pre_leader_stable_ms": "119.9237",
+        "pre_effective_stable_ms": "559.8722",
+        "uncertain_placement": "False"
+      },
+      "recorded_intent_through_policy_input_reproduced_all_phases": 1328,
+      "arms": {
+        "recorded_teacher": {
+          "frames": 1328,
+          "hold_entries": [
+            387
+          ],
+          "hold_exits": [
+            656
+          ],
+          "transitions": [
+            {
+              "frame": 387,
+              "control_tick": 5052,
+              "chunk_origin": null,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -143.39999999999998,
+              "previous_intent_deg": -144.0,
+              "contact_frame": 387,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -238.40456055502608,
+              "recorded_force_mean_N": 0.220649625
+            },
+            {
+              "frame": 656,
+              "control_tick": 5321,
+              "chunk_origin": null,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -249.0,
+              "previous_intent_deg": -233.39999999999998,
+              "contact_frame": 387,
+              "contact_intent_deg": -143.39999999999998,
+              "contact_measured_deg": -238.40456055502608,
+              "measured_deg": -226.9515245952889,
+              "recorded_force_mean_N": 4.976874875
+            }
+          ],
+          "release_before_core_air": [],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FORCE_TRACK",
+          "released_before_air_and_out_of_hold_at_air_start": false,
+          "phase_after_last_core_air_frame": "FORCE_TRACK",
+          "core_air_frames": 85,
+          "core_air_frames_under_hold": 85,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [],
+          "hold_exits_on_or_after_visually_stable": [
+            656
+          ],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 28,
+          "recorded_open_frame": 656
+        },
+        "no_tactile": {
+          "frames": 1328,
+          "hold_entries": [
+            387
+          ],
+          "hold_exits": [],
+          "transitions": [
+            {
+              "frame": 387,
+              "control_tick": 5052,
+              "chunk_origin": 350,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -237.34066772460938,
+              "previous_intent_deg": -237.54681396484375,
+              "contact_frame": 387,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -238.40456055502608,
+              "recorded_force_mean_N": 0.220649625
+            }
+          ],
+          "release_before_core_air": [],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FORCE_TRACK",
+          "released_before_air_and_out_of_hold_at_air_start": false,
+          "phase_after_last_core_air_frame": "FORCE_TRACK",
+          "core_air_frames": 85,
+          "core_air_frames_under_hold": 85,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 28,
+          "recorded_open_frame": 656
+        },
+        "current": {
+          "frames": 1328,
+          "hold_entries": [
+            387
+          ],
+          "hold_exits": [
+            550
+          ],
+          "transitions": [
+            {
+              "frame": 387,
+              "control_tick": 5052,
+              "chunk_origin": 350,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -235.48056030273438,
+              "previous_intent_deg": -235.67471313476562,
+              "contact_frame": 387,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -238.40456055502608,
+              "recorded_force_mean_N": 0.220649625
+            },
+            {
+              "frame": 550,
+              "control_tick": 5215,
+              "chunk_origin": 550,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -243.02972412109375,
+              "previous_intent_deg": -229.1119384765625,
+              "contact_frame": 387,
+              "contact_intent_deg": -235.48056030273438,
+              "contact_measured_deg": -238.40456055502608,
+              "measured_deg": -226.97338153414336,
+              "recorded_force_mean_N": 5.2269444499999995
+            },
+            {
+              "frame": 665,
+              "control_tick": 5330,
+              "chunk_origin": 650,
+              "phase_before": "FOLLOW_WAIT_CLEAR",
+              "phase_after": "FOLLOW",
+              "intent_deg": -203.33221435546875,
+              "previous_intent_deg": -205.5596923828125,
+              "contact_frame": 387,
+              "contact_intent_deg": -235.48056030273438,
+              "contact_measured_deg": -238.40456055502608,
+              "measured_deg": -232.19718992035936,
+              "recorded_force_mean_N": 0.05834956749999999
+            }
+          ],
+          "release_before_core_air": [],
+          "release_in_core_air": [
+            550
+          ],
+          "phase_at_first_air_frame": "FORCE_TRACK",
+          "released_before_air_and_out_of_hold_at_air_start": false,
+          "phase_after_last_core_air_frame": "FOLLOW_WAIT_CLEAR",
+          "core_air_frames": 85,
+          "core_air_frames_under_hold": 62,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [
+            550
+          ],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 0,
+          "recorded_open_frame": 656
+        },
+        "history": {
+          "frames": 1328,
+          "hold_entries": [
+            387
+          ],
+          "hold_exits": [],
+          "transitions": [
+            {
+              "frame": 387,
+              "control_tick": 5052,
+              "chunk_origin": 350,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -225.9314422607422,
+              "previous_intent_deg": -226.1272430419922,
+              "contact_frame": 387,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -238.40456055502608,
+              "recorded_force_mean_N": 0.220649625
+            }
+          ],
+          "release_before_core_air": [],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FORCE_TRACK",
+          "released_before_air_and_out_of_hold_at_air_start": false,
+          "phase_after_last_core_air_frame": "FORCE_TRACK",
+          "core_air_frames": 85,
+          "core_air_frames_under_hold": 85,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 28,
+          "recorded_open_frame": 656
+        }
+      }
+    },
+    "9d6d8602": {
+      "annotation": {
+        "run": "9d6d8602",
+        "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+        "episode_uid": "b2c85449-9889-4ff7-bc95-aa05abd52577",
+        "root": "ip_crossover_round1_20261119/pilot5_02_retry1",
+        "split": "held_out",
+        "frames": "1339",
+        "teacher_hold_on": "451",
+        "air_start": "544",
+        "air_stop_exclusive": "609",
+        "visual_stationary_lower_bound": "665",
+        "wrist_2px_still_start": "664",
+        "arm_half_deg_still_start": "651",
+        "stable_start": "665",
+        "stable_stop_exclusive": "682",
+        "stable_frames": "17",
+        "candidate_front_images": "16",
+        "candidate_wrist_images": "13",
+        "leader_final_open_stroke": "660",
+        "teacher_effective_open": "682",
+        "force_at_effective_open_N": "4.9817782",
+        "pre_leader_stable_frames": "0",
+        "pre_leader_stable_ms": "0",
+        "pre_effective_stable_ms": "339.5417",
+        "uncertain_placement": "False"
+      },
+      "recorded_intent_through_policy_input_reproduced_all_phases": 1339,
+      "arms": {
+        "recorded_teacher": {
+          "frames": 1339,
+          "hold_entries": [
+            451
+          ],
+          "hold_exits": [
+            682
+          ],
+          "transitions": [
+            {
+              "frame": 451,
+              "control_tick": 959,
+              "chunk_origin": null,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -177.60000000000002,
+              "previous_intent_deg": -177.60000000000002,
+              "contact_frame": 451,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -182.27594157677194,
+              "recorded_force_mean_N": 0.104931155
+            },
+            {
+              "frame": 682,
+              "control_tick": 1190,
+              "chunk_origin": null,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -184.8,
+              "previous_intent_deg": -177.0,
+              "contact_frame": 451,
+              "contact_intent_deg": -177.60000000000002,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -96.85902453354093,
+              "recorded_force_mean_N": 4.9817782
+            },
+            {
+              "frame": 723,
+              "control_tick": 1231,
+              "chunk_origin": null,
+              "phase_before": "FOLLOW_WAIT_CLEAR",
+              "phase_after": "FOLLOW",
+              "intent_deg": -267.0,
+              "previous_intent_deg": -267.6,
+              "contact_frame": 451,
+              "contact_intent_deg": -177.60000000000002,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -159.45729741271543,
+              "recorded_force_mean_N": 0.040207265
+            }
+          ],
+          "release_before_core_air": [],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FORCE_TRACK",
+          "released_before_air_and_out_of_hold_at_air_start": false,
+          "phase_after_last_core_air_frame": "FORCE_TRACK",
+          "core_air_frames": 65,
+          "core_air_frames_under_hold": 65,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [],
+          "hold_exits_on_or_after_visually_stable": [
+            682
+          ],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 17,
+          "recorded_open_frame": 682
+        },
+        "no_tactile": {
+          "frames": 1339,
+          "hold_entries": [
+            451
+          ],
+          "hold_exits": [
+            452
+          ],
+          "transitions": [
+            {
+              "frame": 451,
+              "control_tick": 959,
+              "chunk_origin": 450,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -239.143798828125,
+              "previous_intent_deg": -236.55990600585938,
+              "contact_frame": 451,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -182.27594157677194,
+              "recorded_force_mean_N": 0.104931155
+            },
+            {
+              "frame": 452,
+              "control_tick": 960,
+              "chunk_origin": 450,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -241.02125549316406,
+              "previous_intent_deg": -239.143798828125,
+              "contact_frame": 451,
+              "contact_intent_deg": -239.143798828125,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -181.77323198311933,
+              "recorded_force_mean_N": 0.11130547749999999
+            },
+            {
+              "frame": 723,
+              "control_tick": 1231,
+              "chunk_origin": 700,
+              "phase_before": "FOLLOW_WAIT_CLEAR",
+              "phase_after": "FOLLOW",
+              "intent_deg": -118.1524429321289,
+              "previous_intent_deg": -118.16616821289062,
+              "contact_frame": 451,
+              "contact_intent_deg": -239.143798828125,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -159.45729741271543,
+              "recorded_force_mean_N": 0.040207265
+            }
+          ],
+          "release_before_core_air": [
+            452
+          ],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FOLLOW_WAIT_CLEAR",
+          "released_before_air_and_out_of_hold_at_air_start": true,
+          "phase_after_last_core_air_frame": "FOLLOW_WAIT_CLEAR",
+          "core_air_frames": 65,
+          "core_air_frames_under_hold": 0,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [
+            452
+          ],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 0,
+          "recorded_open_frame": 682
+        },
+        "current": {
+          "frames": 1339,
+          "hold_entries": [
+            451
+          ],
+          "hold_exits": [
+            452
+          ],
+          "transitions": [
+            {
+              "frame": 451,
+              "control_tick": 959,
+              "chunk_origin": 450,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -239.31637573242188,
+              "previous_intent_deg": -236.9910430908203,
+              "contact_frame": 451,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -182.27594157677194,
+              "recorded_force_mean_N": 0.104931155
+            },
+            {
+              "frame": 452,
+              "control_tick": 960,
+              "chunk_origin": 450,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -240.9195556640625,
+              "previous_intent_deg": -239.31637573242188,
+              "contact_frame": 451,
+              "contact_intent_deg": -239.31637573242188,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -181.77323198311933,
+              "recorded_force_mean_N": 0.11130547749999999
+            },
+            {
+              "frame": 723,
+              "control_tick": 1231,
+              "chunk_origin": 700,
+              "phase_before": "FOLLOW_WAIT_CLEAR",
+              "phase_after": "FOLLOW",
+              "intent_deg": -119.34920501708984,
+              "previous_intent_deg": -119.35494995117188,
+              "contact_frame": 451,
+              "contact_intent_deg": -239.31637573242188,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -159.45729741271543,
+              "recorded_force_mean_N": 0.040207265
+            }
+          ],
+          "release_before_core_air": [
+            452
+          ],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FOLLOW_WAIT_CLEAR",
+          "released_before_air_and_out_of_hold_at_air_start": true,
+          "phase_after_last_core_air_frame": "FOLLOW_WAIT_CLEAR",
+          "core_air_frames": 65,
+          "core_air_frames_under_hold": 0,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [
+            452
+          ],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 0,
+          "recorded_open_frame": 682
+        },
+        "history": {
+          "frames": 1339,
+          "hold_entries": [
+            451
+          ],
+          "hold_exits": [
+            452
+          ],
+          "transitions": [
+            {
+              "frame": 451,
+              "control_tick": 959,
+              "chunk_origin": 450,
+              "phase_before": "FOLLOW",
+              "phase_after": "FORCE_TRACK",
+              "intent_deg": -242.02809143066406,
+              "previous_intent_deg": -240.11802673339844,
+              "contact_frame": 451,
+              "contact_intent_deg": null,
+              "contact_measured_deg": null,
+              "measured_deg": -182.27594157677194,
+              "recorded_force_mean_N": 0.104931155
+            },
+            {
+              "frame": 452,
+              "control_tick": 960,
+              "chunk_origin": 450,
+              "phase_before": "FORCE_TRACK",
+              "phase_after": "FOLLOW_WAIT_CLEAR",
+              "intent_deg": -243.3584442138672,
+              "previous_intent_deg": -242.02809143066406,
+              "contact_frame": 451,
+              "contact_intent_deg": -242.02809143066406,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -181.77323198311933,
+              "recorded_force_mean_N": 0.11130547749999999
+            },
+            {
+              "frame": 723,
+              "control_tick": 1231,
+              "chunk_origin": 700,
+              "phase_before": "FOLLOW_WAIT_CLEAR",
+              "phase_after": "FOLLOW",
+              "intent_deg": -125.52996826171875,
+              "previous_intent_deg": -125.57279968261719,
+              "contact_frame": 451,
+              "contact_intent_deg": -242.02809143066406,
+              "contact_measured_deg": -182.27594157677194,
+              "measured_deg": -159.45729741271543,
+              "recorded_force_mean_N": 0.040207265
+            }
+          ],
+          "release_before_core_air": [
+            452
+          ],
+          "release_in_core_air": [],
+          "phase_at_first_air_frame": "FOLLOW_WAIT_CLEAR",
+          "released_before_air_and_out_of_hold_at_air_start": true,
+          "phase_after_last_core_air_frame": "FOLLOW_WAIT_CLEAR",
+          "core_air_frames": 65,
+          "core_air_frames_under_hold": 0,
+          "hold_exits_after_core_air_before_visually_stable": [],
+          "hold_exits_before_visually_stable": [
+            452
+          ],
+          "hold_exits_on_or_after_visually_stable": [],
+          "hold_exits_visually_stable_until_recorded_open": [],
+          "hold_frames_visually_stable_until_recorded_open": 0,
+          "recorded_open_frame": 682
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,296 @@
+{
+  "source": "offline_R09_timing_diagnosis",
+  "files": [
+    {
+      "path": "affinity_scope_check.json",
+      "bytes": 256,
+      "sha256": "ff5d0f10cc5a60043f883a090607f96b217f367ec7495a1c5e56e9021cfa1277"
+    },
+    {
+      "path": "arrival_audit.json",
+      "bytes": 10323,
+      "sha256": "6c46a342dec3c1d588830c678dddee03ea0b12ed4ba582d54fb03edf09cef24d"
+    },
+    {
+      "path": "arrival_audit.py",
+      "bytes": 1705,
+      "sha256": "36c38a615c08fe4be96fae99be6ef8851ac6e52a0d641b0c59d6c470aa0cf39e"
+    },
+    {
+      "path": "baseline_phases.json",
+      "bytes": 11807,
+      "sha256": "8f4e0f9a3098731c8e516ffd7597f539ad61b4f5500f1e58d4c983a44c04f71b"
+    },
+    {
+      "path": "baseline_phases_calls.jsonl",
+      "bytes": 1830066,
+      "sha256": "ab686014b6f323b0620fcca46d7d7ea9025812f94bdb72e2dd9d787128ec063f"
+    },
+    {
+      "path": "baseline_phases_events.json",
+      "bytes": 1393,
+      "sha256": "bf3a2c60b6b18b5aa28a432f86f404645fa7eba58499a46be7ddfac251506ecc"
+    },
+    {
+      "path": "both_recorders_core8.json",
+      "bytes": 12975,
+      "sha256": "8204bf0f50ddf7727ee3443ae004cde8582b8b0e7511f8d04d5891df3cc4749c"
+    },
+    {
+      "path": "both_recorders_core8_calls.jsonl",
+      "bytes": 1182575,
+      "sha256": "547bc3fc08cbfaef523ad914c7147faec1c19022135ade443a65add848403997"
+    },
+    {
+      "path": "both_recorders_core8_events.json",
+      "bytes": 35903,
+      "sha256": "5c812ce49ef0158cafc5d682eeed440ed417b924621876c2c4a3ea94b3269776"
+    },
+    {
+      "path": "both_recorders_core8_nohooks.json",
+      "bytes": 10318,
+      "sha256": "aab53bf6dc6775af3cc98fbb46636177e1db216fa6137ccb2310dcc586bfcc6c"
+    },
+    {
+      "path": "both_recorders_core8_nohooks_calls.jsonl",
+      "bytes": 914449,
+      "sha256": "5e4ee9ad01d692a7550d1d69a4e6fd8684251ad6f643d3037331b6fea084e78a"
+    },
+    {
+      "path": "both_recorders_core8_nohooks_events.json",
+      "bytes": 36055,
+      "sha256": "fbdc786a1703a565ed30c3deb04be6f758cd86c3389b10eba364f228296806e9"
+    },
+    {
+      "path": "capture_scheduler.ps1",
+      "bytes": 2033,
+      "sha256": "2af0e02692345a17496a1a1b3a2d7067b27191b5706922389c0c4291562c2674"
+    },
+    {
+      "path": "cpu_topology.json",
+      "bytes": 5523,
+      "sha256": "601f4445df847652ead53d5f3210993be358e7b559ee8a4c1636dfd5b259e992"
+    },
+    {
+      "path": "cpu_topology.py",
+      "bytes": 1204,
+      "sha256": "ee7323beba54e3a6ea793b0a3732e8b148f45b78cd1e54b80178890b5e5bdb85"
+    },
+    {
+      "path": "diagnosis.html",
+      "bytes": 8984,
+      "sha256": "5eafd54591d6227d41c6d62c19f86e1531df584d87aa2b0e50ba4547862b2713"
+    },
+    {
+      "path": "diagnosis.json",
+      "bytes": 7073,
+      "sha256": "74a020c2cdf96bd78537aaf0ceef31e2ec266df20ca3627ae19e329c7a1b83a3"
+    },
+    {
+      "path": "fault_frame_both_recorders.json",
+      "bytes": 12932,
+      "sha256": "9654f9271ebd191c8f3886710296fd036c16b32a0b6ec7049fb2fb1148258efa"
+    },
+    {
+      "path": "fault_frame_both_recorders_calls.jsonl",
+      "bytes": 1184141,
+      "sha256": "f55f2ceb7ab11d04ef8266e751d100b39f26456f47f87e152abd8b5e54af4d23"
+    },
+    {
+      "path": "fault_frame_both_recorders_events.json",
+      "bytes": 35914,
+      "sha256": "cf4cf7559fcdbc42a4ee5c724d4053a17189dc0f9b97b643ff2cb49b50e4e1ae"
+    },
+    {
+      "path": "fault_frame_paced.json",
+      "bytes": 11897,
+      "sha256": "4c2577b6d818178e4cdb76ebb5361abd96147659fb167ff462c8268eb3d6101c"
+    },
+    {
+      "path": "fault_frame_paced_calls.jsonl",
+      "bytes": 1101521,
+      "sha256": "e98e02ef1bbe55cb5c1ee8d254568ff26f8002d8750f106bb65d684dd1ff653d"
+    },
+    {
+      "path": "fault_frame_paced_events.json",
+      "bytes": 976,
+      "sha256": "e9b8d9043dc0c9eb90e12a29d92b79520815e6024d950a8e3b0b216eee7a4163"
+    },
+    {
+      "path": "fault_frame_sidecar.json",
+      "bytes": 12947,
+      "sha256": "d1a9d4ccbb9741c60ad90a5ed6c96c1e7928bfd9806b8d6fe2afb13c70fb7ab4"
+    },
+    {
+      "path": "fault_frame_sidecar_calls.jsonl",
+      "bytes": 1185079,
+      "sha256": "f6af50dc02a272ce4a156aa8feed6c5b64748594c0b40110d38af8cd7484ac21"
+    },
+    {
+      "path": "fault_frame_sidecar_events.json",
+      "bytes": 35637,
+      "sha256": "2056f76889a4cd6ae5b081c9a8020a3298df52cd21cf8855d2bb7799d7e8e105"
+    },
+    {
+      "path": "fault_neighborhood.json",
+      "bytes": 533568,
+      "sha256": "2df83ff036fbfa32e3246eb373731c7d47f388a8a47f1b4c2671518c83da0d17"
+    },
+    {
+      "path": "fault_row.json",
+      "bytes": 12824,
+      "sha256": "21d226173548c436633c066aba809eeda9c019aebfb6be40ea6e0e2310565cfa"
+    },
+    {
+      "path": "json_positive_control.json",
+      "bytes": 12634,
+      "sha256": "042c8dce015cc6a5b39a9000ea90937125174a50af98be5fb9dd77da769769dc"
+    },
+    {
+      "path": "json_positive_control_calls.jsonl",
+      "bytes": 590110,
+      "sha256": "d30693cca8ad2990d3930b11e4498b7860f360ee2963d826d885f5f24a05451a"
+    },
+    {
+      "path": "json_positive_control_events.json",
+      "bytes": 121351,
+      "sha256": "10f184e49924ae7a7848cedfa45ca0e61b8ebec20b79d8d2279506bc1c7c4767"
+    },
+    {
+      "path": "json_process_isolation.json",
+      "bytes": 12655,
+      "sha256": "3e884f16378ac87ab51c7841935a7cf47ddd72b0e22462bc8ccfec84b9e3f1bc"
+    },
+    {
+      "path": "json_process_isolation_calls.jsonl",
+      "bytes": 590141,
+      "sha256": "64eb2e3e0bfac5c2c9beb61fe685793c53313adf15e6178849a4afbba9878184"
+    },
+    {
+      "path": "json_process_isolation_events.json",
+      "bytes": 139653,
+      "sha256": "c154c736ff5f13a5057428b6abb9abd5cf05e714b082da99ff4039fd032b9055"
+    },
+    {
+      "path": "json_process_isolation_worker_events.json",
+      "bytes": 107004,
+      "sha256": "39cb39902a5752e2e568ea9e32b7c1fe748e29256a931c48aa79e5eadd937a39"
+    },
+    {
+      "path": "json_switch1ms.json",
+      "bytes": 12573,
+      "sha256": "9231d0b22fd077156ee2368513188e01651ea2a326e6a787d6b1591c992506c9"
+    },
+    {
+      "path": "json_switch1ms_calls.jsonl",
+      "bytes": 590239,
+      "sha256": "ddd371b77c66a5aac2b20934c33107e647f8e7a27f67690ed36cdfcad9efbc53"
+    },
+    {
+      "path": "json_switch1ms_events.json",
+      "bytes": 121476,
+      "sha256": "7ed3f279eca6cf6896c273c8624a065d22de4b6c8f7204e1790304341aa64902"
+    },
+    {
+      "path": "methods.json",
+      "bytes": 1612,
+      "sha256": "e20709e02d3ae3b2ae89fc18aef654e0e36081a6b2573105f4bd761fa765a43b"
+    },
+    {
+      "path": "prepare.py",
+      "bytes": 5971,
+      "sha256": "a314f819fa57d079bc3189e334a2cdb6aca77f0d4bffd862741c315afb77b363"
+    },
+    {
+      "path": "qa.json",
+      "bytes": 768,
+      "sha256": "6cabffa696e13e88ad5e356af293983e9a64e36e2d035973c72c914a407afeda"
+    },
+    {
+      "path": "R09_input_index.json",
+      "bytes": 407879,
+      "sha256": "42a6d7c4d8873e4e5dd04e6a54cd2c77ac0d29030493d0db77233c2bf0e0f0c9"
+    },
+    {
+      "path": "R09_inputs.npz",
+      "bytes": 2716353,
+      "sha256": "e73bf0ff7352093108f7ceebfb8cfd6670f158c10449c18d2681fb8b283eebbc"
+    },
+    {
+      "path": "R09_raw_arrival.pdf",
+      "bytes": 40398,
+      "sha256": "b8c4dfd20eb3b1c17c26d6d629abf1dc38150958fb5a751be56ab7ccce1efaf3"
+    },
+    {
+      "path": "R09_raw_arrival.png",
+      "bytes": 77332,
+      "sha256": "edc9ee317c1cf26cc9ef73ed1ed8cc5f69f2034f99cb5b4acbaa9063ebe55ccd"
+    },
+    {
+      "path": "R09_raw_arrival.svg",
+      "bytes": 33091,
+      "sha256": "94cfb5f2dc78fb4e51708af17c2f0630a3e10ef31c84d4f2f2ce4c7fd6385a48"
+    },
+    {
+      "path": "recorded_timing_audit.json",
+      "bytes": 49329,
+      "sha256": "2c999634495844fc2be262839a0269d1c0823d10e0fe6adddf5ed56ff5e3536b"
+    },
+    {
+      "path": "replay.py",
+      "bytes": 12840,
+      "sha256": "1601b990e6774af68a18524c4e5e3cf1e0d803f1788e3d5406fb39a837df40c7"
+    },
+    {
+      "path": "report.py",
+      "bytes": 17966,
+      "sha256": "216b2ed8f19a8d75918c42911a8781cf09cc6ad0c023cd01f7ff01d83fa09bfc"
+    },
+    {
+      "path": "source_hashes.json",
+      "bytes": 650,
+      "sha256": "860447ca2e3715fce4c374e38bb48104e07036f7cac876549a7877f49b344ce3"
+    },
+    {
+      "path": "system_events_near_fault.json",
+      "bytes": 221,
+      "sha256": "18798518959341c8141bf33a2c159a9a2a3caa73b9ee2b46fd5a79880eab803a"
+    },
+    {
+      "path": "thread_workload_control_row.json",
+      "bytes": 9795,
+      "sha256": "cc7fce760f6a06a80e13f72f1b6d09767c7210112704b8a84f880ae7226b8ce9"
+    },
+    {
+      "path": "thread_workload_raw_rows.json",
+      "bytes": 142281,
+      "sha256": "272ba8e489b9aeee22e2fbbbb7802c52f04dd15e3fba76d94743b086eda50812"
+    },
+    {
+      "path": "timing_diagnosis.pdf",
+      "bytes": 82291,
+      "sha256": "ce482f2551a23ebf5ed1f655f32f0e7157b5f181ed88f3beefb12a9efb1ba238"
+    },
+    {
+      "path": "timing_diagnosis.png",
+      "bytes": 173204,
+      "sha256": "f4787f0edca5203276c1bedac1251bfb62db50811a3adf450dbde888feaf2cc9"
+    },
+    {
+      "path": "timing_diagnosis.svg",
+      "bytes": 482520,
+      "sha256": "d44ec68313c3b3e3dfe4a3c15f972694dc828484f192c955a3df0b27b63817d0"
+    },
+    {
+      "path": "timing_pdf_preview.png",
+      "bytes": 127201,
+      "sha256": "fa1239dfd88c883656a223bd014fab900818dc3740e45b46d09e7711afc4f342"
+    },
+    {
+      "path": "wpr_attempt.json",
+      "bytes": 418,
+      "sha256": "51327ea841cde41471745ffa6d3483c8720ef7cf93c6eb53d469455a24fd5ca3"
+    }
+  ],
+  "synthetic_dataset_directories_excluded": "*_SYNTHETIC_recording are marked fake and have their own manifests; they are not formal experiment evidence"
+}

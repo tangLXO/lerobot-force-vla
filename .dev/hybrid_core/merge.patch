@@ -1,0 +1,17 @@
+diff --git a/src/lerobot/force_control/config.py b/src/lerobot/force_control/config.py
+index cdd619f4..3d7586d5 100644
+--- a/src/lerobot/force_control/config.py
++++ b/src/lerobot/force_control/config.py
+@@ -241,9 +241,9 @@ def validate_motion_request(
+     teacher: TeacherConfig, safety: SafetyConfig, mode: str, position_deg=None, position_speed_deg_s=None
+ ):
+     """Validate operator motion intent before enabling hardware or changing phase."""
+-    if mode not in ("force", "approach", "position"):
+-        raise ValueError("motion mode must be force, approach or position")
+-    if mode == "approach" and teacher.gripper_follow_speed_deg_s is None:
++    if mode not in ("force", "approach", "position", "hybrid"):
++        raise ValueError("motion mode must be force, approach, position or hybrid")
++    if mode in ("approach", "hybrid") and teacher.gripper_follow_speed_deg_s is None:
+         raise ValueError("请填写恒速闭合速度和切换平均力阈值")
+     if mode == "position":
+         goal = finite_number("指定绝对位置 (°)", position_deg)

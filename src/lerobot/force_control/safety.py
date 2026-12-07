@@ -168,6 +168,7 @@ class SafetySupervisor:
                 "delta_p_deg",
                 "delta_contact_deg",
                 "delta_student_deg",
+                "delta_setpoint_deg",
             ):
                 finite_number(name, getattr(proposal, name))
         except ValueError:
@@ -196,7 +197,8 @@ class SafetySupervisor:
             proposal.delta_i_deg
             + proposal.delta_p_deg
             + proposal.delta_contact_deg
-            + proposal.delta_student_deg,
+            + proposal.delta_student_deg
+            + proposal.delta_setpoint_deg,
             abs_tol=1e-8,
         ):
             return self.latch_fault("candidate_ip_increment_mismatch")
@@ -231,6 +233,13 @@ class SafetySupervisor:
         delta = proposal.delta_p_deg + proposal.delta_contact_deg if i_blocked else raw_delta
         if i_blocked:
             flags.append("integral_blocked")
+            delta += proposal.delta_student_deg + proposal.delta_setpoint_deg
+        setpoint_direction = (
+            (1 if proposal.delta_setpoint_deg > 0 else -1) if proposal.delta_setpoint_deg else 0
+        )
+        if proposal.next_phase == ControlPhase.FORCE_TRACK and setpoint_direction in blocked_directions:
+            delta -= proposal.delta_setpoint_deg
+            flags.append("setpoint_blocked")
         q_candidate = inputs.q_prev_sent_deg + self.close_sign * delta
         raw_u = delta / dt
         if cfg.max_total_travel_deg is not None:

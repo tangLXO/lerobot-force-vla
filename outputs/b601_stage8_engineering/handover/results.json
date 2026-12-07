@@ -1,0 +1,1457 @@
+{
+  "prior_recorded_evidence": {
+    "bottle": {
+      "receipt_sha256": "9f4a49c3fa5fedb34709804eaee7ae3fc643f4320a386d8267f93af68edb80e1",
+      "slot": 309,
+      "source_sequence": 77,
+      "absolute_reference_deg": -227.95152282714844,
+      "previous_submitted_deg": -270.0,
+      "close_positive_difference_deg": 42.04847717285156,
+      "actually_submitted_source": "force_feedback"
+    },
+    "toy": {
+      "receipt_sha256": "e3ebd4ebf44d7989440c496279d318b6c6672b5f270ddcfb8fdbb454874d3834",
+      "slot": 98,
+      "previous_submitted_deg": -208.61805763724067,
+      "recorded_measured_deg": -108.07163416587915,
+      "tracking_error_deg": 100.54642347136152,
+      "tracking_limit_deg": 100.0,
+      "submitted": false
+    }
+  },
+  "published": [
+    {
+      "sample": "actual_c1",
+      "version": "1.1.0",
+      "status": {
+        "intent": "accepted",
+        "grasp": "accepted",
+        "release": "wrong_phase"
+      },
+      "mode": "force_feedback",
+      "intent": null,
+      "condition_origin": "stage7_numeric_regression",
+      "latent_space": null,
+      "grasp_probability": 0.06677496433258057,
+      "release_probability": 0.0005349411512725055,
+      "source": "position_wait",
+      "submitted": true,
+      "target_deg": -125.0,
+      "gate": {},
+      "setup_grant_and_contact": false
+    },
+    {
+      "sample": "actual_c2",
+      "version": "1.1.0",
+      "status": {
+        "intent": "accepted",
+        "grasp": "accepted",
+        "release": "wrong_phase"
+      },
+      "mode": "force_feedback",
+      "intent": null,
+      "condition_origin": "stage7_learned_task_vector",
+      "latent_space": {
+        "version": "pi0_text_b601_s7_shared_z8_s417",
+        "width": 8
+      },
+      "grasp_probability": 0.06677496433258057,
+      "release_probability": 0.0005349411512725055,
+      "source": "position_wait",
+      "submitted": true,
+      "target_deg": -125.0,
+      "gate": {},
+      "setup_grant_and_contact": false
+    },
+    {
+      "sample": "synthetic_release",
+      "version": "1.1.0",
+      "status": {
+        "intent": "accepted",
+        "grasp": "wrong_phase",
+        "release": "accepted",
+        "support": "accepted",
+        "opening": "accepted"
+      },
+      "mode": "position_follow",
+      "intent": "release",
+      "condition_origin": null,
+      "latent_space": null,
+      "grasp_probability": 0.0,
+      "release_probability": 1.0,
+      "source": "release",
+      "submitted": true,
+      "target_deg": -25.0,
+      "gate": {
+        "now_ns": 2000000000,
+        "previous_deg": -23.0,
+        "intent_producer": "fixture_intent",
+        "permission_producer": "fixture_intent",
+        "support_producer": "fixture_support",
+        "action_producer": "fixture_position_reference",
+        "kind": "absolute",
+        "source_anchor_ns": 1980000000,
+        "source_anchor_deg": -23.0,
+        "goal_deg": -25.0,
+        "opening_at_source": true,
+        "opening_at_consumption": true,
+        "reason": "qualified_release"
+      },
+      "setup_grant_and_contact": true
+    }
+  ],
+  "response_simulations": [
+    {
+      "setup": "B601 limits and 50 Hz memory submissions to A ContactBatch; support and action sources are independent explicit fixtures.",
+      "profile": {
+        "name": "dev_firm",
+        "family": "firm",
+        "split": "dev",
+        "stiffness_n_deg": 0.61,
+        "curvature": 0.18,
+        "relaxation_fraction": 0.07,
+        "relaxation_s": 0.48,
+        "servo_s": 0.043,
+        "delay_samples": 6,
+        "max_speed_deg_s": 90,
+        "noise_n": 0.03
+      },
+      "seed": 17,
+      "feedback_checkpoint": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "representation": "relative",
+      "source_counts": {
+        "position": 4,
+        "contact_reset": 1,
+        "force_feedback": 11,
+        "release": 2,
+        "release_wait": 4
+      },
+      "fault": null,
+      "ticks": [
+        {
+          "tick": 0,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.60505255787909,
+          "state_before_n": -0.020523052662611008,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -126.0050525578791,
+            "actual_deg": -126.0050525578791,
+            "source": "position",
+            "simulated_q_deg": -126.5391886098326,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 1,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.5391886098326,
+          "state_before_n": 0.028771430253982544,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.4050525578791,
+            "actual_deg": -125.4050525578791,
+            "source": "position",
+            "simulated_q_deg": -126.27465920453531,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 2,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.27465920453531,
+          "state_before_n": 0.003068456891924143,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.80505255787911,
+            "actual_deg": -124.80505255787911,
+            "source": "position",
+            "simulated_q_deg": -125.88535556082618,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 3,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.88535556082618,
+          "state_before_n": -0.01521545834839344,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.20505255787911,
+            "actual_deg": -124.20505255787911,
+            "source": "position",
+            "simulated_q_deg": -125.41768595059874,
+            "simulated_force_n": 0.12241172370915966
+          },
+          "gate": null
+        },
+        {
+          "tick": 4,
+          "before": "approach",
+          "source": "contact_reset",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.41768595059874,
+          "state_before_n": 0.14450667798519135,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.71244790036334,
+            "actual_deg": -125.71244790036334,
+            "source": "contact_reset",
+            "simulated_q_deg": -125.13213327810342,
+            "simulated_force_n": 0.30908454730927903
+          },
+          "gate": null
+        },
+        {
+          "tick": 5,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.13213327810342,
+          "state_before_n": 0.27416378259658813,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.71524270255222,
+            "actual_deg": -125.71524270255222,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.34828109169293,
+            "simulated_force_n": 0.1665754546835284
+          },
+          "gate": {
+            "now_ns": 1520500000,
+            "previous_deg": -125.71244790036334,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 6,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.34828109169293,
+          "state_before_n": 0.14664769172668457,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.15414055068149,
+            "actual_deg": -125.15414055068149,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.42317402848687,
+            "simulated_force_n": 0.11724435440513982
+          },
+          "gate": {
+            "now_ns": 1540500000,
+            "previous_deg": -125.71524270255222,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 7,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.42317402848687,
+          "state_before_n": 0.1229982003569603,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.72283943373813,
+            "actual_deg": -124.72283943373813,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.27576494984649,
+            "simulated_force_n": 0.2135011355385768
+          },
+          "gate": {
+            "now_ns": 1560500000,
+            "previous_deg": -125.15414055068149,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 8,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.27576494984649,
+          "state_before_n": 0.17878824472427368,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.4462492354597,
+            "actual_deg": -124.4462492354597,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.03974877411832,
+            "simulated_force_n": 0.3679900890089619
+          },
+          "gate": {
+            "now_ns": 1580500000,
+            "previous_deg": -124.72283943373813,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 9,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.03974877411832,
+          "state_before_n": 0.3777979612350464,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.54026709873332,
+            "actual_deg": -124.54026709873332,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.82932443063625,
+            "simulated_force_n": 0.5057810855063335
+          },
+          "gate": {
+            "now_ns": 1600500000,
+            "previous_deg": -124.4462492354597,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 10,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.82932443063625,
+          "state_before_n": 0.5186544060707092,
+          "status": {
+            "revision": "target_updated",
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.56947134811534,
+            "actual_deg": -124.56947134811534,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.72501889036626,
+            "simulated_force_n": 0.5735023444089067
+          },
+          "gate": {
+            "now_ns": 1620500000,
+            "previous_deg": -124.54026709873332,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 11,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.72501889036626,
+          "state_before_n": 0.5181013345718384,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.26889963824405,
+            "actual_deg": -124.26889963824405,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.63417012708601,
+            "simulated_force_n": 0.6323270671260773
+          },
+          "gate": {
+            "now_ns": 1640500000,
+            "previous_deg": -124.56947134811534,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 12,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.63417012708601,
+          "state_before_n": 0.6498116850852966,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.14393169064178,
+            "actual_deg": -124.14393169064178,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.48459404040055,
+            "simulated_force_n": 0.7301003245836174
+          },
+          "gate": {
+            "now_ns": 1660500000,
+            "previous_deg": -124.26889963824405,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 13,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.48459404040055,
+          "state_before_n": 0.7391824126243591,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.990676108786,
+            "actual_deg": -123.990676108786,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.34106542856054,
+            "simulated_force_n": 0.8239000269712726
+          },
+          "gate": {
+            "now_ns": 1680500000,
+            "previous_deg": -124.14393169064178,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 14,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.34106542856054,
+          "state_before_n": 0.8077868819236755,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.77299891788616,
+            "actual_deg": -123.77299891788616,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.18684721844701,
+            "simulated_force_n": 0.9248843992047788
+          },
+          "gate": {
+            "now_ns": 1700500000,
+            "previous_deg": -123.990676108786,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 15,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.18684721844701,
+          "state_before_n": 0.9242162704467773,
+          "status": {
+            "intent": "accepted",
+            "release": "accepted",
+            "support": "accepted",
+            "opening": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.67675929147853,
+            "actual_deg": -123.67675929147853,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.02235680214078,
+            "simulated_force_n": 1.0328027709196772
+          },
+          "gate": {
+            "now_ns": 1720500000,
+            "previous_deg": -123.77299891788616,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1700500000,
+            "source_anchor_deg": -123.77299891788616,
+            "goal_deg": -121.77299891788616,
+            "opening_at_source": false,
+            "opening_at_consumption": false,
+            "reason": "release_target_not_opening"
+          }
+        },
+        {
+          "tick": 16,
+          "before": "hold",
+          "source": "release",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.02235680214078,
+          "state_before_n": 1.012307047843933,
+          "status": {
+            "intent": "accepted",
+            "release": "accepted",
+            "support": "accepted",
+            "relative_action": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.67675929147853,
+            "actual_deg": -125.67675929147853,
+            "source": "release",
+            "simulated_q_deg": -124.11336247306272,
+            "simulated_force_n": 0.9696180109664025
+          },
+          "gate": {
+            "now_ns": 1740500000,
+            "previous_deg": -123.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": true,
+            "reason": "qualified_release"
+          }
+        },
+        {
+          "tick": 17,
+          "before": "released",
+          "source": "release",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.11336247306272,
+          "state_before_n": 0.9649509191513062,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release",
+            "simulated_q_deg": -124.91439554222606,
+            "simulated_force_n": 0.4359346432364768
+          },
+          "gate": {
+            "now_ns": 1760500000,
+            "previous_deg": -125.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": true,
+            "reason": "qualified_release"
+          }
+        },
+        {
+          "tick": 18,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.91439554222606,
+          "state_before_n": 0.4410477876663208,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -125.94182339573119,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1780500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 19,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -125.94182339573119,
+          "state_before_n": 0.002184247598052025,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -126.58711186066238,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1800500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 20,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -126.58711186066238,
+          "state_before_n": 0.019561413675546646,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -126.9923930699976,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1820500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 21,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -126.9923930699976,
+          "state_before_n": 0.043640196323394775,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -127.24693482545536,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1840500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_increment_provider",
+            "kind": "relative_open",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        }
+      ]
+    },
+    {
+      "setup": "B601 limits and 50 Hz memory submissions to A ContactBatch; support and action sources are independent explicit fixtures.",
+      "profile": {
+        "name": "dev_firm",
+        "family": "firm",
+        "split": "dev",
+        "stiffness_n_deg": 0.61,
+        "curvature": 0.18,
+        "relaxation_fraction": 0.07,
+        "relaxation_s": 0.48,
+        "servo_s": 0.043,
+        "delay_samples": 6,
+        "max_speed_deg_s": 90,
+        "noise_n": 0.03
+      },
+      "seed": 17,
+      "feedback_checkpoint": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "representation": "absolute",
+      "source_counts": {
+        "position": 4,
+        "contact_reset": 1,
+        "force_feedback": 11,
+        "release": 2,
+        "release_wait": 4
+      },
+      "fault": null,
+      "ticks": [
+        {
+          "tick": 0,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.60505255787909,
+          "state_before_n": -0.020523052662611008,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -126.0050525578791,
+            "actual_deg": -126.0050525578791,
+            "source": "position",
+            "simulated_q_deg": -126.5391886098326,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 1,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.5391886098326,
+          "state_before_n": 0.028771430253982544,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.4050525578791,
+            "actual_deg": -125.4050525578791,
+            "source": "position",
+            "simulated_q_deg": -126.27465920453531,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 2,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -126.27465920453531,
+          "state_before_n": 0.003068456891924143,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.80505255787911,
+            "actual_deg": -124.80505255787911,
+            "source": "position",
+            "simulated_q_deg": -125.88535556082618,
+            "simulated_force_n": 0.0
+          },
+          "gate": null
+        },
+        {
+          "tick": 3,
+          "before": "approach",
+          "source": "position",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.88535556082618,
+          "state_before_n": -0.01521545834839344,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.20505255787911,
+            "actual_deg": -124.20505255787911,
+            "source": "position",
+            "simulated_q_deg": -125.41768595059874,
+            "simulated_force_n": 0.12241172370915966
+          },
+          "gate": null
+        },
+        {
+          "tick": 4,
+          "before": "approach",
+          "source": "contact_reset",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.41768595059874,
+          "state_before_n": 0.14450667798519135,
+          "status": {
+            "intent": "accepted",
+            "grasp": "accepted",
+            "reference": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.71244790036334,
+            "actual_deg": -125.71244790036334,
+            "source": "contact_reset",
+            "simulated_q_deg": -125.13213327810342,
+            "simulated_force_n": 0.30908454730927903
+          },
+          "gate": null
+        },
+        {
+          "tick": 5,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.13213327810342,
+          "state_before_n": 0.27416378259658813,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.71524270255222,
+            "actual_deg": -125.71524270255222,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.34828109169293,
+            "simulated_force_n": 0.1665754546835284
+          },
+          "gate": {
+            "now_ns": 1520500000,
+            "previous_deg": -125.71244790036334,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 6,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.34828109169293,
+          "state_before_n": 0.14664769172668457,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.15414055068149,
+            "actual_deg": -125.15414055068149,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.42317402848687,
+            "simulated_force_n": 0.11724435440513982
+          },
+          "gate": {
+            "now_ns": 1540500000,
+            "previous_deg": -125.71524270255222,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 7,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.42317402848687,
+          "state_before_n": 0.1229982003569603,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.72283943373813,
+            "actual_deg": -124.72283943373813,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.27576494984649,
+            "simulated_force_n": 0.2135011355385768
+          },
+          "gate": {
+            "now_ns": 1560500000,
+            "previous_deg": -125.15414055068149,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 8,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.27576494984649,
+          "state_before_n": 0.17878824472427368,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.4462492354597,
+            "actual_deg": -124.4462492354597,
+            "source": "force_feedback",
+            "simulated_q_deg": -125.03974877411832,
+            "simulated_force_n": 0.3679900890089619
+          },
+          "gate": {
+            "now_ns": 1580500000,
+            "previous_deg": -124.72283943373813,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 9,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 1,
+          "target_n": 3.0,
+          "measured_before_deg": -125.03974877411832,
+          "state_before_n": 0.3777979612350464,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.54026709873332,
+            "actual_deg": -124.54026709873332,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.82932443063625,
+            "simulated_force_n": 0.5057810855063335
+          },
+          "gate": {
+            "now_ns": 1600500000,
+            "previous_deg": -124.4462492354597,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 10,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.82932443063625,
+          "state_before_n": 0.5186544060707092,
+          "status": {
+            "revision": "target_updated",
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.56947134811534,
+            "actual_deg": -124.56947134811534,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.72501889036626,
+            "simulated_force_n": 0.5735023444089067
+          },
+          "gate": {
+            "now_ns": 1620500000,
+            "previous_deg": -124.54026709873332,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 11,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.72501889036626,
+          "state_before_n": 0.5181013345718384,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.26889963824405,
+            "actual_deg": -124.26889963824405,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.63417012708601,
+            "simulated_force_n": 0.6323270671260773
+          },
+          "gate": {
+            "now_ns": 1640500000,
+            "previous_deg": -124.56947134811534,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 12,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.63417012708601,
+          "state_before_n": 0.6498116850852966,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -124.14393169064178,
+            "actual_deg": -124.14393169064178,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.48459404040055,
+            "simulated_force_n": 0.7301003245836174
+          },
+          "gate": {
+            "now_ns": 1660500000,
+            "previous_deg": -124.26889963824405,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 13,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.48459404040055,
+          "state_before_n": 0.7391824126243591,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.990676108786,
+            "actual_deg": -123.990676108786,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.34106542856054,
+            "simulated_force_n": 0.8239000269712726
+          },
+          "gate": {
+            "now_ns": 1680500000,
+            "previous_deg": -124.14393169064178,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 14,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.34106542856054,
+          "state_before_n": 0.8077868819236755,
+          "status": {
+            "intent": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.77299891788616,
+            "actual_deg": -123.77299891788616,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.18684721844701,
+            "simulated_force_n": 0.9248843992047788
+          },
+          "gate": {
+            "now_ns": 1700500000,
+            "previous_deg": -123.990676108786,
+            "intent_producer": "scripted_intent",
+            "permission_producer": null,
+            "support_producer": null,
+            "action_producer": null,
+            "reason": "missing_current_release_intent"
+          }
+        },
+        {
+          "tick": 15,
+          "before": "hold",
+          "source": "force_feedback",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.18684721844701,
+          "state_before_n": 0.9242162704467773,
+          "status": {
+            "intent": "accepted",
+            "release": "accepted",
+            "support": "accepted",
+            "opening": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -123.67675929147853,
+            "actual_deg": -123.67675929147853,
+            "source": "force_feedback",
+            "simulated_q_deg": -124.02235680214078,
+            "simulated_force_n": 1.0328027709196772
+          },
+          "gate": {
+            "now_ns": 1720500000,
+            "previous_deg": -123.77299891788616,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1700500000,
+            "source_anchor_deg": -123.77299891788616,
+            "goal_deg": -121.77299891788616,
+            "opening_at_source": false,
+            "opening_at_consumption": false,
+            "reason": "release_target_not_opening"
+          }
+        },
+        {
+          "tick": 16,
+          "before": "hold",
+          "source": "release",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.02235680214078,
+          "state_before_n": 1.012307047843933,
+          "status": {
+            "intent": "accepted",
+            "release": "accepted",
+            "support": "accepted",
+            "opening": "accepted"
+          },
+          "receipt": {
+            "requested_deg": -125.67675929147853,
+            "actual_deg": -125.67675929147853,
+            "source": "release",
+            "simulated_q_deg": -124.11336247306272,
+            "simulated_force_n": 0.9696180109664025
+          },
+          "gate": {
+            "now_ns": 1740500000,
+            "previous_deg": -123.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": true,
+            "reason": "qualified_release"
+          }
+        },
+        {
+          "tick": 17,
+          "before": "released",
+          "source": "release",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.11336247306272,
+          "state_before_n": 0.9649509191513062,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release",
+            "simulated_q_deg": -124.91439554222606,
+            "simulated_force_n": 0.4359346432364768
+          },
+          "gate": {
+            "now_ns": 1760500000,
+            "previous_deg": -125.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": true,
+            "reason": "qualified_release"
+          }
+        },
+        {
+          "tick": 18,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -124.91439554222606,
+          "state_before_n": 0.4410477876663208,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -125.94182339573119,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1780500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 19,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -125.94182339573119,
+          "state_before_n": 0.002184247598052025,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -126.58711186066238,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1800500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 20,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -126.58711186066238,
+          "state_before_n": 0.019561413675546646,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -126.9923930699976,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1820500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        },
+        {
+          "tick": 21,
+          "before": "released",
+          "source": "release_wait",
+          "result": "submitted_to_simulator",
+          "revision": 2,
+          "target_n": 4.0,
+          "measured_before_deg": -126.9923930699976,
+          "state_before_n": 0.043640196323394775,
+          "status": {},
+          "receipt": {
+            "requested_deg": -127.67675929147853,
+            "actual_deg": -127.67675929147853,
+            "source": "release_wait",
+            "simulated_q_deg": -127.24693482545536,
+            "simulated_force_n": 0.0
+          },
+          "gate": {
+            "now_ns": 1840500000,
+            "previous_deg": -127.67675929147853,
+            "intent_producer": "scripted_intent",
+            "permission_producer": "scripted_intent",
+            "support_producer": "simulated_table_event",
+            "action_producer": "scripted_position_provider",
+            "kind": "absolute",
+            "source_anchor_ns": 1720500000,
+            "source_anchor_deg": -123.67675929147853,
+            "goal_deg": -127.67675929147853,
+            "opening_at_source": true,
+            "opening_at_consumption": false,
+            "reason": "release_endpoint_reached"
+          }
+        }
+      ]
+    }
+  ]
+}

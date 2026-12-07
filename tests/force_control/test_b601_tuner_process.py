@@ -4,6 +4,8 @@ import importlib
 import multiprocessing
 import os
 import queue
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -93,6 +95,36 @@ def test_stop_flag_transitions_visible_across_spawn(bridge):
         commands.close()
         results.close()
         live.close()
+
+
+def test_abrupt_desktop_exit_requests_owner_cleanup(tmp_path):
+    # The real control worker runs against a bounded fake session. Its only
+    # stop request comes from losing the desktop, even with an unread preview.
+    script = tmp_path / "desktop.py"
+    receipt = tmp_path / "closed"
+    script.write_text(
+        "import multiprocessing as mp, os, sys, time\n"
+        "from pathlib import Path\n"
+        f"sys.path.insert(0, {str(Path(__file__).resolve().parents[2] / 'examples/force_teacher')!r})\n"
+        "import b601_tuner_process as bridge\n"
+        "def fake_run(output, *, execute, reviewed_config, live):\n"
+        "    live.preview = {'wrist': {'jpeg': b'x' * 200000, 'timestamp_ns': 1}}\n"
+        "    Path(output, 'ready').touch()\n"
+        "    Path(output, 'closed').write_text(str(live.stop.wait(10)))\n"
+        "    return {}\n"
+        "bridge.run = fake_run\n"
+        "if __name__ == '__main__':\n"
+        "    root = Path(__file__).parent\n"
+        "    ctx = mp.get_context('spawn')\n"
+        "    live, results = bridge.ProcessLive(), ctx.Queue()\n"
+        "    worker = ctx.Process(target=bridge.control_worker, args=(root, None, live, results))\n"
+        "    worker.start()\n"
+        "    while not (root / 'ready').exists() and worker.is_alive(): time.sleep(0.01)\n"
+        "    os._exit(0 if (root / 'ready').exists() else 1)\n",
+        encoding="utf-8",
+    )
+    subprocess.run([sys.executable, str(script)], check=True, timeout=45, capture_output=True)
+    assert receipt.read_text() == "True"
 
 
 def test_spawn_isolates_owner_and_carries_new_parameters_and_priority_stop(bridge, tmp_path):

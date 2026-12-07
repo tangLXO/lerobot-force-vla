@@ -55,12 +55,16 @@ def test_runner_preserves_canonical_runtime_result_and_failure_shutdown(
         "transport_closed": True,
         "fault_disposition": {"disabled_feedback_observed": True, "status": "submitted", "error": None},
     }
+    final_rl = {
+        "phase": "FAULT" if failure else "DISABLED",
+        "rl": {"stage": "train", "saved": {"path": "last.pt", "deployment_path": "deployment.pt"}},
+    }
 
     def execute(config, live):
         called.append((config, live))
         config.trace_root.mkdir(parents=True)
         (config.trace_root / "manifest.json").write_text(
-            json.dumps({"metadata": {"shutdown_evidence": shutdown}})
+            json.dumps({"metadata": {"shutdown_evidence": shutdown, "rl_final": final_rl}})
         )
         if failure:
             raise RuntimeError("injected_send_failure")
@@ -72,9 +76,11 @@ def test_runner_preserves_canonical_runtime_result_and_failure_shutdown(
     assert len(called) == 1 and called[0][1] is live
     assert called[0][0].trace_root == tmp_path / "run/stream"
     assert result["shutdown_evidence"] == shutdown
+    assert result["rl_final"] == final_rl
     assert bool(result["errors"]) == failure
     saved = json.loads((tmp_path / "run/result.json").read_text())
     assert saved["hardware_ack"] == "unknown" and saved["calibration"] == asdict(calibration)
+    assert saved["rl_final"] == final_rl
     assert panel.exit_confirmation(saved)
 
 

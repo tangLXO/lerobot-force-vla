@@ -4,6 +4,7 @@ import json
 import math
 import multiprocessing as mp
 import queue
+import threading
 import time
 from contextlib import suppress
 from pathlib import Path
@@ -70,6 +71,7 @@ class ProcessLive:
             "parameters",
             "target",
             "student_mode",
+            "rl_command",
             "resume",
             "approach",
             "position",
@@ -304,6 +306,18 @@ def _receive_during_cleanup(live):
 
 def control_worker(output, reviewed_config, live, result_queue):
     """The common runtime owns connect, execution, disposition and close."""
+    parent = mp.parent_process()
+    if parent is not None:
+        # Only the desktop reads these two queues. A dead desktop must also
+        # wake their feeders instead of leaving the owner blocked on exit.
+        live.telemetry._reader.close()
+        result_queue._reader.close()
+
+        def stop_on_desktop_exit():
+            parent.join()
+            live.stop.set()
+
+        threading.Thread(target=stop_on_desktop_exit, name="b601-desktop-watch", daemon=True).start()
     try:
         result = run(output, execute=True, reviewed_config=reviewed_config, live=live)
         success = True
@@ -317,7 +331,12 @@ def control_worker(output, reviewed_config, live, result_queue):
             for evidence in completed:
                 if isinstance(result, dict):
                     result.update(shutdown_evidence=evidence["shutdown_evidence"], valid=False)
-                    result.setdefault("errors", []).extend(evidence["cleanup_errors"])
+                    if "recording" in evidence:
+                        result["recording"] = evidence["recording"]
+                    if isinstance(evidence.get("rl_final"), dict):
+                        result["rl_final"] = evidence["rl_final"]
+                    errors = result.setdefault("errors", [])
+                    errors.extend(message for message in evidence["cleanup_errors"] if message not in errors)
                     try:
                         (Path(output) / "result.json").write_text(
                             json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
@@ -334,7 +353,8 @@ def control_worker(output, reviewed_config, live, result_queue):
             except Exception as exc:
                 _note_ipc_error(live, "cleanup_publish", exc)
             time.sleep(live.poll_s)
-    result_queue.put((success, result))
+    if parent is None or parent.is_alive():
+        result_queue.put((success, result))
 
 
 def run_in_process(output, *, reviewed_config, live, worker=control_worker):

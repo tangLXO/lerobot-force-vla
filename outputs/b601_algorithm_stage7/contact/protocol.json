@@ -1,0 +1,31 @@
+{
+  "version": "stage7-contact-action-1.0",
+  "source": "shared stage 7 causal contract and successful Teacher feedback actions",
+  "unit": "close-positive degrees per decision from the last successful submission",
+  "screen": {
+    "windows_ms": [20, 50, 100, 200, 500, 1500],
+    "folds": "leave each of the eight training recordings out once, fit scaler/weights on the other seven",
+    "models": "B1 and B1 plus bilateral native force and measured position trend, range, mean offset and support",
+    "training": "shared action MLP, seed 42, 100 updates, batch 128, AdamW 0.0003",
+    "primary": "within each held training recording average MAE across initial loading and stable hold, then average the eight recordings",
+    "near_tie": "take the shortest duration within 5 percent of lowest primary MAE; carry the minimizer only as a sensitivity length if different"
+  },
+  "full_fit": {
+    "seeds": [42, 43, 44],
+    "steps": 500,
+    "batch": 128,
+    "learning_rate": 0.0003,
+    "modes": ["current", "short_trend", "ordered_force", "ordered_force_position", "ordered_force_position_command", "learned_history", "excitation_flag", "excitation_and_slope"],
+    "all": "same C0 conditions, measured opening, previous submissions and exact left/right force at the decision; only causal history representation changes",
+    "latent": "four train-only supervised linear PLS coordinates of time-ordered past force, measured position, past submissions and their supports, all measured relative to the current known value",
+    "promotion": "on both development recordings reduce equal-stage loading/hold MAE without lowering equal-stage three-class direction accuracy relative to current, in at least two of the same three seeds; compare added complexity versus its immediate simpler comparison as well",
+    "direction_deadband_deg": 0.02
+  },
+  "controls": {
+    "native": "ordered pooling over 8 equal time bins; all recorded native force observations within each bin enter, no repeated force upsampling or 50 Hz force substitution",
+    "shortcut": "center measured opening at the most recent contact reset, compare same models without absolute opening information; preserve current force while replacing older history by supported donors matched on task, object, stage, measured force and command lead; group matched residuals/conditional gain conflicts by recording",
+    "stiffness": "select the longer of 200 ms and the training-selected duration, minimum six fresh measured positions and 150 ms, train-only inherited 0.928 degree excitation and 0.0604 N force floor; compare base vs validity-only vs validity and N/degree using the same history",
+    "recovery": "score every archived excursion and separately annotate Teacher returns; a single independent dev recording per event type gives only case evidence",
+    "complexity_stop": "if no simple history representation promotes on both recordings, stop temporal-network escalation; physical simulation requires independently usable parameters and a specific question left by the action experiment"
+  }
+}

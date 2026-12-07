@@ -1,0 +1,65 @@
+{
+  "by_noise_window": [
+    [
+      {
+        "mae": 5.12469482421875,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 0.03481605363482831,
+        "shape": 0.965560880260062,
+        "direction": 1.0,
+        "fk_mm": 84.90799238531274,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 12.587143720476147
+      }
+    ],
+    [
+      {
+        "mae": 4.97964334487915,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 0.030501747303666202,
+        "shape": 0.9697144683133543,
+        "direction": 0.9927007299270073,
+        "fk_mm": 80.08255831594026,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 11.453621364717007
+      }
+    ],
+    [
+      {
+        "mae": 4.843540668487549,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 0.047447781225576226,
+        "shape": 0.9532037755478557,
+        "direction": 1.0,
+        "fk_mm": 84.57123782232941,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 12.157626974963208
+      }
+    ]
+  ],
+  "by_window": [
+    {
+      "window": [
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+        750
+      ],
+      "passed": false,
+      "mae": 4.97964334487915,
+      "hold_mae": 6.021732807159424,
+      "amplitude": 0.03481605363482831,
+      "shape": 0.965560880260062,
+      "direction": 1.0,
+      "fk_mm": 84.57123782232941,
+      "hold_fk_mm": 157.0409796173729,
+      "orientation_deg": 12.157626974963208
+    }
+  ],
+  "passed": false,
+  "step": 0,
+  "actual_updates": 0,
+  "scheduler_position": 0,
+  "cumulative_windows": 0,
+  "elapsed_s": 7.335358889999043,
+  "stop": false,
+  "mode": "single"
+}

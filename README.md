@@ -15,6 +15,10 @@
 
 </div>
 
+## Force-VLA · reBot B601
+
+本分支在 LeRobot 上开发 B601 双指夹持力控制、遥操示教和语言抓放。日常操作、默认模型及代码位置见 [B601 工作台](examples/force_teacher/README.md)。本机早期采集和验收记录在 `outputs/`，用于训练的示范在 `~/work/force-vla/data/b601_demos/`，近期开发回执在 `~/work/force-vla/runs/`。研究问题和已验证的范围见[研究总纲](RESEARCH_CHARTER.md)与[研究计划](RESEARCH_PLAN.md#当前进展)。
+
 **LeRobot** aims to provide models, datasets, and tools for real-world robotics in PyTorch. The goal is to lower the barrier to entry so that everyone can contribute to and benefit from shared datasets and pretrained models.
 
 🤗 A hardware-agnostic, Python-native interface that standardizes control across diverse platforms, from low-cost arms (SO-100) to humanoids.

@@ -1,0 +1,99 @@
+{
+  "local_columns": [
+    "position_close",
+    "lead_close",
+    "control_dt",
+    "prev_delta_close",
+    "cmd_delta_mean",
+    "cmd_delta_std",
+    "cmd_span_close",
+    "cmd_count",
+    "left_now_N",
+    "right_now_N",
+    "pos_travel_close",
+    "pos_span_deg",
+    "pos_count",
+    "left_change_N",
+    "right_change_N",
+    "left_std_N",
+    "right_std_N",
+    "left_since_prev_decision_N",
+    "right_since_prev_decision_N",
+    "native_count"
+  ],
+  "task_slots": 8,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "normalization": "train only",
+  "contract_sha256": "b0b5de870f402c9a48ef3221282fc4f9e8147aefaf60a061a27cd0a6a87e8bf8",
+  "conditions_sha256": "b4b2a90c8955e6d26d19904511b44c6a32b670ac54186af213d7d0ab72f06bec",
+  "budget_per_head": "500 AdamW steps, batch 128, lr 3e-4",
+  "history": "100 ms, observation clock boundary only; previous movement from past receipts without Teacher mode",
+  "mode_readout": "activity of predicted source mode and existing two-permission AsyncExecution scored separately",
+  "permission_assumptions": "recorded local force crossing, immediate delivery, 200 ms TTL, hypothetical successful reset",
+  "C0": "true numerical scalar; condition-only score on all Teacher corrections",
+  "C1": "same predicted explicit scalar in training and inference",
+  "C2": "only raw eight-vector; no numerical oracle",
+  "truth_removal_check": "C1 and C2 model input arrays identical with 11 oracle/label columns deleted",
+  "artifacts": [
+    {
+      "model": "C0_s42",
+      "sha256": "6ca38ae558a8f385c6ec0e3ca9f254662fdeb612c910dc4ae39d5c08a22c23f8",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C0_s43",
+      "sha256": "10d80ba89656694c2354c6df226d38a0cfde66589d4ac6d6a1f027418a840ee1",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C0_s44",
+      "sha256": "bd84d0e4887d814e53c5c7f43b8792e92f959fac454b3e0bafef3a648849ffa0",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C1_s42",
+      "sha256": "bbb313603b71be8df00b84ed9a0bd4ab9742add8c4f6f45962f7f73d910958cb",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C1_s43",
+      "sha256": "f2d549c7eee47330d50b00b3d42bb246348a78e1a39b9891f8e170b7b2009eb5",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C1_s44",
+      "sha256": "4be98084d9649e9146daabd086f9289b39a80461737f45ec159c3d96af15bd33",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C2_s42",
+      "sha256": "b4178f977994662cc87eba06d7690e7cdd79e0c968a97c78162d5957eefa5b1f",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C2_s43",
+      "sha256": "42326fccb833eec1c300c3f7b3b98423dbd6d5b9d8431935ef57933cebc2c8a7",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    },
+    {
+      "model": "C2_s44",
+      "sha256": "8c6f5edaa3407380af6c760bcea624029364c8917e8d57dac0c86fb8e6e4a03f",
+      "reload_max_deg": 0.0,
+      "parameters": 20353
+    }
+  ],
+  "n_train": 2237,
+  "n_dev": 498
+}

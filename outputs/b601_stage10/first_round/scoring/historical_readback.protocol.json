@@ -1,0 +1,10 @@
+{
+  "error_band_n": 0.1,
+  "dwell_s": 0.5,
+  "max_gap_s": 0.025,
+  "tail_s": 5,
+  "minimum_coverage": null,
+  "required_in_band_fraction": null,
+  "descriptive_only": true,
+  "window_s": null
+}

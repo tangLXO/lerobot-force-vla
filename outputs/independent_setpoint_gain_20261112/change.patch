@@ -1,0 +1,654 @@
+--- before/src/lerobot/force_control/config.py
++++ src/lerobot/force_control/config.py
+@@ -64,7 +64,7 @@
+     kp_deg_per_N: float | None = None
+     ki_deg_per_N_s: float | None = None
+     integral_deadband_N: float = 0.0
+-    setpoint_weight: float = 0.0
++    setpoint_gain_deg_per_N: float = 0.0
+     p_force_filter_tau_s: float = 0.0
+     gripper_follow_speed_deg_s: float | None = None
+     contact_force_threshold_N: float | None = None
+@@ -82,8 +82,7 @@
+             finite_number(name, getattr(self, name), minimum=0)
+         for name in ("kp_deg_per_N", "ki_deg_per_N_s", "integral_deadband_N"):
+             finite_number(name, getattr(self, name), minimum=0)
+-        if finite_number("setpoint_weight", self.setpoint_weight, minimum=0) > 1:
+-            raise ValueError("setpoint_weight must be <= 1")
++        finite_number("setpoint_gain_deg_per_N", self.setpoint_gain_deg_per_N, minimum=0)
+         finite_number("p_force_filter_tau_s", self.p_force_filter_tau_s, minimum=0)
+         if self.target_min_N > self.target_max_N:
+             raise ValueError("target range must be ordered and nonnegative")
+@@ -126,6 +125,14 @@
+     """Read legacy YAML/JSON while the dataclass and all new output stay canonical."""
+     try:
+         canonical = canonicalize_teacher_fields(raw_value)
++        if "setpoint_weight" in canonical:
++            if "setpoint_gain_deg_per_N" in canonical:
++                raise ValueError("Conflicting legacy setpoint_weight and setpoint_gain_deg_per_N")
++            weight = finite_number("setpoint_weight", canonical.pop("setpoint_weight"), minimum=0)
++            if weight > 1:
++                raise ValueError("setpoint_weight must be <= 1")
++            kp = finite_number("kp_deg_per_N", canonical.get("kp_deg_per_N"), minimum=0)
++            canonical["setpoint_gain_deg_per_N"] = finite_number("setpoint_gain_deg_per_N", weight * kp)
+     except ValueError as exc:
+         raise DecodingError(path, str(exc)) from exc
+     return decode_dataclass(TeacherConfig, canonical, path)
+--- before/src/lerobot/force_control/runtime.py
++++ src/lerobot/force_control/runtime.py
+@@ -685,7 +685,7 @@
+                 "force_target_N",
+                 "kp_deg_per_N",
+                 "ki_deg_per_N_s",
+-                "setpoint_weight",
++                "setpoint_gain_deg_per_N",
+                 "p_force_filter_tau_s",
+                 "integral_deadband_N",
+                 "gripper_follow_speed_deg_s",
+--- before/src/lerobot/force_control/teacher.py
++++ src/lerobot/force_control/teacher.py
+@@ -217,7 +217,7 @@
+         self.fault_reason = None
+ 
+     def set_target(self, target_N: float) -> None:
+-        """Preserve measurement history; an optional weighted reference increment is submitted once."""
++        """Preserve measurement history; an independent reference increment is submitted once."""
+         self.config.validate_target(target_N)
+         if self.phase == ControlPhase.FAULT:
+             raise RuntimeError("a target update cannot clear a fault")
+@@ -237,12 +237,12 @@
+         gains_changed = (
+             config.kp_deg_per_N,
+             config.ki_deg_per_N_s,
+-            config.setpoint_weight,
++            config.setpoint_gain_deg_per_N,
+             config.p_force_filter_tau_s,
+         ) != (
+             self.config.kp_deg_per_N,
+             self.config.ki_deg_per_N_s,
+-            self.config.setpoint_weight,
++            self.config.setpoint_gain_deg_per_N,
+             self.config.p_force_filter_tau_s,
+         )
+         target_changed = config.force_target_N != self.config.force_target_N
+@@ -390,14 +390,14 @@
+             alpha = -math.expm1(-inputs.dt_control_s / cfg.p_force_filter_tau_s)
+             p_force = self._filtered_force_N + alpha * (p_force - self._filtered_force_N)
+             previous_p_force = self._filtered_force_N
+-        extensions_enabled = cfg.setpoint_weight > 0 or cfg.p_force_filter_tau_s > 0
++        extensions_enabled = cfg.setpoint_gain_deg_per_N > 0 or cfg.p_force_filter_tau_s > 0
+         if settled_tracking and extensions_enabled and self._feedback_rebase:
+             previous_p_force = None
+         reference = cfg.force_target_N if self._last_target_N is None else self._last_target_N
+         if not settled_tracking or self._feedback_rebase:
+             reference = cfg.force_target_N
+-        if settled_tracking and cfg.setpoint_weight > 0:
+-            delta_setpoint = cfg.setpoint_weight * cfg.kp_deg_per_N * (cfg.force_target_N - reference)
++        if settled_tracking and cfg.setpoint_gain_deg_per_N > 0:
++            delta_setpoint = cfg.setpoint_gain_deg_per_N * (cfg.force_target_N - reference)
+         # Keep measurement feedback continuous through contact; only the forward drive changes.
+         if (
+             next_phase in (ControlPhase.APPROACH, ControlPhase.FORCE_TRACK)
+--- before/src/lerobot/force_control/tuning.py
++++ src/lerobot/force_control/tuning.py
+@@ -34,7 +34,7 @@
+     ("control", "target_N", "目标平均力 (N)", "4.903325", float, True, None),
+     ("control", "kp_deg_per_N", "Kp (°/N) · 必填，可为 0", "", float, True, None),
+     ("control", "ki_deg_per_N_s", "Ki (°/(N·s)) · 必填，可为 0", "", float, True, None),
+-    ("control", "setpoint_weight", "目标加权 β (0–1，0 为关闭)", "0", float, True, None),
++    ("control", "setpoint_gain_deg_per_N", "目标变化增益 (°/N，0 为关闭)", "0", float, True, None),
+     ("control", "p_force_filter_tau_s", "P 项力滤波时间常数 (s，0 为关闭)", "0", float, True, None),
+     ("control", "integral_deadband_N", "积分误差死区 (N)，0 关闭", "0", float, True, None),
+     (
+@@ -182,7 +182,7 @@
+     for section, key, *_ in FIELDS
+ }
+ SETTINGS_FORMAT = "b601_ip_tuner_settings"
+-SETTINGS_SCHEMA_VERSION = 11
++SETTINGS_SCHEMA_VERSION = 12
+ LEADER_FIELDS = frozenset(key for _, key, *_ in FIELDS if key.startswith("leader_"))
+ MOTION_FIELDS = {
+     "gripper_follow_speed_deg_s",
+@@ -211,9 +211,7 @@
+         or any(type(value) is not bool for value in enabled.values())
+     ):
+         raise ValueError("参数开关字段或类型不匹配")
+-    weight = finite_number("setpoint_weight", float(values["setpoint_weight"]), minimum=0)
+-    if weight > 1:
+-        raise ValueError("setpoint_weight must be <= 1")
++    finite_number("setpoint_gain_deg_per_N", float(values["setpoint_gain_deg_per_N"]), minimum=0)
+     finite_number("p_force_filter_tau_s", float(values["p_force_filter_tau_s"]), minimum=0)
+     return {
+         "format": SETTINGS_FORMAT,
+@@ -258,7 +256,7 @@
+         or set(document) not in (keys, keys | {"arm_settings"})
+         or document["format"] != SETTINGS_FORMAT
+         or type(document["schema_version"]) is not int
+-        or document["schema_version"] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, SETTINGS_SCHEMA_VERSION)
++        or document["schema_version"] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, SETTINGS_SCHEMA_VERSION)
+         or document["controller_type"] != "ip"
+         or not isinstance(document["calibration_file"], str)
+         or not document["calibration_file"].strip()
+@@ -267,8 +265,22 @@
+     ):
+         raise ValueError("不是当前 I-P 参数文件，不能导入运行日志或旧控制配置")
+     values = dict(document["values"])
++    if document["schema_version"] == 11:
++        if "setpoint_gain_deg_per_N" in values or not isinstance(values.get("setpoint_weight"), str):
++            raise ValueError("版本 11 须提供旧目标权重，不能混用独立目标增益")
++        weight = finite_number("setpoint_weight", float(values.pop("setpoint_weight")), minimum=0)
++        if weight > 1:
++            raise ValueError("setpoint_weight must be <= 1")
++        if not isinstance(values.get("kp_deg_per_N"), str):
++            raise ValueError("版本 11 缺少有效 Kp，不能迁移目标权重")
++        if weight == 0 and not values["kp_deg_per_N"].strip():
++            # Unconfigured drafts may leave Kp blank while explicitly disabling this term.
++            values["setpoint_gain_deg_per_N"] = "0"
++        else:
++            kp = finite_number("kp_deg_per_N", float(values["kp_deg_per_N"]), minimum=0)
++            values["setpoint_gain_deg_per_N"] = str(weight * kp)
+     if document["schema_version"] < 11:
+-        values.setdefault("setpoint_weight", "0")
++        values.setdefault("setpoint_gain_deg_per_N", "0")
+         values.setdefault("p_force_filter_tau_s", "0")
+     if document["schema_version"] < 10:
+         # Older settings contain a retired operator field. Never interpret it as a motion command.
+@@ -393,7 +405,7 @@
+         target_max_N=v["target_max_N"],
+         kp_deg_per_N=v["kp_deg_per_N"],
+         ki_deg_per_N_s=v["ki_deg_per_N_s"],
+-        setpoint_weight=v["setpoint_weight"],
++        setpoint_gain_deg_per_N=v["setpoint_gain_deg_per_N"],
+         p_force_filter_tau_s=v["p_force_filter_tau_s"],
+         integral_deadband_N=v["integral_deadband_N"],
+         gripper_follow_speed_deg_s=v["gripper_follow_speed_deg_s"],
+--- before/examples/force_teacher/b601_ip_parameters.template.json
++++ examples/force_teacher/b601_ip_parameters.template.json
+@@ -1,13 +1,13 @@
+ {
+   "format": "b601_ip_tuner_settings",
+-  "schema_version": 11,
++  "schema_version": 12,
+   "controller_type": "ip",
+   "calibration_file": "operator-gripper-calibration.json",
+   "values": {
+     "target_N": "",
+     "kp_deg_per_N": "",
+     "ki_deg_per_N_s": "",
+-    "setpoint_weight": "0",
++    "setpoint_gain_deg_per_N": "0",
+     "p_force_filter_tau_s": "0",
+     "integral_deadband_N": "0",
+     "gripper_follow_speed_deg_s": "",
+--- before/examples/force_teacher/b601_tuner.py
++++ examples/force_teacher/b601_tuner.py
+@@ -1934,7 +1934,7 @@
+                 self.status.set(
+                     f"已实际应用 Kp={teacher.get('kp_deg_per_N')}°/N，"
+                     f"Ki={teacher.get('ki_deg_per_N_s')}°/(N·s)，目标={teacher.get('force_target_N')} N，"
+-                    f"β={teacher.get('setpoint_weight', 0)}，"
++                    f"目标变化增益={teacher.get('setpoint_gain_deg_per_N', 0)} °/N，"
+                     f"P 滤波 τ={teacher.get('p_force_filter_tau_s', 0)} s"
+                 )
+ 
+--- before/examples/force_teacher/DESKTOP_UI.md
++++ examples/force_teacher/DESKTOP_UI.md
+@@ -94,17 +94,19 @@
+ `--connect` 显式启动只读连接，桌面快捷方式不附带此参数。缺少 Qt 依赖时入口显示安装命令，也可在同一个入口使用 `--legacy-ui`。
+ 界面显示的提交、保存完整性和人工结果分别来自原有后端，不推断硬件 ACK 或物理任务成功。
+ 
+-## I-P 目标加权与 P 项滤波
++## I-P 独立目标变化增益与 P 项滤波
+ 
+-夹爪参数页提供两个独立的实时参数，旧参数文件加载时均默认为 `0`：
++夹爪参数页提供两个实时参数，新配置默认均为 `0`：
+ 
+-- **目标加权 β**（`setpoint_weight`）：范围 `0–1`，`0` 为关闭。接触对齐完成后，目标力变化增加 `β × Kp × 目标变化量` 的位置增量。重复设置同一目标不产生增量；速度或位置限幅裁掉的部分不会以后补发。
++- **目标变化增益**（`setpoint_gain_deg_per_N`）：单位 °/N，有限非负值，`0` 为关闭，没有原 β 的上限 1。接触对齐完成后，目标力变化增加 `目标变化增益 × 目标变化量` 的位置增量，不再乘 Kp。Kp=Ki=0 时仍可产生这一次位置增量；后续持续消除力误差仍依赖 Ki。重复设置同一目标不产生增量；速度或位置限幅裁掉的部分不会以后补发。
+ - **P 项力滤波时间常数**（`p_force_filter_tau_s`）：单位秒，非负，`0` 为关闭。仅在正常保力阶段对 P 项的力反馈作一阶低通，按实际控制周期计算；I 项仍使用原始力误差。
+ 
+-接近、接触首拍和仍需消除闭合领先的阶段保留原始力 P 制动，不执行目标加权。自由遥操作、定位保持和释放不执行这两项。重新进入 Teacher 控制或修改增益、β、滤波时间常数时重新对齐历史，避免残留跳变；同一参数包同时修改目标时也不产生目标加权冲量。
++接近、接触首拍和仍需消除闭合领先的阶段保留原始力 P 制动，不执行目标变化项。自由遥操作、定位保持和释放不执行这两项。重新进入 Teacher 控制或修改任一增益、滤波时间常数时重新对齐历史，避免残留跳变；同一参数包同时修改目标时也不产生目标变化冲量。要单独试目标变化项，先应用增益，待成功提交后再单独改目标。
+ 
+ 两项均经过现有 Safety 和驱动限制。Student／RL 接管时不叠加这两项，Shadow 时仍由 Teacher 执行。原始力记录、接触判定、原始力超限保护和传感器数据合同不变。
+ 
+-参数文件写为版本 11，旧版只读迁移，不覆盖原文件。控制日志用 `delta_setpoint_deg`、`setpoint_reference_N`、`p_force_N` 和 `p_filter_active` 单独记录新增计算；`force_mean_N` 始终表示原始平均力。
++参数文件写为版本 12。版本 11 的旧 `setpoint_weight` 按 `目标变化增益 = β × 文件中的 Kp` 只读迁移，保留当时的物理增量；版本 10 及更早的常规配置补零。比如 β=0.1、Kp=2.5 会转换为 0.25 °/N；Kp=0 的旧配置会转换为 0，之后可独立设置新增益。迁移不覆盖原文件，新旧字段混用会拒绝。原生 Teacher JSON/YAML 解码同样支持旧 β 字段的单位转换，新输出只使用新字段。
+ 
+-目标加权改善目标切换的可能性、滤波的抑噪效果都需真机验证。滤波也增加相位滞后；这两项不代表已经解决接触瞬态峰值。默认不启用、不自动改现用参数。
++控制日志用 `delta_setpoint_deg`、`setpoint_reference_N`、`p_force_N` 和 `p_filter_active` 单独记录计算；配置快照记录新增益及单位，`force_mean_N` 始终表示原始平均力。历史日志保留原始字段与当时语义，不回写历史数据。
++
++目标变化增益改善目标切换的可能性、滤波的抑噪效果都需真机验证。滤波也增加相位滞后；这两项不代表已经解决接触瞬态峰值。独立增益允许把目标变化动作和测量反馈分别调节，但闭环响应仍相互影响。默认不启用、不自动改现用参数。软件更新须在停止并重新打开工作台后加载，不能改变已经运行的进程。
+--- before/tests/force_control/test_desktop_ui.py
++++ tests/force_control/test_desktop_ui.py
+@@ -1494,7 +1494,7 @@
+     window, controller = desktop
+     window.navigation.setCurrentRow(1)
+     application.processEvents()
+-    for key in ("setpoint_weight", "p_force_filter_tau_s"):
++    for key in ("setpoint_gain_deg_per_N", "p_force_filter_tau_s"):
+         edits = window._field_edits[key]
+         assert edits and any(edit.isVisible() for edit in edits)
+         assert all(edit.text() == "0" for edit in edits)
+@@ -1502,7 +1502,7 @@
+     controller.view.capabilities["edit_values"] = "运行中锁定"
+     controller.view.revision += 1
+     window.poll()
+-    for key in ("setpoint_weight", "p_force_filter_tau_s"):
++    for key in ("setpoint_gain_deg_per_N", "p_force_filter_tau_s"):
+         assert all(edit.isEnabled() for edit in window._field_edits[key])
+ 
+ 
+--- before/tests/force_control/test_hybrid.py
++++ tests/force_control/test_hybrid.py
+@@ -295,7 +295,7 @@
+     runtime = rig[0]
+     if extensions:
+         runtime.controller.update_config(
+-            replace(runtime.controller.config, setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++            replace(runtime.controller.config, setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+         )
+     runtime.student = Mock()
+     runtime.student.step.side_effect = lambda row: {
+--- before/tests/force_control/test_ip_extensions.py
++++ tests/force_control/test_ip_extensions.py
+@@ -1,9 +1,10 @@
+-"""Optional setpoint weighting and measurement-P filtering, without hardware."""
++"""Independent setpoint increments and measurement-P filtering, without hardware."""
+ 
+ import json
+ import math
+-from dataclasses import replace
+-
++from dataclasses import asdict, replace
++
++import draccus
+ import pytest
+ 
+ from lerobot.force_control.config import SafetyConfig, TeacherConfig
+@@ -15,13 +16,15 @@
+ 
+ @pytest.mark.parametrize("sign", [-1, 1])
+ @pytest.mark.parametrize("target", [0.2, 2.0])
+-def test_target_weight_is_net_change_once_even_after_wire_clipping(sign, target):
+-    teacher = tracking_teacher(sign, kp_deg_per_N=2, ki_deg_per_N_s=0, setpoint_weight=0.4)
++@pytest.mark.parametrize("kp", [0, 2, 5])
++def test_target_gain_is_independent_net_change_once_even_after_wire_clipping(sign, target, kp):
++    teacher = tracking_teacher(sign, kp_deg_per_N=kp, ki_deg_per_N_s=0, setpoint_gain_deg_per_N=0.4)
+     submit(teacher, teacher.propose(inputs(0.5)))
+     teacher.set_target(2.5)
+     teacher.set_target(target)
+     proposal = teacher.propose(inputs(0.5))
+-    assert proposal.delta_setpoint_deg == pytest.approx(0.8 * (target - 1))
++    assert proposal.delta_setpoint_deg == pytest.approx(0.4 * (target - 1))
++    assert proposal.delta_i_deg == proposal.delta_p_deg == 0
+     assert proposal.q_candidate_deg == pytest.approx(sign * proposal.delta_setpoint_deg)
+     assert proposal.setpoint_reference_N == 1
+     assert teacher.propose(inputs(0.5)) == proposal
+@@ -53,10 +56,15 @@
+ 
+ @pytest.mark.parametrize(
+     "field,value",
+-    [("kp_deg_per_N", 3), ("ki_deg_per_N_s", 5), ("setpoint_weight", 0.8), ("p_force_filter_tau_s", 0.04)],
++    [
++        ("kp_deg_per_N", 3),
++        ("ki_deg_per_N_s", 5),
++        ("setpoint_gain_deg_per_N", 0.8),
++        ("p_force_filter_tau_s", 0.04),
++    ],
+ )
+ def test_atomic_gain_and_target_update_rebases_without_kick(field, value):
+-    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+     submit(teacher, teacher.propose(inputs(0.2)))
+     teacher.update_config(replace(teacher.config, **{field: value, "force_target_N": 2}))
+     proposal = teacher.propose(inputs(0.8))
+@@ -65,17 +73,17 @@
+ 
+ 
+ def test_target_only_config_update_does_not_reset_filter():
+-    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+     submit(teacher, teacher.propose(inputs(0.2)))
+     teacher.update_config(replace(teacher.config, force_target_N=2))
+     proposal = teacher.propose(inputs(0.8))
+-    assert proposal.delta_setpoint_deg == 1
++    assert proposal.delta_setpoint_deg == 0.5
+     assert 0.2 < proposal.p_force_N < 0.8
+ 
+ 
+ @pytest.mark.parametrize("event", ["resume", "fault", "external_output"])
+ def test_lifecycle_and_external_owner_rebase_teacher_only(event):
+-    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++    teacher = tracking_teacher(kp_deg_per_N=2, setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+     submit(teacher, teacher.propose(inputs(0.2)))
+     teacher.set_target(2)
+     if event == "resume":
+@@ -112,7 +120,7 @@
+         TeacherConfig.fake(
+             kp_deg_per_N=2,
+             ki_deg_per_N_s=0,
+-            setpoint_weight=0.5,
++            setpoint_gain_deg_per_N=0.5,
+             p_force_filter_tau_s=0.05,
+             gripper_follow_speed_deg_s=2,
+             contact_force_threshold_N=0.5,
+@@ -152,7 +160,7 @@
+ 
+ @pytest.mark.parametrize("sign", [-1, 1])
+ def test_setpoint_cannot_push_into_blocked_lead_but_can_open(sign):
+-    teacher = tracking_teacher(sign, kp_deg_per_N=2, ki_deg_per_N_s=1, setpoint_weight=0.5)
++    teacher = tracking_teacher(sign, kp_deg_per_N=2, ki_deg_per_N_s=1, setpoint_gain_deg_per_N=0.5)
+     submit(teacher, teacher.propose(inputs(0.5)))
+     teacher.set_target(2)
+     inp = inputs(0.5, q=sign, measured=0)
+@@ -168,7 +176,7 @@
+ 
+ 
+ def test_integral_block_does_not_discard_opposite_setpoint_or_measurement_p():
+-    teacher = tracking_teacher(kp_deg_per_N=2, ki_deg_per_N_s=1, setpoint_weight=0.5)
++    teacher = tracking_teacher(kp_deg_per_N=2, ki_deg_per_N_s=1, setpoint_gain_deg_per_N=0.5)
+     submit(teacher, teacher.propose(inputs(0.2)))
+     teacher.set_target(0.8)  # I still closes, target change opens.
+     inp = inputs(0.3, q=1, measured=0)
+@@ -180,7 +188,7 @@
+ 
+ @pytest.mark.parametrize("direction", [-1, 1])
+ def test_stall_blocks_setpoint_without_integral_and_does_not_replay_it(direction):
+-    teacher = tracking_teacher(kp_deg_per_N=1, ki_deg_per_N_s=0, setpoint_weight=1)
++    teacher = tracking_teacher(kp_deg_per_N=0, ki_deg_per_N_s=0, setpoint_gain_deg_per_N=1)
+     safety = SafetySupervisor(SafetyConfig.fake(acceleration_limit_deg_s2=None), 1)
+     inp = inputs(1, q=direction * 0.5, measured=0)
+     first = teacher.propose(inp)
+@@ -223,10 +231,10 @@
+ @pytest.mark.parametrize(
+     "field,value",
+     [
+-        ("setpoint_weight", -0.1),
+-        ("setpoint_weight", 1.1),
+-        ("setpoint_weight", True),
+-        ("setpoint_weight", float("nan")),
++        ("setpoint_gain_deg_per_N", -0.1),
++        ("setpoint_gain_deg_per_N", float("inf")),
++        ("setpoint_gain_deg_per_N", True),
++        ("setpoint_gain_deg_per_N", float("nan")),
+         ("p_force_filter_tau_s", -0.1),
+         ("p_force_filter_tau_s", float("inf")),
+     ],
+@@ -239,37 +247,37 @@
+     assert teacher.config == original
+ 
+ 
+-def test_v10_settings_migrate_readonly_and_v11_roundtrip(panel, settings, calibration, tmp_path):
++def test_v10_settings_migrate_readonly_and_v12_roundtrip(panel, settings, calibration, tmp_path):
+     values, enabled = settings
+     doc = panel.settings_document(values, enabled, calibration.path)
+-    assert doc["schema_version"] == 11
++    assert doc["schema_version"] == 12
+     doc["schema_version"] = 10
+-    for key in ("setpoint_weight", "p_force_filter_tau_s"):
++    for key in ("setpoint_gain_deg_per_N", "p_force_filter_tau_s"):
+         doc["values"].pop(key)
+     path = tmp_path / "old.json"
+     path.write_text(json.dumps(doc))
+     before = (path.read_bytes(), path.stat().st_mtime_ns)
+     loaded, toggles, calibration_path = panel.read_settings(path)
+-    assert loaded["setpoint_weight"] == loaded["p_force_filter_tau_s"] == "0"
++    assert loaded["setpoint_gain_deg_per_N"] == loaded["p_force_filter_tau_s"] == "0"
+     assert before == (path.read_bytes(), path.stat().st_mtime_ns)
+-    loaded.update(setpoint_weight="0.4", p_force_filter_tau_s="0.02")
++    loaded.update(setpoint_gain_deg_per_N="0.4", p_force_filter_tau_s="0.02")
+     panel.save_settings(tmp_path / "new.json", loaded, toggles, calibration_path)
+     reread, _, _ = panel.read_settings(tmp_path / "new.json")
+     assert reread == loaded
+     config = panel.build_config(reread, toggles, calibration, tmp_path / "trace")
+-    assert config.teacher.setpoint_weight == 0.4 and config.teacher.p_force_filter_tau_s == 0.02
++    assert config.teacher.setpoint_gain_deg_per_N == 0.4 and config.teacher.p_force_filter_tau_s == 0.02
+ 
+ 
+ @pytest.mark.parametrize(
+     "key,value",
+     [
+-        ("setpoint_weight", None),
+-        ("setpoint_weight", "1.1"),
++        ("setpoint_gain_deg_per_N", None),
++        ("setpoint_gain_deg_per_N", "-1"),
+         ("p_force_filter_tau_s", "nan"),
+         ("p_force_filter_tau_s", "-1"),
+     ],
+ )
+-def test_v11_settings_reject_missing_or_invalid_extensions(panel, settings, tmp_path, key, value):
++def test_v12_settings_reject_missing_or_invalid_extensions(panel, settings, tmp_path, key, value):
+     values, enabled = settings
+     doc = panel.settings_document(values, enabled, tmp_path / "calibration.json")
+     if value is None:
+@@ -280,3 +288,83 @@
+     path.write_text(json.dumps(doc))
+     with pytest.raises(ValueError):
+         panel.read_settings(path)
++
++
++@pytest.mark.parametrize("kp", [0, 2.5, 10])
++def test_v11_weight_migrates_to_same_physical_gain_readonly(panel, settings, calibration, tmp_path, kp):
++    doc = panel.settings_document(*settings, calibration.path)
++    doc["schema_version"] = 11
++    doc["values"].pop("setpoint_gain_deg_per_N")
++    doc["values"].update(setpoint_weight="0.4", kp_deg_per_N=str(kp))
++    path = tmp_path / "v11.json"
++    path.write_text(json.dumps(doc))
++    before = (path.read_bytes(), path.stat().st_mtime_ns)
++    values, enabled, calibration_path = panel.read_settings(path)
++    assert float(values["setpoint_gain_deg_per_N"]) == 0.4 * kp
++    assert "setpoint_weight" not in values
++    assert before == (path.read_bytes(), path.stat().st_mtime_ns)
++    panel.save_settings(tmp_path / "v12.json", values, enabled, calibration_path)
++    assert panel.read_settings(tmp_path / "v12.json")[0] == values
++
++
++@pytest.mark.parametrize("weight", [None, True, "nan", "inf", "-0.1", "1.1"])
++def test_invalid_legacy_weight_rejected(panel, settings, calibration, tmp_path, weight):
++    doc = panel.settings_document(*settings, calibration.path)
++    doc["schema_version"] = 11
++    doc["values"].pop("setpoint_gain_deg_per_N")
++    if weight is not None:
++        doc["values"]["setpoint_weight"] = weight
++    path = tmp_path / "v11.json"
++    path.write_text(json.dumps(doc))
++    with pytest.raises(ValueError):
++        panel.read_settings(path)
++
++
++@pytest.mark.parametrize("version", [11, 12])
++def test_settings_reject_mixed_gain_units(panel, settings, calibration, tmp_path, version):
++    doc = panel.settings_document(*settings, calibration.path)
++    doc["schema_version"] = version
++    doc["values"]["setpoint_weight"] = "0.4"
++    path = tmp_path / "mixed.json"
++    path.write_text(json.dumps(doc))
++    with pytest.raises(ValueError):
++        panel.read_settings(path)
++
++
++def test_legacy_runtime_config_decode_converts_units_and_rejects_conflict():
++    doc = asdict(TeacherConfig.fake(kp_deg_per_N=2.5))
++    doc.pop("setpoint_gain_deg_per_N")
++    doc["setpoint_weight"] = 0.4
++    decoded = draccus.decode(TeacherConfig, doc)
++    decoded.validate()
++    assert decoded.setpoint_gain_deg_per_N == 1
++    doc["setpoint_gain_deg_per_N"] = 0.4
++    with pytest.raises(draccus.utils.DecodingError, match="Conflicting"):
++        draccus.decode(TeacherConfig, doc)
++
++
++def test_independent_gain_over_one_is_valid_and_p_still_tracks_force_only():
++    teacher = tracking_teacher(kp_deg_per_N=2, ki_deg_per_N_s=0, setpoint_gain_deg_per_N=2.5)
++    submit(teacher, teacher.propose(inputs(0.5)))
++    teacher.set_target(2)
++    proposal = teacher.propose(inputs(0.8))
++    assert proposal.delta_setpoint_deg == 2.5
++    assert proposal.delta_p_deg == pytest.approx(-0.6)
++    assert proposal.delta_i_deg == 0
++    assert proposal.q_candidate_deg == pytest.approx(1.9)
++
++
++@pytest.mark.parametrize("weight", ["0", "0.1"])
++def test_v11_unconfigured_draft_only_migrates_disabled_target_term(panel, settings, tmp_path, weight):
++    doc = panel.settings_document(*settings, tmp_path / "unconfigured.json")
++    doc["schema_version"] = 11
++    doc["values"].pop("setpoint_gain_deg_per_N")
++    doc["values"].update(setpoint_weight=weight, kp_deg_per_N="")
++    path = tmp_path / "v11.json"
++    path.write_text(json.dumps(doc))
++    if weight == "0":
++        values, _, _ = panel.read_settings(path)
++        assert values["setpoint_gain_deg_per_N"] == "0" and values["kp_deg_per_N"] == ""
++    else:
++        with pytest.raises(ValueError):
++            panel.read_settings(path)
+--- before/tests/force_control/test_runner.py
++++ tests/force_control/test_runner.py
+@@ -91,7 +91,7 @@
+ 
+ def test_optional_feedback_runs_through_fake_owner_and_native_trace_validation(tmp_path):
+     config = run_config(tmp_path, armed=True)
+-    config.teacher = replace(config.teacher, setpoint_weight=0.4, p_force_filter_tau_s=0.02)
++    config.teacher = replace(config.teacher, setpoint_gain_deg_per_N=0.4, p_force_filter_tau_s=0.02)
+     report = runner.run(config)
+     assert report["valid"], report["errors"]
+     active = [row for row in rows(config.trace_root) if row["q_sent_deg"] is not None]
+--- before/tests/force_control/test_runtime.py
++++ tests/force_control/test_runtime.py
+@@ -248,13 +248,18 @@
+ def test_optional_feedback_runtime_logs_target_increment_and_raw_force(bench):
+     runtime = bench[0]
+     runtime.controller.update_config(
+-        replace(runtime.controller.config, kp_deg_per_N=0.2, setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++        replace(
++            runtime.controller.config,
++            kp_deg_per_N=0.2,
++            setpoint_gain_deg_per_N=0.5,
++            p_force_filter_tau_s=0.02,
++        )
+     )
+     track(bench)
+     runtime.post("target", version=2, epoch=runtime.epoch, value=2.0)
+     row = step(bench, 0.8, 0.8)
+     assert row["failure_reason"] is None
+-    assert row["delta_setpoint_deg"] == pytest.approx(0.1)
++    assert row["delta_setpoint_deg"] == pytest.approx(0.5)
+     assert row["setpoint_reference_N"] == 1
+     assert row["force_mean_N"] == 0.8 and 0.8 < row["p_force_N"] < 1
+     assert row["p_filter_active"]
+@@ -265,9 +270,9 @@
+ @pytest.mark.parametrize(
+     "changes",
+     [
+-        {"setpoint_weight": 0.1},
++        {"setpoint_gain_deg_per_N": 0.1},
+         {"p_force_filter_tau_s": 0.01},
+-        {"setpoint_weight": 0.1, "p_force_filter_tau_s": 0.01},
++        {"setpoint_gain_deg_per_N": 0.1, "p_force_filter_tau_s": 0.01},
+     ],
+ )
+ def test_optional_feedback_live_parameter_command_is_accepted_and_rebased(bench, changes):
+@@ -283,9 +288,36 @@
+     row = step(bench, 0.8, 0.8)
+     assert row["phase"] == "FORCE_TRACK" and row["failure_reason"] is None
+     assert runtime.controller.config == updated
+-    assert row["parameter_update"]["teacher"]["setpoint_weight"] == updated.setpoint_weight
++    assert row["parameter_update"]["teacher"]["setpoint_gain_deg_per_N"] == updated.setpoint_gain_deg_per_N
+     assert row["parameter_update"]["teacher"]["p_force_filter_tau_s"] == updated.p_force_filter_tau_s
+     assert row["delta_p_deg"] == row["delta_setpoint_deg"] == 0
++
++
++@pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
++def test_independent_target_gain_live_with_zero_ip_and_no_replay(request, fixture_name):
++    bench = request.getfixturevalue(fixture_name)
++    runtime = bench[0]
++    track(bench)
++    updated = replace(
++        runtime.controller.config, kp_deg_per_N=0, ki_deg_per_N_s=0, setpoint_gain_deg_per_N=0.25
++    )
++    runtime.post(
++        "parameters",
++        version=2,
++        epoch=runtime.epoch,
++        value={"teacher": updated, "safety": runtime.safety.config},
++    )
++    rebase = step(bench)
++    assert rebase["failure_reason"] is None and rebase["delta_setpoint_deg"] == 0
++    runtime.post("target", version=3, epoch=runtime.epoch, value=2.0)
++    row = step(bench)
++    assert row["failure_reason"] is None and row["phase"] == "FORCE_TRACK"
++    assert row["delta_setpoint_deg"] == 0.25
++    assert row["delta_i_deg"] == row["delta_p_deg"] == 0
++    assert row["q_sent_deg"] > row["q_prev_sent_deg"]
++    again = step(bench)
++    assert again["delta_setpoint_deg"] == 0
++    assert again["q_sent_deg"] == row["q_sent_deg"]
+ 
+ 
+ @pytest.mark.parametrize("fixture_name", ["bench", "cached_bench"])
+--- before/tests/force_rl/test_online.py
++++ tests/force_rl/test_online.py
+@@ -114,7 +114,7 @@
+     control.bc = control.shadow_policy = policy
+     control.builder = SimpleNamespace(build=lambda state: observation)
+     monkeypatch.setattr("lerobot.force_rl.online.predict_speed", lambda *args, **kwargs: 0.3)
+-    teacher = tracking_teacher(setpoint_weight=0.5, p_force_filter_tau_s=0.02)
++    teacher = tracking_teacher(setpoint_gain_deg_per_N=0.5, p_force_filter_tau_s=0.02)
+     submit(teacher, teacher.propose(inputs(0.2)))
+     teacher.set_target(2)
+     proposal = teacher.propose(inputs(0.7))
+--- before/tests/force_control/test_tuning.py
++++ tests/force_control/test_tuning.py
+@@ -62,7 +62,7 @@
+     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+     saved = tuning.save_settings(tmp_path / "new.json", values, enabled, source)
+     current = json.loads(saved.read_text(encoding="utf-8"))
+-    assert current["schema_version"] == 11 and "manual_step_deg" not in current["values"]
++    assert current["schema_version"] == 12 and "manual_step_deg" not in current["values"]
+     document["values"]["unexpected"] = "0"
+     path.write_text(json.dumps(document), encoding="utf-8")
+     with pytest.raises(ValueError, match="参数字段"):
+@@ -96,7 +96,7 @@
+     assert (path.read_bytes(), path.stat().st_mtime_ns) == (original, mtime)
+     saved = tuning.save_settings(tmp_path / "canonical.json", restored, switches, source)
+     encoded = json.loads(saved.read_text(encoding="utf-8"))
+-    assert encoded["schema_version"] == 11
++    assert encoded["schema_version"] == 12
+     assert encoded["values"] == values
+     assert not LEGACY_TEACHER_FIELDS.keys() & encoded["values"].keys()
+     config = tuning.build_config(restored, switches, calibration, tmp_path / "trace")
+--- before/tests/force_control/test_default_mit_entry.py
++++ tests/force_control/test_default_mit_entry.py
+@@ -207,7 +207,7 @@
+     saved = tmp_path / "all-control-settings.json"
+     app.save_parameters_file(saved)
+     document = json.loads(saved.read_text(encoding="utf-8"))
+-    assert document["schema_version"] == 11 and document["arm_settings"] == expected_arm
++    assert document["schema_version"] == 12 and document["arm_settings"] == expected_arm
+     assert not {"supported_arm", "reference_deg", "confirmed", "enabled"} & expected_arm.keys()
+     app.arm_page.operator_values["reference_envelope_deg"].set("10")
+     app.load_parameters_file(saved)
+--- before/tests/force_control/test_b601_tuner.py
++++ tests/force_control/test_b601_tuner.py
+@@ -476,7 +476,7 @@
+     assert restored == (values, enabled, Path(calibration.path).resolve())
+     document = json.loads(saved.read_text(encoding="utf-8"))
+     assert document["format"] == "b601_ip_tuner_settings"
+-    assert document["controller_type"] == "ip" and document["schema_version"] == 11
++    assert document["controller_type"] == "ip" and document["schema_version"] == 12
+     assert document["values"]["kp_deg_per_N"] == ""
+     assert (
+         not {"reference", "executable", "confirmed", "exit_confirmed", "shutdown_evidence"} & document.keys()
+@@ -713,7 +713,7 @@
+     saved = tmp_path / "newtons.json"
+     stopped_panel.save_parameters_file(saved)
+     document = json.loads(saved.read_text(encoding="utf-8"))
+-    assert document["schema_version"] == 11
++    assert document["schema_version"] == 12
+     assert not {"target_kg", "target_min_kg", "target_max_kg"} & document["values"].keys()
+     assert panel.read_settings(saved)[0] == values
+     assert path.read_bytes() == original

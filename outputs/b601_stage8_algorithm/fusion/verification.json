@@ -1,0 +1,59 @@
+{
+  "weights": {
+    "H0_42": "5faedd69605c7bab4ada85f2e328fd5e063e8197d7ab7675de1a7a01b393144f",
+    "H1_42": "ef607c8843a1971249e467da4f438c082df6b3060e919d696d2fc924aaf03ec5",
+    "H2_42": "7dfb7b026f86ed5ef4027bea634c976d721544021700f2849b8b1165857aafc5",
+    "H3_42": "1a145cb0c23d23a30e115cb741b24c8d43ee1d35372e7e16200c69cfdd7bf1c7",
+    "H0_43": "16d00ef00e878a6ae05d50f81bc191dd2310807c7667b630ee3c56dc0566091c",
+    "H1_43": "d04b67f8d453ef9e373e36567a0cd8cebb855b768427eebe11ba20b2ef1e2cfe",
+    "H2_43": "16190af97c8f17ea1de03ff2b512ba9d7b8d3d377bc14ca951a55f6beab98d04",
+    "H3_43": "9cbf3ed1cdda3a1885c1fe90f52406a17538894938354fb9e5e3eeb9bc3aeb26",
+    "H0_44": "4d6c6a030779ca5763819b02ba9bc1cfd75f02a2a3ffff9259200f2d951aac1c",
+    "H1_44": "26c0d99bc0c4611b47d71be2b0ebfe89a479a09bf79d8613bf8f2d5fff873aed",
+    "H2_44": "1c0d6b186e551c72e34fe9f20faca32dd47105d736e17072954cbd6530701134",
+    "H3_44": "3cc02539ff432628c121b9196abe4cadc82597468a04ccb981e87522a55950b7"
+  },
+  "feature_width": 102,
+  "head_parameters": 2597,
+  "train_eligible": 11450,
+  "dev_eligible": 2667,
+  "source_sha256": {
+    "outputs\\b601_algorithm_stage7\\semantics\\visual.pt": "d5e6e8c0534b283d1d2be659d023d5551993310ee230b16dcf6cae054c5df50e",
+    "outputs\\b601_algorithm_stage7\\semantics\\unmasked_tokens.pt": "df7d4722f71f2728004818b8dd0af35e102d0664b2620e34e198e8cdbc749bc8",
+    "C:\\Users\\BEAR\\work\\force-vla\\runs\\pi0-b601-history-learning-20261201\\annotations.csv": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+    "outputs\\b601_stage8_algorithm\\fusion\\protocol.json": "d0b2250a913227f5c193707f70aae4b2215341e8cde8577f1ee4d9214c14fba0"
+  },
+  "per_source_causality": {
+    "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": {
+      "prefix_rows": 489,
+      "future_force_rows_changed": 6717,
+      "feature_difference_on_prefix": 0.0
+    },
+    "9d6d8602-f8c4-4377-bbde-326fb7bc955a": {
+      "prefix_rows": 545,
+      "future_force_rows_changed": 6357,
+      "feature_difference_on_prefix": 0.0
+    }
+  },
+  "engineering_audit": {
+    "development_runs": 10,
+    "frames": 14117,
+    "native_pairs": 112917,
+    "feedback_actions": 2735,
+    "physical_review_runs_by_phase": {
+      "carry": 10,
+      "stable": 5
+    },
+    "recorder_outcomes": {
+      "success": 10
+    },
+    "excluded_recording_manifests": {
+      "error": 2,
+      "discarded": 3
+    },
+    "independently_stamped_recovery_events_available": 0,
+    "formal_train_or_test_admissions": 0
+  },
+  "hardware_trials": 0,
+  "torch": "2.11.0+cpu"
+}

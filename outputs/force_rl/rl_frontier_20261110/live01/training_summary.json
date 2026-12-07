@@ -1,0 +1,89 @@
+{
+  "run_id": "live01",
+  "training_plateaus_s": 270,
+  "critic_updates": 7396,
+  "actor_updates": 7282,
+  "new_replay_rows": 13758,
+  "replay_rows": 122837,
+  "deadline_misses": 0,
+  "failure_reasons": {
+    "user_stop": 1
+  },
+  "trace_hashes_verified": {
+    "control.jsonl": {
+      "rows": 14056,
+      "size_bytes": 117251023,
+      "sha256": "fb5a6845fb4ccd9504faf8ada3777a5afc3e965be6b1c27c6349949765bb3ea5"
+    },
+    "raw_force.jsonl": {
+      "rows": 116521,
+      "size_bytes": 51873081,
+      "sha256": "d4f41d03dcb2235eba5f4ffe4372c2017c01f518474dc781e45c4e2c85739698"
+    }
+  },
+  "disabled_feedback_observed": true,
+  "transport_closed": true,
+  "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\rl_frontier_20261110\\live01\\723ee790cd69493aaca3bbada5d6b027\\run\\rl\\last.pt",
+  "checkpoint_sha256": "aab05c5372f79ddb61ec3d8a816ec687c1b0be09cded16b86fec061deeb44763",
+  "deployment": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\rl_frontier_20261110\\live01\\723ee790cd69493aaca3bbada5d6b027\\run\\rl\\deployment.pt",
+  "deployment_sha256": "d389202864d8acab0d9e3d234f3d935275b6a1abcde90dbe66a2fb7c6ed3166e",
+  "down_steps_during_online_training": [
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 2,
+      "actor_snapshots": [
+        "sac:60700"
+      ],
+      "raw_first_entry_s": 0.5992654,
+      "raw_final_entry_s": 44.5068312,
+      "raw_min_N": 2.73605535,
+      "raw_mae_N": 0.050108382472630296,
+      "tail5_mae_N": 0.027155196733067617,
+      "first_entry_then_exit_count": 37
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 4,
+      "actor_snapshots": [
+        "sac:62200"
+      ],
+      "raw_first_entry_s": 1.1488954,
+      "raw_final_entry_s": null,
+      "raw_min_N": 0.7644283674999999,
+      "raw_mae_N": 0.12860740987119937,
+      "tail5_mae_N": 0.06017035211155373,
+      "first_entry_then_exit_count": 46
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 6,
+      "actor_snapshots": [
+        "sac:64300"
+      ],
+      "raw_first_entry_s": 0.7015179,
+      "raw_final_entry_s": 44.541419,
+      "raw_min_N": 2.8404961725,
+      "raw_mae_N": 0.07843849280586564,
+      "tail5_mae_N": 0.06783546136999996,
+      "first_entry_then_exit_count": 91
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 8,
+      "actor_snapshots": [
+        "sac:65800"
+      ],
+      "raw_first_entry_s": 1.1563709,
+      "raw_final_entry_s": 21.9470145,
+      "raw_min_N": 0.8075776275,
+      "raw_mae_N": 0.11178347987064927,
+      "tail5_mae_N": 0.04334128436254982,
+      "first_entry_then_exit_count": 15
+    }
+  ],
+  "interpretation": "Measured on rolling Actor snapshots during online training. The final saved Actor has not been replayed on hardware."
+}

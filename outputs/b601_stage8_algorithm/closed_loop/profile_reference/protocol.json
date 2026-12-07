@@ -1,0 +1,45 @@
+{
+  "status": "Additional comparator requested after original results. No learned model or prior reference retuned.",
+  "selection": "Select one of the original 64 pairs per exact calibration profile on its original tuning-only rows, using the original lexicographic criterion.",
+  "known": "Exact lookup by calibrated profile identity. No new tuning data.",
+  "novel": "Nearest of six known profiles by Euclidean distance on [log nominal stiffness, log servo time, delay_samples]; normalize each by its range among the six known profiles. Tie by profile name. No held-out force response used. This comparator is given privileged nominal physical descriptors.",
+  "original_paired": 216,
+  "new_known_profile_check": {
+    "target_N": 4,
+    "profiles": [
+      "train_soft1",
+      "train_soft2",
+      "train_firm1",
+      "train_firm2",
+      "dev_soft",
+      "dev_firm"
+    ],
+    "seeds": [
+      1709,
+      1801,
+      1907
+    ],
+    "directions": [
+      -1,
+      1
+    ],
+    "pulse_amplitude_on_off": [
+      [
+        3.0,
+        1.6,
+        2.4
+      ],
+      [
+        5.0,
+        2.2,
+        3.1
+      ]
+    ],
+    "cases_per_policy": 72,
+    "policies": [
+      "IP_unified",
+      "IP_family",
+      "IP_profile"
+    ]
+  }
+}

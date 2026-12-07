@@ -1,0 +1,62 @@
+{
+  "contract": "causal_contact_observation_v1",
+  "device": "cpu",
+  "hardware_connected": false,
+  "reference_source": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\cerebellum.py",
+  "reference_sha256": "fdf66d1029066995c662deb2ec99667103956fdb1d07639be50279731e59e2e2",
+  "checkpoints": [
+    {
+      "seed": 42,
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+      "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+      "windows": 32,
+      "max_abs_rate_difference_deg_s": 0.0
+    },
+    {
+      "seed": 43,
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed43.pt",
+      "sha256": "734d1dada4a65798f85fbc76b6ff57d9596a4bff03391e93a54ca89f01e71efa",
+      "windows": 32,
+      "max_abs_rate_difference_deg_s": 0.0
+    },
+    {
+      "seed": 44,
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed44.pt",
+      "sha256": "33ee8da0dbd65c0a7545def98e62b368456ed518f9ce408daae04dcbcbe644c3",
+      "windows": 32,
+      "max_abs_rate_difference_deg_s": 0.0
+    }
+  ],
+  "flow_rejection": "Expected matching causal regression checkpoint contract",
+  "legacy": [
+    {
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\mlp_initial_20261103\\last.pt",
+      "sha256": "5dc834ef74ed68d7d9150066692165c183d950f4192aa6a609b96400739d5156",
+      "ticks": 25,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "candidates_and_history_equal": true
+    },
+    {
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\gru_initial_20261103\\last.pt",
+      "sha256": "a2813c5226126f0664d2e84f43c30aa8776bba754ee97afdd7b008bb264a3e85",
+      "ticks": 25,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "candidates_and_history_equal": true
+    },
+    {
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\position_ablation_20261104\\gru_relative\\last.pt",
+      "sha256": "779173894c974b88234e4fd96fb7d9d78e41975f945a3544f3f37d108cef2c69",
+      "ticks": 25,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "candidates_and_history_equal": true
+    },
+    {
+      "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\position_feedback_age_ablation_20261104\\gru_relative_no_age\\last.pt",
+      "sha256": "70a3e9f59392781062d7ac0fba61410c88f9eacf3a91c4fb8604e321fdb4b62a",
+      "ticks": 25,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "candidates_and_history_equal": true
+    }
+  ],
+  "claim": "Numerical compatibility only; no hardware, timing or policy-quality claim."
+}

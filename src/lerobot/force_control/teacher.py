@@ -7,7 +7,14 @@ import math
 from dataclasses import replace
 
 from .config import TeacherConfig, finite_number, positive, validate_close_sign
-from .types import ContactReference, ControlInputs, ControlPhase, TeacherProposal
+from .types import (
+    ContactReference,
+    ControlInputs,
+    ControlPhase,
+    FeedbackStage,
+    TeacherProposal,
+    contact_feedback_stage,
+)
 
 _ACTIVE_PHASES = (
     ControlPhase.FORCE_TRACK,
@@ -36,12 +43,15 @@ class ForceTeacher:
         self.fault_reason: str | None = None
         self._revision = 0
         self._last_force_N: float | None = None
+        self._filtered_force_N: float | None = None
+        self._last_target_N: float | None = None
+        self._feedback_rebase = True
         self._first_force_submission = True
         self._release_endpoint_encoded = False
         self._hold_target_deg: float | None = None
         self._hold_speed_deg_s: float | None = None
-        self._contact_alignment_pending = False
         self._hybrid_active = False
+        self._contact_triggered = False
         self._contact_reference: ContactReference | None = None
         self._last_leader_inputs: ControlInputs | None = None
         self._phase_start_ns: int | None = None
@@ -59,8 +69,8 @@ class ForceTeacher:
 
     @property
     def contact_alignment_pending(self) -> bool:
-        """Whether slew limits left old closing lead to remove after contact."""
-        return self._contact_alignment_pending
+        """Retain the log/API field; one-shot contact resets never leave pending work."""
+        return False
 
     @property
     def hybrid_active(self) -> bool:
@@ -74,16 +84,23 @@ class ForceTeacher:
 
     def _reset(self) -> None:
         self._last_force_N = None
+        self.reset_feedback_extensions()
         self._first_force_submission = True
         self._release_endpoint_encoded = False
         self._hold_target_deg = None
         self._hold_speed_deg_s = None
-        self._contact_alignment_pending = False
         self._hybrid_active = False
+        self._contact_triggered = False
         self._contact_reference = None
         self._last_leader_inputs = None
         self._phase_start_ns = self._phase_start_q = None
         self._revision += 1
+
+    def reset_feedback_extensions(self) -> None:
+        """Rebase optional feedback on ownership changes without touching hybrid/history contracts."""
+        self._filtered_force_N = None
+        self._last_target_N = None
+        self._feedback_rebase = True
 
     @staticmethod
     def _validate_reference(now_ns: int, q_measured_deg: float, force_N: float | None = None) -> None:
@@ -126,7 +143,9 @@ class ForceTeacher:
         self._validate_reference(now_ns, q_measured_deg, force_N)
         self._reset()
         self.phase = ControlPhase.FORCE_TRACK
-        self._last_force_N = force_N
+        self._contact_triggered = mode in ("approach", "hybrid")
+        if not self._contact_triggered:
+            self._last_force_N = force_N
         if mode == "approach":
             self.phase = ControlPhase.APPROACH
         elif mode == "hybrid":
@@ -146,6 +165,7 @@ class ForceTeacher:
         self._validate_reference(now_ns, q_measured_deg)
         self._reset()
         self.phase = ControlPhase.APPROACH
+        self._contact_triggered = True
 
     def move_to(
         self,
@@ -207,7 +227,7 @@ class ForceTeacher:
         self.fault_reason = None
 
     def set_target(self, target_N: float) -> None:
-        """A reference change preserves measurement history and causes no P kick."""
+        """Preserve measurement history; an independent reference increment is submitted once."""
         self.config.validate_target(target_N)
         if self.phase == ControlPhase.FAULT:
             raise RuntimeError("a target update cannot clear a fault")
@@ -224,14 +244,22 @@ class ForceTeacher:
             self.phase == ControlPhase.APPROACH or self._hybrid_active
         ) and config.gripper_follow_speed_deg_s is None:
             raise ValueError("cannot remove approach parameters during closure")
-        gains_changed = (config.kp_deg_per_N, config.ki_deg_per_N_s) != (
+        gains_changed = (
+            config.kp_deg_per_N,
+            config.ki_deg_per_N_s,
+            config.setpoint_gain_deg_per_N,
+            config.p_force_filter_tau_s,
+        ) != (
             self.config.kp_deg_per_N,
             self.config.ki_deg_per_N_s,
+            self.config.setpoint_gain_deg_per_N,
+            self.config.p_force_filter_tau_s,
         )
         target_changed = config.force_target_N != self.config.force_target_N
         self.config = config
         if gains_changed:
             self._last_force_N = None
+            self.reset_feedback_extensions()
         if target_changed:
             self.target_version += 1
         self._revision += 1
@@ -252,30 +280,35 @@ class ForceTeacher:
             return "invalid_feedback"
         if self._hybrid_active:
             try:
-                finite_number("leader_gripper_deg", inputs.leader_gripper_deg)
-                finite_number("leader_raw_gripper_deg", inputs.leader_raw_gripper_deg)
+                finite_number("gripper_intent_deg", inputs.intent_position_deg)
+                if inputs.policy_intent is None:
+                    finite_number("leader_raw_gripper_deg", inputs.leader_raw_gripper_deg)
             except ValueError:
                 return "invalid_hybrid_leader"
             if (
-                type(inputs.leader_sequence) is not int
-                or inputs.leader_sequence < 0
-                or type(inputs.leader_captured_ns) is not int
-                or not 0 <= inputs.leader_captured_ns <= inputs.now_ns
+                type(inputs.intent_sequence) is not int
+                or inputs.intent_sequence < 0
+                or type(inputs.intent_captured_ns) is not int
+                or not 0 <= inputs.intent_captured_ns <= inputs.now_ns
             ):
                 return "invalid_hybrid_leader_evidence"
             previous = self._last_leader_inputs
             if previous is not None and (
-                inputs.leader_sequence < previous.leader_sequence
-                or inputs.leader_captured_ns < previous.leader_captured_ns
+                inputs.intent_sequence < previous.intent_sequence
+                or inputs.intent_captured_ns < previous.intent_captured_ns
             ):
                 return "nonmonotonic_hybrid_leader"
         return None
 
     def _new_leader_sample(self, inputs: ControlInputs, reference: ControlInputs | ContactReference) -> bool:
-        return (
-            inputs.leader_sequence > reference.leader_sequence
-            and inputs.leader_captured_ns > reference.leader_captured_ns
+        # Distinct planned steps may share one source observation; measured leader
+        # samples retain their original strict time-and-sequence rule.
+        later_time = (
+            inputs.intent_captured_ns >= reference.intent_captured_ns
+            if inputs.policy_intent is not None and reference.policy_intent is not None
+            else inputs.intent_captured_ns > reference.intent_captured_ns
         )
+        return inputs.intent_sequence > reference.intent_sequence and later_time
 
     def _opening_past_contact(self, inputs: ControlInputs) -> bool:
         reference = self._contact_reference
@@ -285,21 +318,21 @@ class ForceTeacher:
             or previous is None
             or not self._new_leader_sample(inputs, reference)
             or not self._new_leader_sample(inputs, previous)
-            or self.close_sign * (inputs.leader_gripper_deg - previous.leader_gripper_deg) >= -1e-8
+            or self.close_sign * (inputs.intent_position_deg - previous.intent_position_deg) >= -1e-8
         ):
             return False
-        leader = self.close_sign * inputs.leader_gripper_deg
+        leader = self.close_sign * inputs.intent_position_deg
         return (
             leader
             < min(
-                self.close_sign * reference.leader_gripper_deg,
+                self.close_sign * reference.intent_position_deg,
                 self.close_sign * reference.follower_gripper_deg,
                 self.close_sign * inputs.q_measured_deg,
             )
             - 1e-8
         )
 
-    def propose(self, inputs: ControlInputs) -> TeacherProposal:
+    def propose(self, inputs: ControlInputs, *, force_feedback: bool = True) -> TeacherProposal:
         """Compute an immutable candidate without advancing any controller state."""
         proposal = TeacherProposal(
             revision=self._revision,
@@ -327,7 +360,7 @@ class ForceTeacher:
             return proposal
         cfg = self.config
         error = cfg.force_target_N - inputs.force.mean_N
-        delta_i = delta_p = delta_contact = delta = 0.0
+        delta_i = delta_p = delta_contact = delta_setpoint = delta = 0.0
         next_phase = self.phase
         contact_reference = self._contact_reference
         tag = "inactive"
@@ -343,6 +376,7 @@ class ForceTeacher:
                 leader_captured_ns=inputs.leader_captured_ns,
                 follower_gripper_deg=inputs.q_measured_deg,
                 q_prev_sent_deg=inputs.q_prev_sent_deg,
+                policy_intent=inputs.policy_intent,
             )
         elif (
             self._hybrid_active
@@ -356,41 +390,56 @@ class ForceTeacher:
                 inputs.force.mean_N < cfg.contact_force_threshold_N
                 and previous is not None
                 and self._new_leader_sample(inputs, previous)
-                and self.close_sign * (inputs.leader_gripper_deg - previous.leader_gripper_deg) > 1e-8
+                and self.close_sign * (inputs.intent_position_deg - previous.intent_position_deg) > 1e-8
             ):
                 next_phase = ControlPhase.FOLLOW
                 contact_reference = None
-        # Keep measurement feedback continuous through contact; only the forward drive changes.
+        stage = contact_feedback_stage(self.phase, next_phase) if self._contact_triggered else None
+        settled_tracking = self.phase == next_phase == ControlPhase.FORCE_TRACK
+        feedback_active = settled_tracking and force_feedback
+        p_force = inputs.force.mean_N
+        p_filter_active = feedback_active and cfg.p_force_filter_tau_s > 0
+        previous_p_force = self._last_force_N
+        if p_filter_active and self._filtered_force_N is not None:
+            alpha = -math.expm1(-inputs.dt_control_s / cfg.p_force_filter_tau_s)
+            p_force = self._filtered_force_N + alpha * (p_force - self._filtered_force_N)
+            previous_p_force = self._filtered_force_N
+        extensions_enabled = cfg.setpoint_gain_deg_per_N > 0 or cfg.p_force_filter_tau_s > 0
         if (
-            next_phase in (ControlPhase.APPROACH, ControlPhase.FORCE_TRACK)
-            and self._last_force_N is not None
-            and not self._first_force_submission
+            feedback_active
+            and extensions_enabled
+            and self._feedback_rebase
+            and self._filtered_force_N is None
         ):
-            delta_p = -cfg.kp_deg_per_N * (inputs.force.mean_N - self._last_force_N)
-        if next_phase == ControlPhase.FORCE_TRACK:
-            if abs(error) > cfg.integral_deadband_N:
+            previous_p_force = None
+        reference = cfg.force_target_N if self._last_target_N is None else self._last_target_N
+        if not settled_tracking or self._feedback_rebase:
+            reference = cfg.force_target_N
+        if feedback_active and cfg.setpoint_gain_deg_per_N > 0:
+            delta_setpoint = cfg.setpoint_gain_deg_per_N * (cfg.force_target_N - reference)
+        if feedback_active and previous_p_force is not None and not self._first_force_submission:
+            delta_p = -cfg.kp_deg_per_N * (p_force - previous_p_force)
+        if stage == FeedbackStage.RESET:
+            delta_contact = -max(0.0, self.close_sign * (inputs.q_prev_sent_deg - inputs.q_measured_deg))
+            delta = delta_contact
+            tag = "contact_reference_reset"
+        elif next_phase == ControlPhase.FORCE_TRACK:
+            if feedback_active and abs(error) > cfg.integral_deadband_N:
                 delta_i = cfg.ki_deg_per_N_s * inputs.dt_control_s * error
-            if self.phase in (ControlPhase.APPROACH, ControlPhase.FOLLOW) or self._contact_alignment_pending:
-                # Remove closing lead from the candidate, never falsify the submitted reference.
-                # An existing opening lead is retained; contact must not pull it back closed.
-                delta_contact = -max(0.0, self.close_sign * (inputs.q_prev_sent_deg - inputs.q_measured_deg))
-            delta = delta_i + delta_p + delta_contact
+            delta = delta_i + delta_p + delta_setpoint
             tag = (
                 "deadband"
                 if abs(error) <= cfg.integral_deadband_N
                 else ("low_force_recovery" if error > 0 else "high_force_recovery")
             )
         elif next_phase in (ControlPhase.FOLLOW, ControlPhase.FOLLOW_WAIT_CLEAR):
-            delta = self.close_sign * (inputs.leader_gripper_deg - inputs.q_prev_sent_deg)
+            delta = self.close_sign * (inputs.intent_position_deg - inputs.q_prev_sent_deg)
             step = cfg.gripper_follow_speed_deg_s * inputs.dt_control_s
             delta = max(-step, min(step, delta))
             tag = "follow" if next_phase == ControlPhase.FOLLOW else "follow_wait_clear"
         elif self.phase == ControlPhase.APPROACH:
-            advance = cfg.gripper_follow_speed_deg_s * inputs.dt_control_s
-            # Falling force must not accelerate recontact beyond the requested approach speed.
-            # Negative increments remain available, with opening limits enforced by Safety.
-            delta = min(advance, advance + delta_p)
-            tag = "force_feedback_approach"
+            delta = cfg.gripper_follow_speed_deg_s * inputs.dt_control_s
+            tag = "position_approach"
         elif self.phase == ControlPhase.POSITION_HOLD:
             delta = self.close_sign * (self._hold_target_deg - inputs.q_prev_sent_deg)
             if self._hold_speed_deg_s is not None:
@@ -415,13 +464,25 @@ class ForceTeacher:
         candidate = inputs.q_prev_sent_deg + self.close_sign * delta
         rate = delta / inputs.dt_control_s
         if not all(
-            math.isfinite(value) for value in (error, delta_i, delta_p, delta_contact, delta, candidate, rate)
+            math.isfinite(value)
+            for value in (
+                error,
+                delta_i,
+                delta_p,
+                delta_contact,
+                delta_setpoint,
+                p_force,
+                delta,
+                candidate,
+                rate,
+            )
         ):
             reason = "nonfinite_control_arithmetic"
         if reason:
             next_phase = ControlPhase.FAULT
-            error = delta_i = delta_p = delta_contact = delta = rate = 0.0
+            error = delta_i = delta_p = delta_contact = delta_setpoint = delta = rate = 0.0
             candidate = inputs.q_prev_sent_deg
+        report_p_reference = feedback_active or (stage is None and force_feedback)
         return replace(
             proposal,
             next_phase=next_phase,
@@ -430,6 +491,12 @@ class ForceTeacher:
             delta_i_deg=delta_i,
             delta_p_deg=delta_p,
             delta_contact_deg=delta_contact,
+            delta_setpoint_deg=delta_setpoint,
+            p_force_N=p_force if report_p_reference else None,
+            p_filter_active=p_filter_active,
+            setpoint_reference_N=reference if report_p_reference else None,
+            teacher_feedback_active=feedback_active,
+            feedback_stage=stage,
             delta_raw_deg=delta,
             u_raw_deg_s=rate,
             q_candidate_deg=candidate,
@@ -465,20 +532,6 @@ class ForceTeacher:
             finite_number("q_sent_deg", q_sent_deg)
             if q_accepted_deg is not None:
                 finite_number("q_accepted_deg", q_accepted_deg)
-            if (
-                proposal.phase in (ControlPhase.APPROACH, ControlPhase.FOLLOW)
-                and proposal.next_phase == ControlPhase.FORCE_TRACK
-            ) or self._contact_alignment_pending:
-                # Slew/driver clipping must not discard the remaining alignment. Allow only
-                # new force-control advance and the actual wire-encoding rounding difference.
-                force_advance = max(0.0, proposal.delta_p_deg + (0.0 if i_blocked else proposal.delta_i_deg))
-                wire_rounding = 0.0 if q_accepted_deg is None else abs(q_sent_deg - q_accepted_deg)
-                lead = self.close_sign * (q_sent_deg - proposal.inputs.q_measured_deg)
-                self._contact_alignment_pending = (
-                    proposal.delta_contact_deg < 0 and lead > force_advance + wire_rounding + 1e-8
-                )
-            if proposal.next_phase != ControlPhase.FORCE_TRACK:
-                self._contact_alignment_pending = False
             if self._hybrid_active:
                 self._contact_reference = proposal.contact_reference
                 self._last_leader_inputs = proposal.inputs
@@ -493,8 +546,25 @@ class ForceTeacher:
                     and q_sent_deg == proposal.inputs.q_prev_sent_deg
                     and q_sent_deg != proposal.q_candidate_deg
                 )
-            self._last_force_N = proposal.inputs.force.mean_N
-            self._first_force_submission = False
+            if proposal.teacher_feedback_active:
+                self._last_force_N = proposal.inputs.force.mean_N
+                self._filtered_force_N = proposal.p_force_N
+                self._last_target_N = proposal.target_N
+                self._feedback_rebase = False
+                self._first_force_submission = False
+            elif proposal.feedback_stage == FeedbackStage.RESET:
+                # A submitted pure reset seeds measurement-P for the next tick.
+                # Keep setpoint rebasing until the first actual feedback decision.
+                self.reset_feedback_extensions()
+                self._last_force_N = proposal.inputs.force.mean_N
+                self._filtered_force_N = proposal.inputs.force.mean_N
+                self._first_force_submission = False
+            else:
+                # Non-feedback ownership does not retain Teacher feedback history.
+                # Preserve the historical measurement reference in direct force runs.
+                self._last_force_N = None if self._contact_triggered else proposal.inputs.force.mean_N
+                self._first_force_submission = self._contact_triggered
+                self.reset_feedback_extensions()
         self.phase = proposal.next_phase
         if self.phase == ControlPhase.DISABLED:
             self._reset()

@@ -1,0 +1,1818 @@
+{
+  "hashes_unchanged": {
+    "measure_single.py": true,
+    "run_single.py": true,
+    "session_helpers.py": true,
+    "balanced_deployment": true,
+    "frozen_ip": true
+  },
+  "source_files_checked": 1374,
+  "source_files_changed": [],
+  "runs": [
+    {
+      "run_id": "R01_balanced",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21478,
+          "size_bytes": 173935744,
+          "sha256": "1fe124ba23eca08cc96c340d88a5485930955e36de2737226cfb2129e8e9a1ec"
+        },
+        "raw_force.jsonl": {
+          "rows": 174863,
+          "size_bytes": 77827568,
+          "sha256": "a70fc607add0119ff734fecf874c885999621bddead74ffe75b0b5961eb93bcd"
+        }
+      },
+      "control_rows": 21478,
+      "raw_rows": 174863,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 146974997169800,
+          "send_end_ns": 146974997948900,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 146974997175200,
+              "send_end_ns": 146974997947600,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 146975047504800,
+              "feedback": {
+                "position_deg": -234.18617135611524,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 146974997914300,
+                "packet_hex": "aa1108170000000756257ff7fd1e1a55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 64456,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 146975047504800,
+                  "session_signature": [
+                    "COM22",
+                    45784,
+                    18508,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 146974997816500,
+                  "last_receive_timestamp_ns": 146974997914300,
+                  "first_audit_sequence": 128668,
+                  "last_audit_sequence": 128669,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 146975004782100
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9971671,
+          "min_N": 4.971481217499999,
+          "max_N": 4.993546179999999
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.99784,
+          "min_N": 9.968459724999999,
+          "max_N": 10.00082167
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9973989,
+          "min_N": 9.9483560925,
+          "max_N": 10.0474032575
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9974202,
+          "min_N": 9.9620854025,
+          "max_N": 10.0062153275
+        }
+      ],
+      "submitted_model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.33757930000013,
+        "iae_Ns": 26.816852119119297,
+        "mae_N": 0.06379836931015816,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R02_ip",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21279,
+          "size_bytes": 140712721,
+          "sha256": "7e7ae450dd526592dc26cb141d8d37dbaa742586def516e0099699dc4921362d"
+        },
+        "raw_force.jsonl": {
+          "rows": 174103,
+          "size_bytes": 77503740,
+          "sha256": "cbdea66695d2c89d7447b189c4685a10bd530f9eac0043cfd5d5658a035d7566"
+        }
+      },
+      "control_rows": 21279,
+      "raw_rows": 174103,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "None"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 147481172032800,
+          "send_end_ns": 147481172865900,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 147481172038200,
+              "send_end_ns": 147481172864600,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 147481222551600,
+              "feedback": {
+                "position_deg": -233.53046319048144,
+                "velocity_rad_s": -0.0805860805860803,
+                "status_code": 0,
+                "receive_timestamp_ns": 147481172836100,
+                "packet_hex": "aa1108170000000756437fa7e11e1b55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 63859,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 147481222551600,
+                  "session_signature": [
+                    "COM22",
+                    41456,
+                    42896,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 147481172807300,
+                  "last_receive_timestamp_ns": 147481172836100,
+                  "first_audit_sequence": 127384,
+                  "last_audit_sequence": 127385,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 147481179624200
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9973288,
+          "min_N": 4.970990884999999,
+          "max_N": 4.9773652075
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9975618,
+          "min_N": 9.945904429999999,
+          "max_N": 10.03808694
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9974066,
+          "min_N": 9.9767953775,
+          "max_N": 10.0160219775
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9979534,
+          "min_N": 9.969440389999999,
+          "max_N": 9.985621362499998
+        }
+      ],
+      "submitted_model_ids": [
+        "None"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.21781789999994,
+        "iae_Ns": 32.21282958170695,
+        "mae_N": 0.07665745765538362,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R03_ip",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21501,
+          "size_bytes": 142198630,
+          "sha256": "8456f69091cd8647f0be841211c80c44a30d729847baf77752c782a8d2ab7f1c"
+        },
+        "raw_force.jsonl": {
+          "rows": 176368,
+          "size_bytes": 78469491,
+          "sha256": "2b4ed9f777ca8992f8f809936f2c2d24771a4faacccf0e9964276eb886bede75"
+        }
+      },
+      "control_rows": 21501,
+      "raw_rows": 176368,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "None"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 148067993587500,
+          "send_end_ns": 148067994891000,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 148067993595500,
+              "send_end_ns": 148067994888600,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 148068044175800,
+              "feedback": {
+                "position_deg": -234.5358823777866,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 148067994821700,
+                "packet_hex": "aa1108170000000756157ff7ed1f1b55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 64525,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 148068044175800,
+                  "session_signature": [
+                    "COM22",
+                    19844,
+                    47020,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 148067994667700,
+                  "last_receive_timestamp_ns": 148067994821700,
+                  "first_audit_sequence": 128767,
+                  "last_audit_sequence": 128768,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 148068001675600
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9975062,
+          "min_N": 4.9685392225,
+          "max_N": 4.9754038775
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9970441,
+          "min_N": 9.97140172,
+          "max_N": 9.989544022499999
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9973654,
+          "min_N": 9.961104737499998,
+          "max_N": 10.017492975
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9977196,
+          "min_N": 9.967969392499999,
+          "max_N": 9.986111694999998
+        }
+      ],
+      "submitted_model_ids": [
+        "None"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.27747209999995,
+        "iae_Ns": 29.72660437732253,
+        "mae_N": 0.07073090125147,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R04_balanced",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21297,
+          "size_bytes": 172572160,
+          "sha256": "6063a5295f0cae598c9e97417e9e98282716257304ccf136b89e99cfcbd0c84d"
+        },
+        "raw_force.jsonl": {
+          "rows": 174420,
+          "size_bytes": 77655432,
+          "sha256": "69cea9b3bd777ba19f134ebf7bf23ece8f4c194a386f3c744f7a4ee735dcb46f"
+        }
+      },
+      "control_rows": 21297,
+      "raw_rows": 174420,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 148651688179300,
+          "send_end_ns": 148651688919400,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 148651688186000,
+              "send_end_ns": 148651688918000,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 148651738636900,
+              "feedback": {
+                "position_deg": -235.60687238165517,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 148651688890400,
+                "packet_hex": "aa1108170000000755e47ff7eb1f1b55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 63913,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 148651738636900,
+                  "session_signature": [
+                    "COM22",
+                    37932,
+                    18148,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 148651688862900,
+                  "last_receive_timestamp_ns": 148651688890400,
+                  "first_audit_sequence": 127490,
+                  "last_audit_sequence": 127491,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 148651695342600
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9971113,
+          "min_N": 4.969519887499999,
+          "max_N": 4.980797534999999
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9976784,
+          "min_N": 9.95963374,
+          "max_N": 9.980718037499999
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9979089,
+          "min_N": 9.9307041225,
+          "max_N": 10.064564895
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9974725,
+          "min_N": 9.91060049,
+          "max_N": 10.0277899575
+        }
+      ],
+      "submitted_model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.2773740999999,
+        "iae_Ns": 27.07174825315381,
+        "mae_N": 0.06441400351643106,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R05_balanced",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21252,
+          "size_bytes": 172320750,
+          "sha256": "0639ba227533d6c470ca4ea75a1dc1b7221e88715c642e28e55d8a8ffeb6ad38"
+        },
+        "raw_force.jsonl": {
+          "rows": 173886,
+          "size_bytes": 77388948,
+          "sha256": "1def1651d0ecf3dbb989d6f33ded0a820469e1eab911f804195c28067cc13661"
+        }
+      },
+      "control_rows": 21252,
+      "raw_rows": 173886,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 149407588983300,
+          "send_end_ns": 149407589700600,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 149407588988500,
+              "send_end_ns": 149407589699100,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 149407639338900,
+              "feedback": {
+                "position_deg": -235.10416278800258,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 149407589673000,
+                "packet_hex": "aa1108170000000755fb7ff8131f1c55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 63778,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 149407639338900,
+                  "session_signature": [
+                    "COM22",
+                    28680,
+                    39276,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 149407589645000,
+                  "last_receive_timestamp_ns": 149407589673000,
+                  "first_audit_sequence": 127252,
+                  "last_audit_sequence": 127253,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 149407596796600
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9970742,
+          "min_N": 4.9763845425,
+          "max_N": 4.98766219
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.997435,
+          "min_N": 9.913542484999999,
+          "max_N": 10.010137987499999
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9975069,
+          "min_N": 9.935607447499999,
+          "max_N": 10.046422592499999
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": false,
+          "coverage_s": 2.9974953,
+          "min_N": 9.88706453,
+          "max_N": 10.0719198825
+        }
+      ],
+      "submitted_model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.29714970000003,
+        "iae_Ns": 32.28234423976077,
+        "mae_N": 0.07680838250462388,
+        "is_full_protocol": true
+      },
+      "control_raw_discrepancy": {
+        "control_final_s": 40.0412241,
+        "raw_final_s": 11.6670752,
+        "control_gaps_over_40ms": [
+          {
+            "time_s": 40.0412241,
+            "gap_ms": 40.95130000000324,
+            "force_N": 0.9855683249999999
+          }
+        ],
+        "interpretation": "Control continuity gate resets dwell even when Raw remains in band; not a late force excursion."
+      }
+    },
+    {
+      "run_id": "R06_ip",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21328,
+          "size_bytes": 140936238,
+          "sha256": "57758b1298a23042e9bb071f7841439a05941811c334527132a6ca6e6bb02b51"
+        },
+        "raw_force.jsonl": {
+          "rows": 174465,
+          "size_bytes": 77673696,
+          "sha256": "ee87df5eef81f1488883ac851899cc57a8781cf128484441b76059c24ba5f41f"
+        }
+      },
+      "control_rows": 21328,
+      "raw_rows": 174465,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "None"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 149982190416600,
+          "send_end_ns": 149982191379300,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 149982190426500,
+              "send_end_ns": 149982191378200,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 149982241000300,
+              "feedback": {
+                "position_deg": -234.44845462236876,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 149982191353100,
+                "packet_hex": "aa1108170000000756197ff8071f1c55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 64006,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 149982241000300,
+                  "session_signature": [
+                    "COM22",
+                    32816,
+                    8872,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 149982191330400,
+                  "last_receive_timestamp_ns": 149982191353100,
+                  "first_audit_sequence": 127696,
+                  "last_audit_sequence": 127697,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 149982197263300
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9972443,
+          "min_N": 4.9773652075,
+          "max_N": 4.982268532499999
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9976203,
+          "min_N": 9.94002044,
+          "max_N": 10.042990265
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9969077,
+          "min_N": 9.9767953775,
+          "max_N": 9.995918345
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9973784,
+          "min_N": 9.966988727499999,
+          "max_N": 10.0189639725
+        }
+      ],
+      "submitted_model_ids": [
+        "None"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.317355,
+        "iae_Ns": 26.40961880485965,
+        "mae_N": 0.0628325680362631,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R07_ip",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21296,
+          "size_bytes": 140687858,
+          "sha256": "de664b93aa483284100f025731872d0b9e5ed4f3b51af7ef8165d92dfce11676"
+        },
+        "raw_force.jsonl": {
+          "rows": 174172,
+          "size_bytes": 77477781,
+          "sha256": "2bb593b1551a86167abb8c3b31fefbe52b2e57ac1642ac0cf5123f1233e6c860"
+        }
+      },
+      "control_rows": 21296,
+      "raw_rows": 174172,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "None"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 150526173321800,
+          "send_end_ns": 150526174120600,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 150526173328000,
+              "send_end_ns": 150526174119600,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 150526223764900,
+              "feedback": {
+                "position_deg": -234.05502972298848,
+                "velocity_rad_s": 0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 150526174094100,
+                "packet_hex": "aa11081700000007562b800812201c55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 63910,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 150526223764900,
+                  "session_signature": [
+                    "COM22",
+                    47072,
+                    10984,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 150526174070500,
+                  "last_receive_timestamp_ns": 150526174094100,
+                  "first_audit_sequence": 127490,
+                  "last_audit_sequence": 127491,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 150526180026000
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9974273,
+          "min_N": 4.969519887499999,
+          "max_N": 4.9754038775
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.997357,
+          "min_N": 9.966988727499999,
+          "max_N": 9.977285709999999
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9970397,
+          "min_N": 9.9620854025,
+          "max_N": 10.0366159425
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9969928,
+          "min_N": 9.956691745,
+          "max_N": 10.023376965
+        }
+      ],
+      "submitted_model_ids": [
+        "None"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.2974494999999,
+        "iae_Ns": 28.362403439062863,
+        "mae_N": 0.06748174054542501,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R08_balanced",
+      "original_complete": true,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 21295,
+          "size_bytes": 172738787,
+          "sha256": "263239d0bac85ea764f6df32458d91d039da3e3d90c8ce793e36bd28cd827208"
+        },
+        "raw_force.jsonl": {
+          "rows": 174142,
+          "size_bytes": 77519097,
+          "sha256": "39a7fbf8dd6e13c513c6a534e977acb304fd34e3bea4572605874dc16a1d13eb"
+        }
+      },
+      "control_rows": 21295,
+      "raw_rows": 174142,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 0,
+      "deadline_misses": 0,
+      "errors": [],
+      "failure_reasons": {
+        "user_stop": 1
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "user_stop",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 151055186620100,
+          "send_end_ns": 151055187691700,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 151055186628700,
+              "send_end_ns": 151055187689900,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 151055237220300,
+              "feedback": {
+                "position_deg": -233.6178909458993,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 151055187646100,
+                "packet_hex": "aa11081700000007563f7ff7fd201c55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 63907,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 151055237220300,
+                  "session_signature": [
+                    "COM22",
+                    26148,
+                    41140,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 151055187599100,
+                  "last_receive_timestamp_ns": 151055187646100,
+                  "first_audit_sequence": 127580,
+                  "last_audit_sequence": 127581,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 151055193606400
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [
+        {
+          "ordinal": 1,
+          "from_N": 5.0,
+          "to_N": 3.0,
+          "pass_gate": true,
+          "coverage_s": 2.9977238,
+          "min_N": 4.972461882499999,
+          "max_N": 4.98570086
+        },
+        {
+          "ordinal": 3,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.997858,
+          "min_N": 9.972382385,
+          "max_N": 9.991505352499999
+        },
+        {
+          "ordinal": 5,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9968374,
+          "min_N": 9.9699307225,
+          "max_N": 9.980718037499999
+        },
+        {
+          "ordinal": 7,
+          "from_N": 10.0,
+          "to_N": 1.0,
+          "pass_gate": true,
+          "coverage_s": 2.9974023,
+          "min_N": 9.946885094999999,
+          "max_N": 10.045932259999999
+        }
+      ],
+      "submitted_model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "whole_evaluation": {
+        "support_s": 420.2775628999999,
+        "iae_Ns": 28.240251932470194,
+        "mae_N": 0.06719428878764491,
+        "is_full_protocol": true
+      }
+    },
+    {
+      "run_id": "R09_balanced",
+      "original_complete": false,
+      "files_hash_verified": {
+        "control.jsonl": {
+          "rows": 2877,
+          "size_bytes": 22976049,
+          "sha256": "942c21ef1a1315feadd83b4ed920465843f9190ced6bad5cd03548fe559263f3"
+        },
+        "raw_force.jsonl": {
+          "rows": 24130,
+          "size_bytes": 10694062,
+          "sha256": "3d4d9d2e2e4615c5b019655bb5937bb82d04b8a76fed951b639f7ff3d8b8fbf2"
+        }
+      },
+      "control_rows": 2877,
+      "raw_rows": 24130,
+      "formal_runtime_equal_to_final": {
+        "teacher": true,
+        "safety": true,
+        "runtime": true,
+        "b601": true,
+        "sensors": true
+      },
+      "model_ids": [
+        "None",
+        "deploy:5a521a196d84"
+      ],
+      "actor_updates": [
+        0
+      ],
+      "critic_updates": [
+        0
+      ],
+      "actor_updates_enabled_count": 0,
+      "clips": {},
+      "safety_overrides": 2,
+      "deadline_misses": 0,
+      "errors": [
+        "RuntimeError: decision_expired"
+      ],
+      "failure_reasons": {
+        "decision_expired": 2
+      },
+      "shutdown": {
+        "transport_closed": true,
+        "fault_disposition": {
+          "action": "disable_gripper",
+          "status": "submitted",
+          "reason": "decision_expired",
+          "hardware_ack": "unknown",
+          "hardware_stop_confirmed": false,
+          "send_start_ns": 151202773749200,
+          "send_end_ns": 151202778399700,
+          "error": null,
+          "per_joint_results": [
+            {
+              "name": "gripper",
+              "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+              "status": "submitted",
+              "send_start_ns": 151202773755600,
+              "send_end_ns": 151202778397200,
+              "hardware_ack": "unknown",
+              "error": null,
+              "intermediate_feedback": [],
+              "intermediate_feedback_byte_limit": 256,
+              "receive_budget_s": 0.05,
+              "receive_deadline_ns": 151202827527900,
+              "feedback": {
+                "position_deg": -228.85307827562693,
+                "velocity_rad_s": -0.0073260073260073,
+                "status_code": 0,
+                "receive_timestamp_ns": 151202777616000,
+                "packet_hex": "aa1108170000000757197ff8221f1c55",
+                "time_source": "host_receive_no_device_request_token",
+                "rx_context": {
+                  "operation": 8653,
+                  "source": "fault_disable_feedback",
+                  "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                  "deadline_ns": 151202827527900,
+                  "session_signature": [
+                    "COM22",
+                    46588,
+                    45396,
+                    [
+                      [
+                        "gripper",
+                        7,
+                        23,
+                        "4310"
+                      ]
+                    ],
+                    [
+                      [
+                        "gripper",
+                        21,
+                        12.5
+                      ],
+                      [
+                        "gripper",
+                        22,
+                        30.0
+                      ],
+                      [
+                        "gripper",
+                        23,
+                        10.0
+                      ]
+                    ],
+                    [
+                      "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                      "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                      1792050337819406000,
+                      -300.0,
+                      0.0
+                    ],
+                    [
+                      [
+                        "gripper",
+                        "force_pos",
+                        -270.0,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "first_receive_timestamp_ns": 151202777616000,
+                  "last_receive_timestamp_ns": 151202777616000,
+                  "first_audit_sequence": 17219,
+                  "last_audit_sequence": 17219,
+                  "inherited": false
+                },
+                "position_within_limits": true
+              }
+            }
+          ],
+          "outstanding_query_before_disable": null,
+          "query_write_inflight_before_disable": null,
+          "disabled_feedback_observed": true,
+          "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+          "outstanding_query_accounted": true
+        },
+        "device_io_evidence": {
+          "events": [],
+          "complete": true,
+          "correlation": "host_rx_only_no_request_token",
+          "hardware_ack": "unknown",
+          "outstanding_query": null,
+          "query_write_inflight": null,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0,
+          "command_feedback_group": null,
+          "consumed_command_feedback_group": null,
+          "retained_rx_hex": "",
+          "rx_poison": null
+        },
+        "completed_ns": 151202793843500
+      },
+      "raw_invalid_samples": 0,
+      "initial_gate": [],
+      "submitted_model_ids": [
+        "deploy:5a521a196d84"
+      ],
+      "whole_evaluation": {
+        "support_s": 52.3173154,
+        "iae_Ns": 1.089861512958615,
+        "mae_N": 0.020831755311332644,
+        "is_full_protocol": false
+      }
+    }
+  ]
+}

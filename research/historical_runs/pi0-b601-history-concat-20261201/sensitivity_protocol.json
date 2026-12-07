@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "cohort": "Use exactly the frozen primary hold_from_hold_refill mask.",
+  "comparison": "Freeze the measured gripper opening q_measured_deg at the same chunk origin for all subsequent targets in that chunk. Verify it is the measurement in the public state. Compute mean absolute error in degrees against the same successful demonstration commands.",
+  "purpose": "Secondary comparison using exclusively a scalar seen by all policies. Preserve the official keep-last-submitted baseline and primary protocol."
+}

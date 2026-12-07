@@ -84,6 +84,7 @@ class PolicyServer(services_pb2_grpc.AsyncInferenceServicer):
         self.policy_type = None
         self.lerobot_features = None
         self.actions_per_chunk = None
+        self.rename_map = {}
         self.policy = None
         self.preprocessor: PolicyProcessorPipeline[dict[str, Any], dict[str, Any]] | None = None
         self.postprocessor: PolicyProcessorPipeline[PolicyAction, PolicyAction] | None = None
@@ -145,6 +146,7 @@ class PolicyServer(services_pb2_grpc.AsyncInferenceServicer):
         self.policy_type = policy_specs.policy_type  # act, pi0, etc.
         self.lerobot_features = policy_specs.lerobot_features
         self.actions_per_chunk = policy_specs.actions_per_chunk
+        self.rename_map = policy_specs.rename_map
 
         policy_class = get_policy_class(self.policy_type)
 
@@ -309,13 +311,20 @@ class PolicyServer(services_pb2_grpc.AsyncInferenceServicer):
 
         return False
 
-    def _time_action_chunk(self, t_0: float, action_chunk: list[torch.Tensor], i_0: int) -> list[TimedAction]:
+    def _time_action_chunk(
+        self, t_0: float, action_chunk: list[torch.Tensor], i_0: int, *, metadata: dict | None = None
+    ) -> list[TimedAction]:
         """Turn a chunk of actions into a list of TimedAction instances,
         with the first action corresponding to t_0 and the rest corresponding to
         t_0 + i*environment_dt for i in range(len(action_chunk))
         """
         return [
-            TimedAction(timestamp=t_0 + i * self.config.environment_dt, timestep=i_0 + i, action=action)
+            TimedAction(
+                timestamp=t_0 + i * self.config.environment_dt,
+                timestep=i_0 + i,
+                action=action,
+                metadata=dict(metadata or {}),
+            )
             for i, action in enumerate(action_chunk)
         ]
 
@@ -343,6 +352,8 @@ class PolicyServer(services_pb2_grpc.AsyncInferenceServicer):
             observation_t.get_observation(),
             self.lerobot_features,
             self.policy_image_features,
+            getattr(self.policy.config, "input_features", {}),
+            self.rename_map,
         )
         prepare_time = time.perf_counter() - start_prepare
 
@@ -383,10 +394,20 @@ class PolicyServer(services_pb2_grpc.AsyncInferenceServicer):
 
         """5. Convert to TimedAction list"""
         action_chunk = self._time_action_chunk(
-            observation_t.get_timestamp(), list(action_tensor), observation_t.get_timestep()
+            observation_t.get_timestamp(),
+            list(action_tensor),
+            observation_t.get_timestep(),
+            metadata={
+                **getattr(observation_t, "metadata", {}),
+                "server_prepare_s": prepare_time,
+                "server_preprocess_s": preprocessing_time,
+                "server_inference_s": inference_time,
+            },
         )
         postprocess_stops = time.perf_counter()
         postprocessing_time = postprocess_stops - start_postprocess
+        for action in action_chunk:
+            action.metadata["server_postprocess_s"] = postprocessing_time
 
         self.logger.info(
             f"Observation {observation_t.get_timestep()} | "

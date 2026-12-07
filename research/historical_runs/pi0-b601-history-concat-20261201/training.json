@@ -1,0 +1,85 @@
+{
+  "arm": "state_concat",
+  "updates": 512,
+  "schedule_sha": "690e9b955ab08f0d8102ebff9b982e16d7e354a0e738f609f949c880e2870936",
+  "seed": 42,
+  "common_base_initial_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+  "initial_parameter_sha": "432a4dc50d69abc68859ace81a4e56d3d0e777eabad757b771c2edc68f0126b5",
+  "init_encoder_file_sha": "def3b887a90c90d5147a43db1391177e1aa12f9c53b8ac58eb18b410876c6883",
+  "encoder_param_initial_sha": "ea6f30b05b56f1194d3debf60b4d04cbe3b79e104c3661bbd048419f7106f4ff",
+  "encoder_param_final_sha": "c27e688a335e252e95bab43151c97fdaae539342a690abd1de7186a366dbf1a4",
+  "head_signature": "2e1f02d80fae7c3d9682f045ebdcdaf3940d682cb743be8d2f8cc468a0ce0de2",
+  "training_release_runs": [
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+    "59db3149-aa21-4f5c-bcf7-ed3586188990",
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+    "f9d458c7-f242-4f30-84ba-466da9a2d813"
+  ],
+  "sampled_release_windows": 66,
+  "nonzero_encoder_gradient_steps": 512,
+  "active_windows": 512,
+  "matched_original_frames_and_learning_rates": 512,
+  "native_window_ms": 1500,
+  "parameters": {
+    "model.action_out_proj.weight": [
+      32,
+      1024
+    ],
+    "model.action_out_proj.bias": [
+      32
+    ],
+    "model.state_proj.weight": [
+      1024,
+      32
+    ],
+    "model.state_proj.bias": [
+      1024
+    ],
+    "model.mode_head.weight": [
+      50,
+      1024
+    ],
+    "model.mode_head.bias": [
+      50
+    ],
+    "history_encoder.conv.0.weight": [
+      8,
+      2,
+      9
+    ],
+    "history_encoder.conv.0.bias": [
+      8
+    ],
+    "history_encoder.conv.2.weight": [
+      8,
+      8,
+      5
+    ],
+    "history_encoder.conv.2.bias": [
+      8
+    ],
+    "history_encoder.projection.weight": [
+      1024,
+      18
+    ]
+  },
+  "trainable_parameter_count": 136754,
+  "fusion_checks": {
+    "encoder_equivalence_error": 0.0,
+    "block_affine_max_error": 7.152557373046875e-07,
+    "state_width": 50,
+    "expert_suffix_slots": 51,
+    "history_parameter_count": 18912
+  },
+  "fusion": "One state token from linear(cat([padded current state, native pooled history]), cat([W_state,W_native_projection],dim=1), state_bias)",
+  "missing_history": "zero 18-feature block",
+  "implementation_sha": "e7408acc4ad22fe1902fd71ddb96431e7326d6adef8d1b30cee2334919ed4956",
+  "gpu": "Tesla V100-PCIE-32GB",
+  "node": "fat01",
+  "torch": "2.11.0+cu126",
+  "job": "1890644"
+}

@@ -1,0 +1,9 @@
+{
+  "error_band_n": null,
+  "dwell_s": null,
+  "max_gap_s": null,
+  "tail_s": null,
+  "minimum_coverage": null,
+  "required_in_band_fraction": null,
+  "window_s": null
+}

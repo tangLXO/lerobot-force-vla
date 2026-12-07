@@ -1,0 +1,134 @@
+{
+  "epochs": 16,
+  "batch_size": 256,
+  "seeds": [
+    42,
+    43
+  ],
+  "adamw_lr": 0.0003,
+  "weight_decay": 0.01,
+  "selection": "fixed last epoch",
+  "loss": "weighted normalized velocity MSE; auxiliary normalized I/P MSE weight 0.25",
+  "row_weight": "1/2 prior corpus, 1/2 eight newly added training runs; all real rows once per epoch",
+  "aux_mean_deg_s": [
+    4.812623082901389,
+    -1.4085693360463742
+  ],
+  "aux_std_deg_s": [
+    14.102715170490445,
+    19.303205393582445
+  ],
+  "freeze_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "target_values_valid_history_N": {
+    "base/train": [
+      3.0,
+      5.0
+    ],
+    "prior_finetune/train": [
+      5.0
+    ],
+    "multicontact/train": [
+      2.0,
+      3.0,
+      4.0,
+      5.0
+    ],
+    "multicontact/held_out": [
+      5.0
+    ]
+  },
+  "large_lead_threshold_deg": 4.072536958964065,
+  "sources": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\manifest.json": "dacac125e4664f891d25ad56f996e1e067c7932ab573f14931a502e63fb71dd5",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a.npz": "9795838d1b8b52cfadbf562b5e232d6babad01df6f1923e5bdd32e2fdab9ed03",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\cfa41abc-2061-47a8-9fb0-7727aa0b661f.npz": "3b4cbfc8644794839c6e388ba400dbb46d9b17306f22a51de7dd233c9e92515e",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\d4b708a1-3983-4bbb-a09b-34797eba5225.npz": "66f7dfee2d4d2b384181b287104713b3c2a1315beee120bca3699f1e3cfb6116",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\0be99e64-489c-41ac-a941-d4b46821d3e9.npz": "b0b68d68459b63fefcd9821313d6bf8f5c893bce29275928bc40f2f757ec8e80",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3.npz": "5599a8cc84a9dde3aafb3bb96163c4f86999b0decc77a6530904f2ef15ded860",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\a54c6473-5daa-4b27-a599-1dc488ff9954.npz": "c66005c55232bb8684883eae0f6433a12d4bd36d4b7991e0f00f2fc8ac82686d",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\protocol.json": "10785347c6922d5bef5c2c48cde1d12afc6d5e458a2ed3e061aab53130ad0f7b",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\01_next_tick\\run\\stream\\control.jsonl": "0a36dbb9159caa75ce8bb09e73bc46e81b1981643e34fbacf7f0eafab7ccc74b",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\04_next_tick\\run\\stream\\control.jsonl": "44f5f336b4980d1ffe894bed782fc3e766570064af40f242f448897e265b33bd",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\01_next_tick\\run\\stream\\control.jsonl": "27c121533aa5b6d08556e507c011b4203a50a8b429b6e01f8b09967ed319f458",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\04_next_tick\\run\\stream\\control.jsonl": "57e0b59a4389a6515e0611affae63e747bde6d1c9c3ce2b450631e11cea47c63",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\model_development_20261126\\teacher_pilot_index.json": "5844c18208637aa60229616d275f06de75054017f76b770e9135db372546c648",
+    "C:\\Users\\BEAR\\work\\force-vla\\runs\\pi0-b601-history-learning-20261201\\annotations.csv": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+    "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-offline-batch1-20261201\\gru\\ticks.csv": "fde96502591652952bc8e0e901f794d98445b2cd7479c0c0dc66a483e25f9591",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_transfer_20261119\\meta\\teacher_episodes\\0ac3c9de-f15f-4f0c-8520-23629c73c002.json": "28beb0c29681782488bc3bbdf7e65d43acd2ffb3f657d7a40cbefccc1e3d465a",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_transfer_20261119\\teacher\\0ac3c9de-f15f-4f0c-8520-23629c73c002\\control.jsonl": "ec40ba7ce7d156287cef88e3570c5352a248ca898de4187d545d7bc88858e202",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\confirm_plush_5N\\meta\\teacher_episodes\\86dbcbf3-bc73-422a-90e2-e90f31b715cf.json": "c12973b4a55ef8c43f87b0eb6febd061c928c447ba81b5e47fc169dd6768df69",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\confirm_plush_5N\\teacher\\86dbcbf3-bc73-422a-90e2-e90f31b715cf\\control.jsonl": "ae30f27bb38676544df89171591823ff2f51fbee7fcfe3a8e4116235b4c35932",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_01_retry1\\meta\\teacher_episodes\\b5cab658-8cf1-426c-8ccd-afb091f3e12e.json": "ee12fe22923495ecbff2c65d8c6fe12b64c903f4543a34a7f0f33b322e0b0a64",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_01_retry1\\teacher\\b5cab658-8cf1-426c-8ccd-afb091f3e12e\\control.jsonl": "7ad7a1e0614bd107142ecf65d84dfbbb82e79049e00f58244796d18ae8093359",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_02_retry1\\meta\\teacher_episodes\\b2c85449-9889-4ff7-bc95-aa05abd52577.json": "a305179bdd218c60ef5e746f173a05e35d75706a5a8ae10a043010db6ca46df3",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_02_retry1\\teacher\\b2c85449-9889-4ff7-bc95-aa05abd52577\\control.jsonl": "f265af08fc5d528f92bb399233bbc182ff4b7a6d9e83a5f6e40420be0bc3d44d",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_03_retry1\\meta\\teacher_episodes\\6af1523d-b8b4-415d-8f90-df9bb47ec18c.json": "7798689e0cb6880d3cd4c77484cedf353093774ff1203f8beea094a0dd2f578d",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_03_retry1\\teacher\\6af1523d-b8b4-415d-8f90-df9bb47ec18c\\control.jsonl": "deebdf9ce141057581c98897c5752738be73935512644295af768a5ad711a419",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_04\\meta\\teacher_episodes\\5a36c5e7-6440-4911-b518-56b0304b0a1b.json": "0f5543549a885f799105b215f7dc2f9d2d116ae583875bd1136530f2db0a78d1",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\pilot5_04\\teacher\\5a36c5e7-6440-4911-b518-56b0304b0a1b\\control.jsonl": "0928c4e84aec242052ecce19fcd6b1ccfc05230fbe4baabfb6fa2b03716ecf76",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T01\\meta\\teacher_episodes\\791a1d3b-8ae6-4f88-b777-5ebf4cfc6886.json": "9c0416167f6da40683e6735fb514a7088999b06279d941193e807cf434b7b3c3",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T01\\teacher\\791a1d3b-8ae6-4f88-b777-5ebf4cfc6886\\control.jsonl": "148fb452d1557b6932adffba81bc98e980c3f49df34eec3139754f56d643a635",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T02_retry1\\meta\\teacher_episodes\\016281b3-cdf5-4cfc-b22a-dd5d05359e71.json": "ba2531a3a62e5bf5e996442f3e3939ccdc5f95c98ecf5fabde9c877ce94a5b4e",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T02_retry1\\teacher\\016281b3-cdf5-4cfc-b22a-dd5d05359e71\\control.jsonl": "e45b626318b239fc586cd2e16f74ed3571cb00dc03065bc74887b668257fe78d",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T03\\meta\\teacher_episodes\\f7279bd2-1008-45e5-a87d-f10450318ba0.json": "53b95b4096b76aaad3a95cf247b90628983abf3e840e533a1ccfc236fc59be8b",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T03\\teacher\\f7279bd2-1008-45e5-a87d-f10450318ba0\\control.jsonl": "0ab9588363b5751f1f89319fe657f6e71a9026678868092ac5380cad9ba15dd2",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T04_retry1\\meta\\teacher_episodes\\a7244a0d-c226-4ffb-8ad4-21d7d2696411.json": "dde0ce4ae6863a2927656eb3aca8823854ff20445705cdc94f518560ca3f8772",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\ip_crossover_round1_20261119\\T04_retry1\\teacher\\a7244a0d-c226-4ffb-8ad4-21d7d2696411\\control.jsonl": "883835b65809f75a133d84ec7eaf2c96ec016189130c63189c8a183699af1cd5"
+  },
+  "feature_names": [
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "force_target_N",
+    "force_error_N",
+    "reference_lead_deg",
+    "dt_control_s",
+    "force_age_s",
+    "contact_estimate"
+  ],
+  "torch": "2.11.0+cu128",
+  "device": "NVIDIA GeForce RTX 5070",
+  "train_counts": {
+    "base": 9584,
+    "prior_finetune": 611,
+    "multicontact": 2237
+  },
+  "train_runs": [
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+    "57dcd059-0aa9-4e7f-b7d0-1f813767edc0",
+    "59db3149-aa21-4f5c-bcf7-ed3586188990",
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+    "82fb8e0b-0e23-4291-a4f3-719b880d9f48",
+    "87c39161-3ad2-4e96-b8d5-ae7a28cb9582",
+    "8fe79c32-a0a5-4f53-ac7f-9dca29f41047",
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+    "f774ca43-80c1-4846-be07-7abf2ab0541c",
+    "f9d458c7-f242-4f30-84ba-466da9a2d813",
+    "fc360db2-14d1-4ec5-92a2-d417fe004a9b"
+  ],
+  "dev_runs": [
+    "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
+  ],
+  "variants": [
+    "total",
+    "ip",
+    "object",
+    "object_ip",
+    "no_force"
+  ],
+  "code_hashes": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\examples\\force_student\\train_multicontact.py": "0baeedcbf58f45fed47e4d23a1712e9844e8edfb2b5cc5e0b447c31ac7dd239f",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\examples\\force_student\\multicontact_data.py": "4c7aab9a68bb788be0aaec237dfb5aee5740e19efdf456db968db4825eacdc29",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\multicontact.py": "3377ffb76a2c21827ede2d0bba393a7f3abb1216b9ce9b19a9482e99115bf121"
+  }
+}

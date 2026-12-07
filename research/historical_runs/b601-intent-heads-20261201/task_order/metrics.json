@@ -1,0 +1,586 @@
+{
+  "current": [
+    {
+      "run_uid": "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        38
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 406,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 456,
+      "teacher_open": 922,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "f9d458c7-f242-4f30-84ba-466da9a2d813",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        2,
+        32
+      ],
+      "air_release": [
+        0,
+        41
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 1306,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 1356,
+      "teacher_open": 1593,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "split": "held_out",
+      "last_50_before_contact": [
+        50,
+        50
+      ],
+      "after_release_authorized": [
+        50,
+        672
+      ],
+      "air_release": [
+        0,
+        85
+      ],
+      "stable_before_master_release": [
+        0,
+        6
+      ],
+      "stable_before_teacher_release": [
+        0,
+        28
+      ],
+      "first_grasp_before_contact": 184,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 387,
+      "teacher_open": 656,
+      "visual_stable": 628
+    },
+    {
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "split": "held_out",
+      "last_50_before_contact": [
+        50,
+        50
+      ],
+      "after_release_authorized": [
+        110,
+        657
+      ],
+      "air_release": [
+        3,
+        65
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        17,
+        17
+      ],
+      "first_grasp_before_contact": 173,
+      "first_release_while_teacher_holds": 605,
+      "teacher_contact": 451,
+      "teacher_open": 682,
+      "visual_stable": 665
+    },
+    {
+      "run_uid": "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        40
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 381,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 431,
+      "teacher_open": 641,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        1,
+        32
+      ],
+      "air_release": [
+        0,
+        33
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 335,
+      "first_release_while_teacher_holds": 622,
+      "teacher_contact": 385,
+      "teacher_open": 623,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        39
+      ],
+      "stable_before_master_release": [
+        6,
+        6
+      ],
+      "stable_before_teacher_release": [
+        10,
+        10
+      ],
+      "first_grasp_before_contact": 474,
+      "first_release_while_teacher_holds": 738,
+      "teacher_contact": 524,
+      "teacher_open": 762,
+      "visual_stable": 752
+    },
+    {
+      "run_uid": "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        36
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 638,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 688,
+      "teacher_open": 911,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        43
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        5,
+        5
+      ],
+      "first_grasp_before_contact": 349,
+      "first_release_while_teacher_holds": 742,
+      "teacher_contact": 399,
+      "teacher_open": 755,
+      "visual_stable": 750
+    },
+    {
+      "run_uid": "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        35
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        5,
+        5
+      ],
+      "first_grasp_before_contact": 400,
+      "first_release_while_teacher_holds": 699,
+      "teacher_contact": 450,
+      "teacher_open": 727,
+      "visual_stable": 722
+    }
+  ],
+  "history": [
+    {
+      "run_uid": "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        38
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 406,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 456,
+      "teacher_open": 922,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "f9d458c7-f242-4f30-84ba-466da9a2d813",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        1,
+        32
+      ],
+      "air_release": [
+        0,
+        41
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 1306,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 1356,
+      "teacher_open": 1593,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "split": "held_out",
+      "last_50_before_contact": [
+        50,
+        50
+      ],
+      "after_release_authorized": [
+        46,
+        672
+      ],
+      "air_release": [
+        0,
+        85
+      ],
+      "stable_before_master_release": [
+        0,
+        6
+      ],
+      "stable_before_teacher_release": [
+        0,
+        28
+      ],
+      "first_grasp_before_contact": 184,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 387,
+      "teacher_open": 656,
+      "visual_stable": 628
+    },
+    {
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "split": "held_out",
+      "last_50_before_contact": [
+        50,
+        50
+      ],
+      "after_release_authorized": [
+        104,
+        657
+      ],
+      "air_release": [
+        2,
+        65
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        17,
+        17
+      ],
+      "first_grasp_before_contact": 0,
+      "first_release_while_teacher_holds": 605,
+      "teacher_contact": 451,
+      "teacher_open": 682,
+      "visual_stable": 665
+    },
+    {
+      "run_uid": "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        40
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 381,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 431,
+      "teacher_open": 641,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        1,
+        32
+      ],
+      "air_release": [
+        0,
+        33
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 335,
+      "first_release_while_teacher_holds": 622,
+      "teacher_contact": 385,
+      "teacher_open": 623,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        39
+      ],
+      "stable_before_master_release": [
+        6,
+        6
+      ],
+      "stable_before_teacher_release": [
+        10,
+        10
+      ],
+      "first_grasp_before_contact": 474,
+      "first_release_while_teacher_holds": 738,
+      "teacher_contact": 524,
+      "teacher_open": 762,
+      "visual_stable": 752
+    },
+    {
+      "run_uid": "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        36
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        0,
+        0
+      ],
+      "first_grasp_before_contact": 638,
+      "first_release_while_teacher_holds": null,
+      "teacher_contact": 688,
+      "teacher_open": 911,
+      "visual_stable": null
+    },
+    {
+      "run_uid": "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        43
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        5,
+        5
+      ],
+      "first_grasp_before_contact": 349,
+      "first_release_while_teacher_holds": 742,
+      "teacher_contact": 399,
+      "teacher_open": 755,
+      "visual_stable": 750
+    },
+    {
+      "run_uid": "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+      "split": "train",
+      "last_50_before_contact": [
+        25,
+        25
+      ],
+      "after_release_authorized": [
+        0,
+        32
+      ],
+      "air_release": [
+        0,
+        35
+      ],
+      "stable_before_master_release": [
+        0,
+        0
+      ],
+      "stable_before_teacher_release": [
+        5,
+        5
+      ],
+      "first_grasp_before_contact": 400,
+      "first_release_while_teacher_holds": 699,
+      "teacher_contact": 450,
+      "teacher_open": 727,
+      "visual_stable": 722
+    }
+  ]
+}

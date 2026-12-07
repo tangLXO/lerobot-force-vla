@@ -1,0 +1,61 @@
+{
+  "arm": "no_tactile",
+  "updates": 512,
+  "seed": 42,
+  "schedule_sha": "690e9b955ab08f0d8102ebff9b982e16d7e354a0e738f609f949c880e2870936",
+  "common_base_initial_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+  "head_signature": "7e292e2864f8b3ac4ea539d72fb5f15f1c1539de5508aa72950f4fb310ffc896",
+  "adapter_sha256": "0c513ad9973c9efb5c6d966627df039657cce5e80415cf2a9c024d3b4a9d763d",
+  "parameters": {
+    "model.action_out_proj.weight": [
+      32,
+      1024
+    ],
+    "model.action_out_proj.bias": [
+      32
+    ],
+    "model.state_proj.weight": [
+      1024,
+      32
+    ],
+    "model.state_proj.bias": [
+      1024
+    ],
+    "model.mode_head.weight": [
+      50,
+      1024
+    ],
+    "model.mode_head.bias": [
+      50
+    ]
+  },
+  "model_input_keys": [
+    "observation.images.base_0_rgb",
+    "observation.images.left_wrist_0_rgb",
+    "observation.state",
+    "observation.language.tokens",
+    "observation.language.attention_mask"
+  ],
+  "no_tactile_checks": {
+    "raw_force_and_history_poison_invariant": true,
+    "seven_normalized_joint_coordinates": true,
+    "other_state_dimensions_zero": true,
+    "updates_with_zero_gradient_in_padding": 512
+  },
+  "matched_original_frames_and_learning_rates": 512,
+  "training_release_runs": [
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+    "59db3149-aa21-4f5c-bcf7-ed3586188990",
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+    "f9d458c7-f242-4f30-84ba-466da9a2d813"
+  ],
+  "sampled_release_windows": 66,
+  "gpu": "Tesla V100-SXM2-32GB",
+  "node": "gpu21",
+  "torch": "2.11.0+cu126",
+  "job": "1890302"
+}

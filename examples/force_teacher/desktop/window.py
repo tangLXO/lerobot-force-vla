@@ -24,6 +24,7 @@ from .widgets import CollapsibleBox, MetricCard, PreviewDecoder, PreviewLabel, c
 
 require_package("PySide6", "force-teacher-ui")
 
+from .rl_pages import RLTeacherPage  # noqa: E402
 from .student_pages import StudentDeploymentPage, StudentTrainingPage  # noqa: E402
 
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll")
@@ -54,6 +55,7 @@ STATE_LABELS = {
     "saved_pending_verification": "已保存，待核验",
     "commit_unknown": "保存结果待确认",
     "interrupted": "已中断，数据不完整",
+    "discarded": "已丢弃",
     "corrupt": "数据核验失败",
     "error": "发生异常",
 }
@@ -65,6 +67,7 @@ ACTION_HELP = {
     "record_start": "开始一条示范录制；不会启动或使能机械臂。",
     "record_finish": "结束并保存这一条，遥操继续，不追加运动。",
     "record_discard": "丢弃当前录制并开始新的一条。",
+    "record_pause": "丢弃本条，遥操继续。下次点击“开始录制”时新建一条。",
     "record_outcome": "更新当前或最近一条已保存记录的人工任务结果。",
     "position": "以指定速度移动夹爪至校准坐标；在主从模式下会退出自动跟随。",
     "position_start": "启动单夹爪控制并移动至校准坐标；本次不录制示范数据。",
@@ -142,6 +145,16 @@ QLabel#feedback { padding: 5px 12px; color: #40556e; background: #eaf0f7; }
 QToolButton { border: none; color: #3d6688; padding: 7px 0; background: transparent; }
 QHeaderView::section { background: #edf3f8; color: #415772; border: 0; padding: 7px; }
 """.replace("__CHECKMARK__", (Path(__file__).resolve().parent / "checkmark.svg").as_posix())
+
+
+def recording_error(recording):
+    error = recording.get("error")
+    if (recording.get("state"), error) in (
+        ("interrupted", "Session stopped or interrupted"),
+        ("discarded", "Discarded by operator"),
+    ):
+        return None
+    return error
 
 
 def label(text="", *, name=None, wrap=False):
@@ -269,6 +282,10 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.stop_button.setObjectName("stopButton")
         self.stop_button.clicked.connect(self.stop)
         top_layout.addWidget(self.stop_button)
+        self.exit_button = QtWidgets.QPushButton("失能并退出")
+        self.exit_button.setToolTip("停止遥操并关闭工作台。正在录制的段记为中断，已保存的段保留。")
+        self.exit_button.clicked.connect(self.close)
+        top_layout.addWidget(self.exit_button)
         outer.addWidget(top)
         body = QtWidgets.QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
@@ -276,7 +293,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.navigation = QtWidgets.QListWidget()
         self.navigation.setObjectName("navigation")
         self.navigation.setFixedWidth(162)
-        self.navigation.addItems(("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署"))
+        self.navigation.addItems(
+            ("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署", "RL Teacher")
+        )
         body.addWidget(self.navigation)
         self.pages = QtWidgets.QStackedWidget()
         body.addWidget(self.pages, 1)
@@ -292,6 +311,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.student_deployment = StudentDeploymentPage(self)
         self.student_training = StudentTrainingPage(self, self.student_deployment.set_checkpoint)
         self.pages.addWidget(self.student_deployment.page)
+        self.rl_teacher = RLTeacherPage(self)
+        self.pages.addWidget(self.rl_teacher.page)
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.currentRowChanged.connect(self._page_changed)
         self.navigation.setCurrentRow(0)
@@ -507,7 +528,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.record_button = self._button("开始录制", "record_start", primary=True)
         self.save_button = self._button("结束并保存", "record_finish", payload=self._outcome_payload)
         record_layout.addWidget(self.record_button)
-        record_layout.addWidget(self.save_button)
+        end_row = QtWidgets.QHBoxLayout()
+        end_row.addWidget(self.save_button)
+        self.pause_button = self._button("丢弃并暂停", "record_pause", update=False)
+        end_row.addWidget(self.pause_button)
+        record_layout.addLayout(end_row)
         extras = QtWidgets.QHBoxLayout()
         extras.addWidget(self._button("丢弃重录", "record_discard", payload={"rerecord": True}))
         extras.addWidget(
@@ -1529,6 +1554,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
             text = "请求已提交，正在处理…"
             if action == "record_finish":
                 text = "已请求结束并保存，正在等待保存与核验结果。"
+            elif action == "record_pause":
+                text = "正在丢弃本条，遥操继续。"
             elif action == "start":
                 text = "已请求启动，正在检查准备条件。"
             self.feedback.setText(text)
@@ -1686,12 +1713,14 @@ class DesktopWindow(QtWidgets.QMainWindow):
             "record_start": "开始录制",
             "record_finish": "结束并保存",
             "record_discard": "丢弃重录",
+            "record_pause": "丢弃并暂停",
             "record_outcome": "确认任务结果",
             "verify_dataset": "完整核验",
             "cancel_verification": "取消核验",
             "preview_cameras": "相机预览",
             "bind_cameras": "保存相机绑定",
             "close_camera_preview": "关闭相机预览",
+            "rl_command": "切换 RL Teacher 阶段",
             "load_settings": "加载参数",
             "save_settings": "保存参数",
             "load_calibration": "加载校准",
@@ -1769,7 +1798,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         recording = snapshot.recording or {}
         record_problems = []
         for prefix, value in (
-            ("采集", recording.get("error")),
+            ("采集", recording_error(recording)),
             ("录制请求", recording.get("request_error")),
             ("资源清理", recording.get("cleanup_error")),
         ):
@@ -1896,10 +1925,16 @@ class DesktopWindow(QtWidgets.QMainWindow):
         )
         if recording.get("cleanup_pending"):
             saved_text += "（清理未完成，资源仍被占用）"
+        if record_state == "error" and recording.get("file_complete"):
+            saved_text = "本段已完整保存 · " + saved_text
         self.record_state.setText("数据：" + saved_text)
         badge_text = (
             "录制：异常"
-            if record_problems or record_state in {"error", "corrupt", "interrupted", "commit_unknown"}
+            if record_problems or record_state in {"error", "corrupt", "commit_unknown"}
+            else "录制：已中断"
+            if record_state == "interrupted"
+            else "录制：已丢弃"
+            if record_state == "discarded"
             else "录制：待核验"
             if record_state == "saved_pending_verification"
             else "录制：保存中"
@@ -1916,7 +1951,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         )
         badge_tone = (
             "fault"
-            if record_problems or record_state in {"error", "corrupt", "interrupted", "commit_unknown"}
+            if record_problems or record_state in {"error", "corrupt", "commit_unknown"}
             else "busy"
             if record_state in {"saving", "verifying", "saved_pending_verification"}
             else "active"
@@ -2032,6 +2067,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
                     )
             self._last_results = results
         self.student_deployment.refresh(snapshot)
+        self.rl_teacher.refresh(snapshot)
 
     @staticmethod
     def _set_tone(widget, property_name, tone):
@@ -2062,8 +2098,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
         caps = snapshot.capabilities
         if state == "running":
             if (
-                record_state in {"error", "corrupt", "interrupted", "commit_unknown"}
-                or recording.get("error")
+                record_state in {"error", "corrupt", "commit_unknown"}
+                or recording_error(recording)
                 or recording.get("request_error")
                 or recording.get("cleanup_error")
                 or recording.get("cleanup_pending")
@@ -2076,7 +2112,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
             elif record_state in {"saving", "verifying"} or recording.get("busy"):
                 text = "正在等待录制保存或核验结果。"
             elif recording.get("active"):
-                text = "录制中：选结果后点击结束并保存。"
+                text = "录制中。可结束并保存，或丢弃并暂停。"
+            elif record_state == "discarded" and not caps.get("record_start", "等待录制准备"):
+                text = "本条已丢弃，录制已暂停。点击“开始录制”可录新的一条。"
             elif record_state == "saved" and recording.get("simulated"):
                 text = "演示完成，可继续下一条或停止。"
             elif record_state == "saved" and recording.get("file_complete") is not True:
@@ -2330,6 +2368,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
             if self.pages.currentIndex() in (0, 1):
                 self.charts.append(self.controller.snapshot().telemetry or {})
             self.charts.render()
+            if (
+                self.pages.currentWidget() == self.rl_teacher.page
+                and self.rl_teacher.tabs.currentIndex() == 2
+            ):
+                self.rl_teacher.render(self.controller.snapshot().telemetry or {})
             if self.pages.currentIndex() == 0 and self.charts.revision != previous_revision:
                 self._refresh_home_force_extrema()
         except Exception as exc:
@@ -2380,7 +2423,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(directory)))
 
     def closeEvent(self, event):  # noqa: N802 - Qt virtual method.
-        jobs = (self.student_training.job, self.student_deployment.job)
+        jobs = (self.student_training.job, self.student_deployment.job, *self.rl_teacher.jobs)
         for job in jobs:
             job.cancel()
         if not self.controller.closed:

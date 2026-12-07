@@ -1,0 +1,146 @@
+{
+  "models": [
+    {
+      "model": "B0_s42",
+      "sha256": "5862e42093dac240ff869832a122ba51919e62c46ce115239e6b57ba4d4e9dd4",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B0_s43",
+      "sha256": "ec7ef61bb6ad616f48714a4b260b0037899772db47d524607e7a6dd64d898762",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B0_s44",
+      "sha256": "d9fb1f3c8d5427abbea4307f44e65888f44d5aa5f205534726f0408a3aa36c26",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_s42",
+      "sha256": "b3091e34aa790bd7c01923391014b799898f4229f3a9ae3fd0df4d83c04c2a43",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_s43",
+      "sha256": "b713b1f9e93a9e652ffde516f8633cf0bae450b6c866fa86eaebb46e2c43e43c",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_s44",
+      "sha256": "ce9beb0471f0929a6a9bcfde5202a2f73ffab5cd96c8955e4a17a36fca22ec05",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_s42",
+      "sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_s43",
+      "sha256": "c5ab29acc422690f6621c4eb16810ccae96090239665ea58089c4bd1321e16ea",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_s44",
+      "sha256": "ecb30a0dbca85a1486f5f84f05c36333446fcfbe62cb8cd0e9925f49cb184dfa",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_pos_s42",
+      "sha256": "97f867612cffdcc1cce6e0dc95828b981aad496b68b1cf6e831cc670e37b674d",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_pos_s43",
+      "sha256": "0c20f84e59f6f4cf937e3ad2f9413a44ecf9c15a9e1283ba6be068da850c8b9b",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B1_pos_s44",
+      "sha256": "d97d13f14e4938610685d08dd329bf3a544678a79a8ac23b5d35c2d211fd7be2",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_gain_oracle_s42",
+      "sha256": "281a50155b6a58ddb03fb8c56c850ab423ec5fffeafb9a14b844ac88d9fb3ee8",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_gain_oracle_s43",
+      "sha256": "5fb2dfc97090367f3d32223b673f907f6952bd69fae69c0846b8c1a09adb0dbf",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    },
+    {
+      "model": "B2_gain_oracle_s44",
+      "sha256": "400837e828f9e0ac34bc6fd2d3ae46485ab7546c539cd3d93374bf6193faac54",
+      "parameters": 19713,
+      "max_reload_difference_deg": 0.0
+    }
+  ],
+  "legacy": {
+    "frozen": {
+      "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\models\\force_student\\force_feedback_20261117\\force.pt",
+      "sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+      "n_replayed": 2735,
+      "max_difference_from_archived_deg": 1.2990866661066747e-05
+    },
+    "total_s42": {
+      "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\total_s42.pt",
+      "sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+      "n_replayed": 2735,
+      "max_difference_from_archived_deg": 0.0
+    },
+    "total_s43": {
+      "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\total_s43.pt",
+      "sha256": "32261cef209a6dc4d4dde1e4d57b182043ed156f21bcb36aa2f852fdb4ee730b",
+      "n_replayed": 2735,
+      "max_difference_from_archived_deg": 0.0
+    },
+    "no_force_s42": {
+      "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\no_force_s42.pt",
+      "sha256": "e49cdcc9cace99820704168790e4020939d41a44517998b75110dd8e2835d636",
+      "n_replayed": 2735,
+      "max_difference_from_archived_deg": 0.0
+    },
+    "no_force_s43": {
+      "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\no_force_s43.pt",
+      "sha256": "e3aec466ede201194cbb344b38e4d370b7e30a8d6c464c10e568bc1f1899f9ee",
+      "n_replayed": 2735,
+      "max_difference_from_archived_deg": 0.0
+    }
+  },
+  "gain": {
+    "n": 2735,
+    "opposite_A_B": 93,
+    "oracle_max_abs_deg": 1.3648963767695643e-05,
+    "matched_5N_queries": 1024,
+    "total_5N_queries": 1882,
+    "matched_opposite": 26,
+    "matched_both_active": 353,
+    "calipers_force_N_position_deg_lead_deg_force_change_N_dt_s": [
+      0.25,
+      5.0,
+      2.0,
+      0.15,
+      0.005
+    ]
+  },
+  "n_train": 2237,
+  "n_dev": 498,
+  "absolute_recovery_max_deg": 0.0,
+  "elapsed_s": 9.577126200019848
+}

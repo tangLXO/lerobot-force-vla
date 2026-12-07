@@ -1,0 +1,39 @@
+{
+  "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+  "mode": "wire_replay",
+  "tracker": "source_reference",
+  "measured_lead_deg": null,
+  "boundary_tracking": false,
+  "clock": "recorded_virtual",
+  "gru_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+  "shutdown": {
+    "transport_closed": true,
+    "fault_disposition": {
+      "action": "disable_selected",
+      "reason": "contact_without_live_authorization_or_target",
+      "status": "submitted_to_memory",
+      "packets_hex": {
+        "shoulder_pan": "55aa1e03010000000a000000000100000000080000fffffffffffffffd00",
+        "shoulder_lift": "55aa1e03010000000a000000000200000000080000fffffffffffffffd00",
+        "elbow_flex": "55aa1e03010000000a000000000300000000080000fffffffffffffffd00",
+        "wrist_flex": "55aa1e03010000000a000000000400000000080000fffffffffffffffd00",
+        "wrist_yaw": "55aa1e03010000000a000000000500000000080000fffffffffffffffd00",
+        "wrist_roll": "55aa1e03010000000a000000000600000000080000fffffffffffffffd00",
+        "gripper": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00"
+      },
+      "hardware_ack": "unknown",
+      "hardware_stop_confirmed": false,
+      "send_start_ns": 138581970042600,
+      "send_end_ns": 138581970042600
+    },
+    "device_io_evidence": null,
+    "completed_ns": 138600770381400
+  },
+  "reason": "contact_without_live_authorization_or_target",
+  "ticks": 1328,
+  "submitted_ticks": 236,
+  "gru_ticks": 0,
+  "first_stop": 387,
+  "reset": null,
+  "first_open": null
+}

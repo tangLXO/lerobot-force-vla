@@ -1,0 +1,149 @@
+{
+  "final_trace": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_teacher_tuning\\b721fee502b04512bab53e7da03630fb\\run",
+  "failed_trace_retained": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_teacher_tuning\\ef5bf601d618475da9d56d787702e22f\\run",
+  "validation": {
+    "schema": "teacher_bench_schema_v1",
+    "valid": true,
+    "errors": [],
+    "statistics": {
+      "control_tick_count": 304,
+      "communication_row_count": 0,
+      "raw_attempt_count": 2427,
+      "label_valid_count": 0,
+      "measured_control_hz": 50.07949003410711,
+      "decision_interval_s": {
+        "count": 303,
+        "min": 0.0092772,
+        "p50": 0.0200025,
+        "p95": 0.02044917,
+        "p99": 0.02095496,
+        "max": 0.0304682
+      },
+      "dt_control_s": {
+        "count": 304,
+        "min": 0.0086713,
+        "p50": 0.01998155,
+        "p95": 0.02040239,
+        "p99": 0.020593104,
+        "max": 0.0207636
+      },
+      "send_duration_ms": {
+        "count": 300,
+        "min": 0.9502,
+        "p50": 1.6846999999999999,
+        "p95": 2.155270000000001,
+        "p99": 2.587297999999998,
+        "max": 3.0006
+      },
+      "selected_force_age_ms": {
+        "count": 303,
+        "min": 0.2461,
+        "p50": 0.8408,
+        "p95": 1.16771,
+        "p99": 2.7824240000000175,
+        "max": 10.9319
+      },
+      "deadline_miss_count": 0,
+      "force_sample_updates": 303,
+      "feedback_updates": 303,
+      "measured_feedback_update_hz": 49.996203102919985,
+      "selected_force_reuse_count": 0,
+      "raw_valid_response_hz": 399.9879311143621,
+      "force_track_mae_N": 0.2889089744217084,
+      "force_track_rmse_N": 0.8322926853387732,
+      "force_track_max_overshoot_N": 0.15241390999999993,
+      "saturation_tick_count": 0,
+      "safety_override_tick_count": 1,
+      "submission_failure_tick_count": 0,
+      "band_N": null,
+      "force_track_in_band_fraction": null,
+      "recovery_dwell_s": null,
+      "segment_recovery": [],
+      "software_submission_only": true
+    },
+    "capture_summary": {
+      "available": true,
+      "annotation_schema": "force_capture_annotations_v1",
+      "file_complete": true,
+      "control_tick_count": 304,
+      "annotated_tick_count": 304,
+      "phase_counts": {
+        "DISABLED": 1,
+        "ARMED": 1,
+        "APPROACH": 20,
+        "FORCE_TRACK": 281,
+        "FAULT": 1
+      },
+      "phase_changed_tick_count": 4,
+      "phase_transition_count": 4,
+      "phase_transition_counts": {
+        "DISABLED->ARMED": 1,
+        "ARMED->APPROACH": 1,
+        "APPROACH->FORCE_TRACK": 1,
+        "FORCE_TRACK->FAULT": 1
+      },
+      "capture_stage_counts": {
+        "idle": 2,
+        "approach": 20,
+        "contact_transition": 1,
+        "force_control": 280,
+        "fault": 1
+      },
+      "contact_estimate_counts": {
+        "no_contact": 22,
+        "contact": 281,
+        "unknown": 1
+      },
+      "force_label_counts": {
+        "valid": 0,
+        "invalid": 304,
+        "unavailable": 0
+      },
+      "action_label_counts": {
+        "valid": 299,
+        "invalid": 5,
+        "unavailable": 0
+      },
+      "observed_stages": {
+        "approach": true,
+        "contact_transition": true,
+        "force_control": true,
+        "release": false
+      },
+      "all_stages_observed": false,
+      "normal_release_completed": false,
+      "normal_release_completed_count": 0,
+      "software_evidence_only": true
+    },
+    "run_uid": "0adf189c-6ad9-4695-b753-ed2d19c2feed",
+    "complete": true,
+    "terminal_state": "FAULT"
+  },
+  "duration_s": 6.0,
+  "deployment": {
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\paired_finetune\\force.pt",
+    "mode": "student",
+    "history_contract": "causal_contact_observation_v1",
+    "coordinate_token": "b601_calibration_sha256:25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+    "history_max_gap_ms": 60.0
+  },
+  "cpu_threads": 1,
+  "reset_tick": 22,
+  "first_student_tick": 23,
+  "predictions": 280,
+  "replay_matched": true,
+  "max_inference_ms": 9.0792,
+  "hold_mean_N": 4.989676683657214,
+  "hold_mae_N": 0.04935619459132623,
+  "hold_samples": 1199,
+  "peak_mean_N": 5.158297899999999,
+  "all_axes_disabled": true,
+  "daily_settings_unchanged": true,
+  "failed_attempt": {
+    "tick": 160,
+    "model_ms": 35.0233,
+    "send_status": "none",
+    "complete": false,
+    "strict_replay_rejected_incomplete": true
+  }
+}

@@ -1,0 +1,626 @@
+{
+  "jobs": [
+    {
+      "arm": "D",
+      "seed": 44,
+      "split": "episode_fold0",
+      "held": [
+        "0be99e64-489c-41ac-a941-d4b46821d3e9",
+        "5bb41f37-25b6-46ec-bf03-f0fd87aa957a"
+      ]
+    },
+    {
+      "arm": "D",
+      "seed": 44,
+      "split": "episode_fold1",
+      "held": [
+        "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+        "cfa41abc-2061-47a8-9fb0-7727aa0b661f"
+      ]
+    },
+    {
+      "arm": "D",
+      "seed": 43,
+      "split": "episode_fold2",
+      "held": [
+        "a54c6473-5daa-4b27-a599-1dc488ff9954",
+        "d4b708a1-3983-4bbb-a09b-34797eba5225"
+      ]
+    },
+    {
+      "arm": "D",
+      "seed": 43,
+      "split": "episode_fold0",
+      "held": [
+        "0be99e64-489c-41ac-a941-d4b46821d3e9",
+        "5bb41f37-25b6-46ec-bf03-f0fd87aa957a"
+      ]
+    },
+    {
+      "arm": "D",
+      "seed": 43,
+      "split": "episode_fold1",
+      "held": [
+        "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+        "cfa41abc-2061-47a8-9fb0-7727aa0b661f"
+      ]
+    },
+    {
+      "arm": "D",
+      "seed": 44,
+      "split": "episode_fold2",
+      "held": [
+        "a54c6473-5daa-4b27-a599-1dc488ff9954",
+        "d4b708a1-3983-4bbb-a09b-34797eba5225"
+      ]
+    }
+  ],
+  "branch_order": {
+    "D_episode_fold0_seed44": [
+      "reduced",
+      "constant"
+    ],
+    "D_episode_fold1_seed44": [
+      "reduced",
+      "constant"
+    ],
+    "D_episode_fold2_seed43": [
+      "constant",
+      "reduced"
+    ],
+    "D_episode_fold0_seed43": [
+      "reduced",
+      "constant"
+    ],
+    "D_episode_fold1_seed43": [
+      "constant",
+      "reduced"
+    ],
+    "D_episode_fold2_seed44": [
+      "reduced",
+      "constant"
+    ]
+  },
+  "branches": {
+    "shared": {
+      "last_epoch": 60,
+      "learning_rate": 0.001
+    },
+    "constant": {
+      "last_epoch": 180,
+      "learning_rate": 0.001
+    },
+    "reduced": {
+      "last_epoch": 180,
+      "learning_rate": 0.0003
+    }
+  },
+  "order_seed": 20261119,
+  "epochs_for_comparison": [
+    60,
+    120,
+    180
+  ],
+  "recovery_interval": 10,
+  "diagnostic": "256 evenly spaced training rows per phase; fixed standard normal and uniform times",
+  "diagnostic_rng_seed": 20261119,
+  "prediction": "CPU FP32 zero start 8 steps, MSE field loss on fixed train diagnostic",
+  "precision": "FP32 TF32 off, deterministic cuDNN",
+  "prepared": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final",
+  "archive": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "numpy": "2.2.6",
+  "python": "3.12.13",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "evidence": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\AGENTS.md": {
+      "sha256": "ef673a88e1bcdfaf781fc15e29a9884149688ca7d5ad06834b4fdb2ba5900d8f",
+      "mtime_ns": 1794458666222899200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl": {
+      "sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+      "mtime_ns": 1793693488380351600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl": {
+      "sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+      "mtime_ns": 1793693521359087000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl": {
+      "sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+      "mtime_ns": 1793693465196916900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl": {
+      "sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+      "mtime_ns": 1793693076516639000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl": {
+      "sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+      "mtime_ns": 1793693234454444500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl": {
+      "sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+      "mtime_ns": 1793693150710189900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed42.pt": {
+      "sha256": "da0c1736cebee1c6c63484756fa7323a708e5026724700ba7546046093d72972",
+      "mtime_ns": 1794797695199833900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed42_predictions.npz": {
+      "sha256": "302fdab0bd173f9668f2c6013c9a31dba6c7b49a7fc698c5b09a2b8e98e78b11",
+      "mtime_ns": 1794797695288456600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed43.pt": {
+      "sha256": "00992acfd8baa43d1c62a62992edd4f5003ee71141964c3ab5891b9b8b698cf3",
+      "mtime_ns": 1794797600769838800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed43_predictions.npz": {
+      "sha256": "762444a521a150bf4126925b4cd02114fd725df1806b9631281f12f4f1bed3bf",
+      "mtime_ns": 1794797600857846300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed44.pt": {
+      "sha256": "52c989fae64b2f2dafa949db9b66059038ddcbfb8c158601f046ad440ef5ed57",
+      "mtime_ns": 1794797793210516800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold0_seed44_predictions.npz": {
+      "sha256": "549a38dc17e7108641b652edc16616c851b0b4257d0dec5243b096b483c01c41",
+      "mtime_ns": 1794797793301429400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed42.pt": {
+      "sha256": "1f37cb829b2fd3326c5de1d8c2bab635bdaa9a64ba74d14b2420861dc2bace62",
+      "mtime_ns": 1794797494122984400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed42_predictions.npz": {
+      "sha256": "23e07ecbaefb39e482f7da7f2752b521416a150f5ee2015c48c6d7619c50c7a2",
+      "mtime_ns": 1794797494222147500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed43.pt": {
+      "sha256": "49c289ddad73859ce27c29705ecdb71f6988b7f5a7e3afa587c429a8368eaac5",
+      "mtime_ns": 1794797555277610700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed43_predictions.npz": {
+      "sha256": "82b11679b139ab9d4f4b3b80596c2d7dbc70876edc0341a4389ac5f756209378",
+      "mtime_ns": 1794797555376394400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed44.pt": {
+      "sha256": "ba775489eddf67c22a06ca1a5292d213481a20f6da0f842a167a5a18e7bf08ac",
+      "mtime_ns": 1794797855417945100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold1_seed44_predictions.npz": {
+      "sha256": "748c714328727a902371deab82e38a2f44b484887912274237338f1eb4398c98",
+      "mtime_ns": 1794797855517063500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed42.pt": {
+      "sha256": "d95645014c03a76e7328793f1011fd2d42993893f2bdbf6cd4233aa95ebb355c",
+      "mtime_ns": 1794797730483469700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed42_predictions.npz": {
+      "sha256": "94c4be51cdaedb5871019a449acb3aa651e3981079133b7eac288d9c71bdb500",
+      "mtime_ns": 1794797730577684300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed43.pt": {
+      "sha256": "de44449aa473dd361a78c6be73707d9355153c21b9ea4953ab3921e4e5f7db7d",
+      "mtime_ns": 1794797589629634200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed43_predictions.npz": {
+      "sha256": "af496d7d622c939b89a99b6ae603f2f2fd2420d0cb0126d2def7c1c1c6f8d064",
+      "mtime_ns": 1794797589721357800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed44.pt": {
+      "sha256": "728ac6b17453399fccde35176c954ea593c1522f7b931f196e3654a40acc92d5",
+      "mtime_ns": 1794797612338840600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\A_episode_fold2_seed44_predictions.npz": {
+      "sha256": "f463cc96892a06b48b420496c78467ebe16e41e6a5c331dc3f9966bd87f2281a",
+      "mtime_ns": 1794797612430235000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed42.pt": {
+      "sha256": "c8e1e430fe14f3229186853d076a34df87ed7b694ea93cc76a77ee5570cbfef5",
+      "mtime_ns": 1794797659778048400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed42_predictions.npz": {
+      "sha256": "9985fd21dbd7f2609a23f58410f48c8862c642f7a91b19398328fa1990b768f1",
+      "mtime_ns": 1794797659869139100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed43.pt": {
+      "sha256": "2f674d671a12acd008d039bf57cb5065749fa9876f290af3593980bb65a60dbe",
+      "mtime_ns": 1794797482081577200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed43_predictions.npz": {
+      "sha256": "6f9ecee98cb3095bd9335740ff821f1da26ccec4c29fae3bec96027068820497",
+      "mtime_ns": 1794797482168577000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed44.pt": {
+      "sha256": "7d1d1ef4690baaa02865d3fb950db2b42cf836d3d452d62c8c587fca1b363e52",
+      "mtime_ns": 1794797543402629700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold0_seed44_predictions.npz": {
+      "sha256": "7f7c6380f705d797f7f825022bf12542f2e3fa3b1983d828df082d27de28129b",
+      "mtime_ns": 1794797543491164500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed42.pt": {
+      "sha256": "0517e175486352439c69b8b628b51b5e0c397c3f6e2b93f254687aab981d9278",
+      "mtime_ns": 1794797683139510000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed42_predictions.npz": {
+      "sha256": "f966dd848450f8c3b9d64383778211ccf676825449643339f09a6ceaf9af11b3",
+      "mtime_ns": 1794797683237698600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed43.pt": {
+      "sha256": "06f17d6475602fe877c208f171345c6f72359245d8d0769972017585557c57ad",
+      "mtime_ns": 1794797755413848400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed43_predictions.npz": {
+      "sha256": "1d8eacf6eca62450378cc168631c724528ea2d43f2a42483d15aaab35bf9e7e4",
+      "mtime_ns": 1794797755513750200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed44.pt": {
+      "sha256": "1b19348a6e5a3ced99c3b361d21b3cbe4c2422509eca2ebb0cb06db8e68d3fb3",
+      "mtime_ns": 1794797878791118600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold1_seed44_predictions.npz": {
+      "sha256": "643cb98155a5b3d07270c77bee9cd25dcf74a9fff882e14953c816ce1d648722",
+      "mtime_ns": 1794797878887704400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed42.pt": {
+      "sha256": "1cc23217114b87c60d584f39080bf51bf696e42fe9d7833bdbcc429bb6c267a7",
+      "mtime_ns": 1794797647151285100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed42_predictions.npz": {
+      "sha256": "e67d29412c55a33f8008fcc600ed610341ef719866f8c54c2902b32b8a47f408",
+      "mtime_ns": 1794797647243058900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed43.pt": {
+      "sha256": "c2698929ba9190deaf53b5d2cadced4ce41decd57ae153b423c094ec6a2ff692",
+      "mtime_ns": 1794797767817074700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed43_predictions.npz": {
+      "sha256": "e1bb237637cd3d790c637a5d0c1f1fac0d286b1d6b4bdc05e12752cd873a6b99",
+      "mtime_ns": 1794797767908072800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed44.pt": {
+      "sha256": "750c217dd723d8fe9bd2654abce7e6bed0adf39f0adafc107861480f1361339a",
+      "mtime_ns": 1794797780629102500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\D_episode_fold2_seed44_predictions.npz": {
+      "sha256": "4400338897de103e83938926ca927b8e07123cd9c0a8bbe82473f094286d24d1",
+      "mtime_ns": 1794797780718109100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\report.json": {
+      "sha256": "0518997feebe017f6e17a07649992b4b8c668a9a206d5dbf9684a62b5605333f",
+      "mtime_ns": 1794797891667544500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contact_ablation_20261116\\summary.json": {
+      "sha256": "af4bae273ee31a821f0579906a007616b7b3cc92a7353f5ef9bb4a2173c51f07",
+      "mtime_ns": 1794797891832542600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\0be99e64-489c-41ac-a941-d4b46821d3e9.npz": {
+      "sha256": "306792d1bb97d0444ae6900da35c81131bca21f084674b0ac15c01fce65f9e6f",
+      "mtime_ns": 1794714127162888200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3.npz": {
+      "sha256": "9ac67bd0863ffaff0f78b754fa60db551216214c75de53ef535ba65952060a0d",
+      "mtime_ns": 1794714127331983600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a.npz": {
+      "sha256": "fd60846b6e22ef8270416cce5d39b347b13340e5f47044b20d3a1d3097877d12",
+      "mtime_ns": 1794714126819780900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\a54c6473-5daa-4b27-a599-1dc488ff9954.npz": {
+      "sha256": "9b3dcd47062aac20bbcd0ab66aadfeafe2a742e3a52f927b8f9d2a1aa2fa9915",
+      "mtime_ns": 1794714127434971800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\cfa41abc-2061-47a8-9fb0-7727aa0b661f.npz": {
+      "sha256": "2156be3f7e00d82b258c7884cd3e33394a4fe0f64e1043febf9c243cd9ea287e",
+      "mtime_ns": 1794714126888744000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_measured_offset\\d4b708a1-3983-4bbb-a09b-34797eba5225.npz": {
+      "sha256": "006d0c8104d9ec772ff4adaabce8c04f601166238fb742b3bde6646bd7dd39e2",
+      "mtime_ns": 1794714127001378900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\0be99e64-489c-41ac-a941-d4b46821d3e9.npz": {
+      "sha256": "85bd145fadf71bb4e15f540daca2706edc7535d081368c8cbc0ab3b2bd8596e8",
+      "mtime_ns": 1794714126500361000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3.npz": {
+      "sha256": "b88d8c7b326da99b14cc7a1f4e082270bc0f0902afaa75e3bc4b97912d694cea",
+      "mtime_ns": 1794714126663514800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a.npz": {
+      "sha256": "32c51a5616cde6367e6d5f6190de67bd22f66e8c10b8ab6aa94833448ad2508e",
+      "mtime_ns": 1794714126136700700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\a54c6473-5daa-4b27-a599-1dc488ff9954.npz": {
+      "sha256": "a0ffd78ad7bc7db97dcefe2e5d764499e0bf7b23e809592511e65f1c5c2812bf",
+      "mtime_ns": 1794714126778203600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\cfa41abc-2061-47a8-9fb0-7727aa0b661f.npz": {
+      "sha256": "cc4ed7ffc91b62d5261afcf7994dfe6ec3d959a50df87916d588df5e4988e851",
+      "mtime_ns": 1794714126201877400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\base5_reference_velocity\\d4b708a1-3983-4bbb-a09b-34797eba5225.npz": {
+      "sha256": "13e8cdde3e6959f1f0b666c1d4d8bc5a03df930c3fe894f08f2561f8b88419c1",
+      "mtime_ns": 1794714126319230600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\manifest.json": {
+      "sha256": "f9cdedd8acdbd7859d02a1a45d1be885e2e9766fe3010f4343725a079483414a",
+      "mtime_ns": 1794714128989655300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\0be99e64-489c-41ac-a941-d4b46821d3e9.npz": {
+      "sha256": "36b824c8a578546a166aea7b8d0116a4c451faaee99612395a99c2ea893e863e",
+      "mtime_ns": 1794714128539192200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3.npz": {
+      "sha256": "9574b6fb95176054e4b314b71653784935ab81f64b563bcbe2a9ea546c236916",
+      "mtime_ns": 1794714128712702800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a.npz": {
+      "sha256": "e6fb73c629d522fbb5e410f0183b27c272cfc76dfe5df8324c574ba66106ed53",
+      "mtime_ns": 1794714128178336000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\a54c6473-5daa-4b27-a599-1dc488ff9954.npz": {
+      "sha256": "e9b2831ebe44055206e1d4a20a2dd0aace6a5f1b38894bb180edb25f78aa22c7",
+      "mtime_ns": 1794714128831761100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\cfa41abc-2061-47a8-9fb0-7727aa0b661f.npz": {
+      "sha256": "ccdfba5ca6d8935ba8400fa0fc9bd20d2e6f6dd1d8585f59d0df6e5635bf5d68",
+      "mtime_ns": 1794714128252134300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_measured_offset\\d4b708a1-3983-4bbb-a09b-34797eba5225.npz": {
+      "sha256": "c655fc56d3f98326629c50882b9052013a0cec08e3e3ac96c939bc9ecc533d5a",
+      "mtime_ns": 1794714128365623100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\0be99e64-489c-41ac-a941-d4b46821d3e9.npz": {
+      "sha256": "83e2f54e51d1c91bdad648e0b5cac2ab961d7ad9fadcb5b299c2cd0233894f3d",
+      "mtime_ns": 1794714127852664400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3.npz": {
+      "sha256": "49d169f16f07ce39dd15b9da3c0273ca99ae0822a19a75aed97c267de13517c3",
+      "mtime_ns": 1794714128026155400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a.npz": {
+      "sha256": "3e53e070306f6b176dcc4220af1195d048b117db948afb81311400cbf4401481",
+      "mtime_ns": 1794714127480480000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\a54c6473-5daa-4b27-a599-1dc488ff9954.npz": {
+      "sha256": "798d4f7ae7681ada838a3dde95cb12e3756ad70d77149220be0e3719ef644f6f",
+      "mtime_ns": 1794714128135426300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\cfa41abc-2061-47a8-9fb0-7727aa0b661f.npz": {
+      "sha256": "2d6d9c147ce8865398f0441b00b0e9e7f5fa4e3ff35d1e8050c4c37a69d1202c",
+      "mtime_ns": 1794714127557375900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_contract_20261115\\prepared_final\\trend7_reference_velocity\\d4b708a1-3983-4bbb-a09b-34797eba5225.npz": {
+      "sha256": "0190fb0c232ec9c6056fbceff1cfed7c31028d0a18cd34ad1b8784a686377e50",
+      "mtime_ns": 1794714127673480000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\RESEARCH_PLAN.md": {
+      "sha256": "da13a2d54d12bcea4f944fd3ab2541b5937cde6b177bb094517a4d62f412f496",
+      "mtime_ns": 1794539479100932200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_control\\capture_annotations.py": {
+      "sha256": "05994f7d2205e062647484270c8c33dc418361092b92a770149e4aed6b874a0e",
+      "mtime_ns": 1793346188612838900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\__init__.py": {
+      "sha256": "83c13b02cd78c79d3e12503c2b8a7e822fb4eb44227a8b6ca6e76749927517e9",
+      "mtime_ns": 1793687604494822100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\cache.py": {
+      "sha256": "e3b616e5d9468159b4d602869a5bb1c3aef8b5aaf2b97c13ea96e5fd49d132ef",
+      "mtime_ns": 1793687781874605000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\causal.py": {
+      "sha256": "ec5f9ccaf944a41bef03d2f6c33675229302e76eccf824bd2709a147f278acda",
+      "mtime_ns": 1794458278244792600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\causal_replay.py": {
+      "sha256": "26b2827a320cbd29d6c762327b6e66c7cd66c3196a6f358202537c9ee053ee76",
+      "mtime_ns": 1794461817128294500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\check_environment.py": {
+      "sha256": "32dc688cf9c60b1f19723fabf54cc1eb4c31f5fc0d1b53ff18ec3d2c59dc9d95",
+      "mtime_ns": 1793687844957731300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\contact_ablation.py": {
+      "sha256": "78d6f433fe0790ae12c30e8d25478fd4c391c70936a507c59b03c357b64246ea",
+      "mtime_ns": 1794797401293592400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\data.py": {
+      "sha256": "faa4775a55fb4a2bc1ca378e69a51c07fa02b4d412ccddbcf107542c60ded4d5",
+      "mtime_ns": 1793778530832239000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\deployment_report.py": {
+      "sha256": "7a9d627f503f439701a86f22d8023217aa9d63aaa8e40a668d19c8b427c654f2",
+      "mtime_ns": 1793760744747702600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\evaluate.py": {
+      "sha256": "6af42edcbfa34d272770048ec2449a0c693003391bbc0b2d4f1a0d784112979f",
+      "mtime_ns": 1793775129243987300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\inference.py": {
+      "sha256": "08cf2ef4c452395ee710f2c01e416092caab773947bea7886f5ee88bbe9cb0f3",
+      "mtime_ns": 1794454714117265600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\model.py": {
+      "sha256": "42c11d481cca08bb83f34a73ab3d5367dd2aa159f719b0f3e7bfa0ee1a41fde5",
+      "mtime_ns": 1793775015516010000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\prepare.py": {
+      "sha256": "448bd92330959ffba4b87c6ddcb4edbd68efd0097dd31d1c61df281282d58edc",
+      "mtime_ns": 1793687781989242600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\prepare_teleop.py": {
+      "sha256": "59d6f41b5bfe5452ed297213413cfb612ac9d4b4c0ade4bc5332a368eec5d371",
+      "mtime_ns": 1794714070357944400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\replay.py": {
+      "sha256": "97a0a0a86cb32c436dbf1a858a11d02dc91eac7e06870cce185af7cb8bb5a6c7",
+      "mtime_ns": 1794461589460556700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\summarize_teleop.py": {
+      "sha256": "6f31e9dd9f86a0d4bb29a1ed7e798365f95651b4fc0179f88ac6ca494715d310",
+      "mtime_ns": 1794792739229511300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\sweep_teleop.py": {
+      "sha256": "e8b0033cda5b6f612b61a122110aedb2c327ca468d55e5cb135f4ce480e10ea3",
+      "mtime_ns": 1794793154145381900
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_contract.py": {
+      "sha256": "679ac1d77f3e0ef1399cd3ba60cc85ff721b415a30d8d247ad539fb038c2d242",
+      "mtime_ns": 1794797364924212400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_convergence.py": {
+      "sha256": "78fa34d8bf8f436a631d12f55fa7bdebc44f0083774e2aec8e484ac02827fca9",
+      "mtime_ns": 1794803006273891000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_convergence_audit.py": {
+      "sha256": "a8ec8bdf674f18d2c0a45975a7de293db16b9664a15b6f18077671f14acef3e3",
+      "mtime_ns": 1794803006021671400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_convergence_metrics.py": {
+      "sha256": "ed940f1667476b2b9e51ac116d13fcb2983072d2e93b685680a81ab496dbbbc6",
+      "mtime_ns": 1794802914747325500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_convergence_state.py": {
+      "sha256": "c629521fadd5783a5d457296884200cb3855b1567ee7efb0c2ab03925d1d263f",
+      "mtime_ns": 1794802796104513100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_experiment.py": {
+      "sha256": "677566cac892917def9c97a9fb2a4829bb46dfac65e4d81d250af9b46628b2a1",
+      "mtime_ns": 1794800873838679700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\teleop_flow_model.py": {
+      "sha256": "c9e9111ecdfaadf571ad48bf3236449861fe475097e6a612d0ee3e031956897c",
+      "mtime_ns": 1794800832280712100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\train.py": {
+      "sha256": "69a8ffeafc7c760082e59ac5f0bed16424d4fa7ddd8f11f83a258477ed9c711d",
+      "mtime_ns": 1793778530833238500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\train_gru.py": {
+      "sha256": "6bb9471b5b215ac78e203913edc7e909086e852e931173eb446343f527be549d",
+      "mtime_ns": 1793687694836196800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\train_mlp.py": {
+      "sha256": "b1f8f15e7a2379cb1bf4b8e160d03bbeb8898d45f98a4aaacf1310ffe584eb53",
+      "mtime_ns": 1793687694836196800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\train_teleop.py": {
+      "sha256": "e40af58d249bf71416a17b2108ded564681a13c1a420407b7328feecbadc1123",
+      "mtime_ns": 1794797366503792100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\policies\\common\\flow_matching.py": {
+      "sha256": "6dde1f9d0ed2998afd4d593249e38f7754f3697ba38f5f59773ec70ef5c435e0",
+      "mtime_ns": 1788337038084217400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\uv.lock": {
+      "sha256": "733132a91c4958e2eb77c0dc9b041db97afcdb0599497123eb0e680eafe81d23",
+      "mtime_ns": 1793346188710698100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold0_seed43_regression_predictions.npz": {
+      "sha256": "4b8483080bac8891658a5ea54f0f9b3f4f7af721b755bd5e60cf61865345a020",
+      "mtime_ns": 1794800900971762100
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold0_seed44_regression_predictions.npz": {
+      "sha256": "7ea161e64e8ec957e71fff9ad4d61b5f27a0350336250eb48f2ef43a3831f5eb",
+      "mtime_ns": 1794800901085393200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold1_seed43_regression_predictions.npz": {
+      "sha256": "a4d5e7868ee7cc4acd079e2f0dab6ed7c1371e50a6060ab9594f31147eedc5c1",
+      "mtime_ns": 1794800901683300500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold1_seed44_regression_predictions.npz": {
+      "sha256": "4333d50bb2e6814b64dcb3ddfdbb74a4b085ef1a3525ffd197897a5cbba5d00d",
+      "mtime_ns": 1794800901812324200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold2_seed43_regression_predictions.npz": {
+      "sha256": "86f40957b8e9ae023ef1b78d05e95e7041e01c443550b48a49f8dbb99ab88bc8",
+      "mtime_ns": 1794800902424410200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\A_episode_fold2_seed44_regression_predictions.npz": {
+      "sha256": "730d33a7d2bab60930eb4cc814bbb0a49fabd5d7de4acce630a49f228a434ebf",
+      "mtime_ns": 1794800902542660300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed43_flow.pt": {
+      "sha256": "69848f90e2da527a31e9cac9139c294fe02b937f49b22121cfd31bf95b1cdd7b",
+      "mtime_ns": 1794800985067390600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed43_flow_predictions.npz": {
+      "sha256": "b0a4bc7d90eff334f9dd1cb6c7ec3137679d3f0fc187be64ac817f5212294a61",
+      "mtime_ns": 1794800985367576600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed43_regression_predictions.npz": {
+      "sha256": "c5fe3011b9167ecfce94acd5eebac914051483e5bb63041c765b0de8dade6958",
+      "mtime_ns": 1794800901316382500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed44_flow.pt": {
+      "sha256": "90ded2a97efc2e5fe3aa23d4ee1c090287b3cd52932082a0e200eb918ac6fbf1",
+      "mtime_ns": 1794800971361091200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed44_flow_predictions.npz": {
+      "sha256": "e37740705b11c96eed901265e4a4734c97be4adb782c30b3993b67c6a678fa6b",
+      "mtime_ns": 1794800971669065000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold0_seed44_regression_predictions.npz": {
+      "sha256": "7e9c3dacba6b29d407abe767493490437c8adf0bdf7cdf438ef9f0453cbe7c6c",
+      "mtime_ns": 1794800901431447400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed43_flow.pt": {
+      "sha256": "1d26ca6439bf0f7f2c38ebe7701dd72632ed41e68bf82c67306d0073218c6cc4",
+      "mtime_ns": 1794801024445964800
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed43_flow_predictions.npz": {
+      "sha256": "35a19e30c747b36dec61799b3c61d48017f26c4aafb9e9922c4bf264acf1d273",
+      "mtime_ns": 1794801024784513200
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed43_regression_predictions.npz": {
+      "sha256": "7f2aad3ce4b6fbb7daa045c492b80d02d07e72ba9fa5af14cbe18e07de6af288",
+      "mtime_ns": 1794800902065942000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed44_flow.pt": {
+      "sha256": "1722ecb4b77cc46aeb9fb3b122e16462a40c443bc5b1484c791d8212e2060cbd",
+      "mtime_ns": 1794800997827856700
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed44_flow_predictions.npz": {
+      "sha256": "82fe29d645124f6f8a55e0d3bace56642445eadcc042cc3df05be4604121b7b4",
+      "mtime_ns": 1794800998163430400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold1_seed44_regression_predictions.npz": {
+      "sha256": "59250677c9a0937873bf228c5b87a465cdad1b48aa7ed75181e8ad1be69d46cb",
+      "mtime_ns": 1794800902191643000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed43_flow.pt": {
+      "sha256": "fea93e71d91815f1e5a159f60dc87e49420cdc9138592afa19d97fd7cdd6b2b3",
+      "mtime_ns": 1794801092022620500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed43_flow_predictions.npz": {
+      "sha256": "0e2e6fff6655477ece35e4e48304862ff68f3835d2c398362a79fe3a1cf3fff6",
+      "mtime_ns": 1794801092336958600
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed43_regression_predictions.npz": {
+      "sha256": "7fa0f7a11a6f5735775209640f18a6a809aafc72508ce501a652329131a17174",
+      "mtime_ns": 1794800902780770500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed44_flow.pt": {
+      "sha256": "4051da42c30e0f17d331cb78b1cd528baf69193b43801397a8cd207c602fae50",
+      "mtime_ns": 1794801038155548300
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed44_flow_predictions.npz": {
+      "sha256": "e6b4e28908d8e9c1ad6d17e05e16916d636d870398c323a4c78916349aaae050",
+      "mtime_ns": 1794801038476550400
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\D_episode_fold2_seed44_regression_predictions.npz": {
+      "sha256": "19064ce90da137e42461e3e3cfddad617b0fbf26d7e3ddfcaf1a3e2422c549d5",
+      "mtime_ns": 1794800902898746500
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\protocol.json": {
+      "sha256": "296e2407c0815f9f09bad7f40fb7bdf877b690367e4e7fd646e5fd69714dfba0",
+      "mtime_ns": 1794800898622487000
+    },
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teleop_flow_matching_20261116\\report.json": {
+      "sha256": "f054604e36c084da6a20cb708436c948f7e57c3dc2e7024e5eb22e329069c307",
+      "mtime_ns": 1794801557164430900
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "seed": 42,
+  "sampling_rng": 20261201,
+  "updates_per_arm": 512,
+  "batch_size": 1,
+  "run_split": {
+    "train": [
+      "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      "f9d458c7-f242-4f30-84ba-466da9a2d813",
+      "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      "deda5a3d-0f49-4b6b-8ab2-8614288a47b0"
+    ],
+    "evaluation": [
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
+    ]
+  },
+  "init": "untrained-on-B601 pi0_base with zero mode head, train only state_proj/action_out_proj/mode_head",
+  "history": "current two measured forces only for both arms",
+  "evaluation": "all frames of both complete held-out runs",
+  "max_eval_lookahead": 0,
+  "decision": "first-step P(hold) >= 0.5, no smoothing",
+  "release": "first predicted HOLD to FOLLOW after hold acquisition; negative signed timing error is early",
+  "on_time": "edge at teacher exit through five frames later (0 to +100 ms), report exact signed errors and earlier exits separately",
+  "ordinary_pool_overlap": 268,
+  "micro_open_candidates": {
+    "59db3149-aa21-4f5c-bcf7-ed3586188990": {
+      "near_target": 57,
+      "all": 70
+    },
+    "f9d458c7-f242-4f30-84ba-466da9a2d813": {
+      "near_target": 22,
+      "all": 22
+    },
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": {
+      "near_target": 39,
+      "all": 43
+    },
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": {
+      "near_target": 6,
+      "all": 11
+    },
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae": {
+      "near_target": 19,
+      "all": 31
+    },
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": {
+      "near_target": 1,
+      "all": 1
+    },
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b": {
+      "near_target": 72,
+      "all": 73
+    },
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": {
+      "near_target": 10,
+      "all": 13
+    }
+  },
+  "targeted_new_counts": {
+    "hold_while_opening": 128,
+    "at_or_after_release": 64,
+    "ordinary": 256,
+    "cross_release": 64
+  }
+}

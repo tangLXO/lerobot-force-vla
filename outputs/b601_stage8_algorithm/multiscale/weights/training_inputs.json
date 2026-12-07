@@ -1,0 +1,19 @@
+{
+  "data_contract_sha256": "b0b5de870f402c9a48ef3221282fc4f9e8147aefaf60a061a27cd0a6a87e8bf8",
+  "experiment_protocol_sha256": "ddb7409cfa29821d84cd7f53224da4432252c681a28b4f63daf2cbd57b0959da",
+  "train_uids": [
+    "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+    "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+    "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+    "59db3149-aa21-4f5c-bcf7-ed3586188990",
+    "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+    "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+    "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+    "f9d458c7-f242-4f30-84ba-466da9a2d813"
+  ],
+  "training_target_sha256": "b03a662bb7be9783a592b88e4fd603c2b66fb500a9da36acb92ffe5527ae54fd",
+  "training_design_sha256": {
+    "S0": "34972b101db42695aae6c97333f846b650313794c1fd4287bea6f877a66f9526",
+    "S4": "0317227e9a2197f56f46e38a107a8c36931837b5b9fd18c17fadb0f8e9361f94"
+  }
+}

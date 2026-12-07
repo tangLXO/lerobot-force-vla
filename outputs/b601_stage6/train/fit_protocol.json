@@ -1,0 +1,245 @@
+{
+  "protocol": "stage6-fit-v1",
+  "windows": [
+    {
+      "uid": "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      "frame": 750,
+      "phase": "contact_to_air",
+      "net_deg": [
+        -6.294797897338867,
+        15.409141540527344,
+        7.60621452331543,
+        -0.28413963317871094,
+        -3.912392258644104,
+        -2.207550048828125
+      ],
+      "xyz_net_mm": [
+        -28.06851753763351,
+        -43.28695421184523,
+        48.62337079921264
+      ],
+      "strength": 0.24480521604040836,
+      "near_air_start": true,
+      "confirmed_air": false,
+      "near_lowering": false,
+      "role": "lift",
+      "candidate_count": 19
+    },
+    {
+      "uid": "f9d458c7-f242-4f30-84ba-466da9a2d813",
+      "frame": 1450,
+      "phase": "confirmed_air",
+      "net_deg": [
+        -9.901193141937256,
+        15.496566772460938,
+        12.895591735839844,
+        6.906792640686035,
+        0.0,
+        0.5901374816894531
+      ],
+      "xyz_net_mm": [
+        -46.13024620627726,
+        -56.24785337141971,
+        -52.20324584899333
+      ],
+      "strength": 0.37444135337881873,
+      "near_air_start": true,
+      "confirmed_air": true,
+      "near_lowering": false,
+      "role": "air_lateral",
+      "candidate_count": 7
+    },
+    {
+      "uid": "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      "frame": 775,
+      "phase": "confirmed_air",
+      "net_deg": [
+        -0.6994218826293945,
+        -5.988800048828125,
+        2.6009750366210938,
+        -6.491512298583984,
+        -1.420701026916504,
+        -1.8141255378723145
+      ],
+      "xyz_net_mm": [
+        2.5497833781237773,
+        -0.3845733381035856,
+        -27.856770580475256
+      ],
+      "strength": 0.09197637119115092,
+      "near_air_start": false,
+      "confirmed_air": false,
+      "near_lowering": true,
+      "role": "lowering",
+      "candidate_count": 4
+    },
+    {
+      "uid": "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      "frame": 150,
+      "phase": "approach",
+      "net_deg": [
+        0.0,
+        -21.310514450073242,
+        -5.398664474487305,
+        -18.884394764900208,
+        -9.289199218153954,
+        2.2949788570404053
+      ],
+      "xyz_net_mm": [
+        27.83942584113936,
+        36.238148381217876,
+        36.20089410386643
+      ],
+      "strength": 0.18080280965586576,
+      "near_air_start": false,
+      "confirmed_air": false,
+      "near_lowering": false,
+      "role": "approach",
+      "candidate_count": 58
+    },
+    {
+      "uid": "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      "frame": 700,
+      "phase": "after_release",
+      "net_deg": [
+        1.2021312713623047,
+        21.004520416259766,
+        7.890354156494141,
+        4.502529144287109,
+        -3.212970733642578,
+        6.60079550743103
+      ],
+      "xyz_net_mm": [
+        -52.45849761260416,
+        27.69936940467548,
+        38.321161120751015
+      ],
+      "strength": 0.16790048053892856,
+      "near_air_start": false,
+      "confirmed_air": false,
+      "near_lowering": false,
+      "role": "withdraw",
+      "candidate_count": 39
+    },
+    {
+      "uid": "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      "frame": 75,
+      "phase": "approach",
+      "net_deg": [
+        5.792088747024536,
+        -3.387825593352318,
+        -8.502348877489567,
+        3.999819832853973,
+        4.305816888809204,
+        -0.10928487777709961
+      ],
+      "xyz_net_mm": [
+        -5.8788418399437035,
+        11.85487392353337,
+        42.11261336933899
+      ],
+      "strength": 0.19889692012797017,
+      "near_air_start": false,
+      "confirmed_air": false,
+      "near_lowering": false,
+      "role": "opposite_pan",
+      "candidate_count": 16
+    }
+  ],
+  "single": [
+    [
+      "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      750
+    ]
+  ],
+  "six": [
+    [
+      "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+      750
+    ],
+    [
+      "f9d458c7-f242-4f30-84ba-466da9a2d813",
+      1450
+    ],
+    [
+      "59db3149-aa21-4f5c-bcf7-ed3586188990",
+      775
+    ],
+    [
+      "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+      150
+    ],
+    [
+      "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+      700
+    ],
+    [
+      "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+      75
+    ]
+  ],
+  "stats_source_sha": "386325fb09a8b13e627f8a159ae8ab718df1058a257f91eb3ce2ca3f56a38631",
+  "window_manifest_sha": "414a840292584b03c0366936a3e6ec2109683fe4db5f0eff3cc064ddc6775b7e",
+  "index_sha": "5844c18208637aa60229616d275f06de75054017f76b770e9135db372546c648",
+  "annotations_sha": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+  "geometry_sha": "bce0d4740ec97a27e30d521e890416231c6d0117093fa997d1ae7ac95204ffb6",
+  "fk_sha": "0859b616fa7d5e62e3fe175be7edd66703bc7c8c2af3bc47750a031c9cd0d471",
+  "noise_seeds": [
+    18011,
+    18023,
+    18043
+  ],
+  "noise_sha": "f9b823ae1ff7ec2beeebfcf386d1be37d19b6ad13050a1559db9d69b682684d7",
+  "train_updates_cap_per_arm": 1000,
+  "checkpoints": [
+    0,
+    100,
+    300,
+    500,
+    1000
+  ],
+  "save_incremental": [
+    300,
+    500,
+    1000
+  ],
+  "training": {
+    "seed": 417,
+    "batch_size": 2,
+    "accumulation": 1,
+    "horizon": 1000
+  },
+  "normalization": "frozen original A6 full 8-run training view stats",
+  "shape_scale_deg": [
+    9.924151420593262,
+    34.63362121582031,
+    17.41033935546875
+  ],
+  "gate": {
+    "denoise_steps": 10,
+    "per_window": "median across three untrained evaluation noise arrays",
+    "angle_mae": "strictly below source-hold",
+    "amplitude": [
+      0.7,
+      1.3
+    ],
+    "shape_max": 0.5,
+    "proximal_active_direction_min": 0.75,
+    "fk_mm": "strictly below source-hold",
+    "within_motion_threshold_deg": 0.5,
+    "six_required": 5,
+    "lift_always_required": true,
+    "early_stop_at": 500
+  },
+  "extension": {
+    "parent_update": 500,
+    "learning_rate_constant": 2.5e-06,
+    "checkpoints": [
+      1000,
+      2000
+    ],
+    "batch_size": 2,
+    "gate_at_1000": "when both runs improve six-axis MAE AND both high-motion proximal amplitudes shrink versus A6-500, stop",
+    "primary_comparison": "same accepted Stage 5 development grid, 10-step, original frozen noise; per-recording values"
+  }
+}

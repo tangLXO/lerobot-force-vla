@@ -6,9 +6,11 @@
 # SI unit N remains explicit in configuration dimensions.
 # ruff: noqa: N815
 
+import gc
 import json
 import time
 import uuid
+from collections import deque
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -47,6 +49,11 @@ class StudentDeploymentConfig:
 
     checkpoint: Path | None = None
     mode: str = "teacher"
+    history_contract: str = "legacy"
+    coordinate_token: str | None = None
+    history_max_gap_ms: float | None = None
+    isolated_forward: bool = False
+    checkpoint_sha256: str | None = None
 
     def validate(self):
         """Reject an unavailable checkpoint before hardware startup."""
@@ -56,6 +63,103 @@ class StudentDeploymentConfig:
             raise ValueError("Shadow and student control require a checkpoint")
         if self.checkpoint is not None and not self.checkpoint.is_file():
             raise ValueError(f"Checkpoint not found: {self.checkpoint}")
+        if self.checkpoint_sha256 is not None and (
+            self.checkpoint is None
+            or not isinstance(self.checkpoint_sha256, str)
+            or len(self.checkpoint_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in self.checkpoint_sha256)
+        ):
+            raise ValueError("Invalid checkpoint SHA256 pin")
+        if self.history_contract not in ("legacy", "causal_contact_observation_v1"):
+            raise ValueError("Unknown student history contract")
+        if type(self.isolated_forward) is not bool or (
+            self.isolated_forward and (self.history_contract == "legacy" or self.checkpoint is None)
+        ):
+            raise ValueError("Isolated forward requires an explicit causal checkpoint")
+        if self.history_contract == "legacy":
+            if self.coordinate_token is not None or self.history_max_gap_ms is not None:
+                raise ValueError("Causal context requires explicit causal history contract")
+        else:
+            if (
+                self.checkpoint is None
+                or not isinstance(self.coordinate_token, str)
+                or not self.coordinate_token.strip()
+            ):
+                raise ValueError("Causal history requires checkpoint and explicit coordinate identity")
+            positive("history_max_gap_ms", self.history_max_gap_ms)
+            if round(self.history_max_gap_ms * 1e6) < 1:
+                raise ValueError("history_max_gap_ms must resolve to at least one nanosecond")
+
+    def attach(self, runtime):
+        """Load and bind the selected contract before any hardware connection."""
+        self.validate()
+        if self.checkpoint is None:
+            return
+        from lerobot.force_student.inference import load_inference
+
+        if self.history_contract == "causal_contact_observation_v1":
+            # Configure the small CPU GRU before warmup and device connection.
+            import torch
+
+            torch.set_num_threads(1)
+            runtime.trace.metadata["student_cpu_threads"] = torch.get_num_threads()
+        student = load_inference(self.checkpoint, history_contract=self.history_contract)
+        if self.checkpoint_sha256 is not None and student.identity["sha256"] != self.checkpoint_sha256:
+            raise ValueError("Student checkpoint changed after model inspection")
+        if self.history_contract == "legacy":
+            runtime.set_student(student)
+        else:
+            from lerobot.force_student.causal import OwnerObservationContext
+
+            context = OwnerObservationContext(
+                runtime.trace.run_uid, self.coordinate_token, round(self.history_max_gap_ms * 1e6)
+            )
+            runtime.set_student(student, observation_context=context)
+            runtime.trace.metadata["student_observation_context"] = asdict(context)
+        runtime.trace.metadata["student_checkpoint"] = runtime.student.identity
+        if self.isolated_forward:
+            from lerobot.force_student.forward_process import CausalForwardProcess
+
+            student.forward_process = CausalForwardProcess(
+                self.checkpoint,
+                student.identity["sha256"],
+                decision_budget_ms=runtime.safety.config.decision_max_age_ms,
+            )
+            runtime.trace.metadata["student_forward_backend"] = "isolated_cpu_process_v1"
+
+
+def _close_student_forward(runtime):
+    forward = getattr(runtime.student, "forward_process", None)
+    if forward is not None:
+        forward.close()
+
+
+@dataclass(frozen=True)
+class RLDeploymentConfig:
+    """Reviewed RL settings and policy artifacts for the stationary-arm gripper owner."""
+
+    settings: Path
+    bc_checkpoint: Path | None = None
+    deployment_checkpoint: Path | None = None
+    resume_checkpoint: Path | None = None
+    adaptive_settings: Path | None = None
+    legacy_deployment_sha256: str | None = None
+
+    def validate(self, profile):
+        from lerobot.force_rl.config import RLConfig
+
+        for path in (
+            self.settings, self.bc_checkpoint, self.deployment_checkpoint, self.resume_checkpoint,
+            self.adaptive_settings,
+        ):
+            if path is not None and not path.is_file():
+                raise ValueError(f"RL settings or checkpoint file not found: {path}")
+        if self.legacy_deployment_sha256 is not None and (
+            self.deployment_checkpoint is None or len(self.legacy_deployment_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in self.legacy_deployment_sha256)
+        ):
+            raise ValueError("Provide the reviewed SHA256 of the selected legacy deployment")
+        RLConfig.load(self.settings).validate_profile(profile)
 
 
 def _remember_exit_errors(trace, errors):
@@ -103,14 +207,25 @@ def finalize_retained_benches() -> list[dict]:
         service, sensor, trace = session[:3]
         leader = session[3] if len(session) >= 4 else None
         capture = session[4] if len(session) >= 5 else None
+        rl_session = session[5] if len(session) >= 6 else None
         if service.has_resources or (leader is not None and leader.has_resources):
             continue
+        _close_student_forward(service.runtime)
         if capture is not None:
             try:
                 capture.close(timeout_s=0.1)
             except Exception as exc:
                 _remember_exit_errors(trace, [exc])
                 continue
+        if rl_session is not None and rl_session.has_resources:
+            try:
+                rl_session.close(timeout_s=0.1)
+            except Exception as exc:
+                _remember_exit_errors(trace, [exc])
+                if rl_session.has_resources:
+                    continue
+        if rl_session is not None:
+            trace.metadata["rl_final"] = rl_session.status_row(service.runtime.latest_row or {})
         if leader is not None:
             trace.metadata["leader_shutdown"] = {
                 "resources_retained": False,
@@ -138,6 +253,8 @@ def finalize_retained_benches() -> list[dict]:
                 "shutdown_evidence": shutdown,
                 "cleanup_errors": list(trace.metadata.get("cleanup_errors", [])),
                 "valid": False,
+                **({"rl_final": trace.metadata["rl_final"]} if rl_session is not None else {}),
+                **({"recording": capture.status()} if capture is not None else {}),
             }
         )
     return completed
@@ -180,6 +297,7 @@ class ForceTeacherRunConfig:
     trace_join_timeout_s: float = 2.0
     recording: TeacherRecordConfig | None = None
     student: StudentDeploymentConfig | None = None
+    rl: RLDeploymentConfig | None = None
     fake_sample_rate_hz: float = 200.0
     fake_response_time_s: float = 0.03
     fake_relaxation_N_s: float = 0.0
@@ -188,6 +306,8 @@ class ForceTeacherRunConfig:
         """Validate intent and profile before any transport may be opened."""
         if self.student is not None:
             self.student.validate()
+        if self.rl is not None:
+            self.rl.validate(self)
         if self.recording is not None:
             self.recording.validate()
             if self.runtime.control_hz != 50:
@@ -437,9 +557,16 @@ def _publish_leader(config, worker, service, previous):
     return key
 
 
-def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
+def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
+    contact_probe = getattr(live, "contact_probe", None)
+    if contact_probe is not None and (
+        config.initial_mode != "force" or config.recording is not None
+        or config.student is not None or config.rl is not None
+        or (config.backend == "b601") != (contact_probe.profile.source == "onsite_calibration")
+    ):
+        raise ValueError("Contact probe uses the single-gripper Teacher bench trace")
     if _UNSTOPPED_BENCHES:
         raise RuntimeError("Earlier owner shutdown was not confirmed; resources remain retained")
     if config.initial_mode == "hybrid":
@@ -489,12 +616,16 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
         config.runtime,
         stop_event=None if live is None else live.stop,
         student_mode=config.student.mode if config.student is not None else "teacher",
+        contact_probe=contact_probe,
     )
     service = OwnerService(runtime)
     leader = _leader_worker(config)
     leader_version = None
     capture = None
+    rl_session = None
     preview_at = 0.0
+    gc_callback = None
+    gc_events = deque(maxlen=64)
 
     def publish_leader():
         nonlocal leader_version
@@ -521,16 +652,53 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                 if str(exc) != "Timed out waiting for owner evidence":
                     raise
 
+    def wait_fresh_sample(*, not_before_ns=None):
+        ready_by = time.monotonic() + config.startup_timeout_s
+        while True:
+            if live is not None and live.stop.is_set():
+                raise RuntimeError("user_stop_before_owner_start")
+            anchor_ns = time.perf_counter_ns()
+            try:
+                sample = sensor.read_latest_before(anchor_ns, max_age_ms=config.safety.force_max_age_ms)
+            except (RuntimeError, TimeoutError):
+                sample = None
+            if (
+                sample is not None
+                and sample.sequence >= trace.start_sequence
+                and (
+                    not_before_ns is None
+                    or (sample.timestamp_ns >= not_before_ns and sample.arrival_timestamp_ns >= not_before_ns)
+                )
+            ):
+                return sample, anchor_ns
+            if time.monotonic() >= ready_by:
+                stage = "post-subscription" if not_before_ns is None else "post-GC"
+                raise TimeoutError(f"No fresh {stage} force sample")
+            time.sleep(min(1 / config.runtime.control_hz, max(0, ready_by - time.monotonic())))
+
     errors, started, complete = [], False, False
     owner_start_attempted = False
     try:
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_connect")
         if config.student is not None and config.student.checkpoint is not None:
-            from lerobot.force_student.inference import StudentInference
+            config.student.attach(runtime)
+        if config.rl is not None:
+            from lerobot.force_rl.session import RLSession
 
-            runtime.student = StudentInference(config.student.checkpoint)
-            trace.metadata["student_checkpoint"] = runtime.student.identity
+            rl_session = (
+                RLSession(config, adaptive_estimator=adaptive_estimator)
+                if config.rl.adaptive_settings is not None else RLSession(config)
+            )
+            runtime.rl_control = rl_session.start(lambda: live is not None and live.stop.is_set())
+            trace.metadata["rl_config"] = rl_session.config.document()
+            trace.metadata["rl_checkpoint"] = {
+                "bc": None if rl_session.bc is None else rl_session.bc.version,
+                "deployment": None if rl_session.deployment is None else rl_session.deployment.version,
+                "resume": config.rl.resume_checkpoint,
+            }
+            if rl_session.config.stage10:
+                trace.metadata["rl_interaction_contract"] = rl_session.interaction_contract
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_connect")
         if config.recording is not None:
@@ -544,7 +712,7 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
             )
             # First camera/codec initialization can also starve the read-only
             # leader's serial deadline. Prepare before either sampling worker.
-            capture.prepare_before_control(config.recording)
+            capture.prepare_before_control(config.recording, stop=live.stop if live is not None else None)
             if live is not None:
                 live.recording = capture.status()
         if live is not None and live.stop.is_set():
@@ -561,21 +729,47 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
         sensor.connect()
         trace.start()
         started = True
-        ready_by = time.monotonic() + config.startup_timeout_s
-        while True:
-            if live is not None and live.stop.is_set():
-                raise RuntimeError("user_stop_before_owner_start")
-            try:
-                sample = sensor.read_latest_before(
-                    time.perf_counter_ns(), max_age_ms=config.safety.force_max_age_ms
+        wait_fresh_sample()
+        if rl_session is not None:
+            rl_session.start_evidence(
+                sensor,
+                service,
+                force_instance=config.runtime.force_instance,
+                timeout_s=config.startup_timeout_s,
+            )
+        if live is not None and live.stop.is_set():
+            raise RuntimeError("user_stop_before_owner_start")
+        if rl_session is not None:
+
+            def record_gc(phase, info):
+                gc_events.append(
+                    {
+                        "phase": phase,
+                        "perf_ns": time.perf_counter_ns(),
+                        "generation": info["generation"],
+                        "collected": info["collected"],
+                    }
                 )
-            except (RuntimeError, TimeoutError):
-                sample = None
-            if sample is not None and sample.sequence >= trace.start_sequence:
-                break
-            if time.monotonic() >= ready_by:
-                raise TimeoutError("No fresh post-subscription force sample")
-            time.sleep(min(1 / config.runtime.control_hz, max(0, ready_by - time.monotonic())))
+
+            gc_callback = record_gc
+            gc.callbacks.append(gc_callback)
+            # Finish the cold RL/Sidecar object graph before the Owner starts
+            # its feedback deadlines. Automatic GC remains enabled afterwards.
+            preflight_gc = {"generation": 2, "start_ns": time.perf_counter_ns()}
+            trace.metadata["gc_preflight"] = preflight_gc
+            try:
+                preflight_gc["collected"] = gc.collect(2)
+            finally:
+                preflight_gc["end_ns"] = time.perf_counter_ns()
+            sample, anchor_ns = wait_fresh_sample(not_before_ns=preflight_gc["end_ns"])
+            preflight_gc["fresh_sample"] = {
+                "timestamp_ns": sample.timestamp_ns,
+                "arrival_timestamp_ns": sample.arrival_timestamp_ns,
+                "sequence": sample.sequence,
+                "decision_anchor_ns": anchor_ns,
+            }
+        if live is not None and live.stop.is_set():
+            raise RuntimeError("user_stop_before_owner_start")
         owner_start_attempted = True
         service.start(timeout_s=config.startup_timeout_s)
         if config.explicit_arm:
@@ -600,26 +794,52 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
         release_quiesced = False
         while finish_deadline is not None or until is None or time.monotonic() < until:
             if live is not None and live.stop.is_set():
-                runtime.request_stop()
                 break
             if not release_quiesced:
                 publish_leader()
             snapshot = service.snapshot()
+            if rl_session is not None:
+                if (
+                    snapshot.row["phase"] != "FAULT"
+                    and snapshot.row.get("rl", {}).get("requested_stage") == "finished"
+                ):
+                    if live is not None:
+                        live.latest = rl_session.status_row(snapshot.row)
+                    break
+                try:
+                    rl_session.poll()
+                except Exception as exc:
+                    runtime.request_stop(f"rl_background_failure: {exc}")
+                    raise
             if live is not None:
-                live.latest = snapshot.row
+                live.latest = snapshot.row if rl_session is None else rl_session.status_row(snapshot.row)
                 if capture is not None:
-                    live.recording = capture.status()
+                    recording_status = capture.status()
+                    live.recording = recording_status
+                    if recording_status.get("state") == "error":
+                        raise RuntimeError(recording_status.get("error") or "Capture recorder failed")
                     if time.monotonic() >= preview_at:
                         live.preview = capture.preview()
                         preview_at = time.monotonic() + 0.25
                 if snapshot.row.get("parameter_update") is not None:
                     live.applied = snapshot.row["parameter_update"]
                 if live.stop.is_set():
-                    runtime.request_stop()
                     break
                 pending = live.take() if finish_deadline is None else None
                 if pending is not None:
                     kind, value = pending
+                    if rl_session is not None:
+                        try:
+                            rl_session.validate_request(kind, value, snapshot.row)
+                        except ValueError as exc:
+                            live.latest = {
+                                **snapshot.row,
+                                "rl": {
+                                    **snapshot.row.get("rl", {}),
+                                    "request_error": str(exc),
+                                },
+                            }
+                            continue
                     if kind.startswith("record_"):
                         if capture is None:
                             live.recording = {
@@ -656,6 +876,12 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                         version = service.post(kind, value=value)
                     applied = wait_command(version)
                     snapshot = applied
+                    if (
+                        kind == "rl_command"
+                        and applied.row.get("rl", {}).get("requested_stage") == "finished"
+                    ):
+                        live.latest = rl_session.status_row(applied.row)
+                        break
                     if kind == "parameters":
                         live.applied = applied.row.get("parameter_update")
                     elif kind == "release_and_finish":
@@ -746,8 +972,13 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                 if note not in getattr(exc, "__notes__", ()):
                     exc.add_note(note)
         errors.append(exc)
-        runtime.request_stop()
     finally:
+        if capture is not None:
+            try:
+                capture.request_shutdown(error=str(errors[0]) if errors else None)
+            except BaseException as exc:
+                errors.append(exc)
+                complete = False
         try:
             service.stop(timeout_s=config.shutdown_timeout_s)
         except BaseException as exc:
@@ -755,6 +986,12 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                 errors.append(exc)
             complete = False
         shutdown = runtime.shutdown_evidence
+        if not service.has_resources:
+            try:
+                _close_student_forward(runtime)
+            except BaseException as exc:
+                errors.append(exc)
+                complete = False
         if not owner_start_attempted and not service.has_resources:
             shutdown = {
                 "transport_closed": True,
@@ -765,7 +1002,7 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
         trace.metadata["shutdown_evidence"] = shutdown
         if capture is not None:
             try:
-                capture.close(timeout_s=config.shutdown_timeout_s)
+                capture.close(timeout_s=config.shutdown_timeout_s, error=str(errors[0]) if errors else None)
             except BaseException as exc:
                 errors.append(exc)
                 complete = False
@@ -781,17 +1018,34 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
                 "resources_retained": leader.has_resources,
                 "status": leader.latest().error,
             }
+        if rl_session is not None and not service.has_resources:
+            try:
+                rl_session.close(timeout_s=rl_session.config.session.save_timeout_s)
+            except BaseException as exc:
+                errors.append(exc)
+                complete = False
+            if rl_session.sidecar is not None:
+                trace.metadata["rl_sidecar"] = rl_session.sidecar.status
+            trace.metadata["rl_final"] = rl_session.status_row(runtime.latest_row or {})
+            if live is not None:
+                live.latest = trace.metadata["rl_final"]
+        if gc_callback is not None:
+            gc.callbacks.remove(gc_callback)
+            trace.metadata["gc_events"] = list(gc_events)
         retained = (
-            (service, sensor, trace, leader, capture)
+            (service, sensor, trace, leader, capture, rl_session)
+            if rl_session is not None
+            else (service, sensor, trace, leader, capture)
             if capture is not None
-            else (service, sensor, trace)
-            if leader is None
             else (service, sensor, trace, leader)
+            if leader is not None
+            else (service, sensor, trace)
         )
         if (
             service.has_resources
             or (leader is not None and leader.has_resources)
             or (capture is not None and capture.has_resources)
+            or (rl_session is not None and rl_session.has_resources)
         ):
             if live is not None:
                 live.latest = {
@@ -829,6 +1083,8 @@ def run(config: ForceTeacherRunConfig, *, live=None) -> dict:
     )
     if capture is not None:
         report["recording"] = capture.status()
+    if rl_session is not None:
+        report["rl_final"] = trace.metadata.get("rl_final")
     return report
 
 

@@ -1,0 +1,19 @@
+{
+  "freeze_fit.py": "dc4274c3307cf6abd4282282e3a52596ae24ac2954f358a377f0eb331ddcf04a",
+  "prepare_stage6.py": "80e09ab69e2598e02afc12c97e4bf3b57aae19684a2e4e93aec4deaa84805fed",
+  "restore_delta.py": "0c223d1609fcf87e0248ea35bb14c5e29e789076949ac978d107578f42fce344",
+  "score_b601_arm_plan.py": "0859b616fa7d5e62e3fe175be7edd66703bc7c8c2af3bc47750a031c9cd0d471",
+  "software_checks.py": "26672eb368917d48f8f1dd6f85fe356f6db7649607519d89050d3a040362228e",
+  "stage6_observer.py": "8e181fc075491822f2f54f06f3b6ee703d8a53cbc2c8e68a0f616ad049d80ef2",
+  "A6_saved_500.json": "d27222aa8631bf2971c3efc9fdee3cd725421d0957e23136750fae335e77bbf4",
+  "fit_protocol.json": "d7c5888440ea4d0220d1652a267cb4ee3c7fa92e0373fae81e25059ddee6b13a",
+  "paired_protocol.json": "792fa3b4daff822fddf3f680b42236cf35350dfe7a2316a220f115a999309d9b",
+  "previous500_metrics.json": "fb6e3fad989f17116c4dcfd87282c3d08c28ca2945b84673c38c505cd2cb2e83",
+  "software_checks.json": "9cd14228a052f635849322e804db68782265da4006b3bfb19db123a782b9d628",
+  "fit_noise.npy": "f9b823ae1ff7ec2beeebfcf386d1be37d19b6ad13050a1559db9d69b682684d7",
+  "paired_noise.npy": "17645ee3879345a25a403cb2e742759bba3ed6aebc9a15def0ed96b63884cd25",
+  "B601-DM.urdf": "bce0d4740ec97a27e30d521e890416231c6d0117093fa997d1ae7ac95204ffb6",
+  "stage6_native.patch": "48ee0a91e92edf2fc7a0e5cf91c7387fa11c574604d54c53874c744c88804b10",
+  "single.json": "1a208e0ae50b813a9e0469cbe57d1db3e3d48a2376625515d6d252fd7d1f8312",
+  "six.json": "29ec75809cd57fdf6b82339efa6fb7d570dabcf9e9b94ddec27027d5a4c036b8"
+}

@@ -1,0 +1,1048 @@
+diff --git a/A6_STANDARD_PI0_CONFIG.json b/A6_STANDARD_PI0_CONFIG.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2777f88b344b5d226a9f78aa020470b797c02ec1
+--- /dev/null
++++ b/A6_STANDARD_PI0_CONFIG.json
+@@ -0,0 +1,88 @@
++{
++  "dataset": {
++    "repo_id": "local/b601_stage5",
++    "root": "/cluster/home/USER/work/force-vla/data/b601_demos",
++    "teacher_pilot_index": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/source/examples/force_teacher/teacher_pilot_index.json",
++    "held_out_run_uids": [
++      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
++      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
++    ],
++    "teacher_action_view": "arm6",
++    "teacher_window_manifest": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/data/windows.csv",
++    "video_backend": "pyav",
++    "image_transforms": {
++      "enable": false
++    },
++    "use_imagenet_stats": false
++  },
++  "policy": {
++    "type": "pi0",
++    "pretrained_path": "/cluster/home/USER/work/force-vla/pretrained/pi0_base",
++    "text_tokenizer_name": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer",
++    "device": "cuda",
++    "dtype": "bfloat16",
++    "train_expert_only": true,
++    "freeze_vision_encoder": true,
++    "chunk_size": 50,
++    "n_action_steps": 50,
++    "num_inference_steps": 10,
++    "max_state_dim": 32,
++    "max_action_dim": 32,
++    "use_relative_actions": true,
++    "relative_exclude_joints": [],
++    "strict_input_features": true,
++    "require_pretrained_weights": true,
++    "input_features": {
++      "observation.images.base_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.images.left_wrist_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.state": {
++        "type": "STATE",
++        "shape": [
++          7
++        ]
++      }
++    },
++    "output_features": {
++      "action": {
++        "type": "ACTION",
++        "shape": [
++          6
++        ]
++      }
++    },
++    "image_resolution": [
++      224,
++      224
++    ],
++    "compile_model": false,
++    "gradient_checkpointing": false,
++    "push_to_hub": false
++  },
++  "rename_map": {
++    "observation.images.front": "observation.images.base_0_rgb",
++    "observation.images.wrist": "observation.images.left_wrist_0_rgb"
++  },
++  "batch_size": 1,
++  "num_workers": 0,
++  "steps": 0,
++  "seed": 417,
++  "output_dir": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/training/A6",
++  "wandb": {
++    "enable": false
++  },
++  "job_name": "stage5_native_a6"
++}
+diff --git a/A7_STANDARD_PI0_CONFIG.json b/A7_STANDARD_PI0_CONFIG.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..d424c47636c2bf1d0d0cbf33c3579ab3b1f3325d
+--- /dev/null
++++ b/A7_STANDARD_PI0_CONFIG.json
+@@ -0,0 +1,90 @@
++{
++  "dataset": {
++    "repo_id": "local/b601_stage5",
++    "root": "/cluster/home/USER/work/force-vla/data/b601_demos",
++    "teacher_pilot_index": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/source/examples/force_teacher/teacher_pilot_index.json",
++    "held_out_run_uids": [
++      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
++      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
++    ],
++    "teacher_action_view": "arm7",
++    "teacher_window_manifest": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/data/windows.csv",
++    "video_backend": "pyav",
++    "image_transforms": {
++      "enable": false
++    },
++    "use_imagenet_stats": false
++  },
++  "policy": {
++    "type": "pi0",
++    "pretrained_path": "/cluster/home/USER/work/force-vla/pretrained/pi0_base",
++    "text_tokenizer_name": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer",
++    "device": "cuda",
++    "dtype": "bfloat16",
++    "train_expert_only": true,
++    "freeze_vision_encoder": true,
++    "chunk_size": 50,
++    "n_action_steps": 50,
++    "num_inference_steps": 10,
++    "max_state_dim": 32,
++    "max_action_dim": 32,
++    "use_relative_actions": true,
++    "relative_exclude_joints": [
++      "gripper"
++    ],
++    "strict_input_features": true,
++    "require_pretrained_weights": true,
++    "input_features": {
++      "observation.images.base_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.images.left_wrist_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.state": {
++        "type": "STATE",
++        "shape": [
++          7
++        ]
++      }
++    },
++    "output_features": {
++      "action": {
++        "type": "ACTION",
++        "shape": [
++          7
++        ]
++      }
++    },
++    "image_resolution": [
++      224,
++      224
++    ],
++    "compile_model": false,
++    "gradient_checkpointing": false,
++    "push_to_hub": false
++  },
++  "rename_map": {
++    "observation.images.front": "observation.images.base_0_rgb",
++    "observation.images.wrist": "observation.images.left_wrist_0_rgb"
++  },
++  "batch_size": 1,
++  "num_workers": 0,
++  "steps": 0,
++  "seed": 417,
++  "output_dir": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/training/A7",
++  "wandb": {
++    "enable": false
++  },
++  "job_name": "stage5_native_a7"
++}
+diff --git a/STANDARD_PI0_BASELINE_CONFIG.json b/STANDARD_PI0_BASELINE_CONFIG.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2777f88b344b5d226a9f78aa020470b797c02ec1
+--- /dev/null
++++ b/STANDARD_PI0_BASELINE_CONFIG.json
+@@ -0,0 +1,88 @@
++{
++  "dataset": {
++    "repo_id": "local/b601_stage5",
++    "root": "/cluster/home/USER/work/force-vla/data/b601_demos",
++    "teacher_pilot_index": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/source/examples/force_teacher/teacher_pilot_index.json",
++    "held_out_run_uids": [
++      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
++      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
++    ],
++    "teacher_action_view": "arm6",
++    "teacher_window_manifest": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/data/windows.csv",
++    "video_backend": "pyav",
++    "image_transforms": {
++      "enable": false
++    },
++    "use_imagenet_stats": false
++  },
++  "policy": {
++    "type": "pi0",
++    "pretrained_path": "/cluster/home/USER/work/force-vla/pretrained/pi0_base",
++    "text_tokenizer_name": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer",
++    "device": "cuda",
++    "dtype": "bfloat16",
++    "train_expert_only": true,
++    "freeze_vision_encoder": true,
++    "chunk_size": 50,
++    "n_action_steps": 50,
++    "num_inference_steps": 10,
++    "max_state_dim": 32,
++    "max_action_dim": 32,
++    "use_relative_actions": true,
++    "relative_exclude_joints": [],
++    "strict_input_features": true,
++    "require_pretrained_weights": true,
++    "input_features": {
++      "observation.images.base_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.images.left_wrist_0_rgb": {
++        "type": "VISUAL",
++        "shape": [
++          3,
++          480,
++          640
++        ]
++      },
++      "observation.state": {
++        "type": "STATE",
++        "shape": [
++          7
++        ]
++      }
++    },
++    "output_features": {
++      "action": {
++        "type": "ACTION",
++        "shape": [
++          6
++        ]
++      }
++    },
++    "image_resolution": [
++      224,
++      224
++    ],
++    "compile_model": false,
++    "gradient_checkpointing": false,
++    "push_to_hub": false
++  },
++  "rename_map": {
++    "observation.images.front": "observation.images.base_0_rgb",
++    "observation.images.wrist": "observation.images.left_wrist_0_rgb"
++  },
++  "batch_size": 1,
++  "num_workers": 0,
++  "steps": 0,
++  "seed": 417,
++  "output_dir": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/training/A6",
++  "wandb": {
++    "enable": false
++  },
++  "job_name": "stage5_native_a6"
++}
+diff --git a/src/lerobot/configs/default.py b/src/lerobot/configs/default.py
+index 280e5667ca151303aba2f61f1d39d1a05de47f18..268ad049e0e02e71fd1adb3e09afd58b5ec2d445 100644
+--- a/src/lerobot/configs/default.py
++++ b/src/lerobot/configs/default.py
+@@ -96,8 +96,19 @@ class DatasetConfig:
+     # Read complete B601 recordings listed in a Teacher index, relative to root.
+     teacher_pilot_index: str | None = None
+     held_out_run_uids: list[str] = field(default_factory=list)
++    teacher_action_view: str | None = None
++    teacher_window_manifest: str | None = None
+ 
+     def __post_init__(self) -> None:
++        if (self.teacher_action_view is not None or self.teacher_window_manifest is not None) and (
++            self.teacher_action_view not in {"arm6", "arm7"}
++            or not self.teacher_window_manifest
++            or not self.teacher_pilot_index
++            or self.sensor_windows
++        ):
++            raise ValueError(
++                "Teacher action views require arm6/arm7, an index and a window manifest, without sensor windows"
++            )
+         if self.held_out_run_uids and not self.teacher_pilot_index:
+             raise ValueError("held_out_run_uids requires teacher_pilot_index")
+         if self.teacher_pilot_index and (
+diff --git a/src/lerobot/datasets/teacher_action_view.py b/src/lerobot/datasets/teacher_action_view.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..72448c607f6af051b0c55e75162dfdcc6cc9dc05
+--- /dev/null
++++ b/src/lerobot/datasets/teacher_action_view.py
+@@ -0,0 +1,176 @@
++"""Read-only six/seven-axis views of audited B601 Teacher windows for native π0."""
++
++import bisect
++import copy
++import csv
++from pathlib import Path
++
++import numpy as np
++from datasets import Dataset
++from torch.utils.data import Dataset as TorchDataset
++
++from lerobot.utils.constants import ACTION, OBS_STATE
++from lerobot.utils.feature_utils import dataset_to_policy_features
++
++from .compute_stats import RunningQuantileStats, _compute_relative_chunk_batch
++
++JOINT_NAMES = (
++    "shoulder_pan.pos",
++    "shoulder_lift.pos",
++    "elbow_flex.pos",
++    "wrist_flex.pos",
++    "wrist_yaw.pos",
++    "wrist_roll.pos",
++    "gripper.pos",
++)
++RAW_CONDITIONS = ("observation.images.front", "observation.images.wrist", OBS_STATE, "task")
++
++
++def _window_starts(path, train, evaluation):
++    runs = {}
++    for split, dataset in (("train", train), ("dev", evaluation)):
++        if dataset is not None:
++            for episode, part in zip(dataset.meta.episodes, dataset.parts, strict=True):
++                uid = episode["run_uid"]
++                if uid in runs:
++                    raise ValueError(f"Repeated Teacher run {uid}")
++                runs[uid] = (split, episode["episode_uid"], len(part))
++    starts = {uid: [] for uid in runs}
++    with Path(path).expanduser().open(encoding="utf-8-sig", newline="") as stream:
++        for row in csv.DictReader(stream):
++            uid = row["run_uid"]
++            split, episode, length = runs[uid]
++            start, stop = int(row["frame_index"]), int(row["frame_stop_exclusive"])
++            if (
++                split != row["split"]
++                or episode != row["episode_uid"]
++                or not 0 <= start < stop <= length
++                or stop - start != 50
++                or (starts[uid] and start <= starts[uid][-1])
++            ):
++                raise ValueError(f"Invalid or duplicated {split} window: {uid}, {start}")
++            starts[uid].append(start)
++    if any(not rows for rows in starts.values()):
++        raise ValueError("Window manifest omits one or more indexed recordings")
++    return starts
++
++
++class TeacherActionView(TorchDataset):
++    def __init__(self, cfg, source, starts, width):
++        self.parts = source.parts
++        self.run_uids = source.run_uids
++        self.starts = [np.array(starts[uid], dtype=np.int64) for uid in self.run_uids]
++        self.ends = np.cumsum([len(indices) for indices in self.starts]).tolist()
++        self.num_episodes = source.num_episodes
++        self.num_frames = self.ends[-1]
++        self.episodes = source.episodes
++        self.absolute_to_relative_idx = None
++        self.task_indices = source.task_indices
++        self.width = width
++        self.meta = copy.copy(source.meta)
++        self.meta.info = copy.copy(source.meta.info)
++        for part in self.parts:
++            for key in (ACTION, OBS_STATE):
++                feature = part.meta.features[key]
++                if tuple(feature.get("names") or ()) != JOINT_NAMES or tuple(feature["shape"]) != (7,):
++                    raise ValueError(
++                        f"Missing, duplicate or misordered B601 joint metadata in {key}: {part.root}"
++                    )
++            if part.meta.fps != 50 or set(part.meta.camera_keys) != set(RAW_CONDITIONS[:2]):
++                raise ValueError("Expected 50 Hz B601 data with front and wrist cameras")
++        raw_features = self.parts[0].meta.features
++        action_feature = raw_features[ACTION]
++        self.meta.info.features = {
++            **{key: raw_features[key] for key in RAW_CONDITIONS if key != "task"},
++            ACTION: {**action_feature, "names": list(action_feature["names"][:width]), "shape": (width,)},
++        }
++        policy_features = dataset_to_policy_features(self.meta.features)
++        expected = {cfg.rename_map.get(k, k): v for k, v in policy_features.items() if k != ACTION}
++        if cfg.policy.input_features != expected:
++            raise ValueError(
++                "Declare exactly the two camera features and seven-axis robot state in π0 input_features"
++            )
++        self.meta.info.total_frames = self.num_frames
++        rows = []
++        for i, episode in enumerate(source.meta.episodes):
++            rows.append(
++                {
++                    **episode,
++                    "dataset_from_index": self.ends[i] - len(self.starts[i]),
++                    "dataset_to_index": self.ends[i],
++                    "length": len(self.starts[i]),
++                }
++            )
++        self.meta.episodes = Dataset.from_list(rows)
++
++    def __len__(self):
++        return self.num_frames
++
++    def _locate(self, index):
++        if not 0 <= index < len(self):
++            raise IndexError(index)
++        part = bisect.bisect_right(self.ends, index)
++        offset = index - (self.ends[part - 1] if part else 0)
++        return part, int(self.starts[part][offset])
++
++    def window_id(self, index):
++        part, frame = self._locate(index)
++        return self.run_uids[part], frame
++
++    def project_sample(self, sample):
++        # Drop experimental channels, independent labels and all diagnostic metadata.
++        raw = {key: sample[key] for key in RAW_CONDITIONS}
++        if ACTION in sample:
++            if sample[ACTION].shape != (50, 7) or sample["action_is_pad"].any():
++                raise ValueError("Teacher action window is padded or has wrong dimensions")
++            raw[ACTION] = sample[ACTION][..., : self.width]
++        return raw
++
++    def __getitem__(self, index):
++        part, frame = self._locate(index)
++        return self.project_sample(self.parts[part][frame])
++
++    def frame_task_indices(self):
++        return np.repeat(self.task_indices, [len(indices) for indices in self.starts])
++
++    def action_stats(self):
++        # Compute seven columns in both views so the first six have identical arithmetic.
++        accumulator = RunningQuantileStats()
++        relative_mask = np.array([1, 1, 1, 1, 1, 1, 0], dtype=np.float32)
++        for part, indices in zip(self.parts, self.starts, strict=True):
++            rows = part.hf_dataset.select_columns([ACTION, OBS_STATE]).with_format("numpy")[:]
++            values = _compute_relative_chunk_batch(indices, rows[ACTION], rows[OBS_STATE], 50, relative_mask)
++            accumulator.update(values.astype(np.float64))
++        stats = {
++            k: v[: self.width].astype(np.float32)
++            for k, v in accumulator.get_statistics().items()
++            if k != "count"
++        }
++        stats["count"] = np.asarray([len(self) * 50], dtype=np.int64)
++        return stats
++
++
++def make_teacher_action_views(cfg, train, evaluation):
++    width = {"arm6": 6, "arm7": 7}[cfg.dataset.teacher_action_view]
++    policy = cfg.policy
++    if (
++        policy is None
++        or policy.type != "pi0"
++        or not policy.strict_input_features
++        or not policy.use_relative_actions
++        or policy.chunk_size != 50
++        or policy.max_action_dim != 32
++        or policy.relative_exclude_joints != ([] if width == 6 else ["gripper"])
++    ):
++        raise ValueError(
++            "Teacher action views require the matching native π0 coordinates, horizon and input whitelist"
++        )
++    starts = _window_starts(cfg.dataset.teacher_window_manifest, train, evaluation)
++    result = TeacherActionView(cfg, train, starts, width)
++    stats = {k: train.meta.stats[k] for k in RAW_CONDITIONS if k != "task"}
++    result.meta.stats = {**stats, ACTION: result.action_stats()}
++    held = None
++    if evaluation is not None:
++        held = TeacherActionView(cfg, evaluation, starts, width)
++        held.meta.stats = result.meta.stats
++    return result, held
+diff --git a/src/lerobot/datasets/teacher_pilot.py b/src/lerobot/datasets/teacher_pilot.py
+index d3a8c91c4116f783b18cd9a39411f1a2bea63a64..49babe6d9e592c966fd9cdce6f60ec51888193e7 100644
+--- a/src/lerobot/datasets/teacher_pilot.py
++++ b/src/lerobot/datasets/teacher_pilot.py
+@@ -59,6 +59,8 @@ class TeacherPilotDataset(TorchDataset):
+                 repo_id=manifest["config"]["repo_id"],
+                 episodes=[entry["episode_index"]],
+                 teacher_pilot_index=None,
++                teacher_action_view=None,
++                teacher_window_manifest=None,
+                 held_out_run_uids=[],
+                 use_imagenet_stats=False,
+             )
+@@ -172,4 +174,8 @@ def make_teacher_pilot_split(cfg):
+         if evaluation.meta.features != train.meta.features or evaluation.meta.fps != train.meta.fps:
+             raise ValueError("Inconsistent Teacher schema between training and held-out runs")
+         evaluation.meta.stats = train.meta.stats
++    if data.teacher_action_view is not None:
++        from .teacher_action_view import make_teacher_action_views
++
++        return make_teacher_action_views(cfg, train, evaluation)
+     return train, evaluation
+diff --git a/src/lerobot/policies/factory.py b/src/lerobot/policies/factory.py
+index d1f23a236c083cd53aed981018d1b6e808d0bb46..94d6034fcebe4ffd5f0772d889483770b9a28347 100644
+--- a/src/lerobot/policies/factory.py
++++ b/src/lerobot/policies/factory.py
+@@ -239,6 +239,10 @@ def make_pre_post_processors(
+             revision=pretrained_revision,
+         )
+         _reconnect_relative_absolute_steps(preprocessor, postprocessor)
++        if policy_cfg.type == "pi0" and getattr(policy_cfg, "strict_input_features", False):
++            from .pi0.processor_pi0 import configure_pi0_input_projection
++
++            configure_pi0_input_projection(policy_cfg, preprocessor)
+         if isinstance(policy_cfg, Evo1Config):
+             from .evo1.processor_evo1 import reconcile_evo1_processors
+ 
+diff --git a/src/lerobot/policies/pi0/configuration_pi0.py b/src/lerobot/policies/pi0/configuration_pi0.py
+index 45bb9dd09fd161adff9a219b0832611ce000bdf9..e625c7524482a0d40e84704f43e33409aa446219 100644
+--- a/src/lerobot/policies/pi0/configuration_pi0.py
++++ b/src/lerobot/policies/pi0/configuration_pi0.py
+@@ -55,6 +55,9 @@ class PI0Config(PreTrainedConfig):
+     relative_exclude_joints: list[str] = field(default_factory=lambda: ["gripper"])
+     # Populated at runtime from dataset metadata by make_policy.
+     action_feature_names: list[str] | None = None
++    # Project raw observations and tokenized model conditions onto explicit input_features.
++    strict_input_features: bool = False
++    require_pretrained_weights: bool = False
+ 
+     # Real-Time Chunking (RTC) configuration
+     rtc_config: RTCConfig | None = None
+diff --git a/src/lerobot/policies/pi0/modeling_pi0.py b/src/lerobot/policies/pi0/modeling_pi0.py
+index aca9112b2d566c42e47313adf5229f9aaf8cdae7..04ea0f684b536d3746c00bfc95d4ab3659a40a25 100644
+--- a/src/lerobot/policies/pi0/modeling_pi0.py
++++ b/src/lerobot/policies/pi0/modeling_pi0.py
+@@ -843,6 +843,8 @@ class PI0Policy(PreTrainedPolicy):
+                 original_state_dict = load_file(resolved_file)
+                 print("✓ Loaded state dict from model.safetensors")
+             except Exception as e:
++                if config.require_pretrained_weights:
++                    raise
+                 print(f"Could not load state dict from remote files: {e}")
+                 print("Returning model without loading pretrained weights")
+                 return model
+@@ -892,6 +894,8 @@ class PI0Policy(PreTrainedPolicy):
+                 print("All keys loaded successfully!")
+ 
+         except Exception as e:
++            if config.require_pretrained_weights:
++                raise
+             print(f"Warning: Could not load state dict: {e}")
+ 
+         return model
+diff --git a/src/lerobot/policies/pi0/processor_pi0.py b/src/lerobot/policies/pi0/processor_pi0.py
+index 13cbb57002e881f7686c123dadc18d4a55c3c179..0ae163c88e2e7975373c6b1287e3431cdb404347 100644
+--- a/src/lerobot/policies/pi0/processor_pi0.py
++++ b/src/lerobot/policies/pi0/processor_pi0.py
+@@ -14,11 +14,13 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
++from functools import partial
+ from typing import Any
+ 
+ import torch
+ 
+ from lerobot.configs import PipelineFeatureType, PolicyFeature
++from lerobot.lerobot_types import EnvTransition
+ from lerobot.processor import (
+     AbsoluteActionsProcessorStep,
+     ComplementaryDataProcessorStep,
+@@ -28,13 +30,46 @@ from lerobot.processor import (
+     ProcessorStepRegistry,
+     RelativeActionsProcessorStep,
+     TokenizerProcessorStep,
++    batch_to_transition,
+     make_default_policy_processor_steps,
+     make_policy_processor_pipelines,
++    transition_to_batch,
+ )
++from lerobot.utils.constants import ACTION, OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
+ 
+ from .configuration_pi0 import PI0Config
+ 
+ 
++def _raw_pi0_transition(batch, *, feature_keys, rename_map) -> EnvTransition:
++    inputs = {"task": batch["task"]}
++    for key in feature_keys:
++        raw_key = rename_map.get(key, key)
++        inputs[key] = batch[key] if key in batch else batch[raw_key]
++    if batch.get(ACTION) is not None:
++        inputs[ACTION] = batch[ACTION]
++    return batch_to_transition(inputs)
++
++
++def _tokenized_pi0_batch(transition: EnvTransition, *, feature_keys) -> dict[str, Any]:
++    batch = transition_to_batch(transition)
++    inputs = {key: batch[key] for key in (*feature_keys, OBS_LANGUAGE_TOKENS, OBS_LANGUAGE_ATTENTION_MASK)}
++    if batch[ACTION] is not None:
++        inputs[ACTION] = batch[ACTION]
++    return inputs
++
++
++def configure_pi0_input_projection(config: PI0Config, preprocessor: PolicyProcessorPipeline) -> None:
++    """Bind the same explicit condition/label boundary on fresh and reloaded processors."""
++    if not config.input_features:
++        raise ValueError("Explicit input_features are required for the strict π0 processor")
++    keys = tuple(config.input_features)
++    raw_names = {
++        new: old for step in preprocessor.steps for old, new in getattr(step, "rename_map", {}).items()
++    }
++    preprocessor.to_transition = partial(_raw_pi0_transition, feature_keys=keys, rename_map=raw_names)
++    preprocessor.to_output = partial(_tokenized_pi0_batch, feature_keys=keys)
++
++
+ @ProcessorStepRegistry.register(name="pi0_new_line_processor")
+ class Pi0NewLineProcessor(ComplementaryDataProcessorStep):
+     """
+@@ -154,4 +189,7 @@ def make_pi0_pre_post_processors(
+         steps.to_cpu,
+     ]
+ 
+-    return make_policy_processor_pipelines(input_steps=input_steps, output_steps=output_steps)
++    pre, post = make_policy_processor_pipelines(input_steps=input_steps, output_steps=output_steps)
++    if config.strict_input_features:
++        configure_pi0_input_projection(config, pre)
++    return pre, post
+diff --git a/src/lerobot/scripts/lerobot_train.py b/src/lerobot/scripts/lerobot_train.py
+index a2dbeabe2ebe7e9401883828277003159b135f46..06bb56590212688ddeb74cef9fb53e195957d96e 100644
+--- a/src/lerobot/scripts/lerobot_train.py
++++ b/src/lerobot/scripts/lerobot_train.py
+@@ -95,6 +95,7 @@ else:
+     PeftModel = None
+ 
+ from .lerobot_eval import eval_policy_all
++from .teacher_training_budget import TeacherTrainingBudget, teacher_update_horizon
+ 
+ EMA_STATE_FILENAME = "ema_state.pt"
+ 
+@@ -149,6 +150,7 @@ def update_policy(
+     lr_scheduler=None,
+     lock=None,
+     sample_weighter=None,
++    schedule_on_optimizer_update: bool = False,
+ ) -> tuple[MetricsTracker, dict | None]:
+     """
+     Performs a single training step to update the policy's weights.
+@@ -233,7 +235,10 @@ def update_policy(
+         optimizer.zero_grad()
+ 
+         # Step through pytorch scheduler at every batch instead of epoch
+-        if lr_scheduler is not None:
++        if lr_scheduler is not None and (
++            not schedule_on_optimizer_update
++            or (accelerator.sync_gradients and not accelerator.optimizer_step_was_skipped)
++        ):
+             lr_scheduler.step()
+ 
+     # Update internal buffers if policy has update method. These track optimizer updates
+@@ -411,6 +416,11 @@ def train(cfg: TrainPipelineConfig):
+     require_package("accelerate", extra="training")
+ 
+     cfg.validate()  # all fail-fasts fire here, before any distributed init
++    if cfg.dataset.teacher_action_view and cfg.steps == 0:
++        logging.warning(
++            "Teacher action view requests 0 micro-batches and 0 optimizer updates. Exiting before trainer initialization."
++        )
++        return
+ 
+     # --- engine & topology --------------------------------------------------------------------
+     # The factory is the ONLY accelerate configuration site: it guards against env-var
+@@ -500,6 +510,9 @@ def train(cfg: TrainPipelineConfig):
+     # --- processors (overrides built once, as one typed mapping) -------------------------------
+     active_cfg = cfg.trainable_config
+     processor_pretrained_path = active_cfg.pretrained_path
++    if cfg.dataset.teacher_action_view and not cfg.resume:
++        # Use the raw model weights with the view's native relative-action processors and train-only stats.
++        processor_pretrained_path = None
+     if not cfg.resume and getattr(active_cfg, "recipe", None) is not None:
+         if processor_pretrained_path is not None and is_main_process():
+             logging.warning(
+@@ -565,7 +578,9 @@ def train(cfg: TrainPipelineConfig):
+     # model and optimizer in one prepare() call and rebinds the param groups itself.
+     if is_main_process():
+         logging.info("Creating optimizer and scheduler")
+-    optimizer, lr_scheduler = make_optimizer_and_scheduler(cfg, policy)
++    teacher_view = cfg.dataset.teacher_action_view is not None
++    optimizer_cfg = dataclasses.replace(cfg, steps=teacher_update_horizon(cfg)) if teacher_view else cfg
++    optimizer, lr_scheduler = make_optimizer_and_scheduler(optimizer_cfg, policy)
+ 
+     # --- resume phase 1 + dataloaders ----------------------------------------------------------
+     step = 0  # number of loop steps (= micro-batches consumed per data-parallel worker)
+@@ -591,6 +606,11 @@ def train(cfg: TrainPipelineConfig):
+     if cfg.resume:
+         resume_after_prepare(cfg, accelerator, policy, optimizer, lr_scheduler)
+ 
++    teacher_budget = None
++    if teacher_view and is_main_process():
++        teacher_budget = TeacherTrainingBudget.restore(cfg.checkpoint_path if cfg.resume else None, step)
++        teacher_log = teacher_budget.new_log(cfg.output_dir)
++
+     # --- auxiliaries (after the core assembly, per the construction-order contract) -------------
+     sample_weighter = None
+     if cfg.sample_weighting is not None:
+@@ -744,6 +764,8 @@ def train(cfg: TrainPipelineConfig):
+         train_tracker.dataloading_s = preprocessing_start - step_start
+         batch = _preprocess_dataset_batch(batch, dataset.meta.camera_keys, cfg.rename_map, preprocessor)
+         train_tracker.preprocessing_s = time.perf_counter() - preprocessing_start
++        if teacher_budget is not None:
++            lrs_before = [group["lr"] for group in optimizer.param_groups]
+ 
+         train_tracker, _ = update_policy(
+             train_tracker,
+@@ -754,6 +776,7 @@ def train(cfg: TrainPipelineConfig):
+             accelerator=accelerator,
+             lr_scheduler=lr_scheduler,
+             sample_weighter=sample_weighter,
++            schedule_on_optimizer_update=teacher_view,
+         )
+         train_tracker.step_s = time.perf_counter() - step_start
+ 
+@@ -766,6 +789,18 @@ def train(cfg: TrainPipelineConfig):
+         # Note: eval and checkpoint happens *after* the `step`th training update has completed, so we
+         # increment `step` here.
+         step += 1
++        if teacher_budget is not None:
++            # BatchSamplerShard uses even batches; context-parallel replicas see the same examples.
++            batch_samples = batch["action"].shape[0] * parallel_dims.dp_world_size
++            teacher_budget.record(
++                teacher_log,
++                step,
++                batch_samples,
++                accelerator.sync_gradients and not accelerator.optimizer_step_was_skipped,
++                lrs_before,
++                optimizer,
++                lr_scheduler,
++            )
+         if is_main_process():
+             progbar.update(1)
+         train_tracker.step()
+@@ -836,6 +871,8 @@ def train(cfg: TrainPipelineConfig):
+                 accelerator=accelerator,
+             )
+             if is_main_process():
++                if teacher_budget is not None:
++                    teacher_budget.save(checkpoint_dir)
+                 if ema is not None:
+                     # Save the shadow for exact resume, plus a directly loadable copy of the EMA
+                     # weights (lerobot-eval --policy.path=<checkpoint>/pretrained_model_ema).
+diff --git a/src/lerobot/scripts/teacher_training_budget.py b/src/lerobot/scripts/teacher_training_budget.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea4303425282cb1eb744a9a8645e4ca5fb501304
+--- /dev/null
++++ b/src/lerobot/scripts/teacher_training_budget.py
+@@ -0,0 +1,68 @@
++"""Exposure and optimization receipts for paired Teacher action-view training runs."""
++
++import json
++import time
++from dataclasses import asdict, dataclass
++from pathlib import Path
++
++from lerobot.utils.constants import TRAINING_STATE_DIR
++
++
++@dataclass
++class TeacherTrainingBudget:
++    micro_batch_steps: int = 0
++    optimizer_updates: int = 0
++    samples_seen: int = 0
++
++    @classmethod
++    def restore(cls, checkpoint: Path | None, step: int):
++        if checkpoint is None:
++            return cls()
++        with (checkpoint / TRAINING_STATE_DIR / "teacher_budget.json").open(encoding="utf-8") as stream:
++            restored = cls(**json.load(stream))
++        if restored.micro_batch_steps != step:
++            raise ValueError("Teacher budget and checkpoint have different micro-batch counts")
++        return restored
++
++    def save(self, checkpoint: Path):
++        target = checkpoint / TRAINING_STATE_DIR / "teacher_budget.json"
++        temporary = target.with_suffix(".tmp")
++        temporary.write_text(json.dumps(asdict(self)) + "\n", encoding="utf-8")
++        temporary.replace(target)
++
++    def new_log(self, output_dir: Path):
++        output_dir.mkdir(parents=True, exist_ok=True)
++        # A restored or branched run keeps the source segment intact.
++        return output_dir / f"teacher_steps_from_{self.micro_batch_steps}_{time.time_ns()}.jsonl"
++
++    def record(self, log_path, step, samples, updated, lr_before, optimizer, scheduler):
++        self.micro_batch_steps += 1
++        self.samples_seen += samples
++        self.optimizer_updates += int(updated)
++        inner = getattr(scheduler, "scheduler", scheduler)
++        scheduler_step = inner.last_epoch
++        if self.micro_batch_steps != step or scheduler_step != self.optimizer_updates:
++            raise RuntimeError("Teacher micro-batch count or scheduler position diverged from real updates")
++        row = {
++            **asdict(self),
++            "batch_samples": samples,
++            "update_applied": updated,
++            "scheduler_steps": scheduler_step,
++            "group_lr_before": lr_before,
++            "group_lr_after": [group["lr"] for group in optimizer.param_groups],
++        }
++        with log_path.open("a", encoding="utf-8") as stream:
++            stream.write(json.dumps(row, allow_nan=False) + "\n")
++
++
++def teacher_update_horizon(cfg):
++    """Convert the native micro-batch budget into complete optimizer updates."""
++    accumulation = cfg.accelerator.gradient_accumulation.steps
++    updates, partial = divmod(cfg.steps, accumulation)
++    if partial:
++        raise ValueError("Teacher micro-batch budget must end on a complete gradient-accumulation group")
++    if cfg.save_checkpoint and 0 < cfg.save_freq < cfg.steps and cfg.save_freq % accumulation:
++        raise ValueError(
++            "Save Teacher checkpoints on accumulation boundaries so gradients can resume exactly"
++        )
++    return updates
+diff --git a/tests/datasets/test_teacher_action_view.py b/tests/datasets/test_teacher_action_view.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d02c509a424d774461b8a7366210362bfd99c49a
+--- /dev/null
++++ b/tests/datasets/test_teacher_action_view.py
+@@ -0,0 +1,154 @@
++"""Regression tests for the B601 native π0 data and processor contracts."""
++
++import csv
++from pathlib import Path
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++import torch
++from datasets import Dataset
++
++from lerobot.configs.train import TrainPipelineConfig
++from lerobot.datasets.dataset_metadata import LeRobotDatasetMetadata
++from lerobot.datasets.teacher_action_view import JOINT_NAMES, RAW_CONDITIONS, make_teacher_action_views
++from lerobot.policies.pi0.configuration_pi0 import PI0Config
++from lerobot.utils.constants import ACTION, OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS, OBS_STATE
++
++ROOT = Path(__file__).resolve().parents[2]
++
++
++def configuration(width):
++    cfg = TrainPipelineConfig.from_pretrained(ROOT / f"A{width}_STANDARD_PI0_CONFIG.json", cli_args=[])
++    assert isinstance(cfg.policy, PI0Config)
++    cfg.policy.device = "cpu"
++    return cfg
++
++
++def indexed_source(uid, base_value):
++    features = {
++        k: {"names": ["height", "width", "channels"], "shape": (480, 640, 3), "dtype": "video"}
++        for k in RAW_CONDITIONS[:2]
++    }
++    for key in (ACTION, OBS_STATE):
++        features[key] = {"names": list(JOINT_NAMES), "shape": (7,), "dtype": "float32"}
++    metadata = LeRobotDatasetMetadata.__new__(LeRobotDatasetMetadata)
++    metadata.info = SimpleNamespace(features=features, fps=50)
++    metadata.episodes = Dataset.from_list([{"run_uid": uid, "episode_uid": uid, "episode_index": 0}])
++    metadata.stats = {k: {} for k in features}
++    table = (np.arange(65 * 7).reshape(65, 7) + base_value).astype(np.float32)
++
++    class Part:
++        root = Path(uid)
++        meta = metadata
++        hf_dataset = Dataset.from_dict({ACTION: table, OBS_STATE: table * 0.25})
++
++        def __len__(self):
++            return len(table)
++
++        def __getitem__(self, index):
++            return {
++                ACTION: torch.tensor(table[index : index + 50]),
++                "action_is_pad": torch.zeros(50, dtype=torch.bool),
++                OBS_STATE: torch.tensor(table[index] * 0.25),
++                **{key: torch.zeros(3, 2, 2) for key in RAW_CONDITIONS[:2]},
++                "task": "Grasp at 5 N.",
++                "observation.force_target": torch.tensor([5]),
++                "gripper_hold": torch.ones(50),
++            }
++
++    return SimpleNamespace(
++        parts=[Part()], run_uids=[uid], meta=metadata, num_episodes=1, episodes=[0], task_indices=[0]
++    )
++
++
++def test_view_uses_same_verified_windows_labels_and_train_statistics(tmp_path):
++    manifest = tmp_path / "windows.csv"
++    with manifest.open("w", newline="") as stream:
++        writer = csv.writer(stream)
++        writer.writerow(["split", "episode_uid", "run_uid", "frame_index", "frame_stop_exclusive"])
++        writer.writerows([("train", "t", "t", 0, 50), ("train", "t", "t", 9, 59), ("dev", "d", "d", 1, 51)])
++    train, dev = indexed_source("t", 0), indexed_source("d", 2e5)
++    for width in (6, 7):
++        cfg = configuration(width)
++        cfg.dataset.teacher_window_manifest = str(manifest)
++        view, held = make_teacher_action_views(cfg, train, dev)
++        assert [view.window_id(i) for i in range(len(view))] == [("t", 0), ("t", 9)]
++        assert (len(held), held.window_id(0)) == (1, ("d", 1))
++        assert held.meta.stats is view.meta.stats
++        assert view.meta.features[ACTION]["names"] == list(JOINT_NAMES[:width])
++        assert set(view[0]) == {*RAW_CONDITIONS, ACTION}
++        assert view[1][ACTION].shape == (50, width)
++        torch.testing.assert_close(view[1][ACTION], train.parts[0][9][ACTION][:, :width])
++        arr = []
++        for i in (0, 9):
++            raw = train.parts[0][i]
++            actions = raw[ACTION].clone()
++            actions[:, :6] -= raw[OBS_STATE][:6]
++            arr.append(actions[:, :width])
++        expected = torch.cat(arr).numpy()
++        np.testing.assert_allclose(view.meta.stats[ACTION]["mean"], expected.mean(0), rtol=1e-6)
++        np.testing.assert_allclose(view.meta.stats[ACTION]["std"], expected.std(0), rtol=1e-6)
++        if width == 6:
++            six_stats = view.meta.stats[ACTION]
++        else:
++            for key in ("mean", "std", "min", "max"):
++                np.testing.assert_array_equal(view.meta.stats[ACTION][key][:6], six_stats[key])
++    train.meta.features[ACTION]["names"] = []
++    with pytest.raises(ValueError, match="joint metadata"):
++        make_teacher_action_views(cfg, train, dev)
++
++
++def test_strict_processor_saved_and_reopened(tmp_path):
++    transformers = pytest.importorskip("transformers")
++    tokenizers = pytest.importorskip("tokenizers")
++    from lerobot.policies.factory import make_pre_post_processors
++    from lerobot.processor import AbsoluteActionsProcessorStep, RelativeActionsProcessorStep
++
++    tokenizer = tokenizers.Tokenizer(
++        tokenizers.models.WordLevel({"[UNK]": 0, "[PAD]": 1, "5": 2, "N": 3}, unk_token="[UNK]")
++    )
++    tokenizer.pre_tokenizer = tokenizers.pre_tokenizers.Whitespace()
++    local = transformers.PreTrainedTokenizerFast(
++        tokenizer_object=tokenizer, pad_token="[PAD]", unk_token="[UNK]"
++    )
++    token_dir = tmp_path / "tokenizer"
++    local.save_pretrained(token_dir)
++    cfg = configuration(7).policy
++    cfg.text_tokenizer_name = str(token_dir)
++    cfg.action_feature_names = list(JOINT_NAMES)
++    stats = {key: {"mean": torch.zeros(7), "std": torch.ones(7)} for key in (ACTION, OBS_STATE)}
++    fresh = make_pre_post_processors(cfg, dataset_stats=stats)
++    location = tmp_path / "checkpoint"
++    for processor in fresh:
++        processor.save_pretrained(location)
++    restored = make_pre_post_processors(cfg, pretrained_path=str(location))
++    for pre, post in (fresh, restored):
++        rel = next(step for step in pre.steps if isinstance(step, RelativeActionsProcessorStep))
++        absolute = next(step for step in post.steps if isinstance(step, AbsoluteActionsProcessorStep))
++        assert absolute.relative_step is rel and rel._build_mask(7) == [True] * 6 + [False]
++        raw = {k: torch.zeros(1, 3, 2, 2) for k in cfg.image_features}
++        state = torch.arange(7, dtype=torch.float32)[None]
++        target = torch.arange(350, dtype=torch.float32).view(1, 50, 7)
++        raw.update({OBS_STATE: state, "task": ["Grasp at 5 N."], ACTION: target})
++        extras = {
++            "observation.tactile": torch.tensor([999.0]),
++            "observation.force_target": 9,
++            "gripper_hold": 1,
++            "sensor_windows": {"a": 5},
++        }
++        batch = pre(raw)
++        poisoned = pre({**raw, **extras})
++        assert (
++            set(batch)
++            == set(poisoned)
++            == {*cfg.input_features, OBS_LANGUAGE_TOKENS, OBS_LANGUAGE_ATTENTION_MASK, ACTION}
++        )
++        for k in batch:
++            torch.testing.assert_close(batch[k], poisoned[k], atol=0, rtol=0)
++        torch.testing.assert_close(
++            batch[ACTION][..., :6], target[..., :6] - state[:, :6, None].transpose(1, 2)
++        )
++        torch.testing.assert_close(batch[ACTION][..., 6], target[..., 6])
++        torch.testing.assert_close(post(batch[ACTION]), target)
++        assert ACTION not in pre({k: v for k, v in raw.items() if k != ACTION})
+diff --git a/tests/datasets/test_teacher_training_budget.py b/tests/datasets/test_teacher_training_budget.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d2f6117b40aee06b7006943e7c927b33ac3fd977
+--- /dev/null
++++ b/tests/datasets/test_teacher_training_budget.py
+@@ -0,0 +1,49 @@
++"""Verify accounting without allocating a model or executing an optimizer update."""
++
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from lerobot.scripts.teacher_training_budget import TeacherTrainingBudget, teacher_update_horizon
++
++
++def test_teacher_step_receipt_handles_accumulation_skip_and_resume(tmp_path):
++    budget = TeacherTrainingBudget()
++    log = budget.new_log(tmp_path)
++    optimizer = SimpleNamespace(param_groups=[{"lr": 0.25}])
++    scheduler = SimpleNamespace(scheduler=SimpleNamespace(last_epoch=0))
++    budget.record(log, 1, 2, False, [0.25], optimizer, scheduler)
++    optimizer.param_groups[0]["lr"] = 0.125
++    scheduler.scheduler.last_epoch = 1
++    budget.record(log, 2, 2, True, [0.25], optimizer, scheduler)
++    # No simulated parameter/scheduler advance on the third or skipped fourth micro-batch.
++    budget.record(log, 3, 2, False, [0.125], optimizer, scheduler)
++    budget.record(log, 4, 1, False, [0.125], optimizer, scheduler)
++    rows = [json.loads(line) for line in log.read_text().splitlines()]
++    assert [row["scheduler_steps"] for row in rows] == [0, 1, 1, 1]
++    assert rows[1]["group_lr_before"] == [0.25] and rows[1]["group_lr_after"] == [0.125]
++    assert (budget.micro_batch_steps, budget.optimizer_updates, budget.samples_seen) == (4, 1, 7)
++    checkpoint = tmp_path / "checkpoint"
++    (checkpoint / "training_state").mkdir(parents=True)
++    budget.save(checkpoint)
++    restored = TeacherTrainingBudget.restore(checkpoint, 4)
++    assert restored == budget
++    with pytest.raises(ValueError, match="micro-batch"):
++        TeacherTrainingBudget.restore(checkpoint, 5)
++
++
++def test_teacher_schedule_has_same_horizon_with_different_micro_batches():
++    def config(steps, accumulation, frequency):
++        return SimpleNamespace(
++            steps=steps,
++            save_checkpoint=True,
++            save_freq=frequency,
++            accelerator=SimpleNamespace(gradient_accumulation=SimpleNamespace(steps=accumulation)),
++        )
++
++    assert teacher_update_horizon(config(10, 1, 5)) == teacher_update_horizon(config(40, 4, 20)) == 10
++    with pytest.raises(ValueError, match="complete"):
++        teacher_update_horizon(config(39, 4, 20))
++    with pytest.raises(ValueError, match="boundaries"):
++        teacher_update_horizon(config(40, 4, 19))

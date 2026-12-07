@@ -1,0 +1,6270 @@
+[
+  {
+    "group": "real_train",
+    "text": "Grasp the bottle at 5 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "real_train",
+    "text": "Grasp the small plush toy at 5 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "real_train",
+    "text": "Grasp the red cap bottle at 5 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "real_train",
+    "text": "Grasp the small plush toy at 2 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "real_train",
+    "text": "Grasp the red cap bottle at 3 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "real_train",
+    "text": "Grasp the small plush toy at 4 N, carry it, set it down stably and then release it.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the red cap bottle using 2 N and set it down.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 2 N, grasp the red cap bottle and release it after placing it.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the red cap bottle at 2 N and let go when it is supported.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the red cap bottle with 2 N. Keep it gripped.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the red cap bottle at 2 N and do not let go.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the red cap bottle using 3 N and set it down.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 3 N, grasp the red cap bottle and release it after placing it.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the red cap bottle at 3 N and let go when it is supported.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the red cap bottle with 3 N. Keep it gripped.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the red cap bottle at 3 N and do not let go.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the red cap bottle using 4 N and set it down.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 4 N, grasp the red cap bottle and release it after placing it.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the red cap bottle at 4 N and let go when it is supported.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the red cap bottle with 4 N. Keep it gripped.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the red cap bottle at 4 N and do not let go.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the red cap bottle using 5 N and set it down.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 5 N, grasp the red cap bottle and release it after placing it.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the red cap bottle at 5 N and let go when it is supported.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the red cap bottle with 5 N. Keep it gripped.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the red cap bottle at 5 N and do not let go.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      0
+    ],
+    "learned_binding": [
+      0
+    ],
+    "true_roles": [
+      "hold",
+      "absent"
+    ],
+    "learned_roles": [
+      "hold",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Do not pick up the red cap bottle.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "cancel",
+      "absent"
+    ],
+    "learned_roles": [
+      "cancel",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Cancel the command for the red cap bottle.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "cancel",
+      "absent"
+    ],
+    "learned_roles": [
+      "cancel",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Never grasp the red cap bottle.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "cancel",
+      "absent"
+    ],
+    "learned_roles": [
+      "cancel",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Stop now. Cancel the grasp for the red cap bottle.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "cancel",
+      "absent"
+    ],
+    "learned_roles": [
+      "cancel",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Leave the red cap bottle alone.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "cancel",
+      "absent"
+    ],
+    "learned_roles": [
+      "cancel",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 2 N, then move the small plush toy at 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 2 N before carrying the small plush toy with 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 2 N and the small plush toy 3 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 2 N; for the small plush toy use 3 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 2 N and the small plush toy needs 3 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the red cap bottle. Keep the small plush toy at 3 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the red cap bottle at 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 2 N, then move the small plush toy at 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 2 N before carrying the small plush toy with 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 2 N and the small plush toy 4 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 2 N; for the small plush toy use 4 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 2 N and the small plush toy needs 4 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the red cap bottle. Keep the small plush toy at 4 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the red cap bottle at 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 2 N, then move the small plush toy at 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 2 N before carrying the small plush toy with 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 2 N and the small plush toy 5 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 2 N; for the small plush toy use 5 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 2 N and the small plush toy needs 5 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the red cap bottle. Keep the small plush toy at 5 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the red cap bottle at 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 3 N, then move the small plush toy at 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 3 N before carrying the small plush toy with 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 3 N and the small plush toy 2 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 3 N; for the small plush toy use 2 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 3 N and the small plush toy needs 2 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the red cap bottle. Keep the small plush toy at 2 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the red cap bottle at 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 3 N, then move the small plush toy at 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 3 N before carrying the small plush toy with 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 3 N and the small plush toy 4 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 3 N; for the small plush toy use 4 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 3 N and the small plush toy needs 4 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the red cap bottle. Keep the small plush toy at 4 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the red cap bottle at 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 3 N, then move the small plush toy at 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 3 N before carrying the small plush toy with 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 3 N and the small plush toy 5 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 3 N; for the small plush toy use 5 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 3 N and the small plush toy needs 5 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the red cap bottle. Keep the small plush toy at 5 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the red cap bottle at 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 4 N, then move the small plush toy at 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 4 N before carrying the small plush toy with 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 4 N and the small plush toy 2 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 4 N; for the small plush toy use 2 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 4 N and the small plush toy needs 2 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the red cap bottle. Keep the small plush toy at 2 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the red cap bottle at 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 4 N, then move the small plush toy at 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 4 N before carrying the small plush toy with 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 4 N and the small plush toy 3 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 4 N; for the small plush toy use 3 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 4 N and the small plush toy needs 3 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the red cap bottle. Keep the small plush toy at 3 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the red cap bottle at 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 4 N, then move the small plush toy at 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 4 N before carrying the small plush toy with 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 4 N and the small plush toy 5 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 4 N; for the small plush toy use 5 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 4 N and the small plush toy needs 5 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the red cap bottle. Keep the small plush toy at 5 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the red cap bottle at 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 5 N, then move the small plush toy at 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 5 N before carrying the small plush toy with 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 5 N and the small plush toy 2 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 5 N; for the small plush toy use 2 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 5 N and the small plush toy needs 2 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the red cap bottle. Keep the small plush toy at 2 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the red cap bottle at 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 5 N, then move the small plush toy at 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 5 N before carrying the small plush toy with 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 5 N and the small plush toy 3 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 5 N; for the small plush toy use 3 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 5 N and the small plush toy needs 3 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the red cap bottle. Keep the small plush toy at 3 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the red cap bottle at 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the red cap bottle at 5 N, then move the small plush toy at 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the red cap bottle with 5 N before carrying the small plush toy with 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the red cap bottle 5 N and the small plush toy 4 N. Carry the small plush toy first and the red cap bottle second.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the red cap bottle use 5 N; for the small plush toy use 4 N. Pick up just the red cap bottle now.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The red cap bottle needs 5 N and the small plush toy needs 4 N. Only grasp the small plush toy for now.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the red cap bottle. Keep the small plush toy at 4 N until I ask for it. Carry the red cap bottle.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      0,
+      1
+    ],
+    "learned_binding": [
+      0,
+      1
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the red cap bottle at 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      0
+    ],
+    "learned_binding": [
+      2,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "absent"
+    ],
+    "learned_roles": [
+      "transfer",
+      "absent"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the small plush toy using 2 N and set it down.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 2 N, grasp the small plush toy and release it after placing it.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the small plush toy at 2 N and let go when it is supported.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the small plush toy with 2 N. Keep it gripped.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the small plush toy at 2 N and do not let go.",
+    "numbers": [
+      2.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the small plush toy using 3 N and set it down.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 3 N, grasp the small plush toy and release it after placing it.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the small plush toy at 3 N and let go when it is supported.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the small plush toy with 3 N. Keep it gripped.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the small plush toy at 3 N and do not let go.",
+    "numbers": [
+      3.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the small plush toy using 4 N and set it down.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 4 N, grasp the small plush toy and release it after placing it.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the small plush toy at 4 N and let go when it is supported.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the small plush toy with 4 N. Keep it gripped.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the small plush toy at 4 N and do not let go.",
+    "numbers": [
+      4.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Pick up the small plush toy using 5 N and set it down.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "With 5 N, grasp the small plush toy and release it after placing it.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Move the small plush toy at 5 N and let go when it is supported.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Continue holding the small plush toy with 5 N. Keep it gripped.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Hold the small plush toy at 5 N and do not let go.",
+    "numbers": [
+      5.0
+    ],
+    "true_binding": [
+      1
+    ],
+    "learned_binding": [
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "hold"
+    ],
+    "learned_roles": [
+      "absent",
+      "hold"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Do not pick up the small plush toy.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "absent",
+      "cancel"
+    ],
+    "learned_roles": [
+      "absent",
+      "cancel"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Cancel the command for the small plush toy.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "absent",
+      "cancel"
+    ],
+    "learned_roles": [
+      "absent",
+      "cancel"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Never grasp the small plush toy.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "absent",
+      "cancel"
+    ],
+    "learned_roles": [
+      "absent",
+      "cancel"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Stop now. Cancel the grasp for the small plush toy.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "absent",
+      "cancel"
+    ],
+    "learned_roles": [
+      "absent",
+      "cancel"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Leave the small plush toy alone.",
+    "numbers": [],
+    "true_binding": [],
+    "learned_binding": [],
+    "true_roles": [
+      "absent",
+      "cancel"
+    ],
+    "learned_roles": [
+      "absent",
+      "cancel"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 2 N, then move the red cap bottle at 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 2 N before carrying the red cap bottle with 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 2 N and the red cap bottle 3 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 2 N; for the red cap bottle use 3 N. Pick up just the small plush toy now.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 2 N and the red cap bottle needs 3 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the small plush toy. Keep the red cap bottle at 3 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the small plush toy at 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 2 N, then move the red cap bottle at 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 2 N before carrying the red cap bottle with 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 2 N and the red cap bottle 4 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 2 N; for the red cap bottle use 4 N. Pick up just the small plush toy now.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 2 N and the red cap bottle needs 4 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the small plush toy. Keep the red cap bottle at 4 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the small plush toy at 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 2 N, then move the red cap bottle at 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 2 N before carrying the red cap bottle with 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 2 N and the red cap bottle 5 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 2 N; for the red cap bottle use 5 N. Pick up just the small plush toy now.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 2 N and the red cap bottle needs 5 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 2 N on the small plush toy. Keep the red cap bottle at 5 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the small plush toy at 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 3 N, then move the red cap bottle at 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 3 N before carrying the red cap bottle with 2 N.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 3 N and the red cap bottle 2 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 3 N; for the red cap bottle use 2 N. Pick up just the small plush toy now.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 3 N and the red cap bottle needs 2 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the small plush toy. Keep the red cap bottle at 2 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      3.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the small plush toy at 3 N.",
+    "numbers": [
+      2.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 3 N, then move the red cap bottle at 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 3 N before carrying the red cap bottle with 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 3 N and the red cap bottle 4 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 3 N; for the red cap bottle use 4 N. Pick up just the small plush toy now.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 3 N and the red cap bottle needs 4 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the small plush toy. Keep the red cap bottle at 4 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the small plush toy at 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 3 N, then move the red cap bottle at 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 3 N before carrying the red cap bottle with 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 3 N and the red cap bottle 5 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 3 N; for the red cap bottle use 5 N. Pick up just the small plush toy now.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 3 N and the red cap bottle needs 5 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 3 N on the small plush toy. Keep the red cap bottle at 5 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the small plush toy at 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 4 N, then move the red cap bottle at 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 4 N before carrying the red cap bottle with 2 N.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 4 N and the red cap bottle 2 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 4 N; for the red cap bottle use 2 N. Pick up just the small plush toy now.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 4 N and the red cap bottle needs 2 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the small plush toy. Keep the red cap bottle at 2 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      4.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the small plush toy at 4 N.",
+    "numbers": [
+      2.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 4 N, then move the red cap bottle at 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 4 N before carrying the red cap bottle with 3 N.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 4 N and the red cap bottle 3 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 4 N; for the red cap bottle use 3 N. Pick up just the small plush toy now.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 4 N and the red cap bottle needs 3 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the small plush toy. Keep the red cap bottle at 3 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      4.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the small plush toy at 4 N.",
+    "numbers": [
+      3.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 4 N, then move the red cap bottle at 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 4 N before carrying the red cap bottle with 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 4 N and the red cap bottle 5 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 4 N; for the red cap bottle use 5 N. Pick up just the small plush toy now.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 4 N and the red cap bottle needs 5 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 4 N on the small plush toy. Keep the red cap bottle at 5 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 5 seconds after carrying the small plush toy at 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 5 N, then move the red cap bottle at 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 5 N before carrying the red cap bottle with 2 N.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 5 N and the red cap bottle 2 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 5 N; for the red cap bottle use 2 N. Pick up just the small plush toy now.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 5 N and the red cap bottle needs 2 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the small plush toy. Keep the red cap bottle at 2 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      5.0,
+      2.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 2 seconds after carrying the small plush toy at 5 N.",
+    "numbers": [
+      2.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 5 N, then move the red cap bottle at 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 5 N before carrying the red cap bottle with 3 N.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 5 N and the red cap bottle 3 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 5 N; for the red cap bottle use 3 N. Pick up just the small plush toy now.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 5 N and the red cap bottle needs 3 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the small plush toy. Keep the red cap bottle at 3 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      5.0,
+      3.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 3 seconds after carrying the small plush toy at 5 N.",
+    "numbers": [
+      3.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "First move the small plush toy at 5 N, then move the red cap bottle at 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Carry the small plush toy with 5 N before carrying the red cap bottle with 4 N.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 1,
+    "learned_first": 1,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Give the small plush toy 5 N and the red cap bottle 4 N. Carry the red cap bottle first and the small plush toy second.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "learned_roles": [
+      "transfer",
+      "transfer"
+    ],
+    "true_first": 0,
+    "learned_first": 0,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "For the small plush toy use 5 N; for the red cap bottle use 4 N. Pick up just the small plush toy now.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "The small plush toy needs 5 N and the red cap bottle needs 4 N. Only grasp the red cap bottle for now.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "learned_roles": [
+      "transfer",
+      "deferred"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Use 5 N on the small plush toy. Keep the red cap bottle at 4 N until I ask for it. Carry the small plush toy.",
+    "numbers": [
+      5.0,
+      4.0
+    ],
+    "true_binding": [
+      1,
+      0
+    ],
+    "learned_binding": [
+      1,
+      0
+    ],
+    "true_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "learned_roles": [
+      "deferred",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  },
+  {
+    "group": "generated_train",
+    "text": "Wait 4 seconds after carrying the small plush toy at 5 N.",
+    "numbers": [
+      4.0,
+      5.0
+    ],
+    "true_binding": [
+      2,
+      1
+    ],
+    "learned_binding": [
+      2,
+      1
+    ],
+    "true_roles": [
+      "absent",
+      "transfer"
+    ],
+    "learned_roles": [
+      "absent",
+      "transfer"
+    ],
+    "true_first": null,
+    "learned_first": null,
+    "bindings_correct": true,
+    "roles_correct": true,
+    "order_correct": true
+  }
+]

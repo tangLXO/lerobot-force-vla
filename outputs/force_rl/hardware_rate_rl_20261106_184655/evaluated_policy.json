@@ -1,0 +1,8 @@
+{
+  "policy_version": "sac:9000",
+  "sha256": "9948d86970478a0532b8acddb920475e12bb6762cbc3372cea3b55d8ac960ca7",
+  "filename": "evaluated_policy.pt",
+  "source_snapshot": "actor_00009000.pt",
+  "evaluation_tick": 18282,
+  "run_uid": "225f67f3-d8dd-4e84-9134-7f39d82f0fbf"
+}

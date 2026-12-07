@@ -1,0 +1,10 @@
+{
+  "variant": "ip",
+  "seed": 42,
+  "base_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "epoch": 16,
+  "weights_sha256": "dab319415d0d090f1cbe0e7cd1766796485978c1474c1b4a89abe25bf95f37ed",
+  "order_sha256": "d3025104ea8ff8aa99fe9876fb0e54ee330eca18b18efce6b09081cb2926cb68",
+  "seconds": 3.1497079999826383,
+  "cpu_export_max_diff_deg": 2.037255401621252e-05
+}

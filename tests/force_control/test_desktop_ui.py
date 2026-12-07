@@ -41,6 +41,7 @@ class FakeController:
             "record_start",
             "record_finish",
             "record_discard",
+            "record_pause",
             "record_outcome",
             "record_verify",
             "verify_dataset",
@@ -146,6 +147,8 @@ def test_student_pages_dispatch_shared_session_and_cancel_offline_job(desktop, a
     deployment.confirmed.setChecked(True)
     deployment.mode.setCurrentIndex(deployment.mode.findData("shadow"))
     deployment.checkpoint.setText("model.pt")
+    deployment._model_info = {"path": str(Path("model.pt").resolve()), "model": "gru"}
+    deployment._refresh_page()
     deployment.start.click()
     assert controller.calls[-1] == (
         "start",
@@ -163,6 +166,59 @@ def test_student_pages_dispatch_shared_session_and_cancel_offline_job(desktop, a
     assert results == [False] and not job.busy
     assert "已取消" in deployment.log.toPlainText()
     assert "queued" not in deployment.log.toPlainText()
+
+
+@pytest.mark.parametrize("gripper_only", [False, True])
+def test_causal_deployment_payload_and_replay_use_inspected_contract(
+    desktop, tmp_path, monkeypatch, gripper_only
+):
+    window, _ = desktop
+    window.gripper_only = gripper_only
+    page = window.student_deployment
+    checkpoint = tmp_path / "causal.pt"
+    checkpoint.touch()
+    page.checkpoint.setText(str(checkpoint))
+    with pytest.raises(ValueError, match="检查"):
+        page._payload()
+    page._model_info = {
+        "path": str(checkpoint),
+        "model": "regression",
+        "contract": "causal_contact_observation_v1",
+    }
+    payload = page._payload()
+    assert payload["mode"] == ("approach" if gripper_only else "hybrid")
+    assert payload["deployment"]["history_contract"] == "causal_contact_observation_v1"
+    stream = tmp_path / "stream"
+    stream.mkdir()
+    (stream / "manifest.json").write_text("{}")
+    (stream / "control.jsonl").touch()
+    page.prepared.setText(str(stream))
+    calls = []
+    monkeypatch.setattr(page, "_start_job", lambda python, args: calls.append(args))
+    page._replay()
+    assert calls[0][calls[0].index("--history-contract") + 1] == "causal_contact_observation_v1"
+    page._inspect()
+    assert calls[1][-2:] == ["--history-contract", "auto"]
+
+
+def test_causal_replay_results_display_native_report_without_metrics(desktop, tmp_path):
+    page = desktop[0].student_deployment
+    (tmp_path / "report.json").write_text(
+        json.dumps(
+            {
+                "contract": "causal_contact_observation_v1",
+                "complete": True,
+                "matched": True,
+                "reproduced_predictions": 254,
+                "max_abs_rate_difference_deg_s": 0.0,
+                "max_abs_candidate_difference_deg": 0.0,
+            }
+        )
+    )
+    page.artifacts.show(tmp_path)
+    text = page.artifacts.summary.toPlainText()
+    assert "复算预测：254" in text and "一致：True" in text
+    assert "无法读取" not in text
 
 
 def test_deployment_distinguishes_selected_mode_and_actual_gripper_source(desktop):
@@ -217,16 +273,22 @@ def test_deployment_distinguishes_selected_mode_and_actual_gripper_source(deskto
     ],
 )
 @pytest.mark.parametrize("environment", [None, "1000"])
+@pytest.mark.parametrize("preset", [False, True])
 def test_desktop_entry_passes_daily_communication_defaults(
-    application, monkeypatch, args, mode, gap, environment
+    application, monkeypatch, args, mode, gap, environment, preset, tmp_path
 ):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_teacher"))
     entry = importlib.import_module("b601_desktop")
+    monkeypatch.setattr(
+        entry,
+        "load_defaults",
+        lambda path: {"settings_file": tmp_path / "settings.json", "command_tx_gap_us": 120.0},
+    )
     session = importlib.import_module("b601_session")
     monkeypatch.delenv("MOTORBRIDGE_TX_GAP_US", raising=False)
     if environment is not None:
         monkeypatch.setenv("MOTORBRIDGE_TX_GAP_US", environment)
-    if "--command-tx-gap-us" not in args and environment is not None:
+    if "--command-tx-gap-us" not in args and environment is not None and not preset:
         gap = float(environment)
 
     captured = {}
@@ -240,12 +302,14 @@ def test_desktop_entry_passes_daily_communication_defaults(
 
     monkeypatch.setattr(session, "SessionController", capture_controller)
     with pytest.raises(StartupCapturedError):
-        entry.main(args)
+        entry.main(args if preset else ["--no-deployment-defaults", *args])
     assert captured["command_feedback_mode"] == mode
     assert captured["command_tx_gap_us"] == gap
     assert captured["command_tx_gap_source"] == (
         "命令行"
         if "--command-tx-gap-us" in args
+        else "部署默认配置"
+        if preset
         else "环境变量 MOTORBRIDGE_TX_GAP_US"
         if environment is not None
         else "官方默认"
@@ -259,10 +323,12 @@ def test_home_operations_and_stop_fit_without_scrolling(desktop):
     assert not isinstance(window.pages.widget(0), QtWidgets.QScrollArea)
     for button in (
         window.stop_button,
+        window.exit_button,
         window.connect_button,
         window.start_button,
         window.record_button,
         window.save_button,
+        window.pause_button,
         window.verify_button,
         window.cancel_verify_button,
     ):
@@ -1490,6 +1556,22 @@ def test_running_locks_fixed_fields_but_keeps_live_target_and_stop(desktop):
     assert window.start_button.toolTip() == "已启动"
 
 
+def test_optional_ip_fields_are_visible_and_live_with_zero_defaults(desktop, application):
+    window, controller = desktop
+    window.navigation.setCurrentRow(1)
+    application.processEvents()
+    for key in ("setpoint_gain_deg_per_N", "p_force_filter_tau_s"):
+        edits = window._field_edits[key]
+        assert edits and any(edit.isVisible() for edit in edits)
+        assert all(edit.text() == "0" for edit in edits)
+    controller.view.state = "running"
+    controller.view.capabilities["edit_values"] = "运行中锁定"
+    controller.view.revision += 1
+    window.poll()
+    for key in ("setpoint_gain_deg_per_N", "p_force_filter_tau_s"):
+        assert all(edit.isEnabled() for edit in window._field_edits[key])
+
+
 def test_hidden_page_disables_preview_without_stopping_controller(desktop):
     window, controller = desktop
     window.navigation.setCurrentRow(1)
@@ -1504,6 +1586,7 @@ def test_interrupted_recording_and_retained_cleanup_have_explicit_final_labels(d
     controller.view.state = "recovery_required"
     controller.view.recording = {
         "state": "interrupted",
+        "error": "Session stopped or interrupted",
         "active": False,
         "file_complete": False,
         "cleanup_pending": True,
@@ -1512,10 +1595,12 @@ def test_interrupted_recording_and_retained_cleanup_have_explicit_final_labels(d
     window._render_snapshot(controller.view)
     assert "已中断，数据不完整" in window.record_state.text()
     assert "资源仍被占用" in window.record_state.text()
+    assert window.record_badge.text() == "录制：异常"
     assert "录制中" not in window.record_state.text()
     controller.view.recording.update(cleanup_pending=False, cleanup_error=None)
     window._render_snapshot(controller.view)
     assert "资源仍被占用" not in window.record_state.text()
+    assert window.record_badge.text() == "录制：已中断"
     assert not controller.calls
 
 
@@ -2044,9 +2129,26 @@ def test_real_demo_controller_hydrates_then_runs_record_save_without_hardware(ap
             )
         )
         assert window.outcome.currentData() == "unknown"
+        discarded_uid = controller.snapshot().recording["episode_uid"]
+        window.pause_button.click()
+        wait_until(lambda: controller.snapshot().recording.get("state") == "discarded")
+        paused = controller.snapshot()
+        assert paused.state == "running" and not paused.recording["active"]
+        assert paused.recording["episode_count"] == 1 and paused.recording["episode_uid"] == discarded_uid
+        assert window.record_button.isEnabled() and not window.pause_button.isEnabled()
+        assert "录制已暂停" in window.next_step.text()
+        window.record_button.click()
+        wait_until(lambda: controller.snapshot().recording.get("active") is True)
+        assert controller.snapshot().recording["episode_uid"] != discarded_uid
         window.save_button.click()
         wait_until(lambda: controller.snapshot().recording.get("state") == "saved")
         assert controller.snapshot().recording.get("task_result") == "unknown"
+        window.record_button.click()
+        wait_until(lambda: controller.snapshot().recording.get("active") is True)
+        window.exit_button.click()
+        wait_until(lambda: controller.closed)
+        assert controller.snapshot().recording["state"] == "interrupted"
+        assert controller.snapshot().recording["episode_count"] == 2
     finally:
         controller.close()
         wait_until(lambda: controller.closed)

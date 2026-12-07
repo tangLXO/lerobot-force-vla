@@ -10,15 +10,15 @@ import numpy as np
 from .cache import reserve_output, write_json
 from .data import encode_episode, holding_decision
 from .deployment_report import timing_summary
-from .evaluate import _export_plot, _metrics
 from .inference import StudentInference
-from .prepare import _episode_inputs
 
 
 def replay_episode(student, rows, frames, output, uid, *, reproduce=False):
     """Retain every row, including ineligible decisions and missing supervision."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
+
+    from .evaluate import _export_plot, _metrics
 
     episode, exclusions = encode_episode(rows, frames)
     prediction = np.full(len(rows), np.nan)
@@ -145,12 +145,50 @@ def main():
     source.add_argument("--control", type=Path, help="Completed deployment control.jsonl")
     parser.add_argument("--split", choices=("auto", "train", "val"), default="auto")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--history-contract", choices=("legacy", "causal_contact_observation_v1"), default="legacy"
+    )
+    parser.add_argument(
+        "--export-windows", action="store_true", help="Export normalized causal windows to JSONL"
+    )
+    parser.add_argument(
+        "--rate-atol", type=float, default=0.0, help="Explicit causal replay tolerance in deg/s"
+    )
+    parser.add_argument(
+        "--candidate-atol", type=float, default=0.0, help="Explicit causal replay tolerance in degrees"
+    )
     args = parser.parse_args()
+    if args.history_contract == "causal_contact_observation_v1":
+        if args.control is None or args.split != "auto":
+            parser.error(
+                "Causal reproduction requires --control; legacy prepared caches/splits are unsupported"
+            )
+        from .causal_replay import replay_causal_trace
+
+        try:
+            report = replay_causal_trace(
+                args.control,
+                args.checkpoint,
+                args.output,
+                export_windows=args.export_windows,
+                rate_atol=args.rate_atol,
+                candidate_atol=args.candidate_atol,
+            )
+        except (ValueError, OSError) as exc:
+            parser.exit(1, f"Causal replay failed: {exc}\n")
+        print(json.dumps(report, ensure_ascii=False))
+        return
+    if args.export_windows or args.rate_atol != 0 or args.candidate_atol != 0:
+        parser.error("Window export and numerical tolerances require the explicit causal history contract")
     student = StudentInference(args.checkpoint)
     if args.control is not None:
         rows = [json.loads(line) for line in args.control.read_text(encoding="utf-8").splitlines()]
         manifest = json.loads(args.control.with_name("manifest.json").read_text(encoding="utf-8"))
         logged = manifest.get("metadata", {}).get("student_checkpoint", {})
+        if logged.get("contract") == "causal_contact_observation_v1" or any(
+            "student_observation" in row for row in rows
+        ):
+            raise ValueError("Causal trace cannot be reinterpreted under legacy history")
         reproduce = logged.get("sha256") == student.identity["sha256"]
         reserve_output(args.output, args.control.parent, {"episodes": [], "excluded_episodes": []})
         predictions = args.output / "predictions"
@@ -166,6 +204,8 @@ def main():
             },
         )
         return
+    from .prepare import _episode_inputs
+
     manifest = json.loads((args.prepared / "manifest.json").read_text(encoding="utf-8"))
     split = args.split
     if split == "auto":

@@ -1,0 +1,65 @@
+--- src\lerobot\force_rl\learner.py (before)
++++ src\lerobot\force_rl\learner.py
+@@ -60,7 +60,7 @@
+     temperature_lr: float = 3e-4
+     tau: float = 0.005
+     batch_size: int = 256
+-    utd: int = 1
++    utd: int = 1  # Critic updates per accepted sampling step; Actor updates at most once.
+     warmup_updates: int = 1000
+     initial_temperature: float = 0.01
+     target_entropy: float = -0.5
+@@ -306,7 +306,7 @@
+     def update(
+         self, replay: ReplayBuffer, *, update_actor: bool = True
+     ) -> dict[str, float | int | bool | None]:
+-        """Run the configured updates for one accepted sampling step."""
++        """Run extra critic updates before one optional Actor/temperature update."""
+         if replay.reward_version != self.reward_version:
+             raise ValueError("Replay reward version differs from learner configuration")
+         if len(replay) < self.config.batch_size:
+@@ -314,9 +314,10 @@
+         repeats = self.config.utd
+         if self.warming_up:
+             repeats = min(repeats, self.config.warmup_updates - self.updates)
+-        for _ in range(repeats):
++        for index in range(repeats):
+             metrics = self._update_batch(
+-                replay.sample(self.config.batch_size, self._replay_rng), update_actor=update_actor
++                replay.sample(self.config.batch_size, self._replay_rng),
++                update_actor=update_actor and index == repeats - 1,
+             )
+         return metrics
+ 
+@@ -449,13 +450,13 @@
+         learner._torch_rng.set_state(checkpoint["torch_rng"])
+         return learner, replay, contract, checkpoint["progress"]
+ 
+-    def resume_learning_rates(self, requested: SACConfig) -> dict:
+-        """Change optimizer rates without discarding weights, moments or experience."""
++    def resume_optimization(self, requested: SACConfig) -> dict:
++        """Change rates or critic-to-Actor update ratio without discarding state."""
+         rates = {"actor_lr", "critic_lr", "temperature_lr"}
+         old, new = asdict(self.config), asdict(requested)
+         changed = {key for key in old if old[key] != new[key]}
+-        if changed - rates:
+-            raise ValueError("Resume may change only learning rates; other SAC settings must match")
++        if changed - rates - {"utd"}:
++            raise ValueError("Resume may change only learning rates and UTD; other SAC settings must match")
+         for name, optimizer in (
+             ("actor_lr", self.actor_optimizer),
+             ("critic_lr", self.critic_optimizer),
+--- src\lerobot\force_rl\process.py (before)
++++ src\lerobot\force_rl\process.py
+@@ -157,9 +157,9 @@
+                 or contract != source_contract
+             ):
+                 raise ValueError("Resume requires the original input, model and action contract")
+-            changes = learner.resume_learning_rates(config.sac)
++            changes = learner.resume_optimization(config.sac)
+             if changes:
+-                progress["learning_rate_change"] = {"at_update": learner.updates, "rates": changes}
++                progress["optimization_change"] = {"at_update": learner.updates, "settings": changes}
+         progress["bc_sha256"] = source_digest
+         dirty = True
+         if resume is not None and learner.actor_updates > 0:

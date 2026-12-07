@@ -1541,7 +1541,7 @@ class B601ControlBackend(ReadonlyB601Transport):
         if not self.mapping_ready or len(self._modes) != len(self.joint_specs):
             raise RuntimeError("B601 session mapping/mode verification is incomplete")
 
-    def _write_once(self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False) -> None:
+    def _write_once(self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False) -> int:
         """Bound one write and reject late/partial returns; never flush or retry."""
         if len(packet) != 30 or packet[:4] != b"\x55\xaa\x1e\x03":
             raise ValueError("B601 bridge writes require exactly one 30-byte frame")
@@ -1618,9 +1618,11 @@ class B601ControlBackend(ReadonlyB601Transport):
             self._full_validation_session.command_write_entered(packet)
         if self._serial.write(packet) != len(packet):
             raise OSError("B601 command write was partial; execution unknown")
+        write_completed_ns = time.perf_counter_ns()
         if self._full_validation_session is not None and not fault_attempt and not query:
             self._full_validation_session.command_write_submitted(packet)
         self._remaining(deadline_ns)
+        return write_completed_ns
 
     def send_joint_positions_partial(
         self,
@@ -1665,10 +1667,12 @@ class B601ControlBackend(ReadonlyB601Transport):
             )
         started = time.perf_counter_ns()
         deadline = started + int(self.config.send_budget_s * 1e9)
+        if deadline_ns is not None:
+            deadline = min(deadline, deadline_ns)
         results, failed, interrupted = [], False, None
         for name, candidate in goals.items():
             target = encoded[name]
-            begin = end = None
+            begin = end = write_completed_ns = None
             status, error = "not_attempted", "prior_submission_failed" if failed else None
             if not failed:
                 try:
@@ -1683,7 +1687,7 @@ class B601ControlBackend(ReadonlyB601Transport):
                         raise TimeoutError("B601 deadline/feedback expired before joint submission")
                     begin = time.perf_counter_ns()
                     status = "unknown"
-                    self._write_once(target.packet, deadline)
+                    write_completed_ns = self._write_once(target.packet, deadline)
                     if self.gripper_only:
                         self._receive_gripper_feedback(
                             min(deadline, time.perf_counter_ns() + int(self.config.feedback_max_age_s * 1e9)),
@@ -1708,6 +1712,7 @@ class B601ControlBackend(ReadonlyB601Transport):
                     begin,
                     end,
                     error=error,
+                    write_completed_ns=write_completed_ns,
                 )
             )
         receipt = SendReceipt(tuple(results), started, time.perf_counter_ns())
@@ -1716,10 +1721,12 @@ class B601ControlBackend(ReadonlyB601Transport):
             raise interrupted
         return receipt
 
-    def send_gripper_position(self, position_deg: float, *, feedback_snapshot: JointSnapshot) -> SendReceipt:
+    def send_gripper_position(
+        self, position_deg: float, *, feedback_snapshot: JointSnapshot, deadline_ns: int | None = None
+    ) -> SendReceipt:
         """Submit only gripper; never synthesize wrist_yaw or other arm targets."""
         return self.send_joint_positions_partial(
-            {"gripper": position_deg}, feedback_snapshot=feedback_snapshot
+            {"gripper": position_deg}, feedback_snapshot=feedback_snapshot, deadline_ns=deadline_ns
         )
 
     def emergency_stop(self, reason: str) -> dict:

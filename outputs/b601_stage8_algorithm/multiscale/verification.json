@@ -1,0 +1,16 @@
+{
+  "matched_stage7_feature_banks": {
+    "S1": "41365572068efafecf92fc95851b5ed11fcc8812e8620c6a256e79eda361f450",
+    "S2": "762e1f089b60df7252a915c6f710f0323bd2afd77d0cb3a26ca0de73a89ed140",
+    "SLOW": "7768242271c40d9f0a670f4d1fc8bfb6ceab2a1250e0dd9bf3354380df4ed85d"
+  },
+  "raw_compatible_inputs": 2735,
+  "reconstructed_recording_scores": 290,
+  "max_score_difference": 1.1102230246251565e-16,
+  "all_frozen_action_proposals_sha256": "e34e297b7bfb7aaffc3bfe1899c8860223721e132df22478a49f0b1b47d64407",
+  "runtime_source_sha256": "a4f8e2555cd2e66a03ba4745485d75b56b121d174b08ebc3abfb95a5045e4511",
+  "stage7_contract_sha256": "b0b5de870f402c9a48ef3221282fc4f9e8147aefaf60a061a27cd0a6a87e8bf8",
+  "model_prediction_max_old_difference_deg": 0.0,
+  "slow_and_dual_slow_blocks_identical": true,
+  "fast_and_dual_fast_blocks_identical": true
+}

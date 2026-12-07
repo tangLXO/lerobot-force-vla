@@ -17,6 +17,7 @@ from lerobot.force_control import demonstration as demo
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.hardware_types import JointFeedback, JointSnapshot
 from lerobot.force_control.owner import OwnerService, OwnerSnapshot, OwnerSubscription
+from lerobot.force_control.types import HANDOFF_CONTRACT
 from lerobot.utils.import_utils import _av_available, _datasets_available
 from tests.force_control.hardware_helpers import ManualSensor
 
@@ -441,8 +442,10 @@ def wait_error_cleanup(controller, timeout=5):
     return controller.status()
 
 
-def publish_frame(controller, owner, tick=0, *, anchor=1_000_000_000, sample=None):
+def publish_frame(controller, owner, tick=0, *, anchor=1_000_000_000, sample=None, control_fields=None):
     completed = snapshot(tick, anchor=anchor, sequence=tick + 1)
+    if control_fields is not None:
+        completed.row.update(control_fields)
     if sample is not None:
         completed.row.update(
             force_sequence=sample.sequence,
@@ -488,6 +491,7 @@ def begin(stub):
 def test_cleanup_retry_preserves_initiating_recording_failure():
     controller = object.__new__(demo.DemonstrationController)
     controller._uid = "failed-episode"
+    controller._frame_count = 0
     controller._cleanup_pending = True
     controller._subscription = controller._recorder = controller._dataset = None
     controller.status = lambda: {"state": "error", "error": "Original camera freshness failure"}
@@ -539,6 +543,22 @@ def test_manual_finish_saves_without_release_or_other_motor_commands(stub_record
         next((Path(config.root) / "meta/teacher_episodes").glob("*.json")).read_text(encoding="utf-8")
     )
     assert metadata["complete"] and metadata["task_result"] == "success"
+
+
+def test_next_writer_failure_preserves_verified_episode(stub_recording, monkeypatch):
+    controller, owner, config = stub_recording
+    uid = begin(stub_recording)["episode_uid"]
+    publish_frame(controller, owner)
+    wait_status(controller, lambda status: status["frame_count"] == 1)
+    monkeypatch.setattr(controller, "_recorder_factory", Mock(side_effect=OSError("reopen failed")))
+    digest = Mock(wraps=demo._digest)
+    monkeypatch.setattr(demo, "_digest", digest)
+    controller.submit("record_finish", {"task_result": "success"})
+    status = wait_error_cleanup(controller)
+    assert status["file_complete"] and status["episode_count"] == 1 and "reopen failed" in status["error"]
+    assert digest.call_count == 2  # Each sealed JSONL is hashed once by the writer.
+    marker = Path(config.root) / "meta/teacher_episodes" / f"{uid}.json"
+    assert json.loads(marker.read_text(encoding="utf-8"))["complete"]
 
 
 def test_saved_state_waits_for_next_capture_preparation(stub_recording, monkeypatch):
@@ -980,10 +1000,28 @@ def test_real_dataset_video_and_sidecar_roundtrip(tmp_path, monkeypatch, verify_
             assert time.monotonic() < deadline, controller.status()
             time.sleep(0.005)
         uid = controller.status()["episode_uid"]
-        for tick in range(4):
+        stages = ("pre_contact", "reset", "force_feedback", "force_feedback")
+        for tick, stage in enumerate(stages):
             sample = sensor.publish_once()
             anchor = time.perf_counter_ns()
-            publish_frame(controller, owner, tick, anchor=anchor, sample=sample)
+            publish_frame(
+                controller,
+                owner,
+                tick,
+                anchor=anchor,
+                sample=sample,
+                control_fields={
+                    "handoff_contract": HANDOFF_CONTRACT,
+                    "feedback_stage": stage,
+                    "phase_before": "FOLLOW" if tick < 2 else "FORCE_TRACK",
+                    "phase": "FOLLOW" if tick == 0 else "FORCE_TRACK",
+                    "transition": "FOLLOW->FORCE_TRACK" if stage == "reset" else None,
+                    "label_valid": stage == "force_feedback",
+                    "capture_stage": ("approach", "contact_transition", "force_control", "force_control")[
+                        tick
+                    ],
+                },
+            )
             wait_status(controller, lambda status, expected=tick + 1: status["frame_count"] == expected)
             time.sleep(0.035)
         controller.submit("record_finish", {"task_result": "success"})
@@ -996,12 +1034,43 @@ def test_real_dataset_video_and_sidecar_roundtrip(tmp_path, monkeypatch, verify_
     report = demonstration_validation.validate_demonstration(config.root, uid)
     assert report["valid"], report["errors"]
     assert report["episodes"][0]["video_decoded"]
+    control = Path(config.root) / "teacher" / uid / "control.jsonl"
+    rows = [json.loads(line) for line in control.read_text(encoding="utf-8").splitlines()]
+    assert [row["feedback_stage"] for row in rows] == list(stages)
+    assert all(row["handoff_contract"] == HANDOFF_CONTRACT for row in rows)
+    assert [row["label_valid"] for row in rows] == [False, False, True, True]
+    assert all(row["action_label_valid"] for row in rows)
+    owner.post.assert_not_called()
+    owner.stop.assert_not_called()
     reader = SensorStreamReader(config.root, instance="gripper_force", episode_uid=uid, verify="full")
     raw, sync = reader.read_raw(), reader.read_sync()
     assert len(sync) == 4 and len(raw) >= 4
     sequences = {row["sequence"] for row in raw}
     assert all(row["sensors"]["gripper_force"]["sequence"] in sequences for row in sync)
     assert not (Path(config.root) / ".sensor-writer.lock").exists()
+
+    if not verify_video_on_save:
+        old_evidence = (control.read_bytes(), control.stat().st_mtime_ns)
+        resumed = demo.DemonstrationController(owner, sensor, camera_factory=StubCameras)
+        try:
+            resumed.submit("record_start", {"config": asdict(replace(config, resume=True))})
+            deadline = time.monotonic() + 10
+            while not resumed.status()["active"]:
+                sensor.publish_once()
+                assert resumed.status()["state"] != "error", resumed.status()
+                assert time.monotonic() < deadline, resumed.status()
+                time.sleep(0.005)
+            sample = sensor.publish_once()
+            publish_frame(resumed, owner, 4, anchor=time.perf_counter_ns(), sample=sample)
+            wait_status(resumed, lambda status: status["frame_count"] == 1)
+            resumed.submit("record_finish", {"task_result": "success"})
+            status = wait_status(resumed, lambda status: status["state"] == "saved", timeout=20)
+            assert status["file_complete"] and status["episode_count"] == 2
+        finally:
+            resumed.close()
+        assert (control.read_bytes(), control.stat().st_mtime_ns) == old_evidence
+        owner.post.assert_not_called()
+        owner.stop.assert_not_called()
 
 
 @pytest.mark.parametrize("clipped", ["none", "arm", "gripper"])

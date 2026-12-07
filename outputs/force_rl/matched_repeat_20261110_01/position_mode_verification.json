@@ -1,0 +1,6 @@
+{
+  "software_test": "3 passed, 63 deselected",
+  "command": "UV_PROJECT_ENVIRONMENT=.venv; uv run --offline --no-sync python -m pytest tests/force_control/test_desktop_session.py -q -k position",
+  "operating_environment": "outputs/force_student/.venv",
+  "note": "Operating environment lacks pytest; tests ran in base project environment against the same source. Actual automatic opening separately verified in reset_before_R05."
+}

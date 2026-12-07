@@ -1,0 +1,62 @@
+[
+  {
+    "id": "reset_before_R05",
+    "target_deg": -255.0,
+    "speed_deg_s": 150.0,
+    "observed_position_deg": -255.03769102327044,
+    "observed_stable_s": 1.0001167,
+    "max_abs_force_N": 0.0058839899999999995,
+    "disabled_feedback_observed": true,
+    "transport_closed": true,
+    "errors": [],
+    "object_reseated": false
+  },
+  {
+    "id": "reset_before_R06",
+    "target_deg": -255.0,
+    "speed_deg_s": 150.0,
+    "observed_position_deg": -255.03769102327044,
+    "observed_stable_s": 1.0004181,
+    "max_abs_force_N": 0.021574629999999997,
+    "disabled_feedback_observed": true,
+    "transport_closed": true,
+    "errors": [],
+    "object_reseated": false
+  },
+  {
+    "id": "reset_before_R07",
+    "target_deg": -255.0,
+    "speed_deg_s": 150.0,
+    "observed_position_deg": -255.03769102327044,
+    "observed_stable_s": 1.0399997,
+    "max_abs_force_N": 0.029419949999999997,
+    "disabled_feedback_observed": true,
+    "transport_closed": true,
+    "errors": [],
+    "object_reseated": false
+  },
+  {
+    "id": "reset_before_R08",
+    "target_deg": -255.0,
+    "speed_deg_s": 150.0,
+    "observed_position_deg": -255.03769102327044,
+    "observed_stable_s": 1.0196568,
+    "max_abs_force_N": 0.027458619999999996,
+    "disabled_feedback_observed": true,
+    "transport_closed": true,
+    "errors": [],
+    "object_reseated": false
+  },
+  {
+    "id": "reset_before_R09",
+    "target_deg": -255.0,
+    "speed_deg_s": 150.0,
+    "observed_position_deg": -255.03769102327044,
+    "observed_stable_s": 1.0203418,
+    "max_abs_force_N": 0.026477954999999997,
+    "disabled_feedback_observed": true,
+    "transport_closed": true,
+    "errors": [],
+    "object_reseated": false
+  }
+]

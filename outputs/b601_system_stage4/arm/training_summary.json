@@ -1,0 +1,47 @@
+{
+  "confirmed_air": {
+    "source_frames": 727,
+    "distinct_drawn": 30,
+    "draws": 31,
+    "high_motion_source_frames": 680,
+    "distinct_high_drawn": 28,
+    "high_draws": 29,
+    "complete_drawn_inside_phase": 15
+  },
+  "contact_to_air": {
+    "source_frames": 893,
+    "distinct_drawn": 36,
+    "draws": 42,
+    "high_motion_source_frames": 727,
+    "distinct_high_drawn": 28,
+    "high_draws": 34,
+    "complete_drawn_inside_phase": 21
+  },
+  "air_to_release": {
+    "source_frames": 625,
+    "distinct_drawn": 24,
+    "draws": 27,
+    "high_motion_source_frames": 334,
+    "distinct_high_drawn": 13,
+    "high_draws": 16,
+    "complete_drawn_inside_phase": 9
+  },
+  "approach": {
+    "source_frames": 4689,
+    "distinct_drawn": 191,
+    "draws": 211,
+    "high_motion_source_frames": 3048,
+    "distinct_high_drawn": 123,
+    "high_draws": 137,
+    "complete_drawn_inside_phase": 176
+  },
+  "after_release": {
+    "source_frames": 4516,
+    "distinct_drawn": 180,
+    "draws": 201,
+    "high_motion_source_frames": 2473,
+    "distinct_high_drawn": 99,
+    "high_draws": 109,
+    "complete_drawn_inside_phase": 164
+  }
+}

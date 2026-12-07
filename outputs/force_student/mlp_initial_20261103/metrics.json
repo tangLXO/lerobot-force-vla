@@ -1,0 +1,86 @@
+{
+  "split": "train",
+  "near_zero_epsilon_deg_s": 0.01,
+  "episode_count": 1,
+  "overall": {
+    "samples": 4626,
+    "coverage": "covered",
+    "mae_deg_s": 1.271304590022609,
+    "rmse_deg_s": 2.181405539865021,
+    "zero_baseline_mae_deg_s": 30.297996988077315,
+    "zero_baseline_rmse_deg_s": 44.842268547181085,
+    "direction_agreement": 0.985516645049719,
+    "under_force_samples": 1991,
+    "over_force_samples": 2635,
+    "prediction_under_force_close_rate": 0.6418884982420894,
+    "teacher_under_force_close_rate": 0.6489201406328479,
+    "prediction_over_force_open_rate": 0.39886148007590133,
+    "teacher_over_force_open_rate": 0.3920303605313093,
+    "prediction_near_zero_rate": 0.00021616947686986597,
+    "teacher_positive_rate": 0.6255944660613921,
+    "teacher_negative_rate": 0.37440553393860787,
+    "teacher_near_zero_rate": 0.0,
+    "segments": {
+      "stable_hold": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "low_force_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "high_force_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      },
+      "contact_change_recovery": {
+        "samples": 0,
+        "coverage": "uncovered"
+      }
+    }
+  },
+  "episodes": {
+    "54267598-982e-4dd3-a5f2-22bf9a7d781b": {
+      "samples": 4626,
+      "coverage": "covered",
+      "mae_deg_s": 1.271304590022609,
+      "rmse_deg_s": 2.181405539865021,
+      "zero_baseline_mae_deg_s": 30.297996988077315,
+      "zero_baseline_rmse_deg_s": 44.842268547181085,
+      "direction_agreement": 0.985516645049719,
+      "under_force_samples": 1991,
+      "over_force_samples": 2635,
+      "prediction_under_force_close_rate": 0.6418884982420894,
+      "teacher_under_force_close_rate": 0.6489201406328479,
+      "prediction_over_force_open_rate": 0.39886148007590133,
+      "teacher_over_force_open_rate": 0.3920303605313093,
+      "prediction_near_zero_rate": 0.00021616947686986597,
+      "teacher_positive_rate": 0.6255944660613921,
+      "teacher_negative_rate": 0.37440553393860787,
+      "teacher_near_zero_rate": 0.0,
+      "segments": {
+        "stable_hold": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "low_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "high_force_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        },
+        "contact_change_recovery": {
+          "samples": 0,
+          "coverage": "uncovered"
+        }
+      }
+    }
+  },
+  "checkpoint": "last.pt",
+  "validation_coverage": {
+    "episode_count": 0,
+    "expected": null
+  }
+}

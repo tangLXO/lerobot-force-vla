@@ -1,0 +1,323 @@
+{
+  "checkpoint_dir": "/cluster/home/USER/runs/force-vla/b601-stage6-20261202/training/extend/checkpoints/001000",
+  "checkpoint_relative_to_stage6_run": "training/extend/checkpoints/001000",
+  "verified_on": "CPU login node; read-only byte and training-state verification, no optimizer or GPU run",
+  "files_relative_to_checkpoint": {
+    "pretrained_model/config.json": {
+      "size": 2735,
+      "sha256": "1186bf7d3c28385452f77ab195becf6986fdf23f63fcc158edb8bc403c4d1347"
+    },
+    "pretrained_model/model.safetensors": {
+      "size": 8892502976,
+      "sha256": "a02d240e60b7087deef5480a297209c5df3613f2cf75016c8a34c4a0d9529134"
+    },
+    "pretrained_model/policy_postprocessor.json": {
+      "size": 776,
+      "sha256": "fb1dbc4e206369da57b23629c32b3ae432da987ea917ad3debde2fe6760c5b78"
+    },
+    "pretrained_model/policy_postprocessor_step_0_unnormalizer_processor.safetensors": {
+      "size": 4052,
+      "sha256": "ef2c340fda8727558c314404f2ac85ea6a0715dad1e35e07ed7936fcd526d369"
+    },
+    "pretrained_model/policy_preprocessor.json": {
+      "size": 2274,
+      "sha256": "91fc48eab281fa1c19c0dce1d20fbb5625a1db6413d84e9e1226d9b6c08f31fc"
+    },
+    "pretrained_model/policy_preprocessor_step_6_normalizer_processor.safetensors": {
+      "size": 4052,
+      "sha256": "ef2c340fda8727558c314404f2ac85ea6a0715dad1e35e07ed7936fcd526d369"
+    },
+    "pretrained_model/tokenizer/tokenizer.json": {
+      "size": 34387382,
+      "sha256": "ee726ea83cc9cfac4c3bae873d1f885a0e81b5832fabd413d425b778b2141b50"
+    },
+    "pretrained_model/tokenizer/tokenizer_config.json": {
+      "size": 692,
+      "sha256": "46fa0de26eb2584638d725f1510a9bd9d97b9b9c7713d2d5a5837fb30f815f26"
+    },
+    "pretrained_model/train_config.json": {
+      "size": 9696,
+      "sha256": "236ec0274fe02cac13f395a8dea6543d40691313d435c099809e14fec71b2807"
+    },
+    "training_state/optimizer_param_groups.json": {
+      "size": 13533,
+      "sha256": "90c2c7804693c354c3db41ce04a81b691c7c10d345b6dab91fadc40ffbebdea1"
+    },
+    "training_state/optimizer_state.safetensors": {
+      "size": 1272042132,
+      "sha256": "c3bbe14f4b1d9d297038e0f53e8aaa277cb854007f9624a62b1b712d6fc39d60"
+    },
+    "training_state/rng_state.safetensors": {
+      "size": 15708,
+      "sha256": "a4076f992de8e67d92f74e341e3a366e7f848c6f7e4c773e4f482d669efcbf50"
+    },
+    "training_state/scheduler_state.json": {
+      "size": 240,
+      "sha256": "a7e9c90ae1eb9eb20c2a534e9272d5613644c414809bfc6d710b46ff81768e5f"
+    },
+    "training_state/teacher_budget.json": {
+      "size": 77,
+      "sha256": "e4ea5e59a93efe865a6221c88c4e129d56039130abac66fc716f1084a1640749"
+    },
+    "training_state/training_step.json": {
+      "size": 224,
+      "sha256": "4b35a6f4dae7a324c9db350b47799114af29e2c391c05278d741b9f3baa32db9"
+    }
+  },
+  "files": {
+    "pretrained_model/config.json": {
+      "size": 2735,
+      "sha256": "1186bf7d3c28385452f77ab195becf6986fdf23f63fcc158edb8bc403c4d1347"
+    },
+    "pretrained_model/model.safetensors": {
+      "size": 8892502976,
+      "sha256": "a02d240e60b7087deef5480a297209c5df3613f2cf75016c8a34c4a0d9529134"
+    },
+    "pretrained_model/policy_postprocessor.json": {
+      "size": 776,
+      "sha256": "fb1dbc4e206369da57b23629c32b3ae432da987ea917ad3debde2fe6760c5b78"
+    },
+    "pretrained_model/policy_postprocessor_step_0_unnormalizer_processor.safetensors": {
+      "size": 4052,
+      "sha256": "ef2c340fda8727558c314404f2ac85ea6a0715dad1e35e07ed7936fcd526d369"
+    },
+    "pretrained_model/policy_preprocessor.json": {
+      "size": 2274,
+      "sha256": "91fc48eab281fa1c19c0dce1d20fbb5625a1db6413d84e9e1226d9b6c08f31fc"
+    },
+    "pretrained_model/policy_preprocessor_step_6_normalizer_processor.safetensors": {
+      "size": 4052,
+      "sha256": "ef2c340fda8727558c314404f2ac85ea6a0715dad1e35e07ed7936fcd526d369"
+    },
+    "pretrained_model/tokenizer/tokenizer.json": {
+      "size": 34387382,
+      "sha256": "ee726ea83cc9cfac4c3bae873d1f885a0e81b5832fabd413d425b778b2141b50"
+    },
+    "pretrained_model/tokenizer/tokenizer_config.json": {
+      "size": 692,
+      "sha256": "46fa0de26eb2584638d725f1510a9bd9d97b9b9c7713d2d5a5837fb30f815f26"
+    },
+    "pretrained_model/train_config.json": {
+      "size": 9696,
+      "sha256": "236ec0274fe02cac13f395a8dea6543d40691313d435c099809e14fec71b2807"
+    },
+    "training_state/optimizer_param_groups.json": {
+      "size": 13533,
+      "sha256": "90c2c7804693c354c3db41ce04a81b691c7c10d345b6dab91fadc40ffbebdea1"
+    },
+    "training_state/optimizer_state.safetensors": {
+      "size": 1272042132,
+      "sha256": "c3bbe14f4b1d9d297038e0f53e8aaa277cb854007f9624a62b1b712d6fc39d60"
+    },
+    "training_state/rng_state.safetensors": {
+      "size": 15708,
+      "sha256": "a4076f992de8e67d92f74e341e3a366e7f848c6f7e4c773e4f482d669efcbf50"
+    },
+    "training_state/scheduler_state.json": {
+      "size": 240,
+      "sha256": "a7e9c90ae1eb9eb20c2a534e9272d5613644c414809bfc6d710b46ff81768e5f"
+    },
+    "training_state/teacher_budget.json": {
+      "size": 77,
+      "sha256": "e4ea5e59a93efe865a6221c88c4e129d56039130abac66fc716f1084a1640749"
+    },
+    "training_state/training_step.json": {
+      "size": 224,
+      "sha256": "4b35a6f4dae7a324c9db350b47799114af29e2c391c05278d741b9f3baa32db9"
+    }
+  },
+  "file_count": 15,
+  "total_bytes": 10198986549,
+  "parent": {
+    "path": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6/checkpoints/000500",
+    "model_file": {
+      "size": 8892502976,
+      "sha256": "43af461083929eab52ce322006fcb09d7618203dc73922c088af0614b7cc34ca"
+    },
+    "named_parameter_sha": "dd8988211585f257eb6a870d2a19063c3a090e3a67309483c1df8b2099ee3203",
+    "initial_restore_receipt": {
+      "mode": "extend",
+      "step": 500,
+      "initial_parameter_sha": "dd8988211585f257eb6a870d2a19063c3a090e3a67309483c1df8b2099ee3203",
+      "real_old_updates": 500,
+      "prior_lr": [
+        2.5e-06
+      ],
+      "prior_scheduler_step": 500,
+      "uniform_sampler": true,
+      "stage5_state_restored": true,
+      "next_two_windows": [
+        [
+          "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+          101
+        ],
+        [
+          "f9d458c7-f242-4f30-84ba-466da9a2d813",
+          387
+        ]
+      ]
+    }
+  },
+  "delta": {
+    "path": "/cluster/home/USER/runs/force-vla/b601-stage6-20261202/training/extend/diagnostics/trainable_001000.safetensors",
+    "size": 636024456,
+    "sha256": "8b49c46770601aca3bfbe17f5db8b86f70d90989e2849084eca8d6349ca6649c",
+    "header": {
+      "step": "1000",
+      "mode": "extend",
+      "base_fp": "dd8988211585f257eb6a870d2a19063c3a090e3a67309483c1df8b2099ee3203"
+    },
+    "changed_named_tensors": 173,
+    "total_named_tensors": 778,
+    "all_parent_plus_delta_tensors_match_full": true,
+    "untouched_parent_named_tensors": 605,
+    "full_named_parameter_sha": "256d31f0b27c7f647d5c200b255593ede64d6c7f9f05e101068a3269e0dd0a77"
+  },
+  "optimizer": {
+    "class": "AdamW",
+    "has_state_parameters": 173,
+    "tensors": 519,
+    "tensor_bytes": 1271997364,
+    "all_tensor_steps": 1000,
+    "parameter_group_counts": [
+      778
+    ],
+    "group_hyperparameters": {
+      "lr": 2.5e-06,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "eps": 1e-08,
+      "weight_decay": 0.01,
+      "amsgrad": false,
+      "maximize": false,
+      "foreach": null,
+      "capturable": false,
+      "differentiable": false,
+      "fused": null,
+      "decoupled_weight_decay": true,
+      "initial_lr": 2.5e-05
+    }
+  },
+  "schedule": {
+    "base_lrs": [
+      2.5e-05
+    ],
+    "last_epoch": 1000,
+    "_step_count": 1001,
+    "_is_initial": false,
+    "_get_lr_called_within_step": false,
+    "_last_lr": [
+      2.5e-06
+    ],
+    "lr_lambdas": [
+      null
+    ]
+  },
+  "extension_schedule_implementation": "The saved LambdaLR omits its Python callable (lr_lambdas [null]). stage6_observer.Diagnostics.__init__ binds a *constant* 2.5e-6 multiplier after checking the parent 500 state. Native default cosine alone does not encode it.",
+  "budget": {
+    "micro_batch_steps": 1000,
+    "optimizer_updates": 1000,
+    "samples_seen": 2000
+  },
+  "training_metadata": {
+    "step": 1000,
+    "dp_world_size": 1,
+    "batch_size": 2,
+    "grad_accum_steps": 1,
+    "parallelism": {
+      "dp_replicate": 1,
+      "dp_shard": 1,
+      "ring_degree": 1,
+      "ulysses_degree": 1
+    }
+  },
+  "rng_tensors": {
+    "np_rng_has_gauss": {
+      "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "dtype": "I64",
+      "shape": [
+        1
+      ],
+      "bytes": 8
+    },
+    "np_rng_state_index": {
+      "sha256": "a50467e8524d3118dc9bb12908cfed8a8394b3594cc1dc41578fe25b1767e726",
+      "dtype": "I64",
+      "shape": [
+        1
+      ],
+      "bytes": 8
+    },
+    "np_rng_state_values": {
+      "sha256": "85f761e1a2ab8439dc89b6a79d108c4d5002b7b41f4ac5ffbb43c80f8f34b5a5",
+      "dtype": "I64",
+      "shape": [
+        624
+      ],
+      "bytes": 4992
+    },
+    "py_rng_state": {
+      "sha256": "29d7ab605913b8d3918593ab7c937895bea030adc987038d57d571f310fa8193",
+      "dtype": "I64",
+      "shape": [
+        625
+      ],
+      "bytes": 5000
+    },
+    "py_rng_version": {
+      "sha256": "35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b",
+      "dtype": "I64",
+      "shape": [
+        1
+      ],
+      "bytes": 8
+    },
+    "np_rng_cached_gaussian": {
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+      "dtype": "F32",
+      "shape": [
+        1
+      ],
+      "bytes": 4
+    },
+    "torch_cuda_rng_state": {
+      "sha256": "f3a35dfbd07c2a50d4b53c50612e3ee7b6011b68558c798ac856224de749b2c3",
+      "dtype": "U8",
+      "shape": [
+        16
+      ],
+      "bytes": 16
+    },
+    "torch_rng_state": {
+      "sha256": "54597862cbd3b5c435685932c20fe5184b71bfce8702c9d5d7091ea0f6bd3574",
+      "dtype": "U8",
+      "shape": [
+        5056
+      ],
+      "bytes": 5056
+    }
+  },
+  "previous_source_and_model_reference": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6/checkpoints/000500/pretrained_model",
+  "recorded_current_output_dir": "/cluster/home/USER/runs/force-vla/b601-stage6-20261202/training/extend",
+  "observed_extension": {
+    "start": 501,
+    "end": 1000,
+    "updates": 500,
+    "constant_lr": 2.5e-06,
+    "first_two_sources": [
+      [
+        "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+        101
+      ],
+      [
+        "f9d458c7-f242-4f30-84ba-466da9a2d813",
+        387
+      ]
+    ]
+  },
+  "stopped_at_1000": true,
+  "checkpoint_2000_present": false,
+  "predictive_delta_2000_present": false
+}

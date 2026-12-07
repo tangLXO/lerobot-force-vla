@@ -54,6 +54,7 @@ class JointSendResult:
     send_end_ns: int | None
     hardware_ack: Literal["unknown"] = "unknown"
     error: str | None = None
+    write_completed_ns: int | None = None
 
 
 @dataclass(frozen=True)

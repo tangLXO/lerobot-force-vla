@@ -33,9 +33,11 @@ if TYPE_CHECKING or _av_available:
     import av
 
 
-def _json_rows(path: Path):
+def _json_rows(path: Path, check_cancel=None):
     with path.open(encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
+            if check_cancel is not None and line_number % 128 == 1:
+                check_cancel()
             if not line.strip():
                 raise ValueError(f"Empty JSONL row at {path.name}:{line_number}")
             row = json.loads(line)
@@ -44,10 +46,12 @@ def _json_rows(path: Path):
             yield row
 
 
-def _digest(path: Path) -> str:
+def _digest(path: Path, check_cancel=None) -> str:
     result = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            if check_cancel is not None:
+                check_cancel()
             result.update(chunk)
     return result.hexdigest()
 
@@ -110,6 +114,7 @@ def _verify_episode(
     require_complete: bool,
     progress: Callable[[dict[str, Any]], None] | None = None,
     timings: dict[str, float] | None = None,
+    check_cancel: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     manifest_stamp = _stamp(manifest_path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -153,10 +158,10 @@ def _verify_episode(
             raise ValueError(f"Teacher {name} path must be {expected}")
         path = resolve_artifact(root, record["path"])
         paths[name], stamps[path] = path, _stamp(path)
-        if _digest(path) != record["sha256"]:
+        if _digest(path, check_cancel) != record["sha256"]:
             raise ValueError(f"Teacher {name} digest mismatch")
 
-    frames = list(_json_rows(paths["frames"]))
+    frames = list(_json_rows(paths["frames"], check_cancel))
     if len(frames) != frame_count or manifest["files"]["frames"]["rows"] != frame_count:
         raise ValueError("Teacher frame row count mismatch")
     ticks: dict[int, dict] = {}
@@ -178,7 +183,7 @@ def _verify_episode(
     stage_counts: Counter = Counter()
     force_label_count = action_label_count = control_count = 0
     previous_tick = None
-    for row in _json_rows(paths["control"]):
+    for row in _json_rows(paths["control"], check_cancel):
         tick = row.get("tick_id")
         if type(tick) is not int or tick < 0 or (previous_tick is not None and tick != previous_tick + 1):
             raise ValueError("Teacher control timeline has missing or unordered ticks")
@@ -305,6 +310,8 @@ def _verify_episode(
     raw_samples = {}
     with raw_path.open("rb") as handle, pq.ParquetFile(handle) as parquet:
         for batch in parquet.iter_batches(batch_size=4096):
+            if check_cancel is not None:
+                check_cancel()
             for row in batch.to_pylist():
                 if row["sequence"] in required:
                     raw_samples[row["sequence"]] = row
@@ -353,6 +360,8 @@ def _verify_episode(
     data_path = resolve_artifact(root, transaction.journal["main_evidence"]["data_path"])
     with closing(_episode_rows(data_path, index)) as main_rows:
         for frame, sync in zip(frames, sync_rows, strict=True):
+            if check_cancel is not None and frame["frame_index"] % 128 == 0:
+                check_cancel()
             main = next(main_rows, None)
             if main is None or main.get("frame_index") != frame["frame_index"]:
                 raise ValueError("Main frame indices differ from Teacher metadata")
@@ -450,6 +459,7 @@ def validate_demonstration(
     require_complete: bool = True,
     progress: Callable[[dict[str, Any]], None] | None = None,
     timings: dict[str, float] | None = None,
+    check_cancel: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Validate saved evidence without creating files, locks or caches.
 
@@ -520,6 +530,7 @@ def validate_demonstration(
                     require_complete=require_complete,
                     progress=progress,
                     timings=timings,
+                    check_cancel=check_cancel,
                 )
             except Exception as exc:
                 error = f"{path.stem}: {type(exc).__name__}: {exc}"

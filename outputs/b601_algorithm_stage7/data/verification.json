@@ -1,0 +1,20 @@
+{
+  "contract_sha256": "b0b5de870f402c9a48ef3221282fc4f9e8147aefaf60a061a27cd0a6a87e8bf8",
+  "python": "3.12.13",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "pyarrow": "25.0.0",
+  "episodes": 10,
+  "saved_frames": 14117,
+  "native_force_pairs": 112917,
+  "unique_position_receipts": 14110,
+  "saved_invalid_current_force": 0,
+  "saved_invalid_current_position": 0,
+  "original_source_files_hashed": 100,
+  "independently_checked_real_windows": 108,
+  "sidecar_window_crosschecks": 12,
+  "prefix_window_crosschecks": 4,
+  "feedback_labels_roundtrip_checked": 2735,
+  "max_absolute_roundtrip_difference_deg": 0.0,
+  "max_rate_times_dt_difference_deg": 2.220446049250313e-16
+}

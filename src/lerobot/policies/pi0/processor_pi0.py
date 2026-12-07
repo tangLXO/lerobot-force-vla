@@ -19,6 +19,7 @@ from typing import Any
 import torch
 
 from lerobot.configs import PipelineFeatureType, PolicyFeature
+from lerobot.lerobot_types import EnvTransition, TransitionKey
 from lerobot.processor import (
     AbsoluteActionsProcessorStep,
     ComplementaryDataProcessorStep,
@@ -33,6 +34,60 @@ from lerobot.processor import (
 )
 
 from .configuration_pi0 import PI0Config
+
+
+@ProcessorStepRegistry.register(name="pi0_force_task_processor")
+class Pi0ForceTaskProcessor(ProcessorStep):
+    """Turn a recorded target into task text before tokenization; consume its numeric field.
+
+    Online observations already carry the user's complete instruction and omit
+    the recorded target field. Those instructions pass through unchanged.
+    """
+
+    def __call__(self, transition: EnvTransition) -> EnvTransition:
+        """Use the current frame's unnormalized target, including target changes."""
+        observation = transition.get(TransitionKey.OBSERVATION) or {}
+        if "observation.force_target" not in observation:
+            return transition
+        observation = dict(observation)
+        targets = torch.as_tensor(observation.pop("observation.force_target")).reshape(-1).tolist()
+        complementary = dict(transition[TransitionKey.COMPLEMENTARY_DATA])
+        task = complementary["task"]
+        tasks = [task] if isinstance(task, str) else list(task)
+        prompts = []
+        for text, target in zip(tasks, targets, strict=True):
+            value = f"{target:g}"
+            prompts.append(
+                text.replace("{force_target}", value)
+                if "{force_target}" in text
+                else f"目标夹持力：{value} N。\n{text}"
+            )
+        complementary["task"] = prompts[0] if isinstance(task, str) else prompts
+        return {
+            **transition,
+            TransitionKey.OBSERVATION: observation,
+            TransitionKey.COMPLEMENTARY_DATA: complementary,
+        }
+
+    def transform_features(self, features):
+        """Remove the consumed numeric target from model-facing features."""
+        return {
+            group: {key: value for key, value in entries.items() if key != "observation.force_target"}
+            for group, entries in features.items()
+        }
+
+
+def ensure_force_task_processor(preprocessor, config: PI0Config):
+    """Add prompt construction to an official pretrained pipeline exactly once."""
+    if config.force_conditioning != "none" and not any(
+        isinstance(step, Pi0ForceTaskProcessor) for step in preprocessor.steps
+    ):
+        index = next(
+            i
+            for i, step in enumerate(preprocessor.steps)
+            if isinstance(step, (Pi0NewLineProcessor, TokenizerProcessorStep))
+        )
+        preprocessor.steps.insert(index, Pi0ForceTaskProcessor())
 
 
 @ProcessorStepRegistry.register(name="pi0_new_line_processor")
@@ -124,6 +179,9 @@ def make_pi0_pre_post_processors(
         A tuple containing the configured pre-processor and post-processor pipelines.
     """
 
+    if config.force_conditioning != "none":
+        config.validate_features()
+
     relative_step = RelativeActionsProcessorStep(
         enabled=config.use_relative_actions,
         exclude_joints=getattr(config, "relative_exclude_joints", []),
@@ -136,6 +194,7 @@ def make_pi0_pre_post_processors(
     input_steps: list[ProcessorStep] = [
         steps.rename_observations,  # To mimic the same processor as pretrained one
         steps.add_batch_dim,
+        *([Pi0ForceTaskProcessor()] if config.force_conditioning != "none" else []),
         Pi0NewLineProcessor(),  # Add newlines before tokenization for PaliGemma
         TokenizerProcessorStep(
             tokenizer_name=config.text_tokenizer_name,

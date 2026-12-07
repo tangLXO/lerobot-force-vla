@@ -1,0 +1,563 @@
+[
+  {
+    "method": "D0",
+    "fixture": "archived_joint_rpc",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 24,
+    "installs": 24,
+    "update_hz": 0.9036144578313253,
+    "valid_slots": 773,
+    "slot_fraction": 0.5820783132530121,
+    "startup_slots": 17,
+    "starvations_after_start": 23,
+    "raw_coverage": 0.5820783132530121,
+    "raw_valid_slots": 773,
+    "raw_startup_slots": 17,
+    "raw_gaps_after_start": 23,
+    "starved_ticks_after_start": 538,
+    "first_safety_stop": {
+      "tick": 17,
+      "state": "joint_range",
+      "frame": 17
+    },
+    "submitted_before_stop": 0,
+    "arrived": 24,
+    "still_in_flight_at_end": 0,
+    "replies": {
+      "staged": 24
+    },
+    "permission_results": {
+      "expired": 24
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 0
+    },
+    "selection_ticks": {
+      "unchanged": 1304,
+      "installed": 24
+    }
+  },
+  {
+    "method": "D1",
+    "fixture": "archived_joint_rpc",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 30,
+    "installs": 29,
+    "update_hz": 1.091867469879518,
+    "valid_slots": 955,
+    "slot_fraction": 0.7191265060240963,
+    "startup_slots": 17,
+    "starvations_after_start": 28,
+    "raw_coverage": 0.7191265060240963,
+    "raw_valid_slots": 955,
+    "raw_startup_slots": 17,
+    "raw_gaps_after_start": 28,
+    "starved_ticks_after_start": 356,
+    "first_safety_stop": {
+      "tick": 17,
+      "state": "joint_range",
+      "frame": 17
+    },
+    "submitted_before_stop": 0,
+    "arrived": 29,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 29
+    },
+    "permission_results": {
+      "expired": 29
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 0
+    },
+    "selection_ticks": {
+      "unchanged": 1299,
+      "installed": 29
+    }
+  },
+  {
+    "method": "D2",
+    "fixture": "archived_joint_rpc",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 42,
+    "installs": 2,
+    "update_hz": 0.07530120481927711,
+    "valid_slots": 66,
+    "slot_fraction": 0.04969879518072289,
+    "startup_slots": 161,
+    "starvations_after_start": 2,
+    "raw_coverage": 0.9585843373493976,
+    "raw_valid_slots": 1273,
+    "raw_startup_slots": 17,
+    "raw_gaps_after_start": 13,
+    "starved_ticks_after_start": 1101,
+    "first_safety_stop": {
+      "tick": 193,
+      "state": "no_current_plan",
+      "frame": 193
+    },
+    "submitted_before_stop": 32,
+    "arrived": 41,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 41
+    },
+    "permission_results": {
+      "expired": 41
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 31,
+      "p50": 0.2069238590337683,
+      "p95": 0.34971102167136436,
+      "p99": 0.4047536227313761,
+      "max": 0.42834330889995265
+    },
+    "selection_ticks": {
+      "unchanged": 108,
+      "guard_joint_range": 135,
+      "expired_while_waiting": 11,
+      "installed": 2,
+      "guard_discontinuous_feedback": 1072
+    }
+  },
+  {
+    "method": "D0",
+    "fixture": "dense_simulation",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 27,
+    "installs": 27,
+    "update_hz": 1.016566265060241,
+    "valid_slots": 1064,
+    "slot_fraction": 0.8012048192771084,
+    "startup_slots": 9,
+    "starvations_after_start": 26,
+    "raw_coverage": 0.8012048192771084,
+    "raw_valid_slots": 1064,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 26,
+    "starved_ticks_after_start": 255,
+    "first_safety_stop": {
+      "tick": 50,
+      "state": "no_current_plan",
+      "frame": 50
+    },
+    "submitted_before_stop": 41,
+    "arrived": 27,
+    "still_in_flight_at_end": 0,
+    "replies": {
+      "staged": 27
+    },
+    "permission_results": {
+      "accepted": 14,
+      "expired": 13
+    },
+    "direct_ttl_pass": 14,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 40,
+      "p50": 0.06689163178875046,
+      "p95": 0.07752988604224677,
+      "p99": 0.0787375413633147,
+      "max": 0.0794469142128168
+    },
+    "selection_ticks": {
+      "unchanged": 1301,
+      "installed": 27
+    }
+  },
+  {
+    "method": "D1",
+    "fixture": "dense_simulation",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 38,
+    "installs": 38,
+    "update_hz": 1.430722891566265,
+    "valid_slots": 1319,
+    "slot_fraction": 0.9932228915662651,
+    "startup_slots": 9,
+    "starvations_after_start": 0,
+    "raw_coverage": 0.9932228915662651,
+    "raw_valid_slots": 1319,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 0,
+    "starved_ticks_after_start": 0,
+    "first_safety_stop": null,
+    "submitted_before_stop": 1319,
+    "arrived": 38,
+    "still_in_flight_at_end": 0,
+    "replies": {
+      "staged": 38
+    },
+    "permission_results": {
+      "accepted": 21,
+      "expired": 17
+    },
+    "direct_ttl_pass": 21,
+    "switch_overlap_deg": {
+      "n": 37,
+      "p50": 0.000474603960167741,
+      "p95": 0.002161461816150511,
+      "p99": 0.0023737044587563982,
+      "max": 0.0023998890176850085
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 1318,
+      "p50": 0.056262532864770565,
+      "p95": 0.07977908851564673,
+      "p99": 0.08096478862930565,
+      "max": 0.08276784056070624
+    },
+    "selection_ticks": {
+      "unchanged": 1290,
+      "installed": 38
+    }
+  },
+  {
+    "method": "D2",
+    "fixture": "dense_simulation",
+    "run": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+    "ticks": 1328,
+    "requests": 38,
+    "installs": 38,
+    "update_hz": 1.430722891566265,
+    "valid_slots": 1319,
+    "slot_fraction": 0.9932228915662651,
+    "startup_slots": 9,
+    "starvations_after_start": 0,
+    "raw_coverage": 0.9932228915662651,
+    "raw_valid_slots": 1319,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 0,
+    "starved_ticks_after_start": 0,
+    "first_safety_stop": null,
+    "submitted_before_stop": 1319,
+    "arrived": 38,
+    "still_in_flight_at_end": 0,
+    "replies": {
+      "staged": 38
+    },
+    "permission_results": {
+      "accepted": 21,
+      "expired": 17
+    },
+    "direct_ttl_pass": 21,
+    "switch_overlap_deg": {
+      "n": 37,
+      "p50": 0.000474603960167741,
+      "p95": 0.002161461816150511,
+      "p99": 0.0023737044587563982,
+      "max": 0.0023998890176850085
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 1318,
+      "p50": 0.056262532864770565,
+      "p95": 0.07977908851564673,
+      "p99": 0.08096478862930565,
+      "max": 0.08276784056070624
+    },
+    "selection_ticks": {
+      "unchanged": 1290,
+      "installed": 38
+    }
+  },
+  {
+    "method": "D0",
+    "fixture": "archived_joint_rpc",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 25,
+    "installs": 24,
+    "update_hz": 0.8961911874533234,
+    "valid_slots": 801,
+    "slot_fraction": 0.5982076176250933,
+    "startup_slots": 16,
+    "starvations_after_start": 24,
+    "raw_coverage": 0.5982076176250933,
+    "raw_valid_slots": 801,
+    "raw_startup_slots": 16,
+    "raw_gaps_after_start": 24,
+    "starved_ticks_after_start": 522,
+    "first_safety_stop": {
+      "tick": 16,
+      "state": "joint_range",
+      "frame": 16
+    },
+    "submitted_before_stop": 0,
+    "arrived": 24,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 24
+    },
+    "permission_results": {
+      "expired": 24
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 0
+    },
+    "selection_ticks": {
+      "unchanged": 1315,
+      "installed": 24
+    }
+  },
+  {
+    "method": "D1",
+    "fixture": "archived_joint_rpc",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 29,
+    "installs": 28,
+    "update_hz": 1.0455563853622105,
+    "valid_slots": 937,
+    "slot_fraction": 0.6997759522031367,
+    "startup_slots": 16,
+    "starvations_after_start": 28,
+    "raw_coverage": 0.6997759522031367,
+    "raw_valid_slots": 937,
+    "raw_startup_slots": 16,
+    "raw_gaps_after_start": 28,
+    "starved_ticks_after_start": 386,
+    "first_safety_stop": {
+      "tick": 16,
+      "state": "joint_range",
+      "frame": 16
+    },
+    "submitted_before_stop": 0,
+    "arrived": 28,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 28
+    },
+    "permission_results": {
+      "expired": 28
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 0
+    },
+    "selection_ticks": {
+      "unchanged": 1311,
+      "installed": 28
+    }
+  },
+  {
+    "method": "D2",
+    "fixture": "archived_joint_rpc",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 43,
+    "installs": 2,
+    "update_hz": 0.07468259895444361,
+    "valid_slots": 68,
+    "slot_fraction": 0.05078416728902166,
+    "startup_slots": 246,
+    "starvations_after_start": 2,
+    "raw_coverage": 0.9671396564600448,
+    "raw_valid_slots": 1295,
+    "raw_startup_slots": 16,
+    "raw_gaps_after_start": 8,
+    "starved_ticks_after_start": 1025,
+    "first_safety_stop": {
+      "tick": 280,
+      "state": "no_current_plan",
+      "frame": 280
+    },
+    "submitted_before_stop": 34,
+    "arrived": 42,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 42
+    },
+    "permission_results": {
+      "expired": 42
+    },
+    "direct_ttl_pass": 0,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 33,
+      "p50": 0.4152818382347334,
+      "p95": 0.563608690367522,
+      "p99": 0.5948039665764997,
+      "max": 0.6074600714124188
+    },
+    "selection_ticks": {
+      "unchanged": 104,
+      "guard_joint_range": 197,
+      "expired_while_waiting": 6,
+      "guard_plan_pose_mismatch": 32,
+      "installed": 2,
+      "guard_discontinuous_feedback": 998
+    }
+  },
+  {
+    "method": "D0",
+    "fixture": "dense_simulation",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 27,
+    "installs": 27,
+    "update_hz": 1.0082150858849888,
+    "valid_slots": 1075,
+    "slot_fraction": 0.8028379387602689,
+    "startup_slots": 9,
+    "starvations_after_start": 26,
+    "raw_coverage": 0.8028379387602689,
+    "raw_valid_slots": 1075,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 26,
+    "starved_ticks_after_start": 255,
+    "first_safety_stop": {
+      "tick": 50,
+      "state": "no_current_plan",
+      "frame": 50
+    },
+    "submitted_before_stop": 41,
+    "arrived": 27,
+    "still_in_flight_at_end": 0,
+    "replies": {
+      "staged": 27
+    },
+    "permission_results": {
+      "accepted": 14,
+      "expired": 13
+    },
+    "direct_ttl_pass": 14,
+    "switch_overlap_deg": {
+      "n": 0
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 40,
+      "p50": 0.0668503992394569,
+      "p95": 0.077831068609635,
+      "p99": 0.07882923029893196,
+      "max": 0.07890815481599112
+    },
+    "selection_ticks": {
+      "unchanged": 1312,
+      "installed": 27
+    }
+  },
+  {
+    "method": "D1",
+    "fixture": "dense_simulation",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 39,
+    "installs": 38,
+    "update_hz": 1.4189693801344285,
+    "valid_slots": 1330,
+    "slot_fraction": 0.9932785660941,
+    "startup_slots": 9,
+    "starvations_after_start": 0,
+    "raw_coverage": 0.9932785660941,
+    "raw_valid_slots": 1330,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 0,
+    "starved_ticks_after_start": 0,
+    "first_safety_stop": null,
+    "submitted_before_stop": 1330,
+    "arrived": 38,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 38
+    },
+    "permission_results": {
+      "accepted": 21,
+      "expired": 17
+    },
+    "direct_ttl_pass": 21,
+    "switch_overlap_deg": {
+      "n": 37,
+      "p50": 0.00045129248649189435,
+      "p95": 0.0018604630894788695,
+      "p99": 0.0022185251822292433,
+      "max": 0.0023967965858763263
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 1329,
+      "p50": 0.05617392662784093,
+      "p95": 0.07984805875521897,
+      "p99": 0.08114194940952135,
+      "max": 0.08448283719851446
+    },
+    "selection_ticks": {
+      "unchanged": 1301,
+      "installed": 38
+    }
+  },
+  {
+    "method": "D2",
+    "fixture": "dense_simulation",
+    "run": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+    "ticks": 1339,
+    "requests": 39,
+    "installs": 38,
+    "update_hz": 1.4189693801344285,
+    "valid_slots": 1330,
+    "slot_fraction": 0.9932785660941,
+    "startup_slots": 9,
+    "starvations_after_start": 0,
+    "raw_coverage": 0.9932785660941,
+    "raw_valid_slots": 1330,
+    "raw_startup_slots": 9,
+    "raw_gaps_after_start": 0,
+    "starved_ticks_after_start": 0,
+    "first_safety_stop": null,
+    "submitted_before_stop": 1330,
+    "arrived": 38,
+    "still_in_flight_at_end": 1,
+    "replies": {
+      "staged": 38
+    },
+    "permission_results": {
+      "accepted": 21,
+      "expired": 17
+    },
+    "direct_ttl_pass": 21,
+    "switch_overlap_deg": {
+      "n": 37,
+      "p50": 0.00045129248649189435,
+      "p95": 0.0018604630894788695,
+      "p99": 0.0022185251822292433,
+      "max": 0.0023967965858763263
+    },
+    "successive_submitted_max_axis_deg": {
+      "n": 1329,
+      "p50": 0.05617392662784093,
+      "p95": 0.07984805875521897,
+      "p99": 0.08114194940952135,
+      "max": 0.08448283719851446
+    },
+    "selection_ticks": {
+      "unchanged": 1301,
+      "installed": 38
+    }
+  }
+]

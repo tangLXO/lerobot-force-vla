@@ -1,0 +1,31 @@
+{
+  "variant": "A",
+  "start_q_deg": -61.80049461098658,
+  "reset": {
+    "tick_id": 26,
+    "force_mean_N": 1.10619012,
+    "delta_i_deg": 0.0,
+    "delta_p_deg": 0.0,
+    "delta_contact_deg": -16.3005168347803,
+    "q_sent_deg": -33.386473512115494,
+    "clip_flags": []
+  },
+  "first_feedback": {
+    "tick_id": 27,
+    "force_mean_N": 2.7777336124999996,
+    "delta_i_deg": 0.5284451689753951,
+    "delta_p_deg": 0.0,
+    "delta_contact_deg": 0.0,
+    "q_sent_deg": -32.85802860622078,
+    "clip_flags": []
+  },
+  "mean_abs_error_N": 1.6790515273750004,
+  "peak_mean_force_N": 4.119773665,
+  "min_mean_force_N": 2.7022224075,
+  "peak_each_finger_N": [
+    4.14036763,
+    4.10506369
+  ],
+  "samples_below_contact_threshold": 0,
+  "raw_sample_count": 80
+}

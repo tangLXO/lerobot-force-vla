@@ -77,18 +77,20 @@ def test_finish_and_discard_submit_episode_requests_without_motion(panel):
     )
     app.recording_command("record_start")
     app.recording_command("record_finish")
+    app.recording_command("record_pause")
     app.recording_command("record_discard")
     app.recording_command("record_outcome")
     assert events == [
         ("record_start", {"config": {"task": "pick"}}),
         ("record_finish", {"task_result": "success"}),
+        ("record_discard", {"rerecord": False}),
         ("record_discard", {"rerecord": True}),
         ("record_outcome", {"task_result": "success"}),
     ]
     assert not app.live.stop.is_set() and not app.finishing
     app.live.stop.set()
     app.recording_command("record_start")
-    assert len(events) == 4
+    assert len(events) == 5
 
 
 def test_record_start_without_active_control_never_enables(panel):

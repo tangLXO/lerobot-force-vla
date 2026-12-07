@@ -1,0 +1,14 @@
+{
+  "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+  "mode": "autonomous",
+  "tracker": "local",
+  "measured_lead_deg": null,
+  "clock": "workstation_wall",
+  "reason": "link_disconnected",
+  "ticks": 2,
+  "submitted_ticks": 0,
+  "gru_ticks": 0,
+  "first_stop": 1,
+  "reset": null,
+  "first_open": null
+}

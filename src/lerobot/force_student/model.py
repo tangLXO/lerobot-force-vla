@@ -6,6 +6,11 @@ from torch import nn
 from .data import FEATURES
 
 
+def make_mlp_head(width: int) -> nn.Sequential:
+    """Shared scalar-action head for current features or a fixed-size history encoding."""
+    return nn.Sequential(nn.Linear(width, 128), nn.SiLU(), nn.Linear(128, 128), nn.SiLU(), nn.Linear(128, 1))
+
+
 class ForceStudent(nn.Module):
     """Predict one normalized gripper reference velocity per window."""
 
@@ -16,9 +21,7 @@ class ForceStudent(nn.Module):
         self.features = tuple(features)
         width = len(self.features) + 1
         if model_type == "mlp":
-            self.head = nn.Sequential(
-                nn.Linear(width, 128), nn.SiLU(), nn.Linear(128, 128), nn.SiLU(), nn.Linear(128, 1)
-            )
+            self.head = make_mlp_head(width)
         elif model_type == "gru":
             self.gru = nn.GRU(width, 128, batch_first=True)
             self.head = nn.Sequential(nn.Linear(128, 64), nn.SiLU(), nn.Linear(64, 1))

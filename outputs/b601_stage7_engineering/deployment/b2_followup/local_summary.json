@@ -1,0 +1,244 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.11.0+cpu",
+  "torch_cpu_threads": 1,
+  "nominal_sensor_hz": 400,
+  "nominal_action_hz": 50,
+  "clock": "perf_counter_ns",
+  "trials": [
+    {
+      "kind": "b2_7816e7b8",
+      "uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenB2",
+      "model_sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "recorded_frame_interval": [
+        349,
+        671
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 322,
+      "executed": 322,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 322,
+        "p50": 1.738,
+        "p95": 2.955615,
+        "p99": 4.061549000000003,
+        "max": 4.916
+      },
+      "active_loop": {
+        "n": 303,
+        "p50": 1.7567,
+        "p95": 2.9818499999999992,
+        "p99": 4.086838000000003,
+        "max": 4.916
+      },
+      "interval": {
+        "n": 321,
+        "p50": 20.0078,
+        "p95": 20.344,
+        "p99": 20.70586,
+        "max": 22.3659
+      },
+      "lateness": {
+        "n": 322,
+        "p50": 0.32289999999999996,
+        "p95": 0.572125,
+        "p99": 1.1008260000000012,
+        "max": 2.5629
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 19,
+        "position": 19,
+        "contact_reset": 1,
+        "force_feedback": 283
+      },
+      "submitted": 303,
+      "force_forward": {
+        "n": 283,
+        "p50": 1.2607,
+        "p95": 2.5747099999999996,
+        "p99": 3.431676000000002,
+        "max": 4.3991
+      },
+      "prepare_and_force": {
+        "n": 283,
+        "p50": 1.262,
+        "p95": 2.5760199999999993,
+        "p99": 3.4340960000000025,
+        "max": 4.4006
+      },
+      "native_samples": 2591,
+      "native_interval": {
+        "n": 2590,
+        "p50": 2.5299,
+        "p95": 2.7821949999999998,
+        "p99": 2.984567000000001,
+        "max": 3.6522
+      },
+      "native_publication_interval": {
+        "n": 2590,
+        "p50": 2.51555,
+        "p95": 3.5291099999999993,
+        "p99": 4.306237000000001,
+        "max": 5.8533
+      },
+      "native_to_publish": {
+        "n": 2591,
+        "p50": 0.5145,
+        "p95": 1.50305,
+        "p99": 2.198589999999998,
+        "max": 3.7264
+      },
+      "source_to_local_poll": {
+        "n": 80,
+        "p50": 45.33355,
+        "p95": 65.52971,
+        "p99": 65.600607,
+        "max": 65.6454
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "invalid_gripper_reference": 4,
+        "accepted": 76
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [],
+      "tracking_error_limit_deg": 100.0,
+      "rearm": []
+    },
+    {
+      "kind": "b2_9d6d8602",
+      "uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenB2",
+      "model_sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "recorded_frame_interval": [
+        413,
+        697
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 283,
+      "executed": 283,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 283,
+        "p50": 0.1116,
+        "p95": 2.057449999999999,
+        "p99": 2.99779,
+        "max": 4.3568
+      },
+      "active_loop": {
+        "n": 91,
+        "p50": 1.5164,
+        "p95": 2.823,
+        "p99": 3.212179999999993,
+        "max": 4.3568
+      },
+      "interval": {
+        "n": 282,
+        "p50": 20.01015,
+        "p95": 20.359170000000002,
+        "p99": 20.642191999999998,
+        "max": 21.1594
+      },
+      "lateness": {
+        "n": 283,
+        "p50": 0.2806,
+        "p95": 0.5434299999999999,
+        "p99": 0.8165020000000004,
+        "max": 1.3303
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 2,
+        "position": 36,
+        "contact_reset": 1,
+        "force_feedback": 54,
+        "fault": 190
+      },
+      "submitted": 91,
+      "force_forward": {
+        "n": 54,
+        "p50": 1.3374000000000001,
+        "p95": 2.363285,
+        "p99": 3.004078999999999,
+        "max": 3.4735
+      },
+      "prepare_and_force": {
+        "n": 54,
+        "p50": 1.3388,
+        "p95": 2.3655899999999996,
+        "p99": 3.005895999999999,
+        "max": 3.4759
+      },
+      "native_samples": 2280,
+      "native_interval": {
+        "n": 2279,
+        "p50": 2.5354,
+        "p95": 2.76223,
+        "p99": 2.9813699999999983,
+        "max": 5.1435
+      },
+      "native_publication_interval": {
+        "n": 2279,
+        "p50": 2.5139,
+        "p95": 3.1728199999999998,
+        "p99": 4.051869999999997,
+        "max": 5.2598
+      },
+      "native_to_publish": {
+        "n": 2280,
+        "p50": 0.4913,
+        "p95": 1.1349049999999994,
+        "p99": 1.9140560000000002,
+        "max": 3.1922
+      },
+      "source_to_local_poll": {
+        "n": 24,
+        "p50": 35.3312,
+        "p95": 65.59591,
+        "p99": 80.81001599999999,
+        "max": 85.3481
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "accepted": 24
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [
+        {
+          "reason": "command_tracking_error",
+          "action": "disable_selected",
+          "joints": [
+            "shoulder_pan",
+            "shoulder_lift",
+            "elbow_flex",
+            "wrist_flex",
+            "wrist_yaw",
+            "wrist_roll",
+            "gripper"
+          ],
+          "time_ns": 221899376534600
+        }
+      ],
+      "tracking_error_limit_deg": 100.0,
+      "rearm": [],
+      "other_reasons": {
+        "command_tracking_error": 190
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": 0.04,
+    "right_N": 0.04,
+    "measured_close_deg": 0.09,
+    "trend_left_N_s": 0.35,
+    "trend_right_N_s": 0.35,
+    "lead_deg": 0.08
+  },
+  "trials": [
+    {
+      "run_uid": "a95eed8e-b27b-4900-a45d-86be8357b408",
+      "episode_uid": "a95eed8e-b27b-4900-a45d-86be8357b408",
+      "split": "dev",
+      "session_id": "dev-bottle-01-probe-01",
+      "condition_id": "bottle01-supported-mark01",
+      "minimum_distinct_command_deg": 0.04,
+      "external_intervention_intervals_ns": [],
+      "field_observation_status": "onsite_review_pending",
+      "probes": [],
+      "unavailable_probes": [],
+      "unavailable_reason": "no_verified_probe_origin"
+    }
+  ]
+}

@@ -1,0 +1,681 @@
+[
+  {
+    "case": "recorded_stage",
+    "schedule": "pregrant_then_refresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "pregrant_then_refresh",
+    "method": "B1_rule",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_before",
+    "consumed_changes": [
+      [
+        388,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_stage",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "pregrant_then_refresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ],
+      [
+        394,
+        3.0
+      ],
+      [
+        400,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "pregrant_then_refresh",
+    "method": "B1_rule",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 14,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 404,
+    "last_reason": "task_condition_expired"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_before",
+    "consumed_changes": [
+      [
+        388,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ],
+      [
+        394,
+        3.0
+      ],
+      [
+        400,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ],
+      [
+        394,
+        3.0
+      ],
+      [
+        400,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_switches",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "pregrant_then_refresh",
+    "method": "execution_oracle",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "pregrant_then_refresh",
+    "method": "B1_rule",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_before",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "pregrant_then_refresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        388,
+        5.0
+      ]
+    ],
+    "feedback_submissions": 17,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 406,
+    "last_reason": "submitted_to_simulator"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": true,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_missing",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [],
+    "feedback_submissions": 0,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 387,
+    "last_reason": "contact_without_live_authorization_or_condition"
+  },
+  {
+    "case": "recorded_permission_change",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "recorded_permission_change",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "recorded_permission_change",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "recorded_permission_change",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_permission_change",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 2,
+    "first_open": 631,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_permission_change",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_permission_change",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_permission_change",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_release_pending_support",
+    "schedule": "fresh",
+    "method": "execution_oracle",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 2,
+    "first_open": 631,
+    "wrong_open": false,
+    "missed_requested_open": false,
+    "command_sequence_ok": true,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_release_pending_support",
+    "schedule": "fresh",
+    "method": "B1_rule",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_release_pending_support",
+    "schedule": "fresh",
+    "method": "B3_before",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  },
+  {
+    "case": "fixture_release_pending_support",
+    "schedule": "fresh",
+    "method": "B3_after",
+    "consumed_changes": [
+      [
+        628,
+        3.0
+      ]
+    ],
+    "feedback_submissions": 3,
+    "first_open": null,
+    "wrong_open": false,
+    "missed_requested_open": true,
+    "command_sequence_ok": false,
+    "stroke_confirmed_by_replay_readback": false,
+    "complete_software_sequence": false,
+    "last_frame": 632,
+    "last_reason": "duplicate_tick"
+  }
+]

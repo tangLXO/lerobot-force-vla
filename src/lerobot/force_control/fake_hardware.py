@@ -111,10 +111,22 @@ class FakeForceSensor(Sensor):
         self._stop.clear()
 
         def acquire():
+            # Keep the mock cadence on the same monotonic clock as its samples.
+            # Event.wait at sub-tick intervals is coarse on some Windows hosts.
+            period = round(1e9 / self.sample_rate_hz)
+            deadline = time.perf_counter_ns()
             while not self._stop.is_set():
                 if not self.paused:
                     self.publish_once()
-                self._stop.wait(1 / self.sample_rate_hz)
+                deadline += period
+                now = time.perf_counter_ns()
+                if now >= deadline:
+                    deadline += ((now - deadline) // period + 1) * period
+                while not self._stop.is_set():
+                    remaining = (deadline - time.perf_counter_ns()) / 1e9
+                    if remaining <= 0:
+                        break
+                    time.sleep(min(remaining, 0.02))
 
         self._thread = threading.Thread(target=acquire, name="fake-force", daemon=True)
         self._thread.start()
@@ -216,10 +228,12 @@ class FakeGripper:
             )
         return JointSnapshot(tuple(joints), now, deadline_ns, self.snapshot_error)
 
-    def send_gripper_position(self, position_deg, *, feedback_snapshot):
+    def send_gripper_position(self, position_deg, *, feedback_snapshot, deadline_ns=None):
         """Submit just one motor; a raised transport error has unknown execution."""
         self._check("send_gripper")
         start = self.clock()
+        if deadline_ns is not None and start >= deadline_ns:
+            raise TimeoutError("Fake gripper send deadline expired")
         if not math.isfinite(position_deg) or not feedback_snapshot.is_valid:
             raise ValueError("Invalid fake command or snapshot")
         clipped = position_deg
@@ -239,6 +253,7 @@ class FakeGripper:
             end,
             "unknown",
             "injected ambiguous send" if self.send_failure else None,
+            write_completed_ns=None if self.send_failure else end,
         )
         return SendReceipt((result,), start, end)
 

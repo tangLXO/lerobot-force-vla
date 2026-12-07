@@ -1,0 +1,11 @@
+﻿run,role,object,target_N,contact,pre_sources,actual_training_draws,training_draws_from_pre_sources,training_draws_pre_with_future_hold,pre_max50,pre_hold_now,pre_hold_any50,pre_future_only,timely_positive_sources,positive_pending_at_contact,pre_queue_anyhold,queue_pending_at_contact,exact_contact_forecast_and_fresh,far_sources,far_max50,far_any50,far_min_lead_ms,earliest_pre_origin,earliest_pre_lead_ms,earliest_pre_forecast_offset,earliest_pre_forecast_minus_contact_ms,first_post_hold,first_post_hold_delay_ms
+7816e7b8,held_out_validation,red_cap_bottle,5.0,387,50,0,0,0,0.4312378168106079,0,0,0,0,0,0,0,0,30,0.4088113605976105,0,7159.949,,,,,408,420.3849
+9d6d8602,held_out_validation,small_plush_toy,5.0,451,50,0,0,0,0.44966891407966614,0,0,0,0,0,0,0,0,30,0.42215362191200256,0,8439.9131,,,,,492,819.7023
+59db3149,training_diagnostic,bottle,5.0,456,50,72,2,2,0.43153518438339233,0,0,0,0,0,0,0,0,30,0.41240787506103516,0,8540.0479,,,,,497,819.6636
+f9d458c7,training_diagnostic,small_plush_toy,5.0,1356,50,91,0,0,0.4484115540981293,0,0,0,0,0,0,0,0,30,0.4000304937362671,0,26538.576,,,,,,
+33e8a650,training_diagnostic,red_cap_bottle,5.0,431,50,66,1,1,0.4392136335372925,0,0,0,0,0,0,0,0,30,0.42035046219825745,0,8039.993,,,,,443,239.9706
+2c68f8bd,training_diagnostic,small_plush_toy,5.0,385,50,48,0,0,0.44541794061660767,0,0,0,0,0,0,0,0,30,0.4128527343273163,0,7120.4233,,,,,,
+0514c6f9,training_diagnostic,red_cap_bottle,5.0,524,50,58,0,0,0.4344201982021332,0,0,0,0,0,0,0,0,30,0.40425360202789307,0,9900.2141,,,,,563,780.0592
+6226e9fe,training_diagnostic,small_plush_toy,2.0,688,50,52,0,0,0.44178536534309387,0,0,0,0,0,0,0,0,30,0.4031203091144562,0,13179.9111,,,,,,
+bdf590db,training_diagnostic,red_cap_bottle,3.0,399,50,63,1,1,0.43211549520492554,0,0,0,0,0,0,0,0,30,0.40249842405319214,0,7400.1801,,,,,,
+deda5a3d,training_diagnostic,small_plush_toy,4.0,450,50,62,0,0,0.43972650170326233,0,0,0,0,0,0,0,0,30,0.4053848385810852,0,8420.3868,,,,,,

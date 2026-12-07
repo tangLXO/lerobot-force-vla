@@ -1,0 +1,795 @@
+{
+  "scope": "One active correct task permit assumed. Ten successful fixed-feedback recordings. Same numerical threshold as original per recording. Requiring two fingers or two successive 50 Hz controller observations is a diagnostic intervention, not an approved rule. Faults are synthetic, not estimated incident rates. Copied trace preserves the force inputs, not trajectory dynamics.",
+  "episodes": {
+    "59db3149": {
+      "split": "train",
+      "recorded_contact": 456,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          },
+          "both_fingers_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 446,
+            "ms_relative_to_recorded_contact": -200.4131
+          },
+          "both_fingers_1": {
+            "frame": 446,
+            "ms_relative_to_recorded_contact": -200.4131
+          },
+          "recorded_mean_2": {
+            "frame": 447,
+            "ms_relative_to_recorded_contact": -180.0503
+          },
+          "both_fingers_2": {
+            "frame": 447,
+            "ms_relative_to_recorded_contact": -180.0503
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 446,
+            "ms_relative_to_recorded_contact": -200.4131
+          },
+          "both_fingers_1": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          },
+          "both_fingers_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 446,
+            "ms_relative_to_recorded_contact": -200.4131
+          },
+          "both_fingers_1": {
+            "frame": 446,
+            "ms_relative_to_recorded_contact": -200.4131
+          },
+          "recorded_mean_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          },
+          "both_fingers_2": {
+            "frame": 457,
+            "ms_relative_to_recorded_contact": 19.8131
+          }
+        }
+      }
+    },
+    "f9d458c7": {
+      "split": "train",
+      "recorded_contact": 1356,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 1356,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 1356,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          },
+          "both_fingers_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 1346,
+            "ms_relative_to_recorded_contact": -199.584
+          },
+          "both_fingers_1": {
+            "frame": 1346,
+            "ms_relative_to_recorded_contact": -199.584
+          },
+          "recorded_mean_2": {
+            "frame": 1347,
+            "ms_relative_to_recorded_contact": -179.7518
+          },
+          "both_fingers_2": {
+            "frame": 1347,
+            "ms_relative_to_recorded_contact": -179.7518
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 1346,
+            "ms_relative_to_recorded_contact": -199.584
+          },
+          "both_fingers_1": {
+            "frame": 1356,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          },
+          "both_fingers_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 1346,
+            "ms_relative_to_recorded_contact": -199.584
+          },
+          "both_fingers_1": {
+            "frame": 1346,
+            "ms_relative_to_recorded_contact": -199.584
+          },
+          "recorded_mean_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          },
+          "both_fingers_2": {
+            "frame": 1357,
+            "ms_relative_to_recorded_contact": 20.5282
+          }
+        }
+      }
+    },
+    "7816e7b8": {
+      "split": "held_out",
+      "recorded_contact": 387,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 387,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 387,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          },
+          "both_fingers_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 377,
+            "ms_relative_to_recorded_contact": -199.3373
+          },
+          "both_fingers_1": {
+            "frame": 377,
+            "ms_relative_to_recorded_contact": -199.3373
+          },
+          "recorded_mean_2": {
+            "frame": 378,
+            "ms_relative_to_recorded_contact": -179.9005
+          },
+          "both_fingers_2": {
+            "frame": 378,
+            "ms_relative_to_recorded_contact": -179.9005
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 377,
+            "ms_relative_to_recorded_contact": -199.3373
+          },
+          "both_fingers_1": {
+            "frame": 387,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          },
+          "both_fingers_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 377,
+            "ms_relative_to_recorded_contact": -199.3373
+          },
+          "both_fingers_1": {
+            "frame": 377,
+            "ms_relative_to_recorded_contact": -199.3373
+          },
+          "recorded_mean_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          },
+          "both_fingers_2": {
+            "frame": 388,
+            "ms_relative_to_recorded_contact": 20.7048
+          }
+        }
+      }
+    },
+    "9d6d8602": {
+      "split": "held_out",
+      "recorded_contact": 451,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 455,
+            "ms_relative_to_recorded_contact": 79.8991
+          },
+          "recorded_mean_2": {
+            "frame": 452,
+            "ms_relative_to_recorded_contact": 20.8338
+          },
+          "both_fingers_2": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 99.7194
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -200.0432
+          },
+          "both_fingers_1": {
+            "frame": 445,
+            "ms_relative_to_recorded_contact": -120.2666
+          },
+          "recorded_mean_2": {
+            "frame": 442,
+            "ms_relative_to_recorded_contact": -179.8237
+          },
+          "both_fingers_2": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 99.7194
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -200.0432
+          },
+          "both_fingers_1": {
+            "frame": 455,
+            "ms_relative_to_recorded_contact": 79.8991
+          },
+          "recorded_mean_2": {
+            "frame": 452,
+            "ms_relative_to_recorded_contact": 20.8338
+          },
+          "both_fingers_2": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 99.7194
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -200.0432
+          },
+          "both_fingers_1": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -200.0432
+          },
+          "recorded_mean_2": {
+            "frame": 452,
+            "ms_relative_to_recorded_contact": 20.8338
+          },
+          "both_fingers_2": {
+            "frame": 456,
+            "ms_relative_to_recorded_contact": 99.7194
+          }
+        }
+      }
+    },
+    "33e8a650": {
+      "split": "train",
+      "recorded_contact": 431,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 431,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 431,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          },
+          "both_fingers_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 421,
+            "ms_relative_to_recorded_contact": -200.1338
+          },
+          "both_fingers_1": {
+            "frame": 421,
+            "ms_relative_to_recorded_contact": -200.1338
+          },
+          "recorded_mean_2": {
+            "frame": 422,
+            "ms_relative_to_recorded_contact": -180.0714
+          },
+          "both_fingers_2": {
+            "frame": 422,
+            "ms_relative_to_recorded_contact": -180.0714
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 421,
+            "ms_relative_to_recorded_contact": -200.1338
+          },
+          "both_fingers_1": {
+            "frame": 431,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          },
+          "both_fingers_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 421,
+            "ms_relative_to_recorded_contact": -200.1338
+          },
+          "both_fingers_1": {
+            "frame": 421,
+            "ms_relative_to_recorded_contact": -200.1338
+          },
+          "recorded_mean_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          },
+          "both_fingers_2": {
+            "frame": 432,
+            "ms_relative_to_recorded_contact": 19.8187
+          }
+        }
+      }
+    },
+    "2c68f8bd": {
+      "split": "train",
+      "recorded_contact": 385,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 385,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 385,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          },
+          "both_fingers_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 375,
+            "ms_relative_to_recorded_contact": -200.7505
+          },
+          "both_fingers_1": {
+            "frame": 375,
+            "ms_relative_to_recorded_contact": -200.7505
+          },
+          "recorded_mean_2": {
+            "frame": 376,
+            "ms_relative_to_recorded_contact": -180.7751
+          },
+          "both_fingers_2": {
+            "frame": 376,
+            "ms_relative_to_recorded_contact": -180.7751
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 375,
+            "ms_relative_to_recorded_contact": -200.7505
+          },
+          "both_fingers_1": {
+            "frame": 385,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          },
+          "both_fingers_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 375,
+            "ms_relative_to_recorded_contact": -200.7505
+          },
+          "both_fingers_1": {
+            "frame": 375,
+            "ms_relative_to_recorded_contact": -200.7505
+          },
+          "recorded_mean_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          },
+          "both_fingers_2": {
+            "frame": 386,
+            "ms_relative_to_recorded_contact": 19.0881
+          }
+        }
+      }
+    },
+    "0514c6f9": {
+      "split": "train",
+      "recorded_contact": 524,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 524,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 554,
+            "ms_relative_to_recorded_contact": 599.9933
+          },
+          "recorded_mean_2": {
+            "frame": 525,
+            "ms_relative_to_recorded_contact": 20.0829
+          },
+          "both_fingers_2": {
+            "frame": 555,
+            "ms_relative_to_recorded_contact": 620.3009
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 514,
+            "ms_relative_to_recorded_contact": -200.1713
+          },
+          "both_fingers_1": {
+            "frame": 554,
+            "ms_relative_to_recorded_contact": 599.9933
+          },
+          "recorded_mean_2": {
+            "frame": 515,
+            "ms_relative_to_recorded_contact": -179.9808
+          },
+          "both_fingers_2": {
+            "frame": 555,
+            "ms_relative_to_recorded_contact": 620.3009
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 514,
+            "ms_relative_to_recorded_contact": -200.1713
+          },
+          "both_fingers_1": {
+            "frame": 554,
+            "ms_relative_to_recorded_contact": 599.9933
+          },
+          "recorded_mean_2": {
+            "frame": 525,
+            "ms_relative_to_recorded_contact": 20.0829
+          },
+          "both_fingers_2": {
+            "frame": 555,
+            "ms_relative_to_recorded_contact": 620.3009
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 514,
+            "ms_relative_to_recorded_contact": -200.1713
+          },
+          "both_fingers_1": {
+            "frame": 514,
+            "ms_relative_to_recorded_contact": -200.1713
+          },
+          "recorded_mean_2": {
+            "frame": 525,
+            "ms_relative_to_recorded_contact": 20.0829
+          },
+          "both_fingers_2": {
+            "frame": 555,
+            "ms_relative_to_recorded_contact": 620.3009
+          }
+        }
+      }
+    },
+    "6226e9fe": {
+      "split": "train",
+      "recorded_contact": 688,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 688,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 689,
+            "ms_relative_to_recorded_contact": 19.7407
+          },
+          "recorded_mean_2": {
+            "frame": 689,
+            "ms_relative_to_recorded_contact": 19.7407
+          },
+          "both_fingers_2": {
+            "frame": 690,
+            "ms_relative_to_recorded_contact": 39.8679
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 678,
+            "ms_relative_to_recorded_contact": -200.3611
+          },
+          "both_fingers_1": {
+            "frame": 679,
+            "ms_relative_to_recorded_contact": -180.2749
+          },
+          "recorded_mean_2": {
+            "frame": 679,
+            "ms_relative_to_recorded_contact": -180.2749
+          },
+          "both_fingers_2": {
+            "frame": 680,
+            "ms_relative_to_recorded_contact": -160.1012
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 678,
+            "ms_relative_to_recorded_contact": -200.3611
+          },
+          "both_fingers_1": {
+            "frame": 689,
+            "ms_relative_to_recorded_contact": 19.7407
+          },
+          "recorded_mean_2": {
+            "frame": 689,
+            "ms_relative_to_recorded_contact": 19.7407
+          },
+          "both_fingers_2": {
+            "frame": 690,
+            "ms_relative_to_recorded_contact": 39.8679
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 678,
+            "ms_relative_to_recorded_contact": -200.3611
+          },
+          "both_fingers_1": {
+            "frame": 678,
+            "ms_relative_to_recorded_contact": -200.3611
+          },
+          "recorded_mean_2": {
+            "frame": 689,
+            "ms_relative_to_recorded_contact": 19.7407
+          },
+          "both_fingers_2": {
+            "frame": 690,
+            "ms_relative_to_recorded_contact": 39.8679
+          }
+        }
+      }
+    },
+    "bdf590db": {
+      "split": "train",
+      "recorded_contact": 399,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 399,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 399,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          },
+          "both_fingers_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 389,
+            "ms_relative_to_recorded_contact": -199.9176
+          },
+          "both_fingers_1": {
+            "frame": 389,
+            "ms_relative_to_recorded_contact": -199.9176
+          },
+          "recorded_mean_2": {
+            "frame": 390,
+            "ms_relative_to_recorded_contact": -179.9687
+          },
+          "both_fingers_2": {
+            "frame": 390,
+            "ms_relative_to_recorded_contact": -179.9687
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 389,
+            "ms_relative_to_recorded_contact": -199.9176
+          },
+          "both_fingers_1": {
+            "frame": 399,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          },
+          "both_fingers_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 389,
+            "ms_relative_to_recorded_contact": -199.9176
+          },
+          "both_fingers_1": {
+            "frame": 389,
+            "ms_relative_to_recorded_contact": -199.9176
+          },
+          "recorded_mean_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          },
+          "both_fingers_2": {
+            "frame": 400,
+            "ms_relative_to_recorded_contact": 20.1273
+          }
+        }
+      }
+    },
+    "deda5a3d": {
+      "split": "train",
+      "recorded_contact": 450,
+      "threshold_N": 0.1,
+      "cases": {
+        "recorded": {
+          "recorded_mean_1": {
+            "frame": 450,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "both_fingers_1": {
+            "frame": 450,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          },
+          "both_fingers_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          }
+        },
+        "real_contact_trace_relabelled_as_wrong_object": {
+          "recorded_mean_1": {
+            "frame": 440,
+            "ms_relative_to_recorded_contact": -200.0852
+          },
+          "both_fingers_1": {
+            "frame": 440,
+            "ms_relative_to_recorded_contact": -200.0852
+          },
+          "recorded_mean_2": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -180.2069
+          },
+          "both_fingers_2": {
+            "frame": 441,
+            "ms_relative_to_recorded_contact": -180.2069
+          }
+        },
+        "one_finger_one_tick": {
+          "recorded_mean_1": {
+            "frame": 440,
+            "ms_relative_to_recorded_contact": -200.0852
+          },
+          "both_fingers_1": {
+            "frame": 450,
+            "ms_relative_to_recorded_contact": 0.0
+          },
+          "recorded_mean_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          },
+          "both_fingers_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          }
+        },
+        "two_fingers_one_tick": {
+          "recorded_mean_1": {
+            "frame": 440,
+            "ms_relative_to_recorded_contact": -200.0852
+          },
+          "both_fingers_1": {
+            "frame": 440,
+            "ms_relative_to_recorded_contact": -200.0852
+          },
+          "recorded_mean_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          },
+          "both_fingers_2": {
+            "frame": 451,
+            "ms_relative_to_recorded_contact": 19.5355
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "history": 20,
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "gradient_clip": 1.0,
+  "epochs": 60,
+  "patience": 12,
+  "seed": 42,
+  "workers": 0,
+  "near_zero_epsilon_deg_s": 0.01,
+  "use_absolute_position": false,
+  "use_feedback_age": false
+}

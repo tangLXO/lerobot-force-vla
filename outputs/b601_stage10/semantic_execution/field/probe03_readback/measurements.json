@@ -1,0 +1,178 @@
+{
+  "schema": "probe03.original.readback/1",
+  "run_uid": "da9c5c1a-6f41-411d-8d4a-8aebca4b708b",
+  "reference_clock": "host.perf_counter_ns; zero at own decision",
+  "baseline": "median of valid visible samples in [-100, 0) ms; angle counts unique encoder sequence, force requires arrival before decision",
+  "independent_grasps": 1,
+  "registered_attempts": 3,
+  "matched_triplets": 0,
+  "match_spans": {
+    "left_N": {
+      "span": 0.052955909999999884,
+      "max_allowed": 0.04
+    },
+    "right_N": {
+      "span": 0.05491723999999998,
+      "max_allowed": 0.04
+    },
+    "measured_close_deg": {
+      "span": 0.04371387770891033,
+      "max_allowed": 0.09
+    },
+    "trend_left_N_s": {
+      "span": 0.17427951116350612,
+      "max_allowed": 0.35
+    },
+    "trend_right_N_s": {
+      "span": 0.11618634077566198,
+      "max_allowed": 0.35
+    },
+    "lead_deg": {
+      "span": 0.04371387770891033,
+      "max_allowed": 0.08
+    }
+  },
+  "events": {
+    "hold": {
+      "request": "bc6dd6f56a0d45e18af169376a807d51",
+      "decision_ns": 364222276802800,
+      "planned_step_deg": 0.0,
+      "written_deg": -235.09434625065185,
+      "base_deg": -235.09434625065185,
+      "start_state": {
+        "left_N": 1.8897414549999998,
+        "right_N": 1.8691474899999998,
+        "measured_close_deg": -235.08230584914813,
+        "trend_left_N_s": 0.0,
+        "trend_right_N_s": 0.0,
+        "lead_deg": -0.012040401503725207
+      },
+      "local_median_angle_L_R": [
+        -235.08230584914813,
+        1.8917027849999999,
+        1.87110882
+      ],
+      "source_100ms_angle_L_R": [
+        -235.08230584914813,
+        1.883857465,
+        1.864244165
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        -0.007845319999999933,
+        -0.006864654999999997
+      ],
+      "baseline_count_angle_force": [
+        6,
+        40
+      ],
+      "write_ms": 2.3908,
+      "receipt_ms": 2.7985,
+      "owner_receipt_ms": 2.8041,
+      "force_source_ms": 99.0461,
+      "force_arrival_ms": 99.3567,
+      "angle_rx_ms": 99.7217,
+      "angle_observed_ms": 99.7925
+    },
+    "open": {
+      "request": "0b3e4b1ed54d4165a15d28f68d4e8db4",
+      "decision_ns": 364222916860700,
+      "planned_step_deg": -0.05,
+      "written_deg": -235.14434323537634,
+      "base_deg": -235.09434625065185,
+      "start_state": {
+        "left_N": 1.87699281,
+        "right_N": 1.8554181799999998,
+        "measured_close_deg": -235.10416278800258,
+        "trend_left_N_s": 0.1663130670736895,
+        "trend_right_N_s": 0.11087537804911797,
+        "lead_deg": 0.00981653735072996
+      },
+      "local_median_angle_L_R": [
+        -235.10416278800258,
+        1.877973475,
+        1.85737951
+      ],
+      "source_100ms_angle_L_R": [
+        -235.10416278800258,
+        1.8652248299999998,
+        1.8436502
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        -0.012748645000000058,
+        -0.013729309999999995
+      ],
+      "baseline_count_angle_force": [
+        5,
+        40
+      ],
+      "write_ms": 2.1829,
+      "receipt_ms": 2.5965,
+      "owner_receipt_ms": 2.6015,
+      "force_source_ms": 99.0048,
+      "force_arrival_ms": 99.143,
+      "angle_rx_ms": 99.7338,
+      "angle_observed_ms": 99.7701
+    },
+    "close": {
+      "request": "3c429c1d39824ccfb2315665bc3063cd",
+      "decision_ns": 364223536922600,
+      "planned_step_deg": 0.05,
+      "written_deg": -235.04434926592737,
+      "base_deg": -235.09434625065185,
+      "start_state": {
+        "left_N": 1.836785545,
+        "right_N": 1.8142302499999998,
+        "measured_close_deg": -235.12601972685704,
+        "trend_left_N_s": 0.17427951116350612,
+        "trend_right_N_s": 0.11618634077566198,
+        "lead_deg": 0.031673476205185125
+      },
+      "local_median_angle_L_R": [
+        -235.12601972685704,
+        1.8348242149999998,
+        1.8142302499999998
+      ],
+      "source_100ms_angle_L_R": [
+        -235.12601972685704,
+        1.8485535249999998,
+        1.8269788949999999
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        0.013729309999999995,
+        0.012748645000000058
+      ],
+      "baseline_count_angle_force": [
+        5,
+        40
+      ],
+      "write_ms": 1.2847,
+      "receipt_ms": 1.7217,
+      "owner_receipt_ms": 1.726,
+      "force_source_ms": 98.9342,
+      "force_arrival_ms": 99.2985,
+      "angle_rx_ms": 99.6655,
+      "angle_observed_ms": 99.7336
+    }
+  },
+  "sha256": {
+    "session.json": "81d978c0b790920a32b9c9b32015b6fed8e759d5085ef4bffab66c74742fd7c1",
+    "probe_requests.jsonl": "21d54a2559e523e09f59ac5532efb6ed4dfe28e04abc58e66ff69e611e1f18a1",
+    "stream\\manifest.json": "48411f22a53a41d15e9b633defe678b4a6d517f36193ae3791f1388a4c5f20c5",
+    "stream\\control.jsonl": "bbb1170585079a6d63d41b673dc3a97cdd51101c4e319ec42cf2c55d5e43817a",
+    "stream\\raw_force.jsonl": "5f9f2baf6aa2b3e7dc57af221b365872389a2ef93fe2b162d5c38b33a0aed70e",
+    "report\\attempts.csv": "f506cc530132705903466aeba38014c0e8e10b9644700c37ae99407ff4063cb6",
+    "report\\time_alignment.csv": "41699da740bc5b6a08a9bd849717f260e4579263da4144d821ac0f111031ed73",
+    "report\\paired_responses.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "report\\tables\\da9c5c1a-6f41-411d-8d4a-8aebca4b708b\\export.json": "38c72ab4fa764cc2aa816fa272c2fabf9ed57610607e45fbe00ed4900d13baec",
+    "report\\tables\\da9c5c1a-6f41-411d-8d4a-8aebca4b708b\\ticks.parquet": "073805efc4fdde87c74d738969cccaa29d2a2d50980ef71ac2ffd516405e8a1e",
+    "report\\tables\\da9c5c1a-6f41-411d-8d4a-8aebca4b708b\\native_force.parquet": "2efa9f20558a3448b0369b0a406165a019a61bc981324ea99c6df8536f69e171"
+  },
+  "artifact_sha256": {
+    "plot.py": "1e1a1310f0cb986cc26401b18038fd4354cf1981cdae2247e17ec6e4beb7a123",
+    "probe03.png": "10b32c2bc797ae3685955c187b68144bf9631b5b1d2063772d8af103fc04f5dc",
+    "probe03.pdf": "ab68cc028eb05f9b9c41559c0f6ac90ef13c6aa4a0e300064c2adc7933b91645"
+  }
+}

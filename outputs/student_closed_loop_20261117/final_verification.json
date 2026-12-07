@@ -1,0 +1,9 @@
+{
+  "complete_no_disturbance_pilot": true,
+  "physical_contact_trials": 8,
+  "comparison_trials": 6,
+  "replayed_predictions": 2024,
+  "production_and_original_inputs_unchanged": true,
+  "all_axes_disabled_after_every_trial": true,
+  "disturbance_recovery_tested": false
+}

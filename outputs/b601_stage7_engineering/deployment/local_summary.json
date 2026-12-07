@@ -1,0 +1,714 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.11.0+cpu",
+  "torch_cpu_threads": 1,
+  "nominal_sensor_hz": 400,
+  "nominal_action_hz": 50,
+  "clock": "perf_counter_ns",
+  "trials": [
+    {
+      "kind": "scripted",
+      "uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "data": "synthetic",
+      "brain_backend": "scripted",
+      "local_feedback": "ScriptedFeedback",
+      "model_sha256": null,
+      "recorded_frame_interval": null,
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 130,
+      "executed": 130,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 130,
+        "p50": 0.37345,
+        "p95": 0.65408,
+        "p99": 0.776504,
+        "max": 0.8744
+      },
+      "active_loop": {
+        "n": 129,
+        "p50": 0.372,
+        "p95": 0.6519,
+        "p99": 0.758068,
+        "max": 0.8744
+      },
+      "interval": {
+        "n": 129,
+        "p50": 20.0429,
+        "p95": 20.32342,
+        "p99": 20.433636,
+        "max": 21.5487
+      },
+      "lateness": {
+        "n": 130,
+        "p50": 0.3216,
+        "p95": 0.57219,
+        "p99": 0.7808919999999999,
+        "max": 2.0415
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 1,
+        "position": 24,
+        "contact_reset": 1,
+        "force_feedback": 79,
+        "release": 1,
+        "release_wait": 24
+      },
+      "submitted": 129,
+      "force_forward": {
+        "n": 79,
+        "p50": 0.0003,
+        "p95": 0.00040999999999999945,
+        "p99": 0.0005439999999999998,
+        "max": 0.0007
+      },
+      "prepare_and_force": {
+        "n": 79,
+        "p50": 0.0012,
+        "p95": 0.0016,
+        "p99": 0.002,
+        "max": 0.002
+      },
+      "native_samples": 1057,
+      "native_interval": {
+        "n": 1056,
+        "p50": 2.5,
+        "p95": 2.5,
+        "p99": 2.5,
+        "max": 2.5
+      },
+      "native_publication_interval": {
+        "n": 1056,
+        "p50": 2.5128,
+        "p95": 2.955375,
+        "p99": 3.801910000000004,
+        "max": 5.191
+      },
+      "native_to_publish": {
+        "n": 1057,
+        "p50": 0.3276,
+        "p95": 0.7803399999999996,
+        "p99": 1.6542160000000006,
+        "max": 3.0424
+      },
+      "source_to_local_poll": {
+        "n": 33,
+        "p50": 45.2679,
+        "p95": 73.49117999999997,
+        "p99": 98.90732799999999,
+        "max": 105.2744
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "accepted": 33
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [],
+      "rearm": []
+    },
+    {
+      "kind": "link_faults",
+      "uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "data": "synthetic",
+      "brain_backend": "scripted",
+      "local_feedback": "ScriptedFeedback",
+      "model_sha256": null,
+      "recorded_frame_interval": null,
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 130,
+      "executed": 129,
+      "rearm_slots_without_action": 1,
+      "loop": {
+        "n": 129,
+        "p50": 0.2597,
+        "p95": 0.52284,
+        "p99": 0.629884,
+        "max": 0.6775
+      },
+      "active_loop": {
+        "n": 109,
+        "p50": 0.2887,
+        "p95": 0.52284,
+        "p99": 0.631324,
+        "max": 0.6775
+      },
+      "interval": {
+        "n": 128,
+        "p50": 20.01915,
+        "p95": 20.40631,
+        "p99": 21.580518,
+        "max": 40.0397
+      },
+      "lateness": {
+        "n": 129,
+        "p50": 0.3648,
+        "p95": 0.59578,
+        "p99": 1.1596279999999992,
+        "max": 2.1057
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 2,
+        "position": 74,
+        "contact_reset": 1,
+        "force_feedback": 34,
+        "fault": 18
+      },
+      "submitted": 109,
+      "force_forward": {
+        "n": 34,
+        "p50": 0.0003,
+        "p95": 0.0004349999999999998,
+        "p99": 0.0005670000000000001,
+        "max": 0.0006
+      },
+      "prepare_and_force": {
+        "n": 34,
+        "p50": 0.0011,
+        "p95": 0.0015049999999999994,
+        "p99": 0.01000800000000002,
+        "max": 0.0141
+      },
+      "native_samples": 1057,
+      "native_interval": {
+        "n": 1056,
+        "p50": 2.5,
+        "p95": 2.5,
+        "p99": 2.5,
+        "max": 2.5
+      },
+      "native_publication_interval": {
+        "n": 1056,
+        "p50": 2.5142,
+        "p95": 2.8111,
+        "p99": 3.604810000000002,
+        "max": 5.0367
+      },
+      "native_to_publish": {
+        "n": 1057,
+        "p50": 0.3438,
+        "p95": 0.6120399999999999,
+        "p99": 1.4876120000000046,
+        "max": 2.7791
+      },
+      "source_to_local_poll": {
+        "n": 28,
+        "p50": 45.17725,
+        "p95": 163.36694499999982,
+        "p99": 205.37756199999998,
+        "max": 205.3909
+      },
+      "direct_ttl_exceeded": 2,
+      "arms": {
+        "accepted": 26,
+        "superseded": 2,
+        "link_fault": 1
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [
+        {
+          "reason": "link_ConnectionError",
+          "action": "disable_selected",
+          "joints": [
+            "shoulder_pan",
+            "shoulder_lift",
+            "elbow_flex",
+            "wrist_flex",
+            "wrist_yaw",
+            "wrist_roll",
+            "gripper"
+          ],
+          "time_ns": 221716446235700
+        }
+      ],
+      "rearm": [
+        {
+          "slot": 79,
+          "old": "closed_attempt",
+          "new": "activated",
+          "submissions": 60
+        }
+      ],
+      "other_reasons": {
+        "link_ConnectionError": 18
+      }
+    },
+    {
+      "kind": "7816e7b8",
+      "uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenGRU",
+      "model_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+      "recorded_frame_interval": [
+        349,
+        671
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 322,
+      "executed": 322,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 322,
+        "p50": 1.16525,
+        "p95": 1.7747199999999999,
+        "p99": 2.6842480000000015,
+        "max": 4.541
+      },
+      "active_loop": {
+        "n": 305,
+        "p50": 1.1808,
+        "p95": 1.9060600000000019,
+        "p99": 2.6980519999999983,
+        "max": 4.541
+      },
+      "interval": {
+        "n": 321,
+        "p50": 19.9975,
+        "p95": 20.4471,
+        "p99": 21.08656,
+        "max": 22.0461
+      },
+      "lateness": {
+        "n": 322,
+        "p50": 0.33225,
+        "p95": 0.5659449999999999,
+        "p99": 1.5406940000000025,
+        "max": 2.243
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 17,
+        "position": 21,
+        "contact_reset": 1,
+        "force_feedback": 273,
+        "release": 4,
+        "release_wait": 6
+      },
+      "submitted": 305,
+      "force_forward": {
+        "n": 273,
+        "p50": 0.59,
+        "p95": 1.1076399999999997,
+        "p99": 1.7519839999999867,
+        "max": 3.434
+      },
+      "prepare_and_force": {
+        "n": 273,
+        "p50": 0.667,
+        "p95": 1.2016999999999998,
+        "p99": 1.8938599999999863,
+        "max": 3.5102
+      },
+      "native_samples": 2591,
+      "native_interval": {
+        "n": 2590,
+        "p50": 2.5299,
+        "p95": 2.7821949999999998,
+        "p99": 2.984567000000001,
+        "max": 3.6522
+      },
+      "native_publication_interval": {
+        "n": 2590,
+        "p50": 2.5157,
+        "p95": 3.453055,
+        "p99": 4.228062000000003,
+        "max": 5.9259
+      },
+      "native_to_publish": {
+        "n": 2591,
+        "p50": 0.5165,
+        "p95": 1.36525,
+        "p99": 2.06072,
+        "max": 4.2652
+      },
+      "source_to_local_poll": {
+        "n": 80,
+        "p50": 45.18935,
+        "p95": 66.57686499999994,
+        "p99": 89.67995599999988,
+        "max": 105.5697
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "invalid_gripper_reference": 4,
+        "accepted": 76
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [],
+      "rearm": []
+    },
+    {
+      "kind": "b2_7816e7b8",
+      "uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenB2",
+      "model_sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "recorded_frame_interval": [
+        349,
+        671
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 322,
+      "executed": 322,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 322,
+        "p50": 1.7661,
+        "p95": 3.3302149999999995,
+        "p99": 4.719312000000001,
+        "max": 6.1459
+      },
+      "active_loop": {
+        "n": 304,
+        "p50": 1.7852000000000001,
+        "p95": 3.4057749999999967,
+        "p99": 4.725216,
+        "max": 6.1459
+      },
+      "interval": {
+        "n": 321,
+        "p50": 19.9881,
+        "p95": 20.3532,
+        "p99": 20.4616,
+        "max": 21.1418
+      },
+      "lateness": {
+        "n": 322,
+        "p50": 0.31415000000000004,
+        "p95": 0.5510550000000001,
+        "p99": 0.7231720000000004,
+        "max": 1.3214
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 18,
+        "position": 20,
+        "contact_reset": 1,
+        "force_feedback": 283
+      },
+      "submitted": 304,
+      "force_forward": {
+        "n": 283,
+        "p50": 1.3143,
+        "p95": 2.82908,
+        "p99": 4.148230000000001,
+        "max": 5.271
+      },
+      "prepare_and_force": {
+        "n": 283,
+        "p50": 1.3155,
+        "p95": 2.8312799999999996,
+        "p99": 4.150322000000001,
+        "max": 5.2735
+      },
+      "native_samples": 2591,
+      "native_interval": {
+        "n": 2590,
+        "p50": 2.5299,
+        "p95": 2.7821949999999998,
+        "p99": 2.984567000000001,
+        "max": 3.6522
+      },
+      "native_publication_interval": {
+        "n": 2590,
+        "p50": 2.5172,
+        "p95": 3.50853,
+        "p99": 4.336365000000004,
+        "max": 5.7902
+      },
+      "native_to_publish": {
+        "n": 2591,
+        "p50": 0.5138,
+        "p95": 1.4393500000000001,
+        "p99": 2.2621899999999995,
+        "max": 3.8249
+      },
+      "source_to_local_poll": {
+        "n": 80,
+        "p50": 45.271950000000004,
+        "p95": 85.336085,
+        "p99": 89.78513099999986,
+        "max": 105.5307
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "invalid_gripper_reference": 4,
+        "accepted": 76
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [],
+      "rearm": []
+    },
+    {
+      "kind": "9d6d8602",
+      "uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenGRU",
+      "model_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+      "recorded_frame_interval": [
+        413,
+        697
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 283,
+      "executed": 282,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 282,
+        "p50": 0.84785,
+        "p95": 1.7211699999999996,
+        "p99": 3.290375,
+        "max": 15.1389
+      },
+      "active_loop": {
+        "n": 177,
+        "p50": 1.1211,
+        "p95": 1.9012599999999995,
+        "p99": 3.295000000000001,
+        "max": 4.964
+      },
+      "interval": {
+        "n": 281,
+        "p50": 20.0095,
+        "p95": 20.3912,
+        "p99": 21.903239999999997,
+        "max": 46.0808
+      },
+      "lateness": {
+        "n": 282,
+        "p50": 0.33775,
+        "p95": 0.6121899999999999,
+        "p99": 2.019710999999999,
+        "max": 6.4334
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 1,
+      "sources": {
+        "inactive": 1,
+        "position": 37,
+        "contact_reset": 1,
+        "force_feedback": 139,
+        "fault": 104
+      },
+      "submitted": 177,
+      "force_forward": {
+        "n": 140,
+        "p50": 0.6093500000000001,
+        "p95": 1.161854999999997,
+        "p99": 2.482457999999997,
+        "max": 14.1658
+      },
+      "prepare_and_force": {
+        "n": 140,
+        "p50": 0.6921999999999999,
+        "p95": 1.2724049999999971,
+        "p99": 2.5823339999999972,
+        "max": 14.2809
+      },
+      "native_samples": 2280,
+      "native_interval": {
+        "n": 2279,
+        "p50": 2.5354,
+        "p95": 2.76223,
+        "p99": 2.9813699999999983,
+        "max": 5.1435
+      },
+      "native_publication_interval": {
+        "n": 2279,
+        "p50": 2.5158,
+        "p95": 3.193719999999999,
+        "p99": 4.185825999999988,
+        "max": 15.3455
+      },
+      "native_to_publish": {
+        "n": 2280,
+        "p50": 0.4952,
+        "p95": 1.1881299999999997,
+        "p99": 2.0266480000000016,
+        "max": 13.3352
+      },
+      "source_to_local_poll": {
+        "n": 45,
+        "p50": 45.3871,
+        "p95": 85.38052,
+        "p99": 96.72866400000004,
+        "max": 105.4349
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "accepted": 44,
+        "closed_attempt": 1
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [
+        {
+          "reason": "expired_before_submit",
+          "action": "disable_selected",
+          "joints": [
+            "shoulder_pan",
+            "shoulder_lift",
+            "elbow_flex",
+            "wrist_flex",
+            "wrist_yaw",
+            "wrist_roll",
+            "gripper"
+          ],
+          "time_ns": 221734804453900
+        }
+      ],
+      "rearm": [],
+      "other_reasons": {
+        "expired_before_submit": 104
+      }
+    },
+    {
+      "kind": "b2_9d6d8602",
+      "uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "data": "original_tactile_gripper_replay",
+      "brain_backend": "scripted",
+      "local_feedback": "FrozenB2",
+      "model_sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+      "recorded_frame_interval": [
+        413,
+        697
+      ],
+      "arm_measurements": "stationary simulated pose",
+      "rgb": "one previously decoded camera pair per trial",
+      "tick_target": 283,
+      "executed": 283,
+      "rearm_slots_without_action": 0,
+      "loop": {
+        "n": 283,
+        "p50": 0.1134,
+        "p95": 1.9213099999999999,
+        "p99": 2.929734000000003,
+        "max": 3.6855
+      },
+      "active_loop": {
+        "n": 90,
+        "p50": 1.5291000000000001,
+        "p95": 2.6622999999999997,
+        "p99": 3.5197819999999997,
+        "max": 3.6855
+      },
+      "interval": {
+        "n": 282,
+        "p50": 19.9966,
+        "p95": 20.375695,
+        "p99": 20.638319,
+        "max": 22.0416
+      },
+      "lateness": {
+        "n": 283,
+        "p50": 0.2897,
+        "p95": 0.54011,
+        "p99": 0.8058180000000033,
+        "max": 2.5074
+      },
+      "overruns_20ms": 0,
+      "missed_slots": 0,
+      "sources": {
+        "inactive": 3,
+        "position": 35,
+        "contact_reset": 1,
+        "force_feedback": 54,
+        "fault": 190
+      },
+      "submitted": 90,
+      "force_forward": {
+        "n": 54,
+        "p50": 1.24155,
+        "p95": 2.282309999999997,
+        "p99": 3.151148,
+        "max": 3.1768
+      },
+      "prepare_and_force": {
+        "n": 54,
+        "p50": 1.24335,
+        "p95": 2.2844899999999972,
+        "p99": 3.152948,
+        "max": 3.1786
+      },
+      "native_samples": 2280,
+      "native_interval": {
+        "n": 2279,
+        "p50": 2.5354,
+        "p95": 2.76223,
+        "p99": 2.9813699999999983,
+        "max": 5.1435
+      },
+      "native_publication_interval": {
+        "n": 2279,
+        "p50": 2.5125,
+        "p95": 3.11966,
+        "p99": 3.9370279999999958,
+        "max": 11.484
+      },
+      "native_to_publish": {
+        "n": 2280,
+        "p50": 0.4915,
+        "p95": 1.1160199999999993,
+        "p99": 1.8468650000000015,
+        "max": 9.4101
+      },
+      "source_to_local_poll": {
+        "n": 24,
+        "p50": 45.4493,
+        "p95": 65.55584499999999,
+        "p99": 80.77098099999999,
+        "max": 85.3147
+      },
+      "direct_ttl_exceeded": 0,
+      "arms": {
+        "accepted": 23,
+        "closed_attempt": 1
+      },
+      "watchdog_ms": 450,
+      "rpc_budget_ms": 450,
+      "queue_skips": 0,
+      "faults": [
+        {
+          "reason": "command_tracking_error",
+          "action": "disable_selected",
+          "joints": [
+            "shoulder_pan",
+            "shoulder_lift",
+            "elbow_flex",
+            "wrist_flex",
+            "wrist_yaw",
+            "wrist_roll",
+            "gripper"
+          ],
+          "time_ns": 221738827761400
+        }
+      ],
+      "rearm": [],
+      "other_reasons": {
+        "command_tracking_error": 190
+      }
+    }
+  ]
+}

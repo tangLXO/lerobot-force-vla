@@ -1,0 +1,739 @@
+{
+  "scope": "Historical reconstruction. Current-pass optimizer updates: zero.",
+  "project_root_remote": "~/work/force-vla",
+  "interpreter": "runs/pi0-b601-tactile-20261127-7a21/runtime/bin/python",
+  "base": {
+    "path": "pretrained/pi0_base/model.safetensors",
+    "sha256": "8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303"
+  },
+  "data": {
+    "index_sha256": "dcc976fbd77f24d529de34d995cc935e827fe1b2cf175802062791059df6432d",
+    "train_runs": {
+      "59db3149-aa21-4f5c-bcf7-ed3586188990": 1392,
+      "f9d458c7-f242-4f30-84ba-466da9a2d813": 2368,
+      "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": 1167,
+      "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": 997,
+      "0514c6f9-9e9b-41e0-840a-1658e8345eae": 1260,
+      "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": 1447,
+      "bdf590db-e283-4448-b96f-9882aa5dcd1b": 1280,
+      "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": 1539
+    },
+    "development_runs": {
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c": 1328,
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a": 1339
+    }
+  },
+  "history": {
+    "blind": {
+      "slurm": {
+        "JobIDRaw": "1890302",
+        "State": "COMPLETED",
+        "Partition": "gpu_v100_low",
+        "NodeList": "gpu21",
+        "Elapsed": "00:08:47",
+        "SubmitLine": "/usr/bin/sbatch --parsable -p gpu_v100_low run.sbatch train"
+      },
+      "device": "Tesla V100-SXM2-32GB",
+      "job_reported_torch": "2.11.0+cu126",
+      "archived_interpreter_torch_on_cpu_replay": "2.11.0+cu126",
+      "source": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/source/src",
+      "code_data_environment_index_commit": "3f1330c88a65cf43c1722e98494014bc47df8b7a",
+      "source_version_evidence": "outputs/b601_stage5_native/history/blind_parameter_evidence.json#/files_sha256",
+      "operator": "custom PyTorch update loop",
+      "optimizer_updates": 512,
+      "microbatch_steps": 512,
+      "microbatch_size": 1,
+      "accumulation": 1,
+      "samples_seen": 512,
+      "unique_windows": 512,
+      "repeated_exposures": 0,
+      "unique_window_frequency": {
+        "1": 512
+      },
+      "windows_with_tail_padding": 14,
+      "valid_slots": 25269,
+      "draws_per_run": {
+        "0514c6f9-9e9b-41e0-840a-1658e8345eae": 58,
+        "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": 48,
+        "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": 66,
+        "59db3149-aa21-4f5c-bcf7-ed3586188990": 72,
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": 52,
+        "bdf590db-e283-4448-b96f-9882aa5dcd1b": 63,
+        "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": 62,
+        "f9d458c7-f242-4f30-84ba-466da9a2d813": 91
+      },
+      "observation": [
+        "front RGB",
+        "wrist RGB",
+        "verbatim task",
+        "7 measured joint angles"
+      ],
+      "action_target": "50 successful 7-axis targets in degrees; seven-dimensional flow supervision",
+      "loss": "mean over examples of valid-slot mean of seven-axis mean flow error + valid-slot mean hold-mode BCE",
+      "action_encoding": "absolute all seven, train-only per-axis mean and std",
+      "optimizer_state_evidence": "saved progress.pt",
+      "optimizer_group_at_audit": {
+        "lr": 2.5e-06,
+        "betas": [
+          0.9,
+          0.95
+        ],
+        "eps": 1e-08,
+        "weight_decay": 0.01,
+        "amsgrad": false,
+        "maximize": false,
+        "foreach": null,
+        "capturable": false,
+        "differentiable": false,
+        "fused": null,
+        "decoupled_weight_decay": true,
+        "initial_lr": 2.5e-05
+      },
+      "clip_grad_norm": 1.0,
+      "optimizer_group_tensor_count": 780,
+      "optimizer_group_numel": 4028070722,
+      "trainable_tensors": 6,
+      "trainable_numel": 117842,
+      "changed_trainable_tensors": 6,
+      "lr_schedule": {
+        "type": "cosine_decay_with_warmup",
+        "configured_warmup": 1000,
+        "configured_decay": 30000,
+        "effective_warmup": 17,
+        "effective_decay": 512,
+        "logged_first": 1.388888888888889e-06,
+        "logged_last": 2.500211778070738e-06,
+        "logged_peak": 2.4938851420760376e-05,
+        "final_state": {
+          "base_lrs": [
+            2.5e-05
+          ],
+          "last_epoch": 512,
+          "_step_count": 513,
+          "_is_initial": false,
+          "_get_lr_called_within_step": false,
+          "_last_lr": [
+            2.5e-06
+          ],
+          "lr_lambdas": [
+            null
+          ]
+        }
+      },
+      "sampling": {
+        "seed": 20261201,
+        "episode_sampler_seed": 42,
+        "recipe": "release-focused precomputed new schedule",
+        "draw_type_counts": {
+          "hold_while_opening": 128,
+          "at_or_after_release": 64,
+          "ordinary": 256,
+          "cross_release": 64
+        },
+        "sha256": "690e9b955ab08f0d8102ebff9b982e16d7e354a0e738f609f949c880e2870936"
+      },
+      "base_initialization_seed": 42,
+      "per_update_rng": "42 + 199 * step, step=1..512",
+      "inference": {
+        "seed": 417,
+        "full_recording_mode_steps": 1,
+        "selected_frame_inference_steps": 10
+      },
+      "processor_path_used_for_labels_and_images": "runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model",
+      "initialization_head_signature": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+      "restore": {
+        "delta": "runs/pi0-b601-no-tactile-20261201/no_tactile_heads.safetensors",
+        "tensor_signature": "7e292e2864f8b3ac4ea539d72fb5f15f1c1539de5508aa72950f4fb310ffc896"
+      },
+      "entrypoint_argv": [
+        "train_no_tactile.py"
+      ],
+      "historical_receipt": {
+        "arm": "no_tactile",
+        "updates": 512,
+        "seed": 42,
+        "schedule_sha": "690e9b955ab08f0d8102ebff9b982e16d7e354a0e738f609f949c880e2870936",
+        "common_base_initial_sha": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+        "head_signature": "7e292e2864f8b3ac4ea539d72fb5f15f1c1539de5508aa72950f4fb310ffc896",
+        "adapter_sha256": "0c513ad9973c9efb5c6d966627df039657cce5e80415cf2a9c024d3b4a9d763d",
+        "parameters": {
+          "model.action_out_proj.weight": [
+            32,
+            1024
+          ],
+          "model.action_out_proj.bias": [
+            32
+          ],
+          "model.state_proj.weight": [
+            1024,
+            32
+          ],
+          "model.state_proj.bias": [
+            1024
+          ],
+          "model.mode_head.weight": [
+            50,
+            1024
+          ],
+          "model.mode_head.bias": [
+            50
+          ]
+        },
+        "model_input_keys": [
+          "observation.images.base_0_rgb",
+          "observation.images.left_wrist_0_rgb",
+          "observation.state",
+          "observation.language.tokens",
+          "observation.language.attention_mask"
+        ],
+        "no_tactile_checks": {
+          "raw_force_and_history_poison_invariant": true,
+          "seven_normalized_joint_coordinates": true,
+          "other_state_dimensions_zero": true,
+          "updates_with_zero_gradient_in_padding": 512
+        },
+        "matched_original_frames_and_learning_rates": 512,
+        "training_release_runs": [
+          "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+          "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+          "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+          "59db3149-aa21-4f5c-bcf7-ed3586188990",
+          "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+          "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+          "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+          "f9d458c7-f242-4f30-84ba-466da9a2d813"
+        ],
+        "sampled_release_windows": 66,
+        "gpu": "Tesla V100-SXM2-32GB",
+        "node": "gpu21",
+        "torch": "2.11.0+cu126",
+        "job": "1890302"
+      },
+      "inherited_policy_config": {
+        "type": "pi0",
+        "n_obs_steps": 1,
+        "input_features": {
+          "observation.images.base_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.images.left_wrist_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.images.right_wrist_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.state": {
+            "type": "STATE",
+            "shape": [
+              7
+            ]
+          },
+          "observation.tactile": {
+            "type": "STATE",
+            "shape": [
+              2
+            ]
+          }
+        },
+        "output_features": {
+          "action": {
+            "type": "ACTION",
+            "shape": [
+              7
+            ]
+          }
+        },
+        "device": "cuda",
+        "use_amp": false,
+        "use_peft": false,
+        "push_to_hub": false,
+        "repo_id": null,
+        "private": null,
+        "tags": null,
+        "license": null,
+        "pretrained_path": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000006/pretrained_model",
+        "pretrained_revision": null,
+        "paligemma_variant": "gemma_2b",
+        "action_expert_variant": "gemma_300m",
+        "dtype": "float32",
+        "chunk_size": 50,
+        "n_action_steps": 50,
+        "max_state_dim": 32,
+        "b601_tactile_mode": true,
+        "b601_projection_only": true,
+        "max_action_dim": 32,
+        "num_inference_steps": 10,
+        "time_sampling_beta_alpha": 1.5,
+        "time_sampling_beta_beta": 1.0,
+        "time_sampling_scale": 0.999,
+        "time_sampling_offset": 0.001,
+        "min_period": 0.004,
+        "max_period": 4.0,
+        "use_relative_actions": false,
+        "relative_exclude_joints": [
+          "gripper"
+        ],
+        "action_feature_names": [
+          "shoulder_pan.pos",
+          "shoulder_lift.pos",
+          "elbow_flex.pos",
+          "wrist_flex.pos",
+          "wrist_yaw.pos",
+          "wrist_roll.pos",
+          "gripper.pos"
+        ],
+        "rtc_config": null,
+        "image_resolution": [
+          224,
+          224
+        ],
+        "empty_cameras": 0,
+        "normalization_mapping": {
+          "VISUAL": "IDENTITY",
+          "STATE": "MEAN_STD",
+          "ACTION": "MEAN_STD"
+        },
+        "gradient_checkpointing": false,
+        "compile_model": false,
+        "compile_mode": "max-autotune",
+        "freeze_vision_encoder": true,
+        "train_expert_only": true,
+        "optimizer_lr": 2.5e-05,
+        "optimizer_betas": [
+          0.9,
+          0.95
+        ],
+        "optimizer_eps": 1e-08,
+        "optimizer_weight_decay": 0.01,
+        "optimizer_grad_clip_norm": 1.0,
+        "scheduler_warmup_steps": 1000,
+        "scheduler_decay_steps": 30000,
+        "scheduler_decay_lr": 2.5e-06,
+        "tokenizer_max_length": 48,
+        "text_tokenizer_name": "google/paligemma-3b-pt-224"
+      }
+    },
+    "history": {
+      "slurm": {
+        "JobIDRaw": "1891349",
+        "State": "COMPLETED",
+        "Partition": "gpuB",
+        "NodeList": "h002",
+        "Elapsed": "00:09:11",
+        "SubmitLine": "/usr/bin/sbatch --parsable run_b601_arm_history.sbatch"
+      },
+      "device": "NVIDIA H100 80GB HBM3",
+      "job_reported_torch": null,
+      "archived_interpreter_torch_on_cpu_replay": "2.11.0+cu126",
+      "source": "/cluster/home/USER/work/force-vla/runs/pi0-b601-history-learning-20261201/source/src",
+      "code_data_environment_index_commit": "3f1330c88a65cf43c1722e98494014bc47df8b7a",
+      "source_version_evidence": "outputs/b601_stage5_native/history/history_parameter_evidence.json#/files_sha256",
+      "operator": "custom PyTorch update loop",
+      "optimizer_updates": 256,
+      "microbatch_steps": 256,
+      "microbatch_size": 2,
+      "accumulation": 1,
+      "samples_seen": 512,
+      "unique_windows": 461,
+      "repeated_exposures": 51,
+      "unique_window_frequency": {
+        "1": 410,
+        "2": 51
+      },
+      "windows_with_tail_padding": 20,
+      "valid_slots": 25154,
+      "draws_per_run": {
+        "0514c6f9-9e9b-41e0-840a-1658e8345eae": 55,
+        "2c68f8bd-774e-49a1-8b0a-5554fa6107d5": 47,
+        "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac": 53,
+        "59db3149-aa21-4f5c-bcf7-ed3586188990": 59,
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0": 66,
+        "bdf590db-e283-4448-b96f-9882aa5dcd1b": 56,
+        "deda5a3d-0f49-4b6b-8ab2-8614288a47b0": 67,
+        "f9d458c7-f242-4f30-84ba-466da9a2d813": 109
+      },
+      "observation": [
+        "front RGB",
+        "wrist RGB",
+        "verbatim task",
+        "7 measured joint angles",
+        "current bilateral force",
+        "causal 1.5 s native force history"
+      ],
+      "action_target": "50 successful 7-axis targets in degrees; seven-dimensional flow supervision",
+      "loss": "mean over examples of valid-slot mean of seven-axis mean flow error + valid-slot mean hold-mode BCE",
+      "action_encoding": "six target-minus-source angles / absolute training std; gripper centered on train mean / train std",
+      "optimizer_state_evidence": "source replay with recorded parameter roster",
+      "optimizer_group_at_audit": {
+        "lr": 4e-05,
+        "betas": [
+          0.9,
+          0.95
+        ],
+        "eps": 1e-08,
+        "weight_decay": 0.01,
+        "amsgrad": false,
+        "maximize": false,
+        "foreach": null,
+        "capturable": false,
+        "differentiable": false,
+        "fused": null,
+        "decoupled_weight_decay": true
+      },
+      "clip_grad_norm": 1.0,
+      "optimizer_group_tensor_count": 25,
+      "optimizer_group_numel": 34725970,
+      "trainable_tensors": 25,
+      "trainable_numel": 34725970,
+      "changed_trainable_tensors": 25,
+      "lr_schedule": {
+        "type": "constant",
+        "lr": 4e-05,
+        "scheduler_calls": 0
+      },
+      "sampling": {
+        "seed": 41821,
+        "stride": 25,
+        "candidate_windows": 461,
+        "recipe": "concatenate shuffled permutations; replay matched every (run, frame) in order",
+        "sha256": "65f9eccbfa7200b2b5c3f6612bc9108517af603e1df602e94f46eade7cd437b2"
+      },
+      "base_initialization_seed": 42,
+      "per_update_rng": "4200 + zero_based_step",
+      "inference": {
+        "comparison_steps": [
+          2,
+          10
+        ],
+        "runtime_selected": 2,
+        "fixed_noise_seed": 417,
+        "history_sensitivity_seeds": [
+          417,
+          13,
+          1403
+        ]
+      },
+      "processor_path_used_for_labels_and_images": "runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model",
+      "initialization_head_signature": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+      "restore": {
+        "delta": "runs/b601-algorithm-stage3-arm/all_history_rel/weights.safetensors",
+        "tensor_signature": "93ebdaf2bba97c5a4a5233cef98933ff90d73a864b6a5871ca656dfdb47c239e",
+        "history_encoder_file": "history_encoder.safetensors",
+        "history_encoder_pretraining_updates": 512,
+        "history_encoder_signature": "c27e688a335e252e95bab43151c97fdaae539342a690abd1de7186a366dbf1a4",
+        "shape_auxiliary_weight": 0.0
+      },
+      "entrypoint_argv": [
+        "train_b601_arm_plan.py",
+        "--selection",
+        "selection.json",
+        "--output",
+        "all_history_rel",
+        "--scope",
+        "expert",
+        "--history-b",
+        "--updates",
+        "256",
+        "--async-origins",
+        "origins.json",
+        "--relative"
+      ],
+      "historical_receipt": {
+        "scope": "expert",
+        "relative": true,
+        "history_b": true,
+        "shape_weight": 0.0,
+        "single": false,
+        "restore": false,
+        "updates": 256,
+        "batch_size": 2,
+        "lr": 4e-05,
+        "output": "all_history_rel",
+        "selection": "selection.json",
+        "async_origins": "origins.json",
+        "job": "1891349",
+        "device": "NVIDIA H100 80GB HBM3",
+        "base": "/cluster/home/USER/work/force-vla/pretrained/pi0_base",
+        "initial_heads_sha256": "71f481c2e7f71459b1b6917292fbaae4fbdb9c1561ed44011a34eeb1f7a212c3",
+        "frozen_control_sha256": "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89",
+        "action_axes": [
+          "shoulder_pan.pos",
+          "shoulder_lift.pos",
+          "elbow_flex.pos",
+          "wrist_flex.pos",
+          "wrist_yaw.pos",
+          "wrist_roll.pos",
+          "gripper.pos"
+        ],
+        "center_deg": [
+          2.6818888187408447,
+          -32.80902862548828,
+          -16.88938331604004,
+          -12.395113945007324,
+          -6.0247721672058105,
+          -1.670196771621704,
+          -222.4492645263672
+        ],
+        "scale_deg": [
+          9.924151420593262,
+          34.63362121582031,
+          17.41033935546875,
+          15.767923355102539,
+          10.551263809204102,
+          13.053954124450684,
+          61.80115509033203
+        ],
+        "train_runs": [
+          "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+          "2c68f8bd-774e-49a1-8b0a-5554fa6107d5",
+          "33e8a650-c9d9-45bf-93a7-eb2dd77f5aac",
+          "59db3149-aa21-4f5c-bcf7-ed3586188990",
+          "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+          "bdf590db-e283-4448-b96f-9882aa5dcd1b",
+          "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+          "f9d458c7-f242-4f30-84ba-466da9a2d813"
+        ],
+        "held_runs": [
+          "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+          "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
+        ],
+        "trained_parameters": {
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.self_attn.q_proj.weight": [
+            2048,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.self_attn.k_proj.weight": [
+            256,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.self_attn.v_proj.weight": [
+            256,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.self_attn.o_proj.weight": [
+            1024,
+            2048
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.mlp.gate_proj.weight": [
+            4096,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.mlp.up_proj.weight": [
+            4096,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.mlp.down_proj.weight": [
+            1024,
+            4096
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.input_layernorm.weight": [
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.16.post_attention_layernorm.weight": [
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.self_attn.q_proj.weight": [
+            2048,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.self_attn.k_proj.weight": [
+            256,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.self_attn.v_proj.weight": [
+            256,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.self_attn.o_proj.weight": [
+            1024,
+            2048
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.mlp.gate_proj.weight": [
+            4096,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.mlp.up_proj.weight": [
+            4096,
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.mlp.down_proj.weight": [
+            1024,
+            4096
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.input_layernorm.weight": [
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.layers.17.post_attention_layernorm.weight": [
+            1024
+          ],
+          "model.paligemma_with_expert.gemma_expert.model.norm.weight": [
+            1024
+          ],
+          "model.action_out_proj.weight": [
+            32,
+            1024
+          ],
+          "model.action_out_proj.bias": [
+            32
+          ],
+          "model.state_proj.weight": [
+            1024,
+            32
+          ],
+          "model.state_proj.bias": [
+            1024
+          ],
+          "model.mode_head.weight": [
+            50,
+            1024
+          ],
+          "model.mode_head.bias": [
+            50
+          ]
+        },
+        "trainable_count": 34725970,
+        "history_encoder_sha": "c27e688a335e252e95bab43151c97fdaae539342a690abd1de7186a366dbf1a4",
+        "history_checkpoint_sha": "2e1f02d80fae7c3d9682f045ebdcdaf3940d682cb743be8d2f8cc468a0ce0de2",
+        "history_pretraining_updates": 512,
+        "history_frozen": true,
+        "window_ms": 1500,
+        "fusion": "One state token from linear(cat([padded current state, native pooled history]), cat([W_state,W_native_projection],dim=1), state_bias)",
+        "weights_sha256": "93ebdaf2bba97c5a4a5233cef98933ff90d73a864b6a5871ca656dfdb47c239e",
+        "draws_sha256": "65f9eccbfa7200b2b5c3f6612bc9108517af603e1df602e94f46eade7cd437b2"
+      },
+      "inherited_policy_config": {
+        "type": "pi0",
+        "n_obs_steps": 1,
+        "input_features": {
+          "observation.images.base_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.images.left_wrist_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.images.right_wrist_0_rgb": {
+            "type": "VISUAL",
+            "shape": [
+              3,
+              224,
+              224
+            ]
+          },
+          "observation.state": {
+            "type": "STATE",
+            "shape": [
+              7
+            ]
+          },
+          "observation.tactile": {
+            "type": "STATE",
+            "shape": [
+              2
+            ]
+          }
+        },
+        "output_features": {
+          "action": {
+            "type": "ACTION",
+            "shape": [
+              7
+            ]
+          }
+        },
+        "device": "cuda",
+        "use_amp": false,
+        "use_peft": false,
+        "push_to_hub": false,
+        "repo_id": null,
+        "private": null,
+        "tags": null,
+        "license": null,
+        "pretrained_path": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000006/pretrained_model",
+        "pretrained_revision": null,
+        "paligemma_variant": "gemma_2b",
+        "action_expert_variant": "gemma_300m",
+        "dtype": "float32",
+        "chunk_size": 50,
+        "n_action_steps": 50,
+        "max_state_dim": 32,
+        "b601_tactile_mode": true,
+        "b601_projection_only": true,
+        "max_action_dim": 32,
+        "num_inference_steps": 10,
+        "time_sampling_beta_alpha": 1.5,
+        "time_sampling_beta_beta": 1.0,
+        "time_sampling_scale": 0.999,
+        "time_sampling_offset": 0.001,
+        "min_period": 0.004,
+        "max_period": 4.0,
+        "use_relative_actions": false,
+        "relative_exclude_joints": [
+          "gripper"
+        ],
+        "action_feature_names": [
+          "shoulder_pan.pos",
+          "shoulder_lift.pos",
+          "elbow_flex.pos",
+          "wrist_flex.pos",
+          "wrist_yaw.pos",
+          "wrist_roll.pos",
+          "gripper.pos"
+        ],
+        "rtc_config": null,
+        "image_resolution": [
+          224,
+          224
+        ],
+        "empty_cameras": 0,
+        "normalization_mapping": {
+          "VISUAL": "IDENTITY",
+          "STATE": "MEAN_STD",
+          "ACTION": "MEAN_STD"
+        },
+        "gradient_checkpointing": false,
+        "compile_model": false,
+        "compile_mode": "max-autotune",
+        "freeze_vision_encoder": true,
+        "train_expert_only": true,
+        "optimizer_lr": 2.5e-05,
+        "optimizer_betas": [
+          0.9,
+          0.95
+        ],
+        "optimizer_eps": 1e-08,
+        "optimizer_weight_decay": 0.01,
+        "optimizer_grad_clip_norm": 1.0,
+        "scheduler_warmup_steps": 1000,
+        "scheduler_decay_steps": 30000,
+        "scheduler_decay_lr": 2.5e-06,
+        "tokenizer_max_length": 48,
+        "text_tokenizer_name": "google/paligemma-3b-pt-224"
+      }
+    }
+  }
+}

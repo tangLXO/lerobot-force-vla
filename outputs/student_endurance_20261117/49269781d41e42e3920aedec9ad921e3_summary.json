@@ -1,0 +1,47 @@
+{
+  "uid": "49269781d41e42e3920aedec9ad921e3",
+  "native_valid": true,
+  "native_errors": [],
+  "submitted": 9000,
+  "predictions": 8999,
+  "faults": [
+    "user_stop"
+  ],
+  "control_span_s": 179.9904046,
+  "longest_continuous_student_s": 179.9597869,
+  "force_windows": [
+    {
+      "start_s": 10,
+      "end_s": 60,
+      "count": 2500,
+      "mean_N": 4.990033830236,
+      "mae_N": 0.010533853412000268,
+      "p95_abs_error_N": 0.014299140000000321,
+      "in_half_N_fraction": 1.0
+    },
+    {
+      "start_s": 60,
+      "end_s": 120,
+      "count": 3000,
+      "mean_N": 4.990120880599167,
+      "mae_N": 0.010108109519167043,
+      "p95_abs_error_N": 0.013808807500000242,
+      "in_half_N_fraction": 1.0
+    },
+    {
+      "start_s": 120,
+      "end_s": 180,
+      "count": 2999,
+      "mean_N": 4.9901903698757915,
+      "mae_N": 0.009809630124208477,
+      "p95_abs_error_N": 0.013318475000000163,
+      "in_half_N_fraction": 1.0
+    }
+  ],
+  "max_send_ms": 8.2633,
+  "max_model_ms": 1.7679,
+  "max_inference_ms": 2.5439,
+  "duration_and_faults_pass": true,
+  "replay_matched": true,
+  "reproduced_predictions": 8999
+}

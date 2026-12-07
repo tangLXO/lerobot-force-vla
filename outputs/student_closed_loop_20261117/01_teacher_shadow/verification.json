@@ -1,0 +1,85 @@
+{
+  "replay": {
+    "contract": "causal_contact_observation_v1",
+    "complete": true,
+    "matched": true,
+    "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\01_teacher_shadow\\run\\stream\\control.jsonl",
+    "source_manifest_sha256": "4b7c7d527969dcd0814f67bbd01feae4eb8784953842f8dfa5cd4b1c68fa20df",
+    "source_control": {
+      "rows": 275,
+      "size_bytes": 2181793,
+      "sha256": "11d03a6930b0658d32bec8ff48a650bbbfb424d49571dcc3d61fd8223d4f4fa6"
+    },
+    "source_terminal_state": "FAULT",
+    "checkpoint": {
+      "path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+      "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+      "contract": "causal_contact_observation_v1",
+      "model": "regression",
+      "features": [
+        "force_left_N",
+        "force_right_N",
+        "force_mean_N",
+        "force_target_N",
+        "force_error_N",
+        "reference_lead_deg",
+        "dt_control_s",
+        "force_age_s",
+        "contact_estimate"
+      ],
+      "history": 20,
+      "normalization": {
+        "feature_mean": [
+          4.126831506093489,
+          4.092790131351732,
+          4.10981081872261,
+          4.303213689482471,
+          0.19340287075986054,
+          0.02620663484419284,
+          0.020000044271702842,
+          0.0012265861644407347,
+          0.9971828046744574
+        ],
+        "feature_scale": [
+          1.087171864419856,
+          1.0951602415014747,
+          1.0909572691906135,
+          0.952922587889713,
+          0.6236185694994529,
+          1.009765706492876,
+          0.00025940926280436827,
+          0.0010102336889699643,
+          0.05300244084983551
+        ],
+        "action_mean_deg_s": 1.0245206253820522,
+        "action_scale_deg_s": 22.4267650995513
+      },
+      "action_unit": "deg/s",
+      "positive_direction": "close",
+      "device": "cpu"
+    },
+    "context": {
+      "session_token": "0bce8b13-c783-4f88-b685-6600b00ffb7c",
+      "coordinate_token": "b601_calibration_sha256:25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+      "max_gap_ns": 60000000
+    },
+    "native_trace_valid": true,
+    "rate_atol_deg_s": 0.0,
+    "candidate_atol_deg": 0.0,
+    "export_windows": true,
+    "claim": "Recorded software reproduction only; no counterfactual control, timing or hardware-success claim.",
+    "ticks": 275,
+    "observed_windows": 272,
+    "alignment_windows": 1,
+    "preserved_handoffs": 0,
+    "reproduced_predictions": 253,
+    "single_frame_predictions": 0,
+    "recorded_error_rows": 0,
+    "max_abs_rate_difference_deg_s": 0.0,
+    "max_abs_candidate_difference_deg": 0.0
+  },
+  "first_prediction_tick": 22,
+  "reset_tick": 21,
+  "prediction_count": 253,
+  "teacher_executed": true
+}

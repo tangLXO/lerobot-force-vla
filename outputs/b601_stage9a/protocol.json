@@ -1,0 +1,58 @@
+{
+  "version": "b601.stage9a/1",
+  "date": "2026-12-03",
+  "response": {
+    "schedule": "single predeclared reference increment from the last successful submission, then hold that absolute reference",
+    "origin": "Owner pre-action decision_anchor_ns",
+    "horizons_ms": [20, 100, 200],
+    "current_max_age_ms": [50.0, 50.0, 60.0],
+    "force_label_tolerance_ms": 2.53105,
+    "position_label_tolerance_ms": 10.01,
+    "max_control_gap_ms": 60.0,
+    "receipt_tolerance_deg": 0.00001,
+    "direction_deadbands": [0.01176798, 0.00784532, 0.08734033],
+    "local_ridge_penalty": 0.001,
+    "seed": 42,
+    "learning_rate": 0.001,
+    "updates": 100,
+    "comparison": ["P0_hold", "P1_physical_history", "P2_physical_history_plus_candidate"],
+    "loss": "equal grasp weight within each supported horizon, mean unit-scaled SmoothL1 over outputs; train-only scales",
+    "formal_training_executed": false
+  },
+  "benchmark": {
+    "scope": "simulation development check, independent of hardware settings",
+    "stage8_gain_file": "outputs/b601_stage8_algorithm/closed_loop/tuned_gains.json",
+    "current_gain_file": "outputs/b601_stage9a/classic_tuning/winner.json",
+    "classic_selection": [
+      "protection fraction",
+      "fraction without sustained band immediately before pulse",
+      "failure fraction among all true disturbances: not stable before pulse, protection, unstable last window, or genuine departure without durable return",
+      "mean fixed-horizon penalized measured MAE + 0.002 * mean submitted travel + 0.035 * mean measured native overshoot",
+      "original grid order"
+    ],
+    "local_slope_calibration": "outputs/b601_contact_dynamics_pilot/prediction_config_decision_timing.json",
+    "control_hz": 50,
+    "force_hz": 400,
+    "uniform_kp_ki": [2.5, 12.0],
+    "adaptive_multiplier_bounds": [0.5, 1.5],
+    "estimate_expiry_ms": 500,
+    "reference_calibration_seed": 111,
+    "reference_calibration_goal_N": 3.0,
+    "development_seed": 91041,
+    "development_goal_N": 4.0,
+    "band_N": 0.35,
+    "dwell_s": 0.20,
+    "action_sign_deadband_deg": 0.02,
+    "arms": {
+      "C0": "fixed common I-P, historical gain A",
+      "C1": "one common I-P tuned across train/development only",
+      "C2": "online causal local response estimate with bounded gain adaptation; same observations",
+      "C3": "GRU BC on ordinary demonstrations",
+      "C4": "same GRU BC, replace ordinary grasps by independent recovery grasps at equal total budget",
+      "C5": "same data, GRU action head, budget and seeds as C4; shared encoder with response auxiliary supervision"
+    },
+    "oracle": "separate privileged arm with independent calibration before test regrasp",
+    "sealed_suite": null,
+    "hardware_commands": false
+  }
+}

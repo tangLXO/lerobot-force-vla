@@ -1,0 +1,132 @@
+{
+  "job": "1890819",
+  "device": "Tesla V100-PCIE-32GB",
+  "selection_sha256": "d38300505f0ec335ff1b02bc73d7b6a9b5f3b75854f2ff21046a16a38c545911",
+  "frozen_inference_output_sha256": "c69fbbfc6de70b142d5077eb729a92a220567e5a3383bade12679432f35099ab",
+  "train": {
+    "runs": 8,
+    "windows": 16,
+    "eligible": 338,
+    "complete_candidates": 498,
+    "ratio_window_min": 0.010658346509784672,
+    "ratio_window_max": 0.9107046868357755,
+    "ratio_by_intensity": {
+      "median": 0.18119407358364825,
+      "upper90": 0.04059083047780713
+    },
+    "windows_model_beats_mean_mae": 13,
+    "windows_model_beats_keep_mae": 2,
+    "window_phase_counts": {
+      "after_release": 3,
+      "before_contact": 3,
+      "cross_release": 1,
+      "within_hold": 9
+    },
+    "run_average_descriptions": {
+      "prox3_excursion_ratio": {
+        "median": 0.12866583619045147,
+        "min": 0.044087833286301496,
+        "max": 0.4674159243231286,
+        "loo_median_min": 0.12044289992961925,
+        "loo_median_max": 0.13688877245128367
+      },
+      "arm6_excursion_ratio": {
+        "median": 0.2913381952929958,
+        "min": 0.0484321422854406,
+        "max": 0.7145553676347345,
+        "loo_median_min": 0.23945590009741038,
+        "loo_median_max": 0.3432204904885812
+      },
+      "prox3_shape_error_vs_no_motion": {
+        "median": 1.038904956887583,
+        "min": 0.9193184184786263,
+        "max": 1.4271463070695416,
+        "loo_median_min": 1.0059603305381741,
+        "loo_median_max": 1.071849583236992
+      },
+      "arm6_model_mae_deg": {
+        "median": 10.853444663856646,
+        "min": 8.731408937135711,
+        "max": 16.964862899600217,
+        "loo_median_min": 10.771229697215992,
+        "loo_median_max": 10.935659630497298
+      },
+      "arm6_train_mean_mae_deg": {
+        "median": 11.563436177744686,
+        "min": 10.093716283738614,
+        "max": 17.808414657432586,
+        "loo_median_min": 11.314546841331758,
+        "loo_median_max": 11.812325514157614
+      },
+      "arm6_keep_measured_mae_deg": {
+        "median": 6.476520698628544,
+        "min": 4.9250241772085435,
+        "max": 9.234119515080625,
+        "loo_median_min": 6.389366253456101,
+        "loo_median_max": 6.563675143800986
+      }
+    }
+  },
+  "held": {
+    "runs": 2,
+    "windows": 4,
+    "eligible": 34,
+    "complete_candidates": 52,
+    "ratio_window_min": 0.055379271563883684,
+    "ratio_window_max": 0.25397335219969847,
+    "ratio_by_intensity": {
+      "median": 0.17397664056638276,
+      "upper90": 0.07114432730214951
+    },
+    "windows_model_beats_mean_mae": 1,
+    "windows_model_beats_keep_mae": 0,
+    "window_phase_counts": {
+      "after_release": 3,
+      "within_hold": 1
+    },
+    "run_average_descriptions": {
+      "prox3_excursion_ratio": {
+        "median": 0.12256048393426613,
+        "min": 0.07467960024847536,
+        "max": 0.1704413676200569,
+        "loo_median_min": 0.07467960024847536,
+        "loo_median_max": 0.1704413676200569
+      },
+      "arm6_excursion_ratio": {
+        "median": 0.17408574039775382,
+        "min": 0.09216405441852113,
+        "max": 0.2560074263769865,
+        "loo_median_min": 0.09216405441852113,
+        "loo_median_max": 0.2560074263769865
+      },
+      "prox3_shape_error_vs_no_motion": {
+        "median": 1.0062280829060093,
+        "min": 0.9572927218193106,
+        "max": 1.0551634439927082,
+        "loo_median_min": 0.9572927218193106,
+        "loo_median_max": 1.0551634439927082
+      },
+      "arm6_model_mae_deg": {
+        "median": 12.239876973702728,
+        "min": 9.882525776706947,
+        "max": 14.597228170698509,
+        "loo_median_min": 9.882525776706947,
+        "loo_median_max": 14.597228170698509
+      },
+      "arm6_train_mean_mae_deg": {
+        "median": 12.347421301726719,
+        "min": 9.452775040450506,
+        "max": 15.24206756300293,
+        "loo_median_min": 9.452775040450506,
+        "loo_median_max": 15.24206756300293
+      },
+      "arm6_keep_measured_mae_deg": {
+        "median": 5.132191522701178,
+        "min": 4.512437853398733,
+        "max": 5.751945192003623,
+        "loo_median_min": 4.512437853398733,
+        "loo_median_max": 5.751945192003623
+      }
+    }
+  }
+}

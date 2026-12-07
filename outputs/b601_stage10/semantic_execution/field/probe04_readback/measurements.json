@@ -1,0 +1,611 @@
+{
+  "schema": "probe04.original.readback/1",
+  "run_uid": "fe0f7dfd-9f53-43b0-9f6f-b7e47bcc3b08",
+  "reference_clock": "host.perf_counter_ns; zero at own decision",
+  "baseline": "median of valid visible samples in [-100, 0) ms; angle counts unique encoder sequence, force requires arrival before decision",
+  "independent_grasps": 1,
+  "registered_attempts": 3,
+  "matched_triplets": 1,
+  "verified_contrasts": [
+    {
+      "contrast": "open_minus_hold",
+      "horizon_ms": 20,
+      "delta_L_R_angle": [
+        0.0,
+        -0.0009806649999999362,
+        0.0
+      ]
+    },
+    {
+      "contrast": "close_minus_hold",
+      "horizon_ms": 20,
+      "delta_L_R_angle": [
+        0.0,
+        0.0009806649999999362,
+        0.0
+      ]
+    },
+    {
+      "contrast": "open_minus_hold",
+      "horizon_ms": 100,
+      "delta_L_R_angle": [
+        -0.0029419950000000306,
+        -0.0009806649999999362,
+        0.0
+      ]
+    },
+    {
+      "contrast": "close_minus_hold",
+      "horizon_ms": 100,
+      "delta_L_R_angle": [
+        0.005883990000000061,
+        0.008825985000000092,
+        0.0
+      ]
+    },
+    {
+      "contrast": "open_minus_hold",
+      "horizon_ms": 200,
+      "delta_L_R_angle": [
+        -0.005883990000000061,
+        -0.006864654999999997,
+        0.0
+      ]
+    },
+    {
+      "contrast": "close_minus_hold",
+      "horizon_ms": 200,
+      "delta_L_R_angle": [
+        0.019613300000000056,
+        0.02157463000000015,
+        0.0
+      ]
+    }
+  ],
+  "match_spans": {
+    "left_N": {
+      "span": 0.0029419950000000306,
+      "max_allowed": 0.04
+    },
+    "right_N": {
+      "span": 0.003922659999999967,
+      "max_allowed": 0.04
+    },
+    "measured_close_deg": {
+      "span": 0.0,
+      "max_allowed": 0.09
+    },
+    "trend_left_N_s": {
+      "span": 0.05674684921360169,
+      "max_allowed": 0.35
+    },
+    "trend_right_N_s": {
+      "span": 0.1135265543909432,
+      "max_allowed": 0.35
+    },
+    "lead_deg": {
+      "span": 0.010928302672027712,
+      "max_allowed": 0.08
+    }
+  },
+  "events": {
+    "hold": {
+      "request": "3bbdad63129d4093afbf2e6a8ba470e8",
+      "decision_ns": 364962569907100,
+      "planned_step_deg": 0.0,
+      "written_deg": -235.14327772586583,
+      "base_deg": -235.14327772586583,
+      "start_state": {
+        "left_N": 1.8387468749999998,
+        "right_N": 1.8171722449999999,
+        "measured_close_deg": -235.1478766657115,
+        "trend_left_N_s": 0.0,
+        "trend_right_N_s": -0.056779705177341516,
+        "lead_deg": 0.004598939845664063
+      },
+      "local_median_angle_L_R": [
+        -235.1478766657115,
+        1.83972754,
+        1.8171722449999999
+      ],
+      "source_100ms_angle_L_R": [
+        -235.1478766657115,
+        1.8387468749999998,
+        1.8152109149999998
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        -0.0009806650000001582,
+        -0.0019613300000000944
+      ],
+      "baseline_count_angle_force": [
+        6,
+        40
+      ],
+      "write_ms": 1.1287,
+      "receipt_ms": 1.448,
+      "owner_receipt_ms": 1.4519,
+      "force_source_ms": 99.0844,
+      "force_arrival_ms": 99.196,
+      "angle_rx_ms": 100.3451,
+      "angle_observed_ms": 100.3816,
+      "matched_labels": {
+        "20": {
+          "delta_L_R_angle": [
+            0.0,
+            -0.0009806649999999362,
+            0.0
+          ],
+          "force_source_ms": 19.1424,
+          "angle_rx_ms": 20.3399,
+          "force_arrival_ms": 19.2335,
+          "angle_available_ms": 20.3755
+        },
+        "100": {
+          "delta_L_R_angle": [
+            0.0,
+            -0.0019613300000000944,
+            0.0
+          ],
+          "force_source_ms": 99.0844,
+          "angle_rx_ms": 100.3451,
+          "force_arrival_ms": 99.196,
+          "angle_available_ms": 100.3816
+        },
+        "200": {
+          "delta_L_R_angle": [
+            -0.0029419950000000306,
+            -0.0029419950000000306,
+            0.0
+          ],
+          "force_source_ms": 199.1331,
+          "angle_rx_ms": 200.3178,
+          "force_arrival_ms": 199.2685,
+          "angle_available_ms": 200.3546
+        }
+      },
+      "registered_start_L_R_angle": [
+        1.8387468749999998,
+        1.8171722449999999,
+        -235.1478766657115
+      ],
+      "angle_first_changed": null,
+      "angle_max_abs_signed_deg": 0.0,
+      "angle_max_abs_signed_codes": 0,
+      "angle_min_max_deg": [
+        -235.1478766657115,
+        -235.1478766657115
+      ],
+      "angle_peak_first_decision_ms": 20.3399,
+      "restore_send_start_ms": 400.5978,
+      "restore_write_completed_ms": 401.3001,
+      "registered_hold_until_ms": 387.3891,
+      "written_reference_count": 20,
+      "baseline_force": {
+        "force_left_N": {
+          "n": 40,
+          "min": 1.836785545,
+          "max": 1.8426695349999997,
+          "median": 1.83972754,
+          "span": 0.005883989999999839,
+          "sample_sd": 0.0016241626522849736
+        },
+        "force_right_N": {
+          "n": 40,
+          "min": 1.8142302499999998,
+          "max": 1.819133575,
+          "median": 1.8171722449999999,
+          "span": 0.004903325000000125,
+          "sample_sd": 0.0014304148251524625
+        }
+      },
+      "baseline_angle": {
+        "q_measured_deg": {
+          "n": 6,
+          "min": -235.1478766657115,
+          "max": -235.1478766657115,
+          "median": -235.1478766657115,
+          "span": 0.0,
+          "sample_sd": 0.0
+        }
+      },
+      "fixed_force": {
+        "force_left_N": {
+          "n": 160,
+          "min": 1.8318822199999998,
+          "max": 1.83972754,
+          "median": 1.8358048799999998,
+          "span": 0.007845320000000156,
+          "sample_sd": 0.001793647549708493
+        },
+        "force_right_N": {
+          "n": 160,
+          "min": 1.809326925,
+          "max": 1.8181529099999998,
+          "median": 1.8132495849999999,
+          "span": 0.00882598499999987,
+          "sample_sd": 0.00172505086922658
+        }
+      },
+      "fixed_angle": {
+        "q_measured_deg": {
+          "n": 20,
+          "min": -235.1478766657115,
+          "max": -235.1478766657115,
+          "median": -235.1478766657115,
+          "span": 0.0,
+          "sample_sd": 5.832011720969797e-14
+        }
+      },
+      "final_force_source_ms": 398.8089,
+      "final_force_L_R": [
+        1.8358048799999998,
+        1.81226892
+      ],
+      "final_minus_local_median_L_R": [
+        -0.003922660000000189,
+        -0.004903324999999903
+      ],
+      "last_50ms_median_minus_local_median_L_R": [
+        -0.003922660000000189,
+        -0.003922659999999967
+      ]
+    },
+    "open": {
+      "request": "29597c0e474a493e9d330bc6588091c2",
+      "decision_ns": 364964169869500,
+      "planned_step_deg": -0.05,
+      "written_deg": -235.1823464079183,
+      "base_deg": -235.1323494231938,
+      "start_state": {
+        "left_N": 1.8407082049999999,
+        "right_N": 1.8181529099999998,
+        "measured_close_deg": -235.1478766657115,
+        "trend_left_N_s": 0.05604312394275684,
+        "trend_right_N_s": 0.05604312394275684,
+        "lead_deg": 0.015527242517691775
+      },
+      "local_median_angle_L_R": [
+        -235.1478766657115,
+        1.8387468749999998,
+        1.8152109149999998
+      ],
+      "source_100ms_angle_L_R": [
+        -235.1478766657115,
+        1.8377662099999998,
+        1.8152109149999998
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        -0.0009806649999999362,
+        0.0
+      ],
+      "baseline_count_angle_force": [
+        5,
+        40
+      ],
+      "write_ms": 2.8023,
+      "receipt_ms": 3.1609,
+      "owner_receipt_ms": 3.1654,
+      "force_source_ms": 99.2049,
+      "force_arrival_ms": 99.3985,
+      "angle_rx_ms": 100.353,
+      "angle_observed_ms": 100.3917,
+      "matched_labels": {
+        "20": {
+          "delta_L_R_angle": [
+            0.0,
+            -0.0019613299999998723,
+            0.0
+          ],
+          "force_source_ms": 19.1372,
+          "angle_rx_ms": 20.347,
+          "force_arrival_ms": 19.2779,
+          "angle_available_ms": 20.3854
+        },
+        "100": {
+          "delta_L_R_angle": [
+            -0.0029419950000000306,
+            -0.0029419950000000306,
+            0.0
+          ],
+          "force_source_ms": 99.2049,
+          "angle_rx_ms": 100.353,
+          "force_arrival_ms": 99.3985,
+          "angle_available_ms": 100.3917
+        },
+        "200": {
+          "delta_L_R_angle": [
+            -0.008825985000000092,
+            -0.009806650000000028,
+            0.0
+          ],
+          "force_source_ms": 198.9836,
+          "angle_rx_ms": 200.2103,
+          "force_arrival_ms": 199.1482,
+          "angle_available_ms": 200.2485
+        }
+      },
+      "registered_start_L_R_angle": [
+        1.8407082049999999,
+        1.8181529099999998,
+        -235.1478766657115
+      ],
+      "angle_first_changed": {
+        "receive_ns": 364964450065900,
+        "decision_relative_ms": 280.1964,
+        "write_relative_ms": 277.3941,
+        "code_change": -1,
+        "angle_deg": -235.16973360456595
+      },
+      "angle_max_abs_signed_deg": -0.13114163312675942,
+      "angle_max_abs_signed_codes": -6,
+      "angle_min_max_deg": [
+        -235.27901829883825,
+        -235.1478766657115
+      ],
+      "angle_peak_first_decision_ms": 340.466,
+      "restore_send_start_ms": 380.5876,
+      "restore_write_completed_ms": 381.2173,
+      "registered_hold_until_ms": 374.1256,
+      "written_reference_count": 19,
+      "baseline_force": {
+        "force_left_N": {
+          "n": 40,
+          "min": 1.8358048799999998,
+          "max": 1.8416888699999998,
+          "median": 1.8387468749999998,
+          "span": 0.005883990000000061,
+          "sample_sd": 0.0014889092153966461
+        },
+        "force_right_N": {
+          "n": 40,
+          "min": 1.8132495849999999,
+          "max": 1.8181529099999998,
+          "median": 1.8152109149999998,
+          "span": 0.004903324999999903,
+          "sample_sd": 0.0011472480180152954
+        }
+      },
+      "baseline_angle": {
+        "q_measured_deg": {
+          "n": 5,
+          "min": -235.1478766657115,
+          "max": -235.1478766657115,
+          "median": -235.1478766657115,
+          "span": 0.0,
+          "sample_sd": 3.1776437161565096e-14
+        }
+      },
+      "fixed_force": {
+        "force_left_N": {
+          "n": 151,
+          "min": 1.6337878899999998,
+          "max": 1.8416888699999998,
+          "median": 1.82992089,
+          "span": 0.20790098,
+          "sample_sd": 0.06631699903395226
+        },
+        "force_right_N": {
+          "n": 151,
+          "min": 1.611232595,
+          "max": 1.8181529099999998,
+          "median": 1.8073655949999998,
+          "span": 0.20692031499999985,
+          "sample_sd": 0.06633577229171515
+        }
+      },
+      "fixed_angle": {
+        "q_measured_deg": {
+          "n": 19,
+          "min": -235.27901829883825,
+          "max": -235.1478766657115,
+          "median": -235.1478766657115,
+          "span": 0.13114163312675942,
+          "sample_sd": 0.050393349281766815
+        }
+      },
+      "final_force_source_ms": 379.2961,
+      "final_force_L_R": [
+        1.6514398599999998,
+        1.628884565
+      ],
+      "final_minus_local_median_L_R": [
+        -0.18730701500000002,
+        -0.18632634999999986
+      ],
+      "last_50ms_median_minus_local_median_L_R": [
+        -0.19319100499999986,
+        -0.19319100499999986
+      ]
+    },
+    "close": {
+      "request": "6b363659dc2c4b819e258caed4bcb275",
+      "decision_ns": 364966329981100,
+      "planned_step_deg": 0.05,
+      "written_deg": -235.0916688164972,
+      "base_deg": -235.1416658012217,
+      "start_state": {
+        "left_N": 1.8377662099999998,
+        "right_N": 1.8142302499999998,
+        "measured_close_deg": -235.1478766657115,
+        "trend_left_N_s": 0.05674684921360169,
+        "trend_right_N_s": 0.05674684921360169,
+        "lead_deg": 0.006210864489787582
+      },
+      "local_median_angle_L_R": [
+        -235.1478766657115,
+        1.8358048799999998,
+        1.8132495849999999
+      ],
+      "source_100ms_angle_L_R": [
+        -235.1478766657115,
+        1.8436502,
+        1.8210949049999998
+      ],
+      "delta_100ms_angle_L_R": [
+        0.0,
+        0.007845320000000156,
+        0.007845319999999933
+      ],
+      "baseline_count_angle_force": [
+        6,
+        40
+      ],
+      "write_ms": 1.2434,
+      "receipt_ms": 1.5811,
+      "owner_receipt_ms": 1.5852,
+      "force_source_ms": 98.9778,
+      "force_arrival_ms": 99.1141,
+      "angle_rx_ms": 100.2401,
+      "angle_observed_ms": 100.2795,
+      "matched_labels": {
+        "20": {
+          "delta_L_R_angle": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "force_source_ms": 18.9377,
+          "angle_rx_ms": 20.0791,
+          "force_arrival_ms": 19.0785,
+          "angle_available_ms": 20.1169
+        },
+        "100": {
+          "delta_L_R_angle": [
+            0.005883990000000061,
+            0.006864654999999997,
+            0.0
+          ],
+          "force_source_ms": 98.9778,
+          "angle_rx_ms": 100.2401,
+          "force_arrival_ms": 99.1141,
+          "angle_available_ms": 100.2795
+        },
+        "200": {
+          "delta_L_R_angle": [
+            0.016671305000000025,
+            0.01863263500000012,
+            0.0
+          ],
+          "force_source_ms": 198.8445,
+          "angle_rx_ms": 200.0992,
+          "force_arrival_ms": 198.9415,
+          "angle_available_ms": 200.1357
+        }
+      },
+      "registered_start_L_R_angle": [
+        1.8377662099999998,
+        1.8142302499999998,
+        -235.1478766657115
+      ],
+      "angle_first_changed": {
+        "receive_ns": 364966710330900,
+        "decision_relative_ms": 380.3498,
+        "write_relative_ms": 379.1064,
+        "code_change": 1,
+        "angle_deg": -235.12601972685704
+      },
+      "angle_max_abs_signed_deg": 0.021856938854455166,
+      "angle_max_abs_signed_codes": 1,
+      "angle_min_max_deg": [
+        -235.1478766657115,
+        -235.12601972685704
+      ],
+      "angle_peak_first_decision_ms": 380.3498,
+      "restore_send_start_ms": 401.4418,
+      "restore_write_completed_ms": 402.8238,
+      "registered_hold_until_ms": 387.0434,
+      "written_reference_count": 20,
+      "baseline_force": {
+        "force_left_N": {
+          "n": 40,
+          "min": 1.832862885,
+          "max": 1.8387468749999998,
+          "median": 1.8358048799999998,
+          "span": 0.005883989999999839,
+          "sample_sd": 0.0013777271626669917
+        },
+        "force_right_N": {
+          "n": 40,
+          "min": 1.8112882549999998,
+          "max": 1.8152109149999998,
+          "median": 1.8132495849999999,
+          "span": 0.003922659999999967,
+          "sample_sd": 0.0011496635621943637
+        }
+      },
+      "baseline_angle": {
+        "q_measured_deg": {
+          "n": 6,
+          "min": -235.1478766657115,
+          "max": -235.1478766657115,
+          "median": -235.1478766657115,
+          "span": 0.0,
+          "sample_sd": 0.0
+        }
+      },
+      "fixed_force": {
+        "force_left_N": {
+          "n": 160,
+          "min": 1.8338435499999999,
+          "max": 1.8730701499999998,
+          "median": 1.8529665174999999,
+          "span": 0.03922659999999989,
+          "sample_sd": 0.011238165416356097
+        },
+        "force_right_N": {
+          "n": 160,
+          "min": 1.8112882549999998,
+          "max": 1.8514955199999998,
+          "median": 1.8309015549999998,
+          "span": 0.04020726500000005,
+          "sample_sd": 0.011355740485436625
+        }
+      },
+      "fixed_angle": {
+        "q_measured_deg": {
+          "n": 20,
+          "min": -235.1478766657115,
+          "max": -235.12601972685704,
+          "median": -235.1478766657115,
+          "span": 0.021856938854455166,
+          "sample_sd": 0.006727423832255966
+        }
+      },
+      "final_force_source_ms": 399.1667,
+      "final_force_L_R": [
+        1.8720894849999998,
+        1.8514955199999998
+      ],
+      "final_minus_local_median_L_R": [
+        0.03628460500000008,
+        0.03824593499999995
+      ],
+      "last_50ms_median_minus_local_median_L_R": [
+        0.03432327500000021,
+        0.034323274999999986
+      ]
+    }
+  },
+  "sha256": {
+    "session.json": "0e1c4d0ce299f83c7d9ac1499c4e02ea536e577cb995566688316f6eb6ca9a43",
+    "probe_requests.jsonl": "54cfb882767c147df7e29c75bd7405422ec1e070bd6a16ea29018539fcb172f3",
+    "stream\\manifest.json": "fda22c1eb25edd152958847940296f21109e0d5b739da1aa77fa9ab9355fc05f",
+    "stream\\control.jsonl": "c70eb43a96b1484a7482a2ad1b85583843a30cd970a69a268b1388d82062da06",
+    "stream\\raw_force.jsonl": "69a6f966fbbe010aecabbd4885ac1cfaa047efb2a1d0b3fc5285dceed483ef62",
+    "report\\attempts.csv": "62f9ae4b8dc8cfeb95d611cda43a58aac6da024d259b804929d478b655c928a1",
+    "report\\time_alignment.csv": "a6efa8f4d1a57aa9fc1cc402ed764414e8998ddd84d1365f503d13d3b83d8319",
+    "report\\paired_responses.csv": "1ccbb0626280e515878422b853e0fb843af71e46ec1cdaa5d82e2c76eb41a9b4",
+    "report\\responses.csv": "f1c224783fd02724e490460b2b3430068a7dfdc56fdd8578b1d3318e9f80ad1f",
+    "report\\tables\\fe0f7dfd-9f53-43b0-9f6f-b7e47bcc3b08\\export.json": "8615deb33dac1cafb15ab0df6b852c6bd871d1161fa2bd162d4082b5e7ff80fa",
+    "report\\tables\\fe0f7dfd-9f53-43b0-9f6f-b7e47bcc3b08\\ticks.parquet": "957693f769eb8d67b2eeeaca89d3d546160da29e5e0b6a0cd0132a951da52b8d",
+    "report\\tables\\fe0f7dfd-9f53-43b0-9f6f-b7e47bcc3b08\\native_force.parquet": "677e423165dd405c080a00256532e84fed70e8e25a223f5437cd901086dc9f36"
+  },
+  "artifact_sha256": {
+    "plot.py": "d4d91735a858785d87fed4e75599b84c80e49f2d20d2144cfcc62fb6b85d4dde",
+    "audit.py": "efd80fe3085a534944868fc2026e9a9090440601e867a5013c82ff80ba3309af",
+    "probe04.png": "6bbd8600bf3d1b5cb8f28dbd74b0a92030dc2cb2bc083685a2501466440ff85e",
+    "probe04.pdf": "fb7014a0cf1360ecd1ada37e9c38eb0cfa86a24b1909399243947fbf9d2fde4e"
+  }
+}

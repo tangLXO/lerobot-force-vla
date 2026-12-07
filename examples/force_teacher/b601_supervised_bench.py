@@ -133,6 +133,9 @@ def run(output, *, execute=False, reviewed_config=None, live=None):
     )
     if live is not None and getattr(live, "recording", None) is not None:
         result["recording"] = live.recording
+    final_rl = manifest.get("metadata", {}).get("rl_final")
+    if isinstance(final_rl, dict):
+        result["rl_final"] = final_rl
     if config.student is not None and manifest and (config.trace_root / "control.jsonl").is_file():
         from lerobot.force_student.deployment_report import summarize_deployment
 

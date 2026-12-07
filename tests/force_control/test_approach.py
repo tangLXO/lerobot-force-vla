@@ -38,37 +38,35 @@ def test_closure_uses_requested_speed_actual_dt_and_only_submitted_reference(sig
     assert p.q_candidate_deg == pytest.approx(sign * (0.81 + 2 * dt))
 
 
-def test_mean_force_switch_is_one_way_and_preserves_contact_p_increment():
+def test_mean_force_switch_is_one_way_and_defers_feedback():
     teacher = approach_teacher()
     submit(teacher, teacher.propose(inputs(0.1)))
     p = teacher.propose(inputs(0.2, right=0.8))  # Mean exactly equals threshold.
     assert teacher.phase == ControlPhase.APPROACH  # Proposal is pure.
     assert p.next_phase == ControlPhase.FORCE_TRACK
-    assert p.delta_p_deg == pytest.approx(-0.1 * (0.5 - 0.1))
-    assert p.delta_i_deg == pytest.approx(4 * 0.02 * 0.5)
+    assert p.delta_i_deg == p.delta_p_deg == 0
     assert p.delta_raw_deg == pytest.approx(0)
     submit(teacher, p)
     p = teacher.propose(inputs(0.1, q=p.q_candidate_deg))
     assert p.phase == p.next_phase == ControlPhase.FORCE_TRACK
     assert p.delta_i_deg == pytest.approx(4 * 0.02 * 0.9)
-    assert p.delta_p_deg == pytest.approx(-0.1 * (0.1 - 0.5))
+    assert p.delta_p_deg == pytest.approx(-teacher.config.kp_deg_per_N * (0.1 - 0.5))
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
 @pytest.mark.parametrize("dt", [0.01, 0.02, 0.037])
-def test_approach_p_slows_before_threshold_and_caps_rebound_closure(sign, dt):
+def test_approach_speed_is_independent_of_subthreshold_force_changes(sign, dt):
     teacher = approach_teacher(sign)
     first = teacher.propose(inputs(0.1, dt=dt))
     submit(teacher, first)
     rising = teacher.propose(inputs(0.3, dt=dt, q=first.q_candidate_deg))
     assert rising.next_phase == ControlPhase.APPROACH
-    assert rising.delta_i_deg == 0
-    assert rising.delta_p_deg == pytest.approx(-0.02)
-    assert rising.delta_raw_deg == pytest.approx(2 * dt - 0.02)
-    assert sign * (rising.q_candidate_deg - first.q_candidate_deg) == pytest.approx(2 * dt - 0.02)
+    assert rising.delta_i_deg == rising.delta_p_deg == 0
+    assert rising.delta_raw_deg == pytest.approx(2 * dt)
+    assert sign * (rising.q_candidate_deg - first.q_candidate_deg) == pytest.approx(2 * dt)
     submit(teacher, rising)
     falling = teacher.propose(inputs(0.1, dt=dt, q=rising.q_candidate_deg))
-    assert falling.delta_p_deg == pytest.approx(0.02)
+    assert falling.delta_p_deg == 0
     assert falling.delta_raw_deg == pytest.approx(2 * dt)
     assert falling.u_raw_deg_s == pytest.approx(2)
     submit(teacher, falling)
@@ -78,14 +76,11 @@ def test_approach_p_slows_before_threshold_and_caps_rebound_closure(sign, dt):
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_approach_p_can_open_but_existing_opening_limit_remains(sign):
+def test_contact_reset_respects_existing_opening_limit(sign):
     teacher = approach_teacher(sign)
-    teacher.update_config(replace(teacher.config, kp_deg_per_N=1))
-    first = teacher.propose(inputs(0.1))
-    submit(teacher, first)
-    inp = inputs(0.3, q=first.q_candidate_deg)
+    inp = inputs(0.6, q=sign * 0.16, measured=0)
     proposal = teacher.propose(inp)
-    assert proposal.next_phase == ControlPhase.APPROACH
+    assert proposal.next_phase == ControlPhase.FORCE_TRACK
     assert proposal.delta_raw_deg == pytest.approx(-0.16)
     safety = SafetySupervisor(SafetyConfig.fake(acceleration_limit_deg_s2=None), sign)
     decision = safety.apply(inp, proposal)
@@ -94,14 +89,14 @@ def test_approach_p_can_open_but_existing_opening_limit_remains(sign):
     assert sign * (decision.q_after_safety_deg - inp.q_prev_sent_deg) == pytest.approx(-0.1)
 
 
-def test_proposals_do_not_consume_approach_p_history_or_accumulate_unsent_positions():
+def test_approach_proposals_do_not_accumulate_unsent_positions():
     teacher = approach_teacher()
     submit(teacher, teacher.propose(inputs(0.1)), q=0.03)
     unsubmitted = teacher.propose(inputs(0.2, q=0.03))
-    assert unsubmitted.delta_p_deg == pytest.approx(-0.01)
+    assert unsubmitted.delta_p_deg == 0
     newer = teacher.propose(inputs(0.4, q=0.03))
-    assert newer.delta_p_deg == pytest.approx(-0.03)
-    assert newer.q_candidate_deg == pytest.approx(0.04)
+    assert newer.delta_p_deg == 0
+    assert newer.q_candidate_deg == pytest.approx(0.07)
     submit(teacher, newer, q=0.035)  # Owner reports its final limited/encoded position.
     repeated = teacher.propose(inputs(0.4, q=0.035))
     assert repeated.delta_p_deg == 0
@@ -121,10 +116,11 @@ def test_position_hold_and_release_ignore_force_history_after_approach():
     assert released.delta_raw_deg == pytest.approx(-teacher.config.release_speed_deg_s * 0.02)
 
 
-def test_already_contacting_starts_ip_without_one_constant_speed_step():
+def test_already_contacting_starts_with_reset_only():
     teacher = approach_teacher()
     p = teacher.propose(inputs(1.0))
     assert p.next_phase == ControlPhase.FORCE_TRACK
+    assert p.feedback_stage == "reset"
     assert p.q_candidate_deg == 0
 
 

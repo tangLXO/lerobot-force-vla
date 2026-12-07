@@ -1,0 +1,15 @@
+{
+  "all_frozen_vs_prior_max_deg": 1.4260764503393197e-05,
+  "total_s42": {
+    "replayed_development_windows": 498,
+    "max_deg": 1.8127217389363182e-06,
+    "sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6"
+  },
+  "total_s43": {
+    "replayed_development_windows": 498,
+    "max_deg": 1.7240039269506013e-06,
+    "sha256": "32261cef209a6dc4d4dde1e4d57b182043ed156f21bcb36aa2f852fdb4ee730b"
+  },
+  "five_matched_training_orders_per_seed": true,
+  "all_six_force_channels_zero_in_no_force_export": true
+}

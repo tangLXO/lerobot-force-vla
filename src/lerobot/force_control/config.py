@@ -64,6 +64,8 @@ class TeacherConfig:
     kp_deg_per_N: float | None = None
     ki_deg_per_N_s: float | None = None
     integral_deadband_N: float = 0.0
+    setpoint_gain_deg_per_N: float = 0.0
+    p_force_filter_tau_s: float = 0.0
     gripper_follow_speed_deg_s: float | None = None
     contact_force_threshold_N: float | None = None
     release_speed_deg_s: float | None = None
@@ -80,6 +82,8 @@ class TeacherConfig:
             finite_number(name, getattr(self, name), minimum=0)
         for name in ("kp_deg_per_N", "ki_deg_per_N_s", "integral_deadband_N"):
             finite_number(name, getattr(self, name), minimum=0)
+        finite_number("setpoint_gain_deg_per_N", self.setpoint_gain_deg_per_N, minimum=0)
+        finite_number("p_force_filter_tau_s", self.p_force_filter_tau_s, minimum=0)
         if self.target_min_N > self.target_max_N:
             raise ValueError("target range must be ordered and nonnegative")
         self.validate_target(self.force_target_N)
@@ -121,6 +125,14 @@ def _decode_teacher_config(raw_value, path):
     """Read legacy YAML/JSON while the dataclass and all new output stay canonical."""
     try:
         canonical = canonicalize_teacher_fields(raw_value)
+        if "setpoint_weight" in canonical:
+            if "setpoint_gain_deg_per_N" in canonical:
+                raise ValueError("Conflicting legacy setpoint_weight and setpoint_gain_deg_per_N")
+            weight = finite_number("setpoint_weight", canonical.pop("setpoint_weight"), minimum=0)
+            if weight > 1:
+                raise ValueError("setpoint_weight must be <= 1")
+            kp = finite_number("kp_deg_per_N", canonical.get("kp_deg_per_N"), minimum=0)
+            canonical["setpoint_gain_deg_per_N"] = finite_number("setpoint_gain_deg_per_N", weight * kp)
     except ValueError as exc:
         raise DecodingError(path, str(exc)) from exc
     return decode_dataclass(TeacherConfig, canonical, path)

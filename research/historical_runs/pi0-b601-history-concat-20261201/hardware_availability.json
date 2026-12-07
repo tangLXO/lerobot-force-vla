@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-12-01T21:16:54.0415227+08:00",
+  "configured_follower": "COM22",
+  "configured_leader": "COM23",
+  "configured_ttl_ms": 200.0,
+  "enumerated_ports": [
+    "COM14",
+    "COM19",
+    "COM21",
+    "COM22",
+    "COM23",
+    "COM3",
+    "COM4",
+    "COM5",
+    "COM6"
+  ],
+  "configured_follower_enumerated": true,
+  "configured_leader_enumerated": true,
+  "check": "read-only OS serial enumeration",
+  "motor_sends_by_this_experiment": 0
+}

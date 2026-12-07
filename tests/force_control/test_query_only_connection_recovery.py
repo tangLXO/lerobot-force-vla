@@ -298,6 +298,45 @@ def test_prestart_feedback_failure_requires_complete_readonly_trace_closure(pane
     assert {file: (file.read_bytes(), file.stat().st_mtime_ns) for file in before} == before
 
 
+@pytest.mark.parametrize("change", [None, "motion", "incomplete_audit", "hash", "open_transport"])
+def test_prestart_sensor_failure_uses_exact_query_closure_for_both_desktops(panel, prestart_trace, change):
+    import b601_session_support
+
+    result, path = prestart_trace["result"], prestart_trace["path"]
+    result["errors"] = ["SensorDataUnavailableError: X518Sensor has no valid causal sample"]
+    result["config"]["runtime"]["joint_names"] = ["gripper"]
+    result["shutdown_evidence"]["fault_disposition"]["reason"] = "X518Sensor has no valid causal sample"
+    row = prestart_trace["rows"][0]
+    row["phase_before"] = "ARMED"
+    if change == "motion":
+        row["send_status"] = "submitted"
+        row["q_sent_deg"] = -239.0
+        row["submitted_action"] = {"gripper.pos": -239.0}
+    elif change == "incomplete_audit":
+        row["device_io_evidence"]["complete"] = False
+    elif change == "open_transport":
+        result["shutdown_evidence"]["transport_closed"] = False
+    write_trace_closure(prestart_trace)
+    if change == "hash":
+        manifest_path = path.parent / "stream/manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"]["control.jsonl"]["sha256"] = "0" * 64
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    before = {
+        file: (file.read_bytes(), file.stat().st_mtime_ns)
+        for file in path.parent.rglob("*")
+        if file.is_file()
+    }
+    for implementation in (panel, b601_session_support):
+        assert implementation.query_only_connection_failure(result) is False
+        assert implementation.exit_confirmation(result, log_path=path) is (change is None)
+        summary = implementation.stop_report(result, path)["summary"]
+        if change is None:
+            assert "未提交使能或运动命令" in summary and "串口已关闭" in summary
+            assert "已观察夹爪失能" not in summary
+    assert all((file.read_bytes(), file.stat().st_mtime_ns) == original for file, original in before.items())
+
+
 def test_trace_closure_accepts_empty_or_contiguous_shutdown_tail(panel, prestart_trace):
     result = prestart_trace["result"]
     events = prestart_trace["rows"][0]["device_io_evidence"]["events"]

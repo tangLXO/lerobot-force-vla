@@ -1,0 +1,85 @@
+--- a/src/lerobot/scripts/lerobot_train.py
++++ b/src/lerobot/scripts/lerobot_train.py
+@@ -94,6 +94,7 @@
+ else:
+     PeftModel = None
+ 
++import stage6_observer
+ from .lerobot_eval import eval_policy_all
+ from .teacher_training_budget import TeacherTrainingBudget, teacher_update_horizon
+ 
+@@ -348,6 +349,7 @@
+         batch_size=cfg.batch_size,
+         shuffle=shuffle and not cfg.dataset.streaming,
+         sampler=sampler,
++        generator=torch.Generator().manual_seed(cfg.seed),
+         pin_memory=device_type == "cuda",
+         drop_last=False,
+         collate_fn=collate_fn,
+@@ -587,7 +589,7 @@
+     if cfg.resume:
+         step = resume_before_prepare(cfg)  # step + RNG only; sharded state loads after prepare
+ 
+-    dataloader, eval_dataloader = make_dataloaders(cfg, dataset, eval_dataset, step, parallel_dims)
++    dataloader, eval_dataloader = stage6_observer.fit_loader(cfg,dataset,eval_dataset,step,lambda: make_dataloaders(cfg,dataset,eval_dataset,step,parallel_dims))
+ 
+     # --- prepare & resume phase 2 ---------------------------------------------------------------
+     # The FSDP wrap-unit class names resolve right before prepare: user override, else the
+@@ -610,6 +612,8 @@
+     if teacher_view and is_main_process():
+         teacher_budget = TeacherTrainingBudget.restore(cfg.checkpoint_path if cfg.resume else None, step)
+         teacher_log = teacher_budget.new_log(cfg.output_dir)
++
++    observer=stage6_observer.setup(cfg,dataset,eval_dataset,accelerator.unwrap_model(policy),optimizer,lr_scheduler,teacher_budget,preprocessor,postprocessor,step)
+ 
+     # --- auxiliaries (after the core assembly, per the construction-order contract) -------------
+     sample_weighter = None
+@@ -767,7 +771,7 @@
+         if teacher_budget is not None:
+             lrs_before = [group["lr"] for group in optimizer.param_groups]
+ 
+-        train_tracker, _ = update_policy(
++        train_tracker, observed_parts = update_policy(
+             train_tracker,
+             policy,
+             batch,
+@@ -801,11 +805,12 @@
+                 optimizer,
+                 lr_scheduler,
+             )
++        end_diagnostic=observer.record(step,train_tracker,observed_parts)
+         if is_main_process():
+             progbar.update(1)
+         train_tracker.step()
+         is_log_step = cfg.log_freq > 0 and step % cfg.log_freq == 0
+-        is_saving_step = should_save_checkpoint(step, cfg.save_freq, cfg.steps)
++        is_saving_step = stage6_observer.MODE == 'extend' and step == 1000
+         is_env_eval_step = cfg.env_eval_freq > 0 and step % cfg.env_eval_freq == 0
+         is_eval_step = cfg.eval_steps > 0 and eval_dataloader is not None and step % cfg.eval_steps == 0
+ 
+@@ -895,6 +900,11 @@
+                     wandb_logger.log_policy(checkpoint_dir)
+             accelerator.wait_for_everyone()
+ 
++        if end_diagnostic:
++            progbar.close()
++            accelerator.end_training()
++            return
++
+         if cfg.env and is_env_eval_step:
+             if is_main_process():
+                 step_id = get_step_identifier(step, cfg.steps)
+--- a/src/lerobot/datasets/teacher_action_view.py
++++ b/src/lerobot/datasets/teacher_action_view.py
+@@ -128,7 +128,10 @@
+ 
+     def __getitem__(self, index):
+         part, frame = self._locate(index)
+-        return self.project_sample(self.parts[part][frame])
++        item=self.project_sample(self.parts[part][frame])
++        from stage6_observer import on_read
++        on_read(self,index)
++        return item
+ 
+     def frame_task_indices(self):
+         return np.repeat(self.task_indices, [len(indices) for indices in self.starts])

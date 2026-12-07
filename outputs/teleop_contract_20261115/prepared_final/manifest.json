@@ -1,0 +1,523 @@
+{
+  "complete": true,
+  "source_manifest": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared\\manifest.json",
+  "source_manifest_sha256": "dacac125e4664f891d25ad56f996e1e067c7932ab573f14931a502e63fb71dd5",
+  "claim": "Offline cache/contract validation only; no training or hardware validation.",
+  "episodes": [
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "5bb41f37-25b6-46ec-bf03-f0fd87aa957a",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl",
+      "source_sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+      "source_mtime_ns": 1793693488380351600,
+      "rows": 918,
+      "supervised": 917,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "cfa41abc-2061-47a8-9fb0-7727aa0b661f",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl",
+      "source_sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+      "source_mtime_ns": 1793693521359087000,
+      "rows": 1536,
+      "supervised": 1535,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "d4b708a1-3983-4bbb-a09b-34797eba5225",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl",
+      "source_sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+      "source_mtime_ns": 1793693465196916900,
+      "rows": 2525,
+      "supervised": 2524,
+      "alignment_rows": 4,
+      "supervised_alignment": 4,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "0be99e64-489c-41ac-a941-d4b46821d3e9",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl",
+      "source_sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+      "source_mtime_ns": 1793693076516639000,
+      "rows": 3801,
+      "supervised": 3800,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl",
+      "source_sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+      "source_mtime_ns": 1793693234454444500,
+      "rows": 3741,
+      "supervised": 3740,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_reference_velocity",
+      "episode_uid": "a54c6473-5daa-4b27-a599-1dc488ff9954",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl",
+      "source_sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+      "source_mtime_ns": 1793693150710189900,
+      "rows": 2381,
+      "supervised": 2380,
+      "alignment_rows": 8,
+      "supervised_alignment": 8,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "5bb41f37-25b6-46ec-bf03-f0fd87aa957a",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl",
+      "source_sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+      "source_mtime_ns": 1793693488380351600,
+      "rows": 918,
+      "supervised": 917,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "cfa41abc-2061-47a8-9fb0-7727aa0b661f",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl",
+      "source_sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+      "source_mtime_ns": 1793693521359087000,
+      "rows": 1536,
+      "supervised": 1535,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "d4b708a1-3983-4bbb-a09b-34797eba5225",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl",
+      "source_sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+      "source_mtime_ns": 1793693465196916900,
+      "rows": 2525,
+      "supervised": 2524,
+      "alignment_rows": 4,
+      "supervised_alignment": 4,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "0be99e64-489c-41ac-a941-d4b46821d3e9",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl",
+      "source_sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+      "source_mtime_ns": 1793693076516639000,
+      "rows": 3801,
+      "supervised": 3800,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl",
+      "source_sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+      "source_mtime_ns": 1793693234454444500,
+      "rows": 3741,
+      "supervised": 3740,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "base5_measured_offset",
+      "episode_uid": "a54c6473-5daa-4b27-a599-1dc488ff9954",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl",
+      "source_sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+      "source_mtime_ns": 1793693150710189900,
+      "rows": 2381,
+      "supervised": 2380,
+      "alignment_rows": 8,
+      "supervised_alignment": 8,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "5bb41f37-25b6-46ec-bf03-f0fd87aa957a",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl",
+      "source_sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+      "source_mtime_ns": 1793693488380351600,
+      "rows": 918,
+      "supervised": 917,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "cfa41abc-2061-47a8-9fb0-7727aa0b661f",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl",
+      "source_sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+      "source_mtime_ns": 1793693521359087000,
+      "rows": 1536,
+      "supervised": 1535,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "d4b708a1-3983-4bbb-a09b-34797eba5225",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl",
+      "source_sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+      "source_mtime_ns": 1793693465196916900,
+      "rows": 2525,
+      "supervised": 2524,
+      "alignment_rows": 4,
+      "supervised_alignment": 4,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "0be99e64-489c-41ac-a941-d4b46821d3e9",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl",
+      "source_sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+      "source_mtime_ns": 1793693076516639000,
+      "rows": 3801,
+      "supervised": 3800,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl",
+      "source_sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+      "source_mtime_ns": 1793693234454444500,
+      "rows": 3741,
+      "supervised": 3740,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_reference_velocity",
+      "episode_uid": "a54c6473-5daa-4b27-a599-1dc488ff9954",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl",
+      "source_sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+      "source_mtime_ns": 1793693150710189900,
+      "rows": 2381,
+      "supervised": 2380,
+      "alignment_rows": 8,
+      "supervised_alignment": 8,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "5bb41f37-25b6-46ec-bf03-f0fd87aa957a",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\5bb41f37-25b6-46ec-bf03-f0fd87aa957a\\control.jsonl",
+      "source_sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0",
+      "source_mtime_ns": 1793693488380351600,
+      "rows": 918,
+      "supervised": 917,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "cfa41abc-2061-47a8-9fb0-7727aa0b661f",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\cfa41abc-2061-47a8-9fb0-7727aa0b661f\\control.jsonl",
+      "source_sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55",
+      "source_mtime_ns": 1793693521359087000,
+      "rows": 1536,
+      "supervised": 1535,
+      "alignment_rows": 3,
+      "supervised_alignment": 3,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "d4b708a1-3983-4bbb-a09b-34797eba5225",
+      "run_uids": [
+        "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103\\teacher\\d4b708a1-3983-4bbb-a09b-34797eba5225\\control.jsonl",
+      "source_sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf",
+      "source_mtime_ns": 1793693465196916900,
+      "rows": 2525,
+      "supervised": 2524,
+      "alignment_rows": 4,
+      "supervised_alignment": 4,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "0be99e64-489c-41ac-a941-d4b46821d3e9",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\0be99e64-489c-41ac-a941-d4b46821d3e9\\control.jsonl",
+      "source_sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89",
+      "source_mtime_ns": 1793693076516639000,
+      "rows": 3801,
+      "supervised": 3800,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\35fcff7e-a7ad-4073-9bf6-5b0683c39ec3\\control.jsonl",
+      "source_sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c",
+      "source_mtime_ns": 1793693234454444500,
+      "rows": 3741,
+      "supervised": 3740,
+      "alignment_rows": 7,
+      "supervised_alignment": 7,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    },
+    {
+      "contract": "trend7_measured_offset",
+      "episode_uid": "a54c6473-5daa-4b27-a599-1dc488ff9954",
+      "run_uids": [
+        "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+      ],
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103\\teacher\\a54c6473-5daa-4b27-a599-1dc488ff9954\\control.jsonl",
+      "source_sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1",
+      "source_mtime_ns": 1793693150710189900,
+      "rows": 2381,
+      "supervised": 2380,
+      "alignment_rows": 8,
+      "supervised_alignment": 8,
+      "exclusions": {
+        "invalid teleop observation; history cleared": 1
+      },
+      "max_target_roundtrip_error_deg": 0.0
+    }
+  ],
+  "contracts": [
+    {
+      "name": "base5_reference_velocity",
+      "contract": "teleop_contact_v1",
+      "inputs": "base5",
+      "features": [
+        "force_mean_N",
+        "force_target_N",
+        "force_difference_N",
+        "intent_error_deg",
+        "reference_lead_deg"
+      ],
+      "output": "reference_velocity",
+      "action_unit": "deg/s",
+      "positive_direction": "close",
+      "history": 20,
+      "leader_max_age_ms": 150.0,
+      "max_gap_ms": 60.0,
+      "trend": "least_squares_last_5_unique_source_timestamps;singleton_zero"
+    },
+    {
+      "name": "base5_measured_offset",
+      "contract": "teleop_contact_v1",
+      "inputs": "base5",
+      "features": [
+        "force_mean_N",
+        "force_target_N",
+        "force_difference_N",
+        "intent_error_deg",
+        "reference_lead_deg"
+      ],
+      "output": "measured_offset",
+      "action_unit": "deg",
+      "positive_direction": "close",
+      "history": 20,
+      "leader_max_age_ms": 150.0,
+      "max_gap_ms": 60.0,
+      "trend": "least_squares_last_5_unique_source_timestamps;singleton_zero"
+    },
+    {
+      "name": "trend7_reference_velocity",
+      "contract": "teleop_contact_v1",
+      "inputs": "trend7",
+      "features": [
+        "force_mean_N",
+        "force_target_N",
+        "force_difference_N",
+        "intent_error_deg",
+        "reference_lead_deg",
+        "force_slope_N_s",
+        "intent_velocity_deg_s"
+      ],
+      "output": "reference_velocity",
+      "action_unit": "deg/s",
+      "positive_direction": "close",
+      "history": 20,
+      "leader_max_age_ms": 150.0,
+      "max_gap_ms": 60.0,
+      "trend": "least_squares_last_5_unique_source_timestamps;singleton_zero"
+    },
+    {
+      "name": "trend7_measured_offset",
+      "contract": "teleop_contact_v1",
+      "inputs": "trend7",
+      "features": [
+        "force_mean_N",
+        "force_target_N",
+        "force_difference_N",
+        "intent_error_deg",
+        "reference_lead_deg",
+        "force_slope_N_s",
+        "intent_velocity_deg_s"
+      ],
+      "output": "measured_offset",
+      "action_unit": "deg",
+      "positive_direction": "close",
+      "history": 20,
+      "leader_max_age_ms": 150.0,
+      "max_gap_ms": 60.0,
+      "trend": "least_squares_last_5_unique_source_timestamps;singleton_zero"
+    }
+  ],
+  "source_integrity_verified": true
+}

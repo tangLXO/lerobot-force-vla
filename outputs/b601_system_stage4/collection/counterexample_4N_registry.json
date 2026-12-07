@@ -1,0 +1,171 @@
+{
+  "counterfactual": "Known contaminated 4 N proposal used only to verify rejection",
+  "strict_unseen_N": 4.0,
+  "frozen_model_sha256": [
+    "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6"
+  ],
+  "weights": {
+    "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9": {
+      "weight_path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+      "parents": [],
+      "source_complete": true,
+      "exposure": [
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "previous_student_valid_history_slots_by_N",
+            "run006_initial/train"
+          ],
+          "stage": "initialization"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "previous_student_valid_history_slots_by_N",
+            "run006_initial/train"
+          ],
+          "stage": "normalization"
+        }
+      ],
+      "trial_sources": [
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_system_stage4\\collection\\ancestry_trials.json",
+          "sha256": "6ddbc03783f7a58dc8829021346e38c56dd935c7df2c3899846c4ca74b47b0d9",
+          "json_keys": [
+            "base"
+          ],
+          "identity": "run_uid"
+        }
+      ]
+    },
+    "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d": {
+      "weight_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\models\\force_student\\force_feedback_20261117\\force.pt",
+      "parents": [
+        "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9"
+      ],
+      "source_complete": true,
+      "exposure": [
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "previous_student_valid_history_slots_by_N",
+            "nov17_paired_adaptation/train"
+          ],
+          "stage": "training"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "previous_student_valid_history_slots_by_N",
+            "nov17_paired_adaptation/validation"
+          ],
+          "stage": "development"
+        }
+      ],
+      "trial_sources": [
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_system_stage4\\collection\\ancestry_trials.json",
+          "sha256": "6ddbc03783f7a58dc8829021346e38c56dd935c7df2c3899846c4ca74b47b0d9",
+          "json_keys": [
+            "paired_training"
+          ],
+          "identity": "run_uid"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_system_stage4\\collection\\ancestry_trials.json",
+          "sha256": "6ddbc03783f7a58dc8829021346e38c56dd935c7df2c3899846c4ca74b47b0d9",
+          "json_keys": [
+            "paired_development"
+          ],
+          "identity": "run_uid"
+        }
+      ]
+    },
+    "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6": {
+      "weight_path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\total_s42.pt",
+      "parents": [
+        "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d"
+      ],
+      "source_complete": true,
+      "exposure": [
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "new_student_valid_history_target_sets_N",
+            "multicontact/train"
+          ],
+          "stage": "training"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage3\\force_exposure.json",
+          "sha256": "f3a6d7db2829ab794aecf7cfd0af458d1395db80801057525737fd5871fc485c",
+          "json_keys": [
+            "new_student_valid_history_target_sets_N",
+            "multicontact/held_out"
+          ],
+          "stage": "development"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\bottle_step_receipt.json",
+          "sha256": "0cc40ec62f08557c69075ec75afb939bd2a6ed9df61f03db9178158e916fe4d5",
+          "json_keys": [
+            "development_effective_targets_N"
+          ],
+          "stage": "development"
+        }
+      ],
+      "trial_sources": [
+        {
+          "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\protocol.json",
+          "sha256": "3e1c9be0b5409214eb0087b2ef7ac5ce6e31e6974282dd330328e51e0b570479",
+          "json_keys": [
+            "train_runs"
+          ],
+          "identity": "run_uid"
+        },
+        {
+          "path": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\protocol.json",
+          "sha256": "3e1c9be0b5409214eb0087b2ef7ac5ce6e31e6974282dd330328e51e0b570479",
+          "json_keys": [
+            "dev_runs"
+          ],
+          "identity": "run_uid"
+        }
+      ]
+    }
+  },
+  "trials": [
+    {
+      "episode_uid": "791a1d3b-8ae6-4f88-b777-5ebf4cfc6886",
+      "run_uid": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "session_id": "historical-20261119-campaign",
+      "trial_id": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "role": "development",
+      "control_sha256": "148fb452d1557b6932adffba81bc98e980c3f49df34eec3139754f56d643a635",
+      "frames_sha256": "0ca99c4df1dd0d27342f265a40e2df3964327af71d07a1d11beb6cebae3e21b9"
+    },
+    {
+      "episode_uid": "b2c85449-9889-4ff7-bc95-aa05abd52577",
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "session_id": "historical-20261119-campaign",
+      "trial_id": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "role": "development",
+      "control_sha256": "f265af08fc5d528f92bb399233bbc182ff4b7a6d9e83a5f6e40420be0bc3d44d",
+      "frames_sha256": "04856e505193443cc5ae1bf0916a4076af8828e22727a286fb301dd4ea85b9e5"
+    },
+    {
+      "episode_uid": "a7244a0d-c226-4ffb-8ad4-21d7d2696411",
+      "run_uid": "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+      "session_id": "historical-20261119-campaign",
+      "role": "sealed",
+      "trial_id": "deda5a3d-0f49-4b6b-8ab2-8614288a47b0",
+      "control_sha256": "883835b65809f75a133d84ec7eaf2c96ec016189130c63189c8a183699af1cd5",
+      "frames_sha256": "f9684da90ead95fb17ff22415bb22ba359baace748a8221f5ed838a26722a035"
+    }
+  ]
+}

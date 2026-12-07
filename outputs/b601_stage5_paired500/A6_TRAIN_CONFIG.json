@@ -1,0 +1,98 @@
+{
+  "dataset": {
+    "repo_id": "local/b601_stage5",
+    "root": "/cluster/home/USER/work/force-vla/data/b601_demos",
+    "teacher_pilot_index": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/source/examples/force_teacher/teacher_pilot_index.json",
+    "held_out_run_uids": [
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
+    ],
+    "teacher_action_view": "arm6",
+    "teacher_window_manifest": "/cluster/home/USER/work/force-vla/runs/b601-stage5-native-20261202/data/windows.csv",
+    "video_backend": "pyav",
+    "image_transforms": {
+      "enable": false
+    },
+    "use_imagenet_stats": false
+  },
+  "policy": {
+    "type": "pi0",
+    "pretrained_path": "/cluster/home/USER/work/force-vla/pretrained/pi0_base",
+    "text_tokenizer_name": "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "train_expert_only": true,
+    "freeze_vision_encoder": true,
+    "chunk_size": 50,
+    "n_action_steps": 50,
+    "num_inference_steps": 10,
+    "max_state_dim": 32,
+    "max_action_dim": 32,
+    "use_relative_actions": true,
+    "relative_exclude_joints": [],
+    "strict_input_features": true,
+    "require_pretrained_weights": true,
+    "input_features": {
+      "observation.images.base_0_rgb": {
+        "type": "VISUAL",
+        "shape": [
+          3,
+          480,
+          640
+        ]
+      },
+      "observation.images.left_wrist_0_rgb": {
+        "type": "VISUAL",
+        "shape": [
+          3,
+          480,
+          640
+        ]
+      },
+      "observation.state": {
+        "type": "STATE",
+        "shape": [
+          7
+        ]
+      }
+    },
+    "output_features": {
+      "action": {
+        "type": "ACTION",
+        "shape": [
+          6
+        ]
+      }
+    },
+    "image_resolution": [
+      224,
+      224
+    ],
+    "compile_model": false,
+    "gradient_checkpointing": false,
+    "push_to_hub": false
+  },
+  "rename_map": {
+    "observation.images.front": "observation.images.base_0_rgb",
+    "observation.images.wrist": "observation.images.left_wrist_0_rgb"
+  },
+  "batch_size": 2,
+  "num_workers": 0,
+  "steps": 500,
+  "seed": 417,
+  "output_dir": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6",
+  "wandb": {
+    "enable": false
+  },
+  "job_name": "paired500_A6",
+  "eval_steps": 0,
+  "env_eval_freq": 0,
+  "save_freq": 0,
+  "log_freq": 10,
+  "accelerator": {
+    "mixed_precision": "no",
+    "gradient_accumulation": {
+      "steps": 1
+    }
+  }
+}

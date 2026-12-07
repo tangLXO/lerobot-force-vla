@@ -1,0 +1,17 @@
+{
+  "version": "dual-timescale-action-1.0.0",
+  "real_data": "stage7 pilot 1.0.0, eight complete train recordings and two previously used 5 N development recordings, valid successful feedback increments only",
+  "source_unit": "close-positive degrees per decision relative to the last successful host command",
+  "seeds": [42, 43, 44],
+  "steps": 500,
+  "batch": 128,
+  "lr": 0.0003,
+  "optimizer": "identical shared AdamW and SmoothL1",
+  "capacity": "S0-S4 and equal-modal slow ablation use 72 slots, 128 SiLU, 128 SiLU, one scalar; S5 retains archived 23-slot readout with inactive gain slot",
+  "reuse": "frozen S1 current_s*, S2 short_trend_s*, S3 force_200ms_s*, SLOW slope_window_base_s*, S5 B2_s*; fit S4 missing, and S0 to match 72-slot random initialization (also score the archived 23-slot B0 as a sensitivity reference)",
+  "comparison": "S4 uses the same first 68 features as SLOW and appends three fast trend/support slots. S3 sees only current and 200 ms ordered force beyond common base. All current models have identical C0 force and feedback permission.",
+  "endpoints": "per-recording all-tick and equal initial loading/stable hold; report mean across seeds with individual values, class confusion with deadband 0.02 degree, conditional active and opposite-direction counts, per event and gain",
+  "promotion": "Keep the dual-scale interpretation only if each of the same at least two seeds on both development recordings lowers equal-phase MAE versus S2, S3 and SLOW, preserves equal-phase three-way direction accuracy for those comparisons, and the all-tick error does not rise by more than 5 percent relative to the respective comparator. Keep S5 and archived GRUs as separate references.",
+  "timing": "CPU single thread, batch one. Report encoder, preencoded model and combined p50/p95/p99 over warmed individual calls. Archive GRU model-only timing separately.",
+  "stop": "fixed named candidates and seeds; no six-window sweep, new recurrent training, objective search or robot execution"
+}

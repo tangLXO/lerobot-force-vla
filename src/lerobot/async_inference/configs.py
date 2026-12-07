@@ -138,6 +138,9 @@ class RobotClientConfig:
     fps: int = field(default=DEFAULT_FPS, metadata={"help": "Frames per second"})
 
     # Aggregate function configuration (CLI-compatible)
+    rename_map: dict[str, str] = field(default_factory=dict)
+    always_process_observations: bool = False
+
     aggregate_fn_name: str = field(
         default="weighted_average",
         metadata={"help": f"Name of aggregate function to use. Options: {list(AGGREGATE_FUNCTIONS.keys())}"},
@@ -200,4 +203,6 @@ class RobotClientConfig:
             "task": self.task,
             "debug_visualize_queue_size": self.debug_visualize_queue_size,
             "aggregate_fn_name": self.aggregate_fn_name,
+            "rename_map": self.rename_map,
+            "always_process_observations": self.always_process_observations,
         }

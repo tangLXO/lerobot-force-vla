@@ -1,0 +1,8 @@
+{
+  "intent": "Frozen before receiving independent third-party prompts. No training or rule updates on those prompts.",
+  "L0_and_L2_resolver_ast_sha256": "45b19a8a0ec3387604ffdbe2d7f9184916ac43963daffa1ef6bce02afd811f0a",
+  "L1_source_ast_sha256": "17035fca00142a74c53a18d458c8cde4580e3d1bbdb3e6addb19bcd6cd600f6c",
+  "L1_weights_sha256": "da6472ee0c282f8a8741b5f0ced420bded0c0cdd7a5804c6fccec6fe672a9464",
+  "L2_weights_sha256": "2885bbc937ffaf0161c94eeba748d4d89b0d7571a27120b6cb9768a3a283f583",
+  "main_cases_sha256": "481781c55d044ed097a058ebfb0f431bfbca5ad6594e5e8ebe5ef5245364d2f3"
+}

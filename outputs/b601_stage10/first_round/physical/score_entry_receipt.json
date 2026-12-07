@@ -1,0 +1,79 @@
+{
+  "supported_triplet": {
+    "argv": [
+      "uv",
+      "run",
+      "--no-sync",
+      "--with",
+      "matplotlib>=3.10.3,<4",
+      "python",
+      "examples/force_student/first_round_physical.py",
+      "--score",
+      "outputs\\b601_stage10\\software\\contact_triplet",
+      "--output",
+      "C:\\Users\\BEAR\\AppData\\Local\\Temp\\b601_first_score_dp3wwcky\\score"
+    ],
+    "exit": 0,
+    "readback_site_scoring_protocol": null,
+    "stored_result": "outputs\\b601_stage10\\first_round\\physical\\probe_readback\\report.json",
+    "sha256": "bcec2ee1e017917b3b5a1b742e805c83c754db434cdb5d3afb31693e2efdd580",
+    "identical_bytes": true
+  },
+  "four_software": {
+    "argv": [
+      "uv",
+      "run",
+      "--no-sync",
+      "python",
+      "examples/force_student/first_round_physical.py",
+      "--score",
+      "outputs\\b601_stage10\\verification\\ip",
+      "outputs\\b601_stage10\\verification\\adaptive_ip",
+      "outputs\\b601_stage10\\verification\\student",
+      "outputs\\b601_stage10\\verification\\bc",
+      "--output",
+      "C:\\Users\\BEAR\\AppData\\Local\\Temp\\b601_first_score_r9gv3gxs\\score",
+      "--site",
+      "C:\\Users\\BEAR\\AppData\\Local\\Temp\\b601_first_score_r9gv3gxs\\readback-site.json"
+    ],
+    "exit": 0,
+    "readback_site_scoring_protocol": "outputs\\b601_stage10\\first_round\\scoring\\mock_only.protocol.json",
+    "stored_result": "outputs\\b601_stage10\\first_round\\scoring\\four_software_traces\\pilot_scores.json",
+    "sha256": "131522d309f687d28b6e870f0191358a630784329748afc531d5ef863ae9b989",
+    "identical_bytes": true
+  },
+  "real_complete_and_abort": {
+    "argv": [
+      "uv",
+      "run",
+      "--no-sync",
+      "python",
+      "examples/force_student/first_round_physical.py",
+      "--score",
+      "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R01_balanced\\85ee52bc8a6e4872a2e97eb8288bce43\\run",
+      "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R09_balanced\\48d90de0bac54bcea4c85a5c46452a33\\run",
+      "--output",
+      "C:\\Users\\BEAR\\AppData\\Local\\Temp\\b601_first_score_xywplujr\\score",
+      "--site",
+      "C:\\Users\\BEAR\\AppData\\Local\\Temp\\b601_first_score_xywplujr\\readback-site.json"
+    ],
+    "exit": 0,
+    "readback_site_scoring_protocol": "outputs\\b601_stage10\\first_round\\scoring\\historical_readback.protocol.json",
+    "stored_result": "outputs\\b601_stage10\\first_round\\scoring\\historical_readback\\pilot_scores.json",
+    "sha256": "dcfae1b2e5b488c360ab6708f150264b7700546e905a0f8402852e23aff17772",
+    "identical_bytes": true
+  },
+  "probe_report_overlay": {
+    "argv": [
+      "uv",
+      "run",
+      "--no-sync",
+      "--with",
+      "matplotlib>=3.10.3,<4",
+      "python",
+      "-c",
+      "from importlib.metadata import version; print(version(\"matplotlib\"))"
+    ],
+    "matplotlib": "3.11.1"
+  }
+}

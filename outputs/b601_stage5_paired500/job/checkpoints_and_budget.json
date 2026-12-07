@@ -1,0 +1,82 @@
+{
+  "gpu_budget_seconds": 2700,
+  "allocated_seconds": 1114,
+  "gpu_hours": 0.30944444444444447,
+  "queue_seconds": 602.0,
+  "allocations": [
+    {
+      "job": "1896286",
+      "status": "FAILED",
+      "node": "h002",
+      "allocated_seconds": 486,
+      "queue_seconds": 96.0
+    },
+    {
+      "job": "1896368",
+      "status": "COMPLETED",
+      "node": "h003",
+      "allocated_seconds": 628,
+      "queue_seconds": 506.0
+    }
+  ],
+  "checkpoints": [
+    {
+      "arm": "A6",
+      "step": 50,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6/checkpoints/000050",
+      "bytes": 10198986203,
+      "logical_parameter_sha256": "2613b1c352ddfceae45b88b9e0c5b6f4a76644e81180262a56f1e8cca2129471",
+      "adam_sha256": "188c36a1f0f0c3fcf8d7c8bc98badba3c711e421bf48d743bcb47cd981d7d9e8",
+      "local_tokenizer_check": true
+    },
+    {
+      "arm": "A6",
+      "step": 300,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6/checkpoints/000300",
+      "bytes": 10198986578,
+      "logical_parameter_sha256": "f7a5a945710aaf24ec9c8f788d1ae1b7793679fd4181bbd36e7c141fe7f09f3d",
+      "adam_sha256": "ff82f6158226fc02e74ff5016a6035c73d70e376cd7747effbc8c4f3d7957ed5",
+      "local_tokenizer_check": true,
+      "model_file_sha256": "c7fd47546d54dfcabb6ea86cae90a0dc3bdc03035e2f1756aaf32de7513a4622"
+    },
+    {
+      "arm": "A6",
+      "step": 500,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A6/checkpoints/000500",
+      "bytes": 10198986549,
+      "logical_parameter_sha256": "dd8988211585f257eb6a870d2a19063c3a090e3a67309483c1df8b2099ee3203",
+      "adam_sha256": "e9baeedce73b6af11ffbf4fcf8d24f8d91d3c43b3cdae30c57a39baa4be4e0e3",
+      "local_tokenizer_check": true,
+      "model_file_sha256": "43af461083929eab52ce322006fcb09d7618203dc73922c088af0614b7cc34ca"
+    },
+    {
+      "arm": "A7",
+      "step": 50,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A7/checkpoints/000050",
+      "bytes": 10198986433,
+      "logical_parameter_sha256": "3d8e606d4af44edb66f3f1d7f656f11d83acbda48fb2840b1744c7ac75b6ec01",
+      "adam_sha256": "f77ffd36137366dbdba5f59979c290040d27d57820a3f58bc8d2ed57b2e868ef",
+      "local_tokenizer_check": true
+    },
+    {
+      "arm": "A7",
+      "step": 300,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A7/checkpoints/000300",
+      "bytes": 10198986808,
+      "logical_parameter_sha256": "2fd833de8945cd119ada3d7068f5c435fa2f084468c7558fadb951b192372654",
+      "adam_sha256": "973643ee9353f0722135186af59e47ddda40bc15b63c63d95106b0b7e0ccfd5c",
+      "local_tokenizer_check": true,
+      "model_file_sha256": "3761a397b16855503f99e6ca400c72e9ff00150c588a333ee7da5829fdc54835"
+    },
+    {
+      "arm": "A7",
+      "step": 500,
+      "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage5-paired500-20261202/training/A7/checkpoints/000500",
+      "bytes": 10198986779,
+      "logical_parameter_sha256": "dc3d22ffd09e5b2444013e56fc34b1083c8cf9791e46d2a32751aae159067921",
+      "adam_sha256": "b93e97a319da6d17811674f871138785b097788e1e3b7a0f520d3b5e2ead727c",
+      "local_tokenizer_check": true,
+      "model_file_sha256": "5e5cdf7b8ce8629d3f688d23299865557eece583ad82bda0397fea45dafed3b4"
+    }
+  ]
+}

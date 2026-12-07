@@ -1,0 +1,14 @@
+{
+  "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+  "mode": "archived_model",
+  "tracker": "source_reference",
+  "measured_lead_deg": 20.0,
+  "clock": "recorded_virtual",
+  "reason": "plan_pose_mismatch",
+  "ticks": 1328,
+  "submitted_ticks": 95,
+  "gru_ticks": 0,
+  "first_stop": 245,
+  "reset": null,
+  "first_open": null
+}

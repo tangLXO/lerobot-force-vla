@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "five_N_last30_raw_range": [
+    4.981287867499999,
+    4.9910945175
+  ],
+  "five_N_last30_raw_samples": 11993,
+  "step_gates": [
+    {
+      "ordinal": 1,
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "pass_gate": true,
+      "coverage_s": 2.9972082,
+      "min_N": 4.981778199999999,
+      "max_N": 4.9861911925
+    },
+    {
+      "ordinal": 3,
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "pass_gate": true,
+      "coverage_s": 2.9974176,
+      "min_N": 9.967479059999999,
+      "max_N": 9.9816987025
+    },
+    {
+      "ordinal": 5,
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "pass_gate": true,
+      "coverage_s": 2.9972344,
+      "min_N": 9.957182077499999,
+      "max_N": 10.029260954999998
+    },
+    {
+      "ordinal": 7,
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "pass_gate": true,
+      "coverage_s": 2.9973966,
+      "min_N": 9.9758147125,
+      "max_N": 10.001802334999999
+    }
+  ],
+  "qualification_run": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\P04_ip_qualification\\d6d9358902f244979a21ccb2ad5c3571\\run",
+  "note": "All prescribed gates passed. 10->1 final entry still ranges 4.63-19.84 s; not an optimality or superiority claim."
+}

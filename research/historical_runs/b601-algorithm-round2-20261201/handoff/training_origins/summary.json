@@ -1,0 +1,42 @@
+{
+  "training_diagnostic": {
+    "episodes": 8,
+    "sources": 1040,
+    "pre_origins": 400,
+    "pre_scores": 20000,
+    "pre_positive_runs": 0,
+    "pre_positive_sources": 0,
+    "training_draws_pre_with_future_hold": 4,
+    "runs_with_training_draws_pre_with_future_hold": 3,
+    "far_positive_sources": 0,
+    "far_origins": 240,
+    "pending_at_contact_runs": 0,
+    "post_acquired_within_50": 3,
+    "peak_pre": 0.4484115540981293,
+    "peak_far": 0.42035046219825745
+  },
+  "held_out_validation": {
+    "episodes": 2,
+    "sources": 260,
+    "pre_origins": 100,
+    "pre_scores": 5000,
+    "pre_positive_runs": 0,
+    "pre_positive_sources": 0,
+    "training_draws_pre_with_future_hold": 0,
+    "runs_with_training_draws_pre_with_future_hold": 0,
+    "far_positive_sources": 0,
+    "far_origins": 60,
+    "pending_at_contact_runs": 0,
+    "post_acquired_within_50": 2,
+    "peak_pre": 0.44966891407966614,
+    "peak_far": 0.42215362191200256
+  },
+  "validation": {
+    "original_10step_selected_sources": 260,
+    "full_10step_maxerror": 0.0,
+    "archived_maxerror": 1.1920928955078125e-07,
+    "gpu": "Tesla V100-PCIE-32GB",
+    "job": "1890858",
+    "head": "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89"
+  }
+}

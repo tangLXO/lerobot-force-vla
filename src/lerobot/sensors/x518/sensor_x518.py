@@ -17,7 +17,7 @@ from ..sensor import Sensor, SensorFeature, SensorRecorderLease, SensorSample, S
 from .acquisition import X518Acquisition
 from .configuration_x518 import X518SensorConfig
 from .diagnostics import AcquisitionDiagnostics
-from .process_transport import acquisition_worker
+from .process_transport import _AcquisitionFlag, acquisition_worker
 
 logger = logging.getLogger(__name__)
 
@@ -263,8 +263,8 @@ class X518Sensor(Sensor):
         self._samples = context.Queue(self.config.acquisition_queue_capacity)
         command_read, self._commands = context.Pipe(duplex=False)
         self._status, status_write = context.Pipe(duplex=False)
-        self._process_stop = context.Event()
-        self._protected = context.Event()
+        self._process_stop = _AcquisitionFlag(context)
+        self._protected = _AcquisitionFlag(context)
         self._process = context.Process(
             target=acquisition_worker,
             args=(

@@ -1,0 +1,22 @@
+{
+  "changes": {
+    "src\\lerobot\\force_rl\\learner.py": {
+      "added": 9,
+      "removed": 8
+    },
+    "src\\lerobot\\force_rl\\process.py": {
+      "added": 2,
+      "removed": 2
+    }
+  },
+  "unchanged_hashes": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\learner.py": false,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\model.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\process.py": false,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\online.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\replay.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_rl\\reward.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\tests\\force_rl\\test_learner.py": false,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\b601_capture_parameters.json": true
+  }
+}

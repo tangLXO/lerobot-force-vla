@@ -1,0 +1,565 @@
+{
+  "run_uid": "24d84204-846a-4d0f-b633-e922f9a095ee",
+  "hardware_io_this_diagnosis": false,
+  "source_or_configuration_edits": false,
+  "origin_perf_counter_ns": 72068013451300,
+  "initiating_fault_tick": 19294,
+  "error": "TimeoutError: B601 response arrived after deadline",
+  "timeline_offsets_ms": {
+    "query_budget_deadline": 15.0,
+    "device_events": [
+      {
+        "kind": "query_attempt",
+        "offset_ms": 0.0905,
+        "data_hex": "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      },
+      {
+        "kind": "query_rx",
+        "offset_ms": 41.035,
+        "data_hex": "aa11081700000017574d7ff81c1f1b55"
+      },
+      {
+        "kind": "command_attempt",
+        "offset_ms": 220.2262,
+        "data_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00"
+      },
+      {
+        "kind": "command_rx",
+        "offset_ms": 220.6724,
+        "data_hex": "aa"
+      },
+      {
+        "kind": "command_rx",
+        "offset_ms": 220.7638,
+        "data_hex": "110817000000d757477ff7fe1f1b55"
+      }
+    ],
+    "fault_entry": 41.0994,
+    "emergency_stop_receipt_start": 219.4835,
+    "fault_to_disable_command_attempt": 179.1268,
+    "last_healthy_tick": 19293,
+    "stage_finished": -5639.9553,
+    "learner_saved_receipt_first_observed": -3219.8294
+  },
+  "feedback": {
+    "query_status_code": 1,
+    "disable_status_code": 13,
+    "disabled_feedback_observed": false
+  },
+  "sensor_native_cadence_ms": {
+    "minimum": 1.8802,
+    "maximum": 2.9553
+  },
+  "parent_sensor_publication_gaps": [
+    {
+      "sequence": 154504,
+      "gap_ms": 41.3398,
+      "measurement_offset_ms": 2.5032,
+      "publication_offset_ms": 41.2862
+    },
+    {
+      "sequence": 154505,
+      "gap_ms": 126.1356,
+      "measurement_offset_ms": 4.8916,
+      "publication_offset_ms": 167.4218
+    },
+    {
+      "sequence": 154508,
+      "gap_ms": 49.2353,
+      "measurement_offset_ms": 12.5785,
+      "publication_offset_ms": 216.8932
+    }
+  ],
+  "gc_events_recorded": [
+    {
+      "phase": "start",
+      "perf_ns": 72014557646800,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72014557821800,
+      "generation": 0,
+      "collected": 35
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72018120406900,
+      "generation": 1,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72018120670200,
+      "generation": 1,
+      "collected": 35
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72021682695700,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72021682890500,
+      "generation": 0,
+      "collected": 35
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72025182037200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72025182344200,
+      "generation": 0,
+      "collected": 35
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062457699500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062457899000,
+      "generation": 0,
+      "collected": 27
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062460096400,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062460116900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062465338200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062465373800,
+      "generation": 0,
+      "collected": 18
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062467113900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062467134000,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062469493500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062469526600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062471623300,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062471649200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062476282500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062476359600,
+      "generation": 0,
+      "collected": 18
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062479162900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062479195300,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062481774100,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062481799800,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72062484180500,
+      "generation": 1,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72062484531900,
+      "generation": 1,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068016618600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068022583500,
+      "generation": 0,
+      "collected": 125
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068241938500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068242683800,
+      "generation": 0,
+      "collected": 21
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068284791900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068284879600,
+      "generation": 0,
+      "collected": 203
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068291101900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068291418000,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068321354100,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068321550200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068351764500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068351977200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068382278400,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068382483600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068415994500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068416140400,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068446574600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068446919900,
+      "generation": 0,
+      "collected": 35
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068475910600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068476108600,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068505269700,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068505467900,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068535088800,
+      "generation": 1,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068536100400,
+      "generation": 1,
+      "collected": 4
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068565649500,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068565767200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068659971400,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068667026900,
+      "generation": 0,
+      "collected": 43
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068699451000,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068699698100,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068729427000,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068729664800,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068760651000,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068760887200,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "start",
+      "perf_ns": 72068791256800,
+      "generation": 0,
+      "collected": 0
+    },
+    {
+      "phase": "stop",
+      "perf_ns": 72068791384200,
+      "generation": 0,
+      "collected": 0
+    }
+  ],
+  "offline_fault_order": {
+    "hardware_io": false,
+    "actual_source_methods_used": true,
+    "stop_called_while_mock_unsubscribe_blocked": false,
+    "event_order": [
+      "controller_fault",
+      "safety_fault",
+      "unsubscribe_enter",
+      "unsubscribe_exit",
+      "invalidate_reference",
+      "emergency_stop"
+    ],
+    "limit": "Verifies the dependency, not the duration of the original unsubscribe."
+  },
+  "offline_save_probe": [
+    {
+      "operation": "baseline_200ms_wait",
+      "duration_ms": 200.3544,
+      "heartbeat_max_gap_ms": 2.1467,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "raw_4096_to_pylist_0",
+      "duration_ms": 4.485,
+      "heartbeat_max_gap_ms": 4.5206,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "raw_4096_to_pylist_1",
+      "duration_ms": 3.3283,
+      "heartbeat_max_gap_ms": 3.3657,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "raw_4096_to_pylist_2",
+      "duration_ms": 3.1799,
+      "heartbeat_max_gap_ms": 4.193,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "sync_4096_to_pylist_0",
+      "duration_ms": 2.678,
+      "heartbeat_max_gap_ms": 2.7032,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "sync_4096_to_pylist_1",
+      "duration_ms": 2.6059,
+      "heartbeat_max_gap_ms": 2.632,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "sync_4096_to_pylist_2",
+      "duration_ms": 4.1045,
+      "heartbeat_max_gap_ms": 5.1278,
+      "heartbeat_gaps_over_15ms": 0
+    },
+    {
+      "operation": "capture_logical_evidence_read_only",
+      "duration_ms": 156.8879,
+      "heartbeat_max_gap_ms": 17.6792,
+      "heartbeat_gaps_over_15ms": 5
+    },
+    {
+      "operation": "main_dataset_save_19009_frames",
+      "duration_ms": 244.0275,
+      "heartbeat_max_gap_ms": 15.7372,
+      "heartbeat_gaps_over_15ms": 12
+    },
+    {
+      "operation": "main_dataset_finalize",
+      "duration_ms": 6.4705,
+      "heartbeat_max_gap_ms": 1.601,
+      "heartbeat_gaps_over_15ms": 0
+    }
+  ],
+  "original_dataset_tree_and_mtimes_preserved_by_probe": true,
+  "conclusions": {
+    "confirmed": [
+      "The first failure was a query observed after its 15 ms absolute deadline.",
+      "Parent sensor publication stalled while native child measurements continued.",
+      "Fault handling waits for sensor unsubscribe before attempting motor disable.",
+      "Same-process Dataset save can delay another Python thread beyond the query budget in an offline replay.",
+      "Status 13 was observed in disable feedback after the initial query overrun; disable was not confirmed."
+    ],
+    "leading_hypothesis": "Same-process Sidecar finalization contended with the Owner and sensor receiver; blocking pre-disable unsubscribe amplified the communication gap.",
+    "unresolved": [
+      "No native serial/ETW or thread-stack trace exists for the original 41 ms query overrun.",
+      "The exact save operation and GIL, OS scheduling, lock, USB contributions cannot be separated retrospectively.",
+      "The original 178 ms pre-emergency-stop interval has no unsubscribe entry/exit timestamps.",
+      "Offline save reproduces budget violations, not the full original 41/126/179 ms sequence."
+    ]
+  },
+  "saved_run_errors": [
+    "RuntimeError: invalid_joint_feedback; joint_error: TimeoutError: B601 response arrived after deadline",
+    "RuntimeError: B601 fault disposition unconfirmed at disconnect: RuntimeError: Unexpected gripper drive status after command"
+  ],
+  "evidence_sha256": {
+    "outputs\\force_teacher_tuning\\66ce5b40aea443b0974d2b4cf9160705\\run\\stream\\control.jsonl": "e83d80e6db76c684ebaad609b2fa52cd7d8bac4f840241ccdc60a212bd316f53",
+    "outputs\\force_teacher_tuning\\66ce5b40aea443b0974d2b4cf9160705\\run\\stream\\raw_force.jsonl": "08f5822642fefa56c735a2c923c1ec347a901ff663a4d48ec03a8f2f600879bd",
+    "outputs\\force_teacher_tuning\\66ce5b40aea443b0974d2b4cf9160705\\run\\stream\\manifest.json": "d9a195679678a4102fcc741999ecfa5e476424e94856418ecbee8348b7ea99de",
+    "outputs\\force_teacher_tuning\\66ce5b40aea443b0974d2b4cf9160705\\run\\result.json": "0d40609aa219b3d9bf12c8897be0234360bbd63753d9d416292f4dba7fc2133a",
+    "src\\lerobot\\force_control\\runtime.py": "879e16e3d09518ddac8c0df447a429ba27b72851637dcc8e17ea0913a00f54dd",
+    "src\\lerobot\\force_rl\\sidecar.py": "1121bfb173015a06a2331638a377a25516b12371e35085f32917ba6c3105c3d5",
+    "src\\lerobot\\sensors\\x518\\sensor_x518.py": "4775eb343d421fd5b50513cf58db7d0c8f92ba8bd2f63705f32b4874272d0986"
+  }
+}

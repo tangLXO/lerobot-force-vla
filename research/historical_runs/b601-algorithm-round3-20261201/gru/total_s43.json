@@ -1,0 +1,10 @@
+{
+  "variant": "total",
+  "seed": 43,
+  "base_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "epoch": 16,
+  "weights_sha256": "32261cef209a6dc4d4dde1e4d57b182043ed156f21bcb36aa2f852fdb4ee730b",
+  "order_sha256": "9dd70070b68e12db513927c267ede75061972c36c990507489f7ce2dd192aed6",
+  "seconds": 2.379933299991535,
+  "cpu_export_max_diff_deg": 2.0630969238322194e-05
+}

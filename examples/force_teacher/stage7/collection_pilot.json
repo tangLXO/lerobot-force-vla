@@ -1,0 +1,65 @@
+{
+  "schema": "stage7_collection_plan_v1",
+  "seed": 417,
+  "sessions": {
+    "pilot-01": {"role": "development"},
+    "pilot-02": {"role": "development"},
+    "train-future": {"role": "train"},
+    "sealed-future": {"role": "sealed"}
+  },
+  "objects": {
+    "lookalike-01": {"appearance_pair": "pair-1", "contact_class": "hard"},
+    "lookalike-02": {"appearance_pair": "pair-1", "contact_class": "soft"},
+    "held-instance": {"appearance_pair": "future", "contact_class": "unknown"}
+  },
+  "conditions": {
+    "center": {"grasp_point": "center marked by photograph", "orientation": "matched vertical axis", "support": "marked work surface"},
+    "offset": {"grasp_point": "second marked region", "orientation": "matched vertical axis", "support": "marked work surface"}
+  },
+  "holdout": {"objects": {"held-instance": "sealed"}, "conditions": {"offset": "sealed"}},
+  "targets_N": {"common": null, "alternate": null},
+  "teacher_profiles": {"historical_A_example": {"kp_deg_per_N": 2.5, "ki_deg_per_N_s": 12.0}},
+  "recovery_qc": {"band_N": 0.5, "baseline_s": 0.2, "return_dwell_s": 0.2, "horizon_s": 2.0, "max_gap_s": 0.045},
+  "tasks": [
+    {
+      "id": "hard-full", "family": "A", "object_id": "lookalike-01", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-01": 1, "pilot-02": 1},
+      "required_phases": ["approach", "grasp", "loading", "lift", "carry", "placing", "release"], "required_recovery": []
+    },
+    {
+      "id": "soft-full", "family": "A", "object_id": "lookalike-02", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-01": 1, "pilot-02": 1},
+      "required_phases": ["approach", "grasp", "loading", "lift", "carry", "placing", "release"], "required_recovery": []
+    },
+    {
+      "id": "hard-loading", "family": "B", "object_id": "lookalike-01", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-01": 1},
+      "required_phases": ["fixed_loading", "fixed_dwell", "fixed_unloading"], "required_recovery": []
+    },
+    {
+      "id": "soft-loading", "family": "B", "object_id": "lookalike-02", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-02": 1},
+      "required_phases": ["fixed_loading", "fixed_dwell", "fixed_unloading"], "required_recovery": []
+    },
+    {
+      "id": "hard-under", "family": "B", "object_id": "lookalike-01", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-02": 1},
+      "required_phases": ["steady_hold"], "required_recovery": ["under"]
+    },
+    {
+      "id": "soft-under", "family": "B", "object_id": "lookalike-02", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-01": 1},
+      "required_phases": ["steady_hold"], "required_recovery": ["under"]
+    },
+    {
+      "id": "hard-over", "family": "B", "object_id": "lookalike-01", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-01": 1},
+      "required_phases": ["steady_hold"], "required_recovery": ["over"]
+    },
+    {
+      "id": "soft-over", "family": "B", "object_id": "lookalike-02", "contact_condition_id": "center",
+      "target": "common", "teacher": "historical_A_example", "counts": {"pilot-02": 1},
+      "required_phases": ["steady_hold"], "required_recovery": ["over"]
+    }
+  ]
+}

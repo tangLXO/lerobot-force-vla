@@ -1,0 +1,164 @@
+"""Attribute Owner faults to proposals without duplicating replay termination."""
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from lerobot.force_control.types import ControlPhase
+from lerobot.force_rl.config import RLConfig
+from lerobot.force_rl.observations import STATE_FEATURES, Observation
+from lerobot.force_rl.online import Action, OnlineControl
+from lerobot.sensors import SensorSample
+
+_MS = 1_000_000
+
+
+def _control():
+    baseline = SimpleNamespace(version="bc", contract={})
+    deployment = SimpleNamespace(version="deployment", contract={"sac_updates": 2, "warmup_updates": 1})
+    learner = SimpleNamespace(
+        progress={},
+        status={},
+        saved=None,
+        learning=SimpleNamespace(value=0),
+        actor_learning=SimpleNamespace(value=0),
+    )
+    control = OnlineControl(RLConfig(), baseline, deployment, learner, "test_object")
+    control.target = (3, 0, 1)
+    control.contact_since = 0
+    control.stage = "train"
+    for sequence in range(16):
+        control.observe_raw(
+            SensorSample(
+                timestamp_ns=sequence * 2 * _MS,
+                sequence=sequence,
+                values={"left.normal_force": 3.0, "right.normal_force": 3.0},
+            )
+        )
+    state = np.zeros(len(STATE_FEATURES), dtype=np.float32)
+    state[6] = 1.0
+    observation = Observation(np.asarray([[3, 3, 0, 0, 1]], dtype=np.float32), state)
+    control.pending = Action(observation, 1.0, 2 * _MS, control.target, "train", submitted=0.9)
+    return control, observation
+
+
+def test_intertick_fault_terminates_the_preceding_submitted_proposal():
+    control, _ = _control()
+    row = {"communication_only": True, "decision_anchor_ns": 30 * _MS}
+    messages = control.finish_tick(row, 30 * _MS, 30 * _MS, "left_force_hard_limit")
+    transition = messages[0][1][0]
+    assert transition.action_ns == 2 * _MS
+    assert transition.submitted_speed_deg_s == 0.9
+    assert transition.terminated and not transition.bootstrap
+    assert transition.reward == -2030
+    assert transition.next_observation is None
+    assert row["rl_reward"][0]["fault_timestamp_ns"] == 30 * _MS
+
+    repeat = {"decision_anchor_ns": 31 * _MS}
+    assert control.finish_tick(repeat, 31 * _MS, 30 * _MS, "left_force_hard_limit") == []
+    assert "rl_reward" not in repeat
+
+
+def test_safety_rejection_terminates_the_current_proposal_without_inventing_submission():
+    control, observation = _control()
+    control.observation = observation
+    control.current = Action(observation, -3.0, 26 * _MS, control.target, "train")
+    row = {"decision_anchor_ns": 26 * _MS, "rl_safety_rejection": "tracking_error"}
+    messages = control.finish_tick(row, 28 * _MS, 28 * _MS, "tracking_error")
+    first, second = (value[0] for _, value in messages)
+    assert first.action_ns == 2 * _MS and first.bootstrap
+    assert second.action_ns == 26 * _MS and second.terminated
+    assert second.submitted_speed_deg_s is None
+    assert second.action == -0.001
+    assert second.reward == -2030
+
+
+@pytest.mark.parametrize("command", ["pause", "finish"])
+def test_end_of_training_keeps_a_real_final_observation_and_disables_learning(command):
+    control, observation = _control()
+    control.observation = observation
+    assert control.request(command) is None
+    row = {"decision_anchor_ns": 26 * _MS}
+    if command == "pause":
+        row["send_start_ns"] = 27 * _MS
+    messages = control.finish_tick(row, 28 * _MS, None, None)
+    transition, learn, _ = messages[0][1]
+    assert transition.truncated and transition.bootstrap
+    assert transition.next_observation is observation
+    assert not learn and not control.learner.learning.value
+    if command == "finish":
+        assert [kind for kind, _ in messages] == ["transition", "save"]
+
+
+def test_shadow_confirmation_is_bound_to_the_selected_policy():
+    control, _ = _control()
+    assert control.staged_policy is None
+    control.shadow_verified.add(control.deployment.version)
+    assert control.request("bc")
+    assert control.request("deploy") is None
+    assert control.request("shadow_bc") is None
+    assert control.shadow_policy is control.bc
+    control.shadow_verified.add(control.bc.version)
+    assert control.request("bc") is None
+
+
+def test_warmup_schedules_targets_without_actor_updates_and_requires_explicit_enable():
+    control, observation = _control()
+    exploration = SimpleNamespace(version="bc:explore", contract={})
+    control.exploration_policy = exploration
+    control.active_policy = exploration
+    control.target = (5, 0, 1)
+    control.learner.status = {"updates": 1000, "warmup": False}
+    teacher = SimpleNamespace(
+        config=SimpleNamespace(force_target_N=5, contact_force_threshold_N=0.1),
+        phase=ControlPhase.FORCE_TRACK,
+    )
+    teacher.set_target = lambda target: setattr(teacher.config, "force_target_N", target)
+    runtime = SimpleNamespace(event=None, controller=teacher)
+    control.before_proposal(runtime, 3_000 * _MS, SimpleNamespace(mean_N=5))
+    assert teacher.config.force_target_N == 1  # Scheduler no longer waits for a learned snapshot.
+    assert control._policy() is exploration
+    control.staged_policy = SimpleNamespace(
+        version="sac:1100", contract={"sac_updates": 1100, "warmup_updates": 1000, "sac_actor_updates": 0}
+    )
+    assert control._evaluation_sac_policy() is None
+    control.observation = observation
+    control.finish_tick({"decision_anchor_ns": 26 * _MS}, 28 * _MS, None, None)
+    assert control.learner.learning.value and not control.learner.actor_learning.value
+    assert control.request("enable_actor") is None
+    control.finish_tick({"decision_anchor_ns": 30 * _MS}, 30 * _MS, None, None)
+    assert control.learner.actor_learning.value
+    control.request("pause")
+    control.finish_tick({"decision_anchor_ns": 31 * _MS}, 31 * _MS, None, None)
+    assert not control.learner.learning.value and not control.learner.actor_learning.value
+
+
+def test_train_schedule_preserves_repeated_targets_for_descending_steps():
+    control, _ = _control()
+    teacher = SimpleNamespace(
+        config=SimpleNamespace(force_target_N=3, contact_force_threshold_N=0.1),
+        phase=ControlPhase.FORCE_TRACK,
+    )
+    teacher.set_target = lambda target: setattr(teacher.config, "force_target_N", target)
+    runtime = SimpleNamespace(event=None, controller=teacher)
+    force = SimpleNamespace(mean_N=3)
+    hold_ns = round(control.settings.target_hold_s * 1e9)
+    targets = []
+    for step in range(1, 12):
+        runtime.event = None
+        control.before_proposal(runtime, step * hold_ns, force)
+        targets.append(control.target[0])
+
+    assert targets == [1, 3, 5, 7, 10, 1, 10, 7, 5, 3, 1]
+
+
+def test_actor_enable_rejected_before_warmup_and_reset_requires_new_enable():
+    control, _ = _control()
+    control.learner.status = {"warmup": True}
+    assert control.request("enable_actor")
+    assert not control.actor_updates_enabled
+    control.learner.status = {"warmup": False}
+    assert control.request("enable_actor") is None
+    control.reset_reference(35 * _MS, "start")
+    assert not control.actor_updates_enabled

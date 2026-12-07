@@ -97,7 +97,14 @@ class RobotClient:
     prefix = "robot_client"
     logger = get_logger(prefix)
 
-    def __init__(self, config: RobotClientConfig):
+    def __init__(
+        self,
+        config: RobotClientConfig,
+        *,
+        robot: Robot | None = None,
+        observation_provider: Callable[[str, int], TimedObservation] | None = None,
+        action_consumer: Callable[[TimedAction], dict[str, Any]] | None = None,
+    ):
         """Initialize RobotClient with unified configuration.
 
         Args:
@@ -105,8 +112,12 @@ class RobotClient:
         """
         # Store configuration
         self.config = config
-        self.robot = make_robot_from_config(config.robot)
-        self.robot.connect()
+        self._owns_robot = robot is None
+        self.robot = make_robot_from_config(config.robot) if robot is None else robot
+        self._observation_provider = observation_provider
+        self._action_consumer = action_consumer
+        if self._owns_robot:
+            self.robot.connect()
 
         lerobot_features = map_robot_keys_to_lerobot_features(self.robot)
 
@@ -119,6 +130,7 @@ class RobotClient:
             lerobot_features,
             config.actions_per_chunk,
             config.policy_device,
+            rename_map=config.rename_map,
         )
         self.channel = grpc.insecure_channel(
             self.server_address, grpc_channel_options(initial_backoff=f"{config.environment_dt:.4f}s")
@@ -187,7 +199,8 @@ class RobotClient:
         """Stop the robot client"""
         self.shutdown_event.set()
 
-        self.robot.disconnect()
+        if self._owns_robot:
+            self.robot.disconnect()
         self.logger.debug("Robot disconnected")
 
         self.channel.close()
@@ -206,6 +219,7 @@ class RobotClient:
             raise ValueError("Input observation needs to be a TimedObservation!")
 
         start_time = time.perf_counter()
+        obs.metadata["client_send_ns"] = time.perf_counter_ns()
         observation_bytes = pickle.dumps(obs)
         serialize_time = time.perf_counter() - start_time
         self.logger.debug(f"Observation serialization time: {serialize_time:.6f}s")
@@ -240,6 +254,9 @@ class RobotClient:
         aggregate_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] | None = None,
     ):
         """Finds the same timestep actions in the queue and aggregates them using the aggregate_fn"""
+        latest_only = aggregate_fn is None or (
+            aggregate_fn is self.config.aggregate_fn and self.config.aggregate_fn_name == "latest_only"
+        )
         if aggregate_fn is None:
             # default aggregate function: take the latest action
             def aggregate_fn(x1, x2):
@@ -249,7 +266,7 @@ class RobotClient:
         with self.action_queue_lock:
             internal_queue = self.action_queue.queue
 
-        current_action_queue = {action.get_timestep(): action.get_action() for action in internal_queue}
+        current_action_queue = {action.get_timestep(): action for action in internal_queue}
 
         for new_action in incoming_actions:
             with self.latest_action_lock:
@@ -266,13 +283,20 @@ class RobotClient:
 
             # If the new action's timestep is in the current action queue, aggregate it
             # TODO: There is probably a way to do this with broadcasting of the two action tensors
+            previous = current_action_queue[new_action.get_timestep()]
+            metadata = dict(getattr(new_action, "metadata", {}))
+            if not latest_only:
+                old_capture = getattr(previous, "metadata", {}).get("source_capture_ns")
+                new_capture = metadata.get("source_capture_ns")
+                if old_capture is not None and new_capture is not None:
+                    metadata["source_capture_ns"] = min(old_capture, new_capture)
+                    metadata["aggregated"] = True
             future_action_queue.put(
                 TimedAction(
                     timestamp=new_action.get_timestamp(),
                     timestep=new_action.get_timestep(),
-                    action=aggregate_fn(
-                        current_action_queue[new_action.get_timestep()], new_action.get_action()
-                    ),
+                    action=aggregate_fn(previous.get_action(), new_action.get_action()),
+                    metadata=metadata,
                 )
             )
 
@@ -297,6 +321,10 @@ class RobotClient:
                 # Deserialize bytes back into list[TimedAction]
                 deserialize_start = time.perf_counter()
                 timed_actions = pickle.loads(actions_chunk.data)  # nosec
+                receive_ns = time.perf_counter_ns()
+                for timed_action in timed_actions:
+                    timed_action.metadata = dict(getattr(timed_action, "metadata", {}))
+                    timed_action.metadata["client_receive_ns"] = receive_ns
                 deserialize_time = time.perf_counter() - deserialize_start
 
                 # Log device type of received actions
@@ -391,9 +419,12 @@ class RobotClient:
             timed_action = self.action_queue.get_nowait()
         get_end = time.perf_counter() - get_start
 
-        _performed_action = self.robot.send_action(
-            self._action_tensor_to_action_dict(timed_action.get_action())
-        )
+        if self._action_consumer is not None:
+            _performed_action = self._action_consumer(timed_action)
+        else:
+            _performed_action = self.robot.send_action(
+                self._action_tensor_to_action_dict(timed_action.get_action())
+            )
         with self.latest_action_lock:
             self.latest_action = timed_action.get_timestep()
 
@@ -423,23 +454,27 @@ class RobotClient:
             # Get serialized observation bytes from the function
             start_time = time.perf_counter()
 
-            raw_observation: RawObservation = self.robot.get_observation()
-            raw_observation["task"] = task
-
             with self.latest_action_lock:
                 latest_action = self.latest_action
-
-            observation = TimedObservation(
-                timestamp=time.time(),  # need time.time() to compare timestamps across client and server
-                observation=raw_observation,
-                timestep=max(latest_action, 0),
-            )
+            if self._observation_provider is not None:
+                observation = self._observation_provider(task, max(latest_action, 0))
+                raw_observation = observation.get_observation()
+            else:
+                raw_observation: RawObservation = self.robot.get_observation()
+                raw_observation["task"] = task
+                observation = TimedObservation(
+                    timestamp=time.time(),
+                    observation=raw_observation,
+                    timestep=max(latest_action, 0),
+                )
 
             obs_capture_time = time.perf_counter() - start_time
 
             # If there are no actions left in the queue, the observation must go through processing!
             with self.action_queue_lock:
-                observation.must_go = self.must_go.is_set() and self.action_queue.empty()
+                observation.must_go = self.config.always_process_observations or (
+                    self.must_go.is_set() and self.action_queue.empty()
+                )
                 current_queue_size = self.action_queue.qsize()
 
             _ = self.send_observation(observation)

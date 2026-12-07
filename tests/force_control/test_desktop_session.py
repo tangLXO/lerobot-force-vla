@@ -125,6 +125,72 @@ def test_snapshot_keeps_all_original_result_errors_until_cleared(make_controller
     assert controller.snapshot().result_errors == ()
 
 
+def test_final_rl_receipt_retains_fault_and_distinct_saved_artifacts(make_controller, tmp_path):
+    controller = make_controller(start=False)
+    terminal = {
+        "phase": "FAULT",
+        "failure_reason": "rl_contact_lost",
+        "rl": {
+            "stage": "train",
+            "learner": {"updates": 1016},
+            "saved": {
+                "path": "run/rl/last.pt",
+                "deployment_path": "run/rl/deployment.pt",
+            },
+        },
+        "rl_sidecar": {"state": "saved", "frame_count": 1556},
+    }
+    controller._accept_result(
+        {"config": {}, "errors": ["rl_contact_lost"], "rl_final": terminal}, tmp_path / "result.json"
+    )
+    view = controller.snapshot()
+    assert view.telemetry["phase"] == "FAULT"
+    assert view.telemetry["rl"]["saved"]["path"] == "run/rl/last.pt"
+    assert view.telemetry["rl"]["saved"]["deployment_path"] == "run/rl/deployment.pt"
+    assert view.telemetry["rl_sidecar"]["state"] == "saved"
+    terminal["rl"]["saved"]["path"] = "changed"
+    assert view.telemetry["rl"]["saved"]["path"] == "run/rl/last.pt"
+
+
+def test_legacy_rl_result_discovers_checkpoint_files_read_only(make_controller, tmp_path):
+    controller = make_controller(start=False)
+    folder = tmp_path / "legacy/run"
+    (folder / "stream").mkdir(parents=True)
+    (folder / "rl").mkdir()
+    for name in ("last.pt", "deployment.pt"):
+        (folder / "rl" / name).write_bytes(b"file existence is not a save receipt")
+    (folder / "stream/control.jsonl").write_text(
+        json.dumps(
+            {
+                "phase": "FAULT",
+                "failure_reason": "rl_contact_lost",
+                "rl": {"stage": "train", "saved": None},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (folder / "stream/manifest.json").write_text(
+        json.dumps(
+            {
+                "metadata": {"rl_sidecar": {"state": "saved", "frame_count": 20}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    before = {
+        path: (path.read_bytes(), path.stat().st_mtime_ns) for path in folder.rglob("*") if path.is_file()
+    }
+    controller._accept_result({"config": {"rl": {}}, "errors": ["rl_contact_lost"]}, folder / "result.json")
+    view = controller.snapshot()
+    saved = view.telemetry["rl"]["saved"]
+    assert view.telemetry["phase"] == "FAULT" and view.telemetry["rl"]["stage"] == "train"
+    assert saved["evidence"] == "existing_files"
+    assert saved["path"] == str((folder / "rl/last.pt").resolve())
+    assert saved["deployment_path"] == str((folder / "rl/deployment.pt").resolve())
+    assert all((path.read_bytes(), path.stat().st_mtime_ns) == content for path, content in before.items())
+
+
 def test_default_capture_profile_does_not_load_legacy_tuning_values(
     session_module, calibration_path, tmp_path, monkeypatch
 ):
@@ -400,6 +466,117 @@ def test_close_does_not_confirm_exit_with_retained_resources(make_controller):
     assert not controller.closed
     controller._retained.clear()
     wait_for(lambda: controller.closed)
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_released_readonly_resources_allow_recovery_without_confirming_exit(make_controller, combined):
+    controller = make_controller()
+    resource = SimpleNamespace(has_resources=True)
+    entry = (SimpleNamespace(has_resources=False), resource, None) if combined else resource
+    controller._retained.append(entry)
+    controller._exit_confirmed = False
+    controller._changed(state="recovery_required")
+    assert controller.snapshot().capabilities["connect"]
+    assert controller.snapshot().capabilities["recover"]
+    resource.has_resources = False
+    wait_for(lambda: not controller.snapshot().capabilities["connect"])
+    assert not controller._retained
+    assert not controller.snapshot().capabilities["recover"]
+    assert not controller.snapshot().exit_confirmed
+    assert controller.snapshot().capabilities["start"]
+
+
+@pytest.mark.parametrize("failure", ["x518", "serial", "first_close", "delayed_close"])
+def test_monitor_attributes_startup_failure_and_closes_on_same_thread(session_module, monkeypatch, failure):
+    support = importlib.import_module("b601_session_support")
+    closed = []
+
+    class Device:
+        has_resources = False
+        open_attempted = False
+
+        def open(self):
+            self.open_attempted = True
+            if failure == "serial":
+                raise PermissionError("port busy")
+            self.owner = threading.current_thread()
+            self.has_resources = True
+
+        def read_mapping(self, **kwargs):
+            return SimpleNamespace(is_valid=True)
+
+        def close(self):
+            assert threading.current_thread() is self.owner
+            self.has_resources = False
+            closed.append("serial")
+
+    class Sensor:
+        has_resources = False
+        close_attempts = 0
+
+        def connect(self):
+            if failure == "x518":
+                raise TimeoutError("no response")
+            self.owner = threading.current_thread()
+            self.has_resources = True
+
+        def acquire_recorder(self):
+            return object()
+
+        def release_recorder(self, lease):
+            pass
+
+        def disconnect(self):
+            assert threading.current_thread() is self.owner
+            self.close_attempts += 1
+            if (failure == "delayed_close" and self.close_attempts <= 2) or (
+                failure == "first_close" and self.close_attempts == 1
+            ):
+                raise TimeoutError("sensor cleanup timeout")
+            self.has_resources = False
+            closed.append("sensor")
+
+    device, sensor = Device(), Sensor()
+    monkeypatch.setattr(support, "ReadonlyB601Transport", lambda *a, **kw: device)
+    monkeypatch.setattr(support, "X518Sensor", lambda config: sensor)
+    monkeypatch.setattr(support, "sensor_config", lambda _: None)
+    cleanup, retained, stop = {}, [], threading.Event()
+    stop.set()
+    error = {
+        "x518": "X518 连接失败.*B601 串口尚未打开",
+        "serial": "B601 串口 FAKE_PORT 打开失败.*port busy",
+        "delayed_close": "只读资源延迟关闭.*sensor cleanup timeout",
+    }.get(failure)
+
+    def publish(receipt):
+        if not receipt["sensor_closed"]:
+            assert len(retained) == 1 and retained[0][:2] == (device, sensor)
+        cleanup.update(receipt)
+
+    def run_monitor():
+        support.monitor(
+            stop,
+            lambda row: pytest.fail("No feedback expected"),
+            {"port": "FAKE_PORT", "baudrate": 921600, "startup_budget_s": 0.1, "startup_timeout_s": 0.1},
+            SimpleNamespace(require_unchanged=lambda: None),
+            publish,
+            retained=retained,
+        )
+
+    if error:
+        with pytest.raises(RuntimeError, match=error):
+            run_monitor()
+    else:
+        run_monitor()
+    assert device.open_attempted is (failure != "x518")
+    assert cleanup["transport_closed"]
+    assert cleanup["sensor_closed"] and not retained
+    if failure == "first_close":
+        assert closed == ["serial", "sensor"]
+        assert sensor.close_attempts == 2 and len(cleanup["errors"]) == 1
+    if failure == "delayed_close":
+        assert closed == ["serial", "sensor"]
+        assert sensor.close_attempts == 3 and cleanup["handoff_cancelled"]
 
 
 def recovery_receipt(module, port, calibration, *, session_id, fault=None):
@@ -864,8 +1041,10 @@ def test_direct_position_start_checks_before_fake_owner(make_controller, session
     assert controller.snapshot().exit_confirmed
 
 
+@pytest.mark.parametrize("contract", [None, "legacy", "causal_contact_observation_v1"])
+@pytest.mark.parametrize("gripper_only", [False, True])
 def test_real_configuration_build_review_and_fake_owner_start_successfully(
-    make_controller, session_module, complete_values
+    make_controller, session_module, complete_values, tmp_path, contract, gripper_only
 ):
     reviewed, owner_started = [], threading.Event()
 
@@ -876,7 +1055,7 @@ def test_real_configuration_build_review_and_fake_owner_start_successfully(
         reviewed.append(config)
 
     def owner(output, *, reviewed_config, live):
-        assert reviewed and len(reviewed[0].runtime.joint_names) == 7
+        assert reviewed and len(reviewed[0].runtime.joint_names) == (1 if gripper_only else 7)
         document = json.loads(Path(reviewed_config).read_text(encoding="utf-8"))
         owner_started.set()
         assert live.stop.wait(3)
@@ -888,6 +1067,7 @@ def test_real_configuration_build_review_and_fake_owner_start_successfully(
                 "transport_closed": True,
                 "fault_disposition": {
                     "all_joints_disabled_observed": True,
+                    "disabled_feedback_observed": True,
                     "status": "submitted",
                     "error": None,
                 },
@@ -902,6 +1082,7 @@ def test_real_configuration_build_review_and_fake_owner_start_successfully(
         return result
 
     controller = make_controller(
+        gripper_only=gripper_only,
         services={
             "monitor": fake_monitor_with_fresh_reference,
             "review": review,
@@ -912,7 +1093,15 @@ def test_real_configuration_build_review_and_fake_owner_start_successfully(
     assert command(controller, "update_form", {"values": complete_values})["success"]
     assert command(controller, "connect")["success"]
     wait_for(lambda: controller.snapshot().state == "monitoring")
-    result = command(controller, "start", {"confirmed": True})
+    payload = {"confirmed": True, "mode": "approach" if gripper_only else "hybrid"}
+    if contract is not None:
+        checkpoint = tmp_path / "checkpoint.pt"
+        checkpoint.write_bytes(b"Fake owner checks configuration handoff only")
+        deployment = {"checkpoint": str(checkpoint), "mode": "shadow", "history_contract": contract}
+        if contract != "legacy" and not gripper_only:
+            deployment.update(coordinate_token="explicit-fake-coordinates", history_max_gap_ms=60)
+        payload["deployment"] = deployment
+    result = command(controller, "start", payload)
     assert result["success"], result["message"]
     assert owner_started.wait(2)
     wait_for(lambda: controller.snapshot().state == "running")
@@ -920,6 +1109,14 @@ def test_real_configuration_build_review_and_fake_owner_start_successfully(
     assert reviewed[0].teacher.kp_deg_per_N == pytest.approx(0.04)
     assert reviewed[0].b601.control.profiles[-1].mode == "force_pos"
     assert reviewed[0].b601.control.command_feedback_mode == "sequential"
+    if contract is not None:
+        assert reviewed[0].student.history_contract == contract
+        if gripper_only and contract != "legacy":
+            assert reviewed[0].student.coordinate_token.startswith("b601_calibration_sha256:")
+            assert reviewed[0].student.history_max_gap_ms == reviewed[0].safety.max_dt_s * 1000
+        else:
+            assert reviewed[0].student.coordinate_token == payload["deployment"].get("coordinate_token")
+            assert reviewed[0].student.history_max_gap_ms == payload["deployment"].get("history_max_gap_ms")
     controller.stop()
     wait_for(lambda: controller.snapshot().state == "disconnected")
     assert controller.snapshot().exit_confirmed
@@ -957,7 +1154,8 @@ def test_full_arm_preflight_requires_explicit_confirmation_and_then_validates_wi
 
 
 @pytest.mark.parametrize(
-    "fault", [None, "missing_force", "out_of_range", "stale", "cancel", "close", "retained"]
+    "fault",
+    [None, "slow_close", "missing_force", "out_of_range", "stale", "cancel", "close", "retained", "write"],
 )
 def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
     make_controller, calibration_path, fault
@@ -993,7 +1191,17 @@ def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
             if fault == "cancel":
                 controller.stop()
         finally:
-            cleanup({"transport_closed": fault != "close", "sensor_closed": True})
+            if fault == "slow_close":
+                time.sleep(0.18)
+            cleanup(
+                {
+                    "transport_closed": fault != "close",
+                    "sensor_closed": True,
+                    "read_only": True,
+                    "motion_attempted": False,
+                    "parameter_writes": fault == "write",
+                }
+            )
 
     controller = make_controller(services={"monitor": monitor}, gripper_only=True)
     controller._last_result = {"config": {"runtime": {"joint_names": ["gripper"]}}}
@@ -1002,15 +1210,26 @@ def test_standalone_recovery_requires_fresh_force_disabled_and_complete_close(
     controller._unconfirmed_calibration = asdict(controller._calibration)
     controller._changed(state="recovery_required")
     result = command(controller, "recover")
-    assert result["success"] is (fault is None), result["message"]
-    assert controller.snapshot().exit_confirmed is (fault is None)
+    success = fault in (None, "slow_close")
+    assert result["success"] is success, result["message"]
+    assert controller.snapshot().exit_confirmed is success
     proofs = list((controller._output_root / "readonly_recovery").glob("*-gripper.json"))
-    assert len(proofs) == (1 if fault is None else 0)
-    if fault is None:
+    assert len(proofs) == (1 if success else 0)
+    if success:
         assert controller.snapshot().state == "disconnected" and not controller._telemetry
         evidence = json.loads(proofs[0].read_text(encoding="utf-8"))
         assert evidence["read_only"] and not evidence["motion_attempted"]
         assert evidence["hardware_ack"] == "unknown"
+        assert evidence["started_ns"] <= evidence["validated_ns"] <= evidence["closed_ns"]
+        assert evidence["session_id"] == evidence["reference"]["monitor_session"]
+        assert evidence["freshness_scope"] == "at_validation_timestamp"
+        if fault == "slow_close":
+            assert evidence["closed_ns"] - evidence["validated_ns"] >= 180_000_000
+            assert evidence["force_max_age_ms"] == float(controller._values["force_max_age_ms"])
+            controller._telemetry = evidence["reference"]
+            with pytest.raises(ValueError, match="新鲜只读反馈"):
+                controller._start_control({"confirmed": True}, controller._generation)
+            assert controller._live is None and controller._owner_thread is None
 
 
 @pytest.mark.parametrize("history", ["unknown_exit", "malformed"])
@@ -1092,6 +1311,36 @@ def test_frame_counters_do_not_acknowledge_pending_save_or_allow_duplicate_finis
     controller._poll()
     assert controller._pending_record is None
     assert len(live.submitted) == 1
+
+
+def test_discard_rerecord_remains_pending_until_new_episode(make_controller):
+    controller = make_controller(start=False)
+    before = {"state": "recording", "active": True, "episode_uid": "old"}
+    controller._pending_record = ("record_discard", time.monotonic(), before, {"rerecord": True})
+    controller._recording = {
+        **before,
+        "state": "discarded",
+        "active": False,
+        "error": "Discarded by operator",
+    }
+    assert not controller._record_request_observed()
+    controller._recording = before
+    assert not controller._record_request_observed()
+    controller._recording = {**before, "episode_uid": "new"}
+    assert controller._record_request_observed()
+
+
+def test_manual_start_after_pause_ignores_previous_discard_receipt(make_controller):
+    controller = make_controller(start=False)
+    controller._live = HeadlessLive(poll_s=0.01)
+    controller._record_command("record_pause", {})
+    assert controller._live.submitted == [("record_discard", {"rerecord": False})]
+    paused = {"active": False, "state": "discarded", "episode_uid": "old", "error": "Discarded by operator"}
+    controller._pending_record = ("record_start", time.monotonic(), paused, {})
+    controller._recording = paused.copy()
+    assert not controller._record_request_observed()
+    controller._recording.update(active=True, state="recording", episode_uid="new", error=None)
+    assert controller._record_request_observed()
 
 
 def test_recording_prefill_preserves_resume_and_encoder_without_io(make_controller, tmp_path):

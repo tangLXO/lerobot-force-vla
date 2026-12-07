@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "units": "absolute gripper goal in physical degrees",
+  "outcome": "Mean absolute difference from successful demonstration gripper command, per held-out recording. Smaller is better.",
+  "scope": "Synchronous 50-action queue refilled at 0,50,...; one output for each genuine recorded tick until episode end. No padded slots and no duplicate overlaps.",
+  "primary": "Only valid Teacher force-control targets where every tick from the plan origin through target already has phase_before == phase_after == FORCE_TRACK, gripper_action_source==teacher and valid action/force-control labels. Excludes initial contact reset and release.",
+  "persistence": "Hold q_prev_sent_deg from the source/decision frame for the whole chunk. This is the last successfully submitted goal known when the model makes its prediction. Never use future demonstration actions to refresh the baseline inside the chunk.",
+  "available_observations": "The runtime has a memory of the last submitted target. The three policies see the measured gripper position as part of the joint observations. The constant target is a deployable controller reference.",
+  "secondary": [
+    "All Teacher-owned steady force-control target ticks under same actual queue, including chunks predicted before contact.",
+    "Same hold-origin refill ticks at offset 0; compare all methods and the one-step keep-last control at exactly these ticks."
+  ],
+  "mode": "Hold probability >=0.5; measure first-entry and first-exit error, any early exits, visibly airborne frame-wise HOLD, erroneous entire-in-air forecasts, and release at confirmed settled phase using previously frozen annotations.",
+  "controller": "Replay ForceTeacher.propose/commit with predicted absolute joint goals on recorded proprioception and force. Assume each queued step accepted; no physical rollout, inferred transport delay or safety-envelope replay."
+}

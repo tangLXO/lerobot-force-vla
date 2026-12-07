@@ -12,6 +12,22 @@ from multiprocessing.connection import wait
 from .acquisition import X518Acquisition
 
 
+class _AcquisitionFlag:
+    """Single-byte signal that remains accessible if the other process dies."""
+
+    def __init__(self, context):
+        self._value = context.RawValue("b", 0)
+
+    def set(self):
+        self._value.value = 1
+
+    def clear(self):
+        self._value.value = 0
+
+    def is_set(self):
+        return bool(self._value.value)
+
+
 def acquisition_worker(config, samples, commands, status, stop, protected):
     """Own acquisition in a spawned process and serialize barriers with sample messages."""
     sequence = 0

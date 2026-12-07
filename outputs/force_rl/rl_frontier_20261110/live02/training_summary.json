@@ -1,0 +1,204 @@
+{
+  "run_id": "live02",
+  "training_plateaus_s": 810,
+  "completed_segments": 24,
+  "critic_updates": 21275,
+  "actor_updates": 20967,
+  "new_replay_rows": 41207,
+  "replay_rows": 164044,
+  "deadline_misses": 0,
+  "failure_reasons": {
+    "user_stop": 1
+  },
+  "late_weight": 2.0,
+  "checked_penalized_intervals": 5909,
+  "trace_hashes_verified": {
+    "control.jsonl": {
+      "rows": 41447,
+      "size_bytes": 348221094,
+      "sha256": "160f58079e5aa1cd49526fda978acd9c046fe1f005edcf216175984f66191a44"
+    },
+    "raw_force.jsonl": {
+      "rows": 338858,
+      "size_bytes": 151129819,
+      "sha256": "87fbccfb54cd7381fac44f5bbe5951cfe89ff04476ce98c016d1b92e799ac7cb"
+    }
+  },
+  "disabled_feedback_observed": true,
+  "transport_closed": true,
+  "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\rl_frontier_20261110\\live02\\9dbff02c6430487b8b2f086d1bd7d582\\run\\rl\\last.pt",
+  "checkpoint_sha256": "0f2e07b17eac7982538ffd4b02acf87131dabd9dd094205113212e27a7e4b79f",
+  "deployment": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\rl_frontier_20261110\\live02\\9dbff02c6430487b8b2f086d1bd7d582\\run\\rl\\deployment.pt",
+  "deployment_sha256": "a3a5957261a00268964aeec95f9bd9ad806fd16e203a8ea08f5a7872546a0d79",
+  "down_steps_during_online_training": [
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 2,
+      "actor_snapshots": [
+        "sac:68100"
+      ],
+      "raw_first_entry_s": 0.6894416,
+      "raw_final_entry_s": null,
+      "raw_min_N": 2.8365735125,
+      "raw_mae_N": 0.0761582485011835,
+      "tail5_mae_N": 0.06686624401000006,
+      "first_entry_then_exit_count": 91
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 4,
+      "actor_snapshots": [
+        "sac:69600"
+      ],
+      "raw_first_entry_s": 0.9366927,
+      "raw_final_entry_s": null,
+      "raw_min_N": 0.8173842775,
+      "raw_mae_N": 0.10539203966939464,
+      "tail5_mae_N": 0.05020135501999998,
+      "first_entry_then_exit_count": 30
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 6,
+      "actor_snapshots": [
+        "sac:71500"
+      ],
+      "raw_first_entry_s": 0.6795289,
+      "raw_final_entry_s": null,
+      "raw_min_N": 2.8287281925,
+      "raw_mae_N": 0.07046403881260857,
+      "tail5_mae_N": 0.06815025200199201,
+      "first_entry_then_exit_count": 81
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 8,
+      "actor_snapshots": [
+        "sac:73000"
+      ],
+      "raw_first_entry_s": 1.0166915,
+      "raw_final_entry_s": null,
+      "raw_min_N": 0.8173842775,
+      "raw_mae_N": 0.11433939600868376,
+      "tail5_mae_N": 0.047538231444223054,
+      "first_entry_then_exit_count": 56
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 10,
+      "actor_snapshots": [
+        "sac:75000"
+      ],
+      "raw_first_entry_s": 0.501585,
+      "raw_final_entry_s": 44.2140735,
+      "raw_min_N": 2.7816562725,
+      "raw_mae_N": 0.04794973495145936,
+      "tail5_mae_N": 0.034736845258964005,
+      "first_entry_then_exit_count": 41
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 12,
+      "actor_snapshots": [
+        "sac:76600"
+      ],
+      "raw_first_entry_s": 0.9392565,
+      "raw_final_entry_s": 42.0066857,
+      "raw_min_N": 0.8217972699999999,
+      "raw_mae_N": 0.10004117031128879,
+      "tail5_mae_N": 0.03532933145,
+      "first_entry_then_exit_count": 37
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 14,
+      "actor_snapshots": [
+        "sac:78600"
+      ],
+      "raw_first_entry_s": 0.5016645,
+      "raw_final_entry_s": null,
+      "raw_min_N": 2.7816562725,
+      "raw_mae_N": 0.043769399302208904,
+      "tail5_mae_N": 0.038719680509999875,
+      "first_entry_then_exit_count": 28
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 16,
+      "actor_snapshots": [
+        "sac:80100"
+      ],
+      "raw_first_entry_s": 0.9765711,
+      "raw_final_entry_s": 41.4939684,
+      "raw_min_N": 0.8414105699999999,
+      "raw_mae_N": 0.11097556041973279,
+      "tail5_mae_N": 0.01847991633,
+      "first_entry_then_exit_count": 83
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 18,
+      "actor_snapshots": [
+        "sac:82000"
+      ],
+      "raw_first_entry_s": 0.5320869,
+      "raw_final_entry_s": 44.2971888,
+      "raw_min_N": 2.7708689575,
+      "raw_mae_N": 0.044019140654604556,
+      "tail5_mae_N": 0.03421367242031861,
+      "first_entry_then_exit_count": 36
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 20,
+      "actor_snapshots": [
+        "sac:83500"
+      ],
+      "raw_first_entry_s": 0.8943236,
+      "raw_final_entry_s": 43.8566775,
+      "raw_min_N": 0.8016936374999999,
+      "raw_mae_N": 0.10605180537542397,
+      "tail5_mae_N": 0.03185475480000002,
+      "first_entry_then_exit_count": 73
+    },
+    {
+      "from_N": 5.0,
+      "to_N": 3.0,
+      "segment": 22,
+      "actor_snapshots": [
+        "sac:85400"
+      ],
+      "raw_first_entry_s": 0.5368525,
+      "raw_final_entry_s": 44.2795492,
+      "raw_min_N": 2.8556964799999998,
+      "raw_mae_N": 0.043382389276750005,
+      "tail5_mae_N": 0.021651764482071772,
+      "first_entry_then_exit_count": 40
+    },
+    {
+      "from_N": 10.0,
+      "to_N": 1.0,
+      "segment": 24,
+      "actor_snapshots": [
+        "sac:87100"
+      ],
+      "raw_first_entry_s": 0.9991589,
+      "raw_final_entry_s": null,
+      "raw_min_N": 0.8149326149999999,
+      "raw_mae_N": 0.1178485189346713,
+      "tail5_mae_N": 0.05176869987051794,
+      "first_entry_then_exit_count": 110
+    }
+  ],
+  "interpretation": "Measured rolling policy snapshots during continuous training. Saved final Actor has no standalone hardware evaluation."
+}

@@ -1,0 +1,71 @@
+{
+  "by_noise_window": [
+    [
+      {
+        "mae": 0.21266230940818787,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 1.064648416256156,
+        "shape": 0.06952133826498116,
+        "direction": 1.0,
+        "fk_mm": 3.4308350399772367,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 0.613169499496775
+      }
+    ],
+    [
+      {
+        "mae": 0.289276123046875,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 1.0368061549235266,
+        "shape": 0.06008671367757693,
+        "direction": 1.0,
+        "fk_mm": 4.191206189263827,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 0.49642260172905084
+      }
+    ],
+    [
+      {
+        "mae": 0.49731165170669556,
+        "hold_mae": 6.021732807159424,
+        "amplitude": 1.1254853736839343,
+        "shape": 0.12754640854854107,
+        "direction": 1.0,
+        "fk_mm": 6.276938853028997,
+        "hold_fk_mm": 157.0409796173729,
+        "orientation_deg": 0.5703420438581207
+      }
+    ]
+  ],
+  "by_window": [
+    {
+      "window": [
+        "6226e9fe-c9a0-4e22-9fbe-0397f3c4f4e0",
+        750
+      ],
+      "passed": true,
+      "mae": 0.289276123046875,
+      "hold_mae": 6.021732807159424,
+      "amplitude": 1.064648416256156,
+      "shape": 0.06952133826498116,
+      "direction": 1.0,
+      "fk_mm": 4.191206189263827,
+      "hold_fk_mm": 157.0409796173729,
+      "orientation_deg": 0.5703420438581207
+    }
+  ],
+  "passed": true,
+  "delta": {
+    "file": "trainable_000300.safetensors",
+    "sha256": "c778eafb5f260b22bbc0b777d58ebb6021672ab5ec8b9d4090691c88f649a894",
+    "tensor_count": 173,
+    "base_parameter_sha": "dde2db005c840bcf686a9569902babfced0efe41e6c7c011105b41dcbf2ca9b0"
+  },
+  "step": 300,
+  "actual_updates": 300,
+  "scheduler_position": 300,
+  "cumulative_windows": 600,
+  "elapsed_s": 49.570198690002144,
+  "stop": false,
+  "mode": "single"
+}

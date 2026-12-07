@@ -1,0 +1,263 @@
+{
+  "replay": {
+    "contract": "causal_contact_observation_v1",
+    "complete": true,
+    "matched": true,
+    "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\causal_free_start_20261112\\student\\run\\stream\\control.jsonl",
+    "source_manifest_sha256": "18cbb7064c9231b03f3d8ff4e0328017657b1383da8b82d50f4ca0baf78ca60b",
+    "source_control": {
+      "rows": 405,
+      "size_bytes": 3085898,
+      "sha256": "7f5e49ded60c5f0fc4dc0629393601070afc5d9c4759b7340bf9bf095cace89e"
+    },
+    "source_terminal_state": "FAULT",
+    "checkpoint": {
+      "path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+      "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+      "contract": "causal_contact_observation_v1",
+      "model": "regression",
+      "features": [
+        "force_left_N",
+        "force_right_N",
+        "force_mean_N",
+        "force_target_N",
+        "force_error_N",
+        "reference_lead_deg",
+        "dt_control_s",
+        "force_age_s",
+        "contact_estimate"
+      ],
+      "history": 20,
+      "normalization": {
+        "feature_mean": [
+          4.126831506093489,
+          4.092790131351732,
+          4.10981081872261,
+          4.303213689482471,
+          0.19340287075986054,
+          0.02620663484419284,
+          0.020000044271702842,
+          0.0012265861644407347,
+          0.9971828046744574
+        ],
+        "feature_scale": [
+          1.087171864419856,
+          1.0951602415014747,
+          1.0909572691906135,
+          0.952922587889713,
+          0.6236185694994529,
+          1.009765706492876,
+          0.00025940926280436827,
+          0.0010102336889699643,
+          0.05300244084983551
+        ],
+        "action_mean_deg_s": 1.0245206253820522,
+        "action_scale_deg_s": 22.4267650995513
+      },
+      "action_unit": "deg/s",
+      "positive_direction": "close",
+      "device": "cpu"
+    },
+    "context": {
+      "session_token": "bb3b899e-4354-405f-8b27-b1d5c581d2b3",
+      "coordinate_token": "b601_native_x518:316830679dce183f4e7462ef4fcab3a6b917c70c17bc142649007701a97dbd1d",
+      "max_gap_ns": 60000000
+    },
+    "native_trace_valid": true,
+    "rate_atol_deg_s": 0.0,
+    "candidate_atol_deg": 0.0,
+    "export_windows": true,
+    "claim": "Recorded software reproduction only; no counterfactual control, timing or hardware-success claim.",
+    "ticks": 405,
+    "observed_windows": 401,
+    "alignment_windows": 0,
+    "preserved_handoffs": 0,
+    "reproduced_predictions": 401,
+    "single_frame_predictions": 1,
+    "recorded_error_rows": 0,
+    "max_abs_rate_difference_deg_s": 0.0,
+    "max_abs_candidate_difference_deg": 0.0
+  },
+  "first_prediction": {
+    "tick_id": 3,
+    "phase": "FORCE_TRACK",
+    "phase_before": "FORCE_TRACK",
+    "transition": null,
+    "contact_alignment_before": false,
+    "contact_alignment_pending": false,
+    "delta_contact_deg": 0.0,
+    "force_left_N": 0.0,
+    "force_right_N": 0.022555295,
+    "q_prev_sent_deg": -242.03280757938765,
+    "q_measured_deg": -242.0328124048665,
+    "q_sent_deg": -241.06863075539195,
+    "student_mode": "student",
+    "gripper_action_source": "student",
+    "teacher_active": false,
+    "delta_i_deg": 0.0,
+    "delta_p_deg": 0.0,
+    "student_prediction": {
+      "history_count": 1,
+      "history_reset": "post_action_failure_or_exit",
+      "rate_deg_s": 106.0803218676242,
+      "candidate_deg": -241.06862231786843,
+      "model_ms": 3.3602,
+      "inference_ms": 3.4078,
+      "observation_contract": "causal_contact_observation_v1"
+    }
+  },
+  "first_contact": {
+    "tick_id": 13,
+    "phase": "FORCE_TRACK",
+    "phase_before": "FORCE_TRACK",
+    "transition": null,
+    "contact_alignment_before": false,
+    "contact_alignment_pending": false,
+    "delta_contact_deg": 0.0,
+    "force_left_N": 0.10983447999999998,
+    "force_right_N": 0.116699135,
+    "q_prev_sent_deg": -231.22362340649227,
+    "q_measured_deg": -237.35542749001198,
+    "q_sent_deg": -230.39736176221749,
+    "student_mode": "student",
+    "gripper_action_source": "student",
+    "teacher_active": false,
+    "delta_i_deg": 0.0,
+    "delta_p_deg": 0.0,
+    "student_prediction": {
+      "history_count": 11,
+      "history_reset": null,
+      "rate_deg_s": 40.3890327160932,
+      "candidate_deg": -230.3973607307995,
+      "model_ms": 1.4008,
+      "inference_ms": 1.4251,
+      "observation_contract": "causal_contact_observation_v1"
+    }
+  },
+  "contact_delay_s": 0.2003385,
+  "history_first_25": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
+  "history_matches_min_n_20": true,
+  "first_19_rows_zero": true,
+  "all_valid_counts_match": true,
+  "all_normal_actions_student": true,
+  "teacher_active_predictions": 0,
+  "nonzero_ip_predictions": 0,
+  "action_sources": {
+    "null": 4,
+    "student": 401
+  },
+  "phases": {
+    "DISABLED": 1,
+    "ARMED": 1,
+    "FORCE_TRACK": 402,
+    "FAULT": 1
+  },
+  "alignment_events": [],
+  "force_mean_N": {
+    "initial": 0.0112776475,
+    "min": 0.00784532,
+    "max": 5.076902705,
+    "last": 4.955790577499999,
+    "last_second_mean": 4.954502252892157
+  },
+  "reference_lead_deg": {
+    "max": 6.289013693546565,
+    "at_contact": 6.131804083519711
+  },
+  "fault_rows": [
+    {
+      "tick_id": 404,
+      "failure_reason": "user_stop",
+      "send_status": "none"
+    }
+  ],
+  "input_integrity": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\b601_capture_parameters.json": true,
+    "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_control\\runtime.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\causal.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_student\\inference.py": true,
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\scripts\\lerobot_force_teacher.py": true
+  },
+  "post_disabled": {
+    "complete": true,
+    "all_joints_disabled_observed": true,
+    "transport_closed": true,
+    "hardware_ack": "unknown",
+    "hardware_stop_confirmed": false,
+    "errors": []
+  },
+  "contact_neighborhood": [
+    {
+      "tick_id": 11,
+      "count": 9,
+      "reset": null,
+      "force_N": 0.00784532,
+      "reference_lead_deg": 5.855994068213505,
+      "rate": 41.230232105969726,
+      "contact_feature": -18.81390380859375
+    },
+    {
+      "tick_id": 12,
+      "count": 10,
+      "reset": null,
+      "force_N": 0.009806649999999998,
+      "reference_lead_deg": 5.974637442141528,
+      "rate": 39.89228967331935,
+      "contact_feature": -18.81390380859375
+    },
+    {
+      "tick_id": 13,
+      "count": 11,
+      "reset": null,
+      "force_N": 0.11326680749999998,
+      "reference_lead_deg": 6.131804083519711,
+      "rate": 40.3890327160932,
+      "contact_feature": 0.0531521812081337
+    },
+    {
+      "tick_id": 14,
+      "count": 12,
+      "reset": null,
+      "force_N": 0.095124505,
+      "reference_lead_deg": 6.258643684451755,
+      "rate": 36.57209375953987,
+      "contact_feature": -18.81390380859375
+    },
+    {
+      "tick_id": 15,
+      "count": 13,
+      "reset": null,
+      "force_N": 0.4721901974999999,
+      "reference_lead_deg": 6.289013693546565,
+      "rate": 19.34609229123273,
+      "contact_feature": 0.0531521812081337
+    }
+  ]
+}

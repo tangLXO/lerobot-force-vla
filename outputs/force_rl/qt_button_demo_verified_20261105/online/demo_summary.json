@@ -1,0 +1,127 @@
+{
+  "event": "complete",
+  "source": "synthetic_demo",
+  "hardware_status": "hardware_not_tested",
+  "output": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online",
+  "summary": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online\\demo_summary.json",
+  "trace": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online\\trace",
+  "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online\\rl\\last.pt",
+  "comparison": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online\\comparison\\report.json",
+  "commands": [
+    "shadow_bc",
+    "bc",
+    "train",
+    "pause",
+    "train",
+    "evaluate_ip",
+    "evaluate_bc",
+    "evaluate_sac",
+    "shadow",
+    "deploy",
+    "finish"
+  ],
+  "stages": [
+    "bc",
+    "critic_warmup",
+    "deploy",
+    "evaluate_bc",
+    "evaluate_ip",
+    "evaluate_sac",
+    "finished",
+    "ip",
+    "pause",
+    "shadow",
+    "train"
+  ],
+  "terminal_state": "FAULT",
+  "faults": {},
+  "sidecar": {
+    "state": "saved",
+    "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\qt_button_demo_verified_20261105\\online\\rl\\evidence",
+    "frame_count": 178,
+    "episode_uid": "20c0eda5-65d7-422f-82da-16fae8677002",
+    "end_reason": "finished",
+    "raw_rows": 231,
+    "measured_raw_hz": 63.7134080047088
+  },
+  "replay_rows": 51,
+  "learner_updates": 34,
+  "progress": {
+    "contact_s": 0.9782645000000003,
+    "evaluation_index": 0,
+    "target_index": 3,
+    "exploration_actions": 26,
+    "pending_update_batches": 0
+  },
+  "timing": {
+    "loop_elapsed_ms": {
+      "p50": 1.0698,
+      "p95": 1.5336599999999996,
+      "p99": 2.1356319999999998,
+      "max": 2.2774,
+      "count": 185
+    },
+    "rl_cycle_ms": {
+      "p50": 1.1498,
+      "p95": 1.6532999999999995,
+      "p99": 2.277104,
+      "max": 2.4467,
+      "count": 185
+    },
+    "history_copy_ms": {
+      "p50": 0.0166,
+      "p95": 0.03515999999999998,
+      "p99": 0.042431999999999984,
+      "max": 0.0521,
+      "count": 185
+    },
+    "window_pack_ms": {
+      "p50": 0.1345,
+      "p95": 0.2158,
+      "p99": 0.2833999999999992,
+      "max": 0.4648,
+      "count": 181
+    },
+    "inference_ms": {
+      "p50": 0.7786,
+      "p95": 1.3305799999999994,
+      "p99": 1.627532,
+      "max": 1.6962,
+      "count": 115
+    }
+  },
+  "raw_rescore": {
+    "count": 111,
+    "matching_recorded_count": 111,
+    "unavailable_count": 0,
+    "reward_version_mismatch_count": 0,
+    "invalid_evidence_count": 0,
+    "counterfactual": false,
+    "absolute_reward_delta": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "max": 0.0,
+      "count": 110
+    },
+    "audit": {
+      "reward_version": "force-rl-reward-v1:afcd9bbf00338b78e16069b5959c77a1268b12f0e99cecbf3ed314cdfe26f72b",
+      "normal_count": 110,
+      "normal_clip_count": 0,
+      "fault_count": 0,
+      "diagnostic_count": 1,
+      "cumulative_reward": -110.25817467262976,
+      "contributions": {
+        "band": 46.605395,
+        "error": -151.22228159883716,
+        "overshoot": -0.18956218269606803,
+        "late": 0.0,
+        "action": -0.7640083637271068,
+        "smoothness": -0.1791975273694296,
+        "safety": -4.50852,
+        "hold": 0.0,
+        "clip_adjustment": 0.0
+      }
+    }
+  }
+}

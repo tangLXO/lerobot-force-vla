@@ -1,0 +1,8 @@
+{
+  "initial_training_windows_bit_exact": 9584,
+  "verified_constant_effective_target_in_all_valid_rows": true,
+  "directly_checked_dev_windows": 40,
+  "single_window_horizon_checks": 160,
+  "independently_checked_nearest_queries": 160,
+  "all_source_hashes_match": true
+}

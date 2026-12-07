@@ -1,0 +1,11 @@
+{
+  "repo_id": "local/force_teacher_demo",
+  "sessions": [
+    {"session_id": "S01", "split": "train", "episode_uids": []},
+    {"session_id": "S02", "split": "train", "episode_uids": []},
+    {"session_id": "S03", "split": "train", "episode_uids": []},
+    {"session_id": "S04", "split": "train", "episode_uids": []},
+    {"session_id": "S05", "split": "validation", "episode_uids": []},
+    {"session_id": "S06", "split": "test", "episode_uids": []}
+  ]
+}

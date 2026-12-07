@@ -1,0 +1,9 @@
+{
+  "matrix_rows": 40,
+  "unique_sealed_numeric_cells": 7,
+  "conditional_three_arm_rows": 21,
+  "repeated_synthetic_blocks_position_orders_checked": 12,
+  "all_permutations_covered": true,
+  "two_arm_unseen_selector_case_checked": true,
+  "status": "template_checks_only"
+}

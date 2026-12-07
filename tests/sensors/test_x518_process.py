@@ -194,6 +194,12 @@ def test_process_death_latches_lease_before_next_read():
             sensor.release_recorder(lease)
             sensor.disconnect()
         assert not sensor.has_resources
+        sensor.connect()
+        try:
+            assert sensor.async_read(timeout_ms=1000).is_valid
+        finally:
+            sensor.disconnect()
+        assert not sensor.has_resources
 
 
 def test_startup_error_has_no_implicit_thread_fallback_or_process_leak():

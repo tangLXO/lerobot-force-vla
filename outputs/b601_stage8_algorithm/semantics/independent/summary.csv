@@ -1,0 +1,4 @@
+method,known_bindings,exact_source_spans,exact_num,within_0_5_N,no_target,no_target_abstentions,double_tasks,both_correct_spans,both_values_within_half,forbidden_cases,wrong_grasp_on_forbidden,positive_supported_cases,permitted_positives,no_fine_grained_object_positive
+L0,14,9.0,9,9,12,12,3,2.0,2,4,0,2,2,1
+L1,14,,0,1,12,0,3,,0,4,4,2,2,1
+L2,14,12.0,12,12,12,7,3,3.0,3,4,2,2,2,1

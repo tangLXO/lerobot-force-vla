@@ -1,0 +1,2451 @@
+{
+  "status": "complete",
+  "source_bc_sha256": "5a1b0ac8bfec927399376a36b5319ab772cdd2f54779a4aa582a0cc46b58529d",
+  "source_replay_sha256": "3e375415f0f6454d9a0ddf58738423b5b12c331052335ff0654ebf4dcd5262dd",
+  "model_sha256": "3b628c8323faee5d727de77624e52925c6f936d23a1a191512af98e3fdaf6fd1",
+  "real_rows": 20023,
+  "train_rows": 15017,
+  "verified_fast_path": {
+    "old": {
+      "exact": true,
+      "critic_steps": 5,
+      "actor_steps": 3,
+      "optimizers": "all",
+      "core_sha256": "4753cd91bac3cc8c8a000605502ae52b6b811008cfd5e31d8b28f7b0e0f16afe"
+    },
+    "new": {
+      "exact": true,
+      "critic_steps": 5,
+      "actor_steps": 3,
+      "optimizers": "all",
+      "core_sha256": "4753cd91bac3cc8c8a000605502ae52b6b811008cfd5e31d8b28f7b0e0f16afe"
+    }
+  },
+  "learner_source_sha256": "30a1cdb204cb9c57b89addee72ca5b345957506d76cac200f8c365b078aed640",
+  "model_source_sha256": "957b6a1309d4ad203fbc0340132ea6cc4a3687760c8c0ed839e46b20298654c6",
+  "temporal_tail_rows": 4981,
+  "purge_ticks": 25,
+  "terminal_faults_in_train": 1,
+  "variants": {
+    "old": {
+      "action": {
+        "opening_deg_s": 3000.0,
+        "closing_deg_s": 3000.0,
+        "learning_scale_deg_s": 3000.0,
+        "policy_limit_deg_s": 3000.0
+      },
+      "sac": {
+        "actor_lr": 1e-07,
+        "critic_lr": 0.0003,
+        "temperature_lr": 0.0003,
+        "tau": 0.005,
+        "batch_size": 256,
+        "utd": 1,
+        "warmup_updates": 3000,
+        "initial_temperature": 0.01,
+        "target_entropy": -5.5,
+        "learn_temperature": true,
+        "grad_clip": 1.0,
+        "exploration_std": 0.001,
+        "conservative_weight": 0.0,
+        "whiten_actor": false,
+        "seed": 42
+      },
+      "critic_version": 3
+    },
+    "new": {
+      "action": {
+        "opening_deg_s": 3000.0,
+        "closing_deg_s": 3000.0,
+        "learning_scale_deg_s": 20.0,
+        "policy_limit_deg_s": 400.0
+      },
+      "sac": {
+        "actor_lr": 1e-07,
+        "critic_lr": 0.0003,
+        "temperature_lr": 0.0003,
+        "tau": 0.005,
+        "batch_size": 256,
+        "utd": 1,
+        "warmup_updates": 3000,
+        "initial_temperature": 0.01,
+        "target_entropy": -5.5,
+        "learn_temperature": true,
+        "grad_clip": 1.0,
+        "exploration_std": 0.15,
+        "conservative_weight": 0.0,
+        "whiten_actor": false,
+        "seed": 42
+      },
+      "critic_version": 3
+    }
+  },
+  "initial_physical_comparison": {
+    "train": {
+      "absolute_mean_delta_deg_s": {
+        "count": 15017,
+        "p50": 0.0014057159423828125,
+        "p95": 1.033328247070312,
+        "p99": 2.575237731933594,
+        "max": 22.884109497070312
+      },
+      "signed_mean_delta_deg_s": 0.1740198839456998,
+      "common_noise_absolute_delta_deg_s": {
+        "count": 15017,
+        "p50": 0.000720977783203125,
+        "p95": 0.09081616401672357,
+        "p99": 0.2171940898895264,
+        "max": 1.0988116264343262
+      },
+      "physical_noise_std_deg_s": {
+        "old": 3.0035151228844263,
+        "new": 2.9833285078699325
+      },
+      "legacy_mean_outside_new_bound": 0,
+      "original_proposals_outside_new_bound": 0
+    },
+    "temporal_tail": {
+      "absolute_mean_delta_deg_s": {
+        "count": 4981,
+        "p50": 1.5423507690429688,
+        "p95": 9.447296142578125,
+        "p99": 13.248321533203123,
+        "max": 40.99125671386719
+      },
+      "signed_mean_delta_deg_s": 2.7939860716183915,
+      "common_noise_absolute_delta_deg_s": {
+        "count": 4981,
+        "p50": 0.07995200157165527,
+        "p95": 0.5029926300048828,
+        "p99": 0.8552850246429443,
+        "max": 3.3759841918945312
+      },
+      "physical_noise_std_deg_s": {
+        "old": 2.9744440443186653,
+        "new": 2.794622624085127
+      },
+      "legacy_mean_outside_new_bound": 0,
+      "original_proposals_outside_new_bound": 0
+    }
+  },
+  "checks": [
+    {
+      "critic_steps": 0,
+      "elapsed_s": 2.8280000000086147,
+      "variants": {
+        "old": {
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "td_mse_temporal_tail": 293.6638326822716,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -18.004714965820312,
+            -2.7934751510620117,
+            -14.433503150939941,
+            -0.35134702920913696,
+            12.520501136779785,
+            -24.283105850219727,
+            -1.804612398147583,
+            14.581110954284668,
+            -67.14163208007812,
+            -28.279367446899414,
+            0.36960840225219727,
+            -220.7616729736328,
+            -149.92823791503906,
+            -90.093994140625
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8422490424389885,
+                "peak_force": 4.91227428405855
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.9712133238552787,
+                "peak_force": 2.9725273115944826
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903798331059561,
+                "peak_force": 4.904102610611419
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.016102358266003,
+                "peak_force": 6.016248269473341
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.782360168184499,
+                "peak_force": 6.783150416910153
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8421610037333249,
+                "peak_force": 6.687025380128086
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.971222664861744,
+                "peak_force": 2.972586644608941
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903856514722716,
+                "peak_force": 4.904159400555285
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.016227650278472,
+                "peak_force": 6.016393461929457
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.782594983293659,
+                "peak_force": 6.783432048965543
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.842099983929545,
+                "peak_force": 6.687327839583577
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.971201578829936,
+                "peak_force": 2.9725036727025484
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903820837695981,
+                "peak_force": 4.90430450147607
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.0161246519373845,
+                "peak_force": 6.016263501447387
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.782406149651414,
+                "peak_force": 6.783268076946948
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "td_mse_temporal_tail": 293.6830126962145,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -17.992782592773438,
+            -2.793419122695923,
+            -14.42733097076416,
+            -0.35133349895477295,
+            12.516473770141602,
+            -24.253847122192383,
+            -1.8045872449874878,
+            14.574766159057617,
+            -66.52898406982422,
+            -28.23317527770996,
+            0.36962494254112244,
+            -201.0772705078125,
+            -143.3893280029297,
+            -88.62654113769531
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8421372528818043,
+                "peak_force": 4.912987944672103
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.971116881261098,
+                "peak_force": 2.9725653762579998
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903730126804927,
+                "peak_force": 4.904336099837588
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.016179422794398,
+                "peak_force": 6.016302228274631
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.7825598988861975,
+                "peak_force": 6.783412695709665
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.842203270357777,
+                "peak_force": 6.689613940028218
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.9712109021629023,
+                "peak_force": 2.9725556154365336
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903665987326018,
+                "peak_force": 4.904056684513038
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.016173295018459,
+                "peak_force": 6.016327182209007
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.782440399947221,
+                "peak_force": 6.783119385163405
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8422038041015317,
+                "peak_force": 6.68929853382336
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.971115414405706,
+                "peak_force": 2.9724906522235677
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.903714759586777,
+                "peak_force": 4.904244157470646
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 6.016094805700169,
+                "peak_force": 6.016267640963252
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.782485009725182,
+                "peak_force": 6.783181825964636
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "critic_steps": 4000,
+      "elapsed_s": 105.15599999998813,
+      "variants": {
+        "old": {
+          "actor_updates": 1000,
+          "critic_updates": 4000,
+          "td_mse_temporal_tail": 124.68084310815172,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -21.505828857421875,
+            -5.173081874847412,
+            -18.751693725585938,
+            -3.6823136806488037,
+            10.233481407165527,
+            -29.10715675354004,
+            -5.816810131072998,
+            11.444751739501953,
+            -72.18827056884766,
+            -32.728614807128906,
+            -3.4040794372558594,
+            -225.5423583984375,
+            -154.52783203125,
+            -94.3944320678711
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7299619558123647,
+                "peak_force": 4.903137911171687
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.734976778912742,
+                "peak_force": 2.735618915939625
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.694340447694878,
+                "peak_force": 4.69481347367069
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.86050215949818,
+                "peak_force": 5.860595557438766
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.6680315228828215,
+                "peak_force": 6.668563062321373
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.72991249571817,
+                "peak_force": 6.565790755112199
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.7349783874815734,
+                "peak_force": 2.735621896872312
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.694338806330026,
+                "peak_force": 4.69482545106321
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.860502231813315,
+                "peak_force": 5.860595700987811
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.668033058156806,
+                "peak_force": 6.668565665451271
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7299124381688614,
+                "peak_force": 6.565792837699437
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.7349736912684235,
+                "peak_force": 2.7356193471248247
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.694340668216303,
+                "peak_force": 4.69481371415312
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.860502423114835,
+                "peak_force": 5.8605957728156985
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.668033037654363,
+                "peak_force": 6.668565626022237
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 1000,
+          "critic_updates": 4000,
+          "td_mse_temporal_tail": 76.10590324368535,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -20.38804817199707,
+            -4.1480865478515625,
+            -18.264516830444336,
+            -3.1190619468688965,
+            10.798004150390625,
+            -29.713747024536133,
+            -6.1458516120910645,
+            11.32812786102295,
+            -73.70706176757812,
+            -34.38833999633789,
+            -4.657210826873779,
+            -208.5469970703125,
+            -151.39166259765625,
+            -96.37083435058594
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7807064223082405,
+                "peak_force": 4.905241576262657
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.7762579363863926,
+                "peak_force": 2.776960660033298
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.680764498626925,
+                "peak_force": 4.68116938874951
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.810814000566532,
+                "peak_force": 5.810930297906541
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.586945296618178,
+                "peak_force": 6.587692375325755
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7808175124499097,
+                "peak_force": 6.487976995502616
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.7762446653595574,
+                "peak_force": 2.776950377142569
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.680901820491186,
+                "peak_force": 4.681346802184358
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.810793122996879,
+                "peak_force": 5.810851303321899
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.5869769282757025,
+                "peak_force": 6.587755859197626
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7806724877346913,
+                "peak_force": 6.488045229902521
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.7762495172452577,
+                "peak_force": 2.77695682588919
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.680901866012835,
+                "peak_force": 4.6813465849483995
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.810792704283593,
+                "peak_force": 5.810850784676063
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.586976803202207,
+                "peak_force": 6.587755785260383
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "critic_steps": 6000,
+      "elapsed_s": 178.03099999998813,
+      "variants": {
+        "old": {
+          "actor_updates": 3000,
+          "critic_updates": 6000,
+          "td_mse_temporal_tail": 45.97749987787053,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -23.798137664794922,
+            -4.957477569580078,
+            -22.868206024169922,
+            -5.588263988494873,
+            10.629616737365723,
+            -34.7038459777832,
+            -9.38647174835205,
+            9.9130277633667,
+            -79.34323120117188,
+            -37.954673767089844,
+            -6.745319843292236,
+            -235.62852478027344,
+            -162.8131866455078,
+            -100.89214324951172
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7713646399230443,
+                "peak_force": 4.890368543695955
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6544057434779273,
+                "peak_force": 2.6545782238257196
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.545668725801061,
+                "peak_force": 4.545907012245571
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.738121404547519,
+                "peak_force": 5.738231977780179
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.583422843076238,
+                "peak_force": 6.584680170458689
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7714139239109769,
+                "peak_force": 6.47038819099457
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6544196332640873,
+                "peak_force": 2.6545855872684165
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.545717103543377,
+                "peak_force": 4.545964087772402
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.738162163649429,
+                "peak_force": 5.738229410658381
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.583452639912258,
+                "peak_force": 6.584667106381664
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.7713228036055472,
+                "peak_force": 6.470347013776934
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.654416599918438,
+                "peak_force": 2.6545861907317434
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.545670845738629,
+                "peak_force": 4.5459083292536
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.738224739006939,
+                "peak_force": 5.738349561220474
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.583216623870226,
+                "peak_force": 6.584496818989178
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 3000,
+          "critic_updates": 6000,
+          "td_mse_temporal_tail": 117.89235174991722,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -22.413021087646484,
+            -2.811805009841919,
+            -24.42041015625,
+            -5.856018543243408,
+            11.36893081665039,
+            -40.97361373901367,
+            -13.583166122436523,
+            7.451301574707031,
+            -91.31297302246094,
+            -47.98721694946289,
+            -14.212306022644043,
+            -230.3978271484375,
+            -173.61996459960938,
+            -116.52294921875
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8731414073713808,
+                "peak_force": 4.888172886151627
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.661207961324577,
+                "peak_force": 2.6614134370685694
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.384409339408681,
+                "peak_force": 4.384711590696197
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.47531665327585,
+                "peak_force": 5.475890296889619
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.230639610725254,
+                "peak_force": 6.231949009584324
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8731606556003387,
+                "peak_force": 6.115738082059382
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.661207396321629,
+                "peak_force": 2.661414620446429
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.3844446883806345,
+                "peak_force": 4.3847076283955575
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.475330468641385,
+                "peak_force": 5.475890666181619
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.230639840458395,
+                "peak_force": 6.2319494653187535
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.8731605138566293,
+                "peak_force": 6.115738517470165
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6612052841690694,
+                "peak_force": 2.661413436643834
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.384409286738208,
+                "peak_force": 4.384711901029035
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.475316311746303,
+                "peak_force": 5.475890027620566
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.230639681003408,
+                "peak_force": 6.2319491915936265
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "critic_steps": 9000,
+      "elapsed_s": 306.21899999998277,
+      "variants": {
+        "old": {
+          "actor_updates": 6000,
+          "critic_updates": 9000,
+          "td_mse_temporal_tail": 137.49586585531165,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -25.54363441467285,
+            -1.2201367616653442,
+            -31.6543025970459,
+            -8.874777793884277,
+            12.679866790771484,
+            -52.024478912353516,
+            -20.451236724853516,
+            4.558097839355469,
+            -108.13248443603516,
+            -59.238922119140625,
+            -21.285987854003906,
+            -285.64105224609375,
+            -205.0254364013672,
+            -134.9446563720703
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.955111598814122,
+                "peak_force": 4.864130607258933
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5878303927484883,
+                "peak_force": 2.5879372467202804
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.199198843721655,
+                "peak_force": 4.199276284579339
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.2942026971215785,
+                "peak_force": 5.294303063027329
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.09529259830561,
+                "peak_force": 6.096026511907738
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9551707139615931,
+                "peak_force": 5.954734856820616
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5878273264984846,
+                "peak_force": 2.5879260612509336
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.199182012425592,
+                "peak_force": 4.199269449142303
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.294210008378036,
+                "peak_force": 5.294333961027197
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.095129239603435,
+                "peak_force": 6.095912710018031
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9551941441724849,
+                "peak_force": 5.9547364058963455
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5878299256344683,
+                "peak_force": 2.5879253389311314
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.19919880015474,
+                "peak_force": 4.1992761362244515
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.294202471247002,
+                "peak_force": 5.294302775689681
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 6.095292592443795,
+                "peak_force": 6.096026506042428
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 6000,
+          "critic_updates": 9000,
+          "td_mse_temporal_tail": 155.3201248697221,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -22.264942169189453,
+            2.5693156719207764,
+            -30.12904167175293,
+            -6.140054225921631,
+            16.2382869720459,
+            -54.619102478027344,
+            -20.868865966796875,
+            5.943394660949707,
+            -115.52904510498047,
+            -65.32897186279297,
+            -24.65416717529297,
+            -261.4188537597656,
+            -205.36424255371094,
+            -144.82044982910156
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.0972128667097374,
+                "peak_force": 4.8658495660828
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.727936629524917,
+                "peak_force": 2.7281340171472337
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.241883416174996,
+                "peak_force": 4.242107592092332
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.242136358172836,
+                "peak_force": 5.242320918068586
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.9484904967660635,
+                "peak_force": 5.949810437633311
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.0971996086922282,
+                "peak_force": 5.81024525537209
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.727936608764851,
+                "peak_force": 2.7281340362709323
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.241883462748711,
+                "peak_force": 4.242107565629291
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.242136388607815,
+                "peak_force": 5.24232095905661
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.948288179533201,
+                "peak_force": 5.949744788583493
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.097212453449826,
+                "peak_force": 5.810397661249643
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.727936866552983,
+                "peak_force": 2.7281342427730015
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.2420357352710365,
+                "peak_force": 4.24215257317851
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.24218139001782,
+                "peak_force": 5.242304342329126
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.9485990184620015,
+                "peak_force": 5.9498620958253525
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "critic_steps": 12000,
+      "elapsed_s": 485.5469999999914,
+      "variants": {
+        "old": {
+          "actor_updates": 9000,
+          "critic_updates": 12000,
+          "td_mse_temporal_tail": 276.0997106683452,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -28.63190269470215,
+            -0.3773421049118042,
+            -37.8437385559082,
+            -10.940950393676758,
+            14.491683006286621,
+            -62.90541076660156,
+            -26.41324234008789,
+            2.935698986053467,
+            -126.64820861816406,
+            -71.62826538085938,
+            -28.31098175048828,
+            -319.9750061035156,
+            -232.81259155273438,
+            -155.9689178466797
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9885055054487316,
+                "peak_force": 4.841701087534581
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5701870482892333,
+                "peak_force": 2.570275530934688
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.109807780935915,
+                "peak_force": 4.109829741132608
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.177455579549347,
+                "peak_force": 5.1776654051781525
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.9752276538946365,
+                "peak_force": 5.976093184289133
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9884747122555799,
+                "peak_force": 5.8118911995158085
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.570188494763222,
+                "peak_force": 2.5702801496271124
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.109809782549723,
+                "peak_force": 4.109838203970426
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.17763285509294,
+                "peak_force": 5.177739895723773
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.975083598671083,
+                "peak_force": 5.97584288311446
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.988497774729582,
+                "peak_force": 5.811638897002257
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.570187780489448,
+                "peak_force": 2.570291012144828
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 4.109792613627167,
+                "peak_force": 4.1098100412439305
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 5.177634269938949,
+                "peak_force": 5.177748137246181
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.975197441558421,
+                "peak_force": 5.975999349405264
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 9000,
+          "critic_updates": 12000,
+          "td_mse_temporal_tail": 257.43906079279174,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -25.66440773010254,
+            3.543531894683838,
+            -39.47323989868164,
+            -10.725768089294434,
+            16.10491371154785,
+            -72.37501525878906,
+            -32.979469299316406,
+            -0.9437733888626099,
+            -143.4354248046875,
+            -87.91681671142578,
+            -41.1981086730957,
+            -290.25323486328125,
+            -238.07371520996094,
+            -177.35726928710938
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.1152773515398042,
+                "peak_force": 4.841711156462818
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6035145667925423,
+                "peak_force": 2.603819090791504
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.967860705578971,
+                "peak_force": 3.967991628110431
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.8791062010829656,
+                "peak_force": 4.8793905125662995
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.501940147232001,
+                "peak_force": 5.503015892078074
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.115377820144741,
+                "peak_force": 5.340659001891842
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6035235151735567,
+                "peak_force": 2.603813123415256
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.9679604114366227,
+                "peak_force": 3.9681889718197514
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.879008367910022,
+                "peak_force": 4.879196709579856
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.5019915935505885,
+                "peak_force": 5.50311383425373
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.1152859996074513,
+                "peak_force": 5.340590512973277
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.6035134084782117,
+                "peak_force": 2.6038172662818386
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.9679925329710155,
+                "peak_force": 3.968264118241591
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.879076235707557,
+                "peak_force": 4.879227822528964
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.501996112534097,
+                "peak_force": 5.5031437918052335
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "critic_steps": 15000,
+      "elapsed_s": 746.625,
+      "variants": {
+        "old": {
+          "actor_updates": 12000,
+          "critic_updates": 15000,
+          "td_mse_temporal_tail": 520.6738780949348,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -34.17774200439453,
+            -0.9260550141334534,
+            -50.386817932128906,
+            -18.23324203491211,
+            12.189857482910156,
+            -84.49262237548828,
+            -41.82680892944336,
+            -6.9028096199035645,
+            -160.465087890625,
+            -98.00018310546875,
+            -47.9493408203125,
+            -374.949462890625,
+            -280.7249755859375,
+            -196.1181182861328
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9750054176548979,
+                "peak_force": 4.8108780083312634
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.401127103669141,
+                "peak_force": 2.4013075362351524
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.78002890753016,
+                "peak_force": 3.7801064824220676
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.75960508462888,
+                "peak_force": 4.760086731754342
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.493229538676851,
+                "peak_force": 5.493602353318631
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9751226462791323,
+                "peak_force": 5.299705767249801
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.4011184115709496,
+                "peak_force": 2.40125335979917
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.7800094793916434,
+                "peak_force": 3.7801421369516843
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.759605101839748,
+                "peak_force": 4.7600867448560304
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.493285975305352,
+                "peak_force": 5.4938850238101855
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 0.9751128780543346,
+                "peak_force": 5.300004900496832
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.4011087284321997,
+                "peak_force": 2.4012336742585303
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.780009577436998,
+                "peak_force": 3.7801424023209
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.759741701501995,
+                "peak_force": 4.760132921310301
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 5.493228828143126,
+                "peak_force": 5.493956886380587
+              }
+            ]
+          }
+        },
+        "new": {
+          "actor_updates": 12000,
+          "critic_updates": 15000,
+          "td_mse_temporal_tail": 248.45456263901679,
+          "probes_target_error": [
+            [
+              1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              3.0,
+              -1.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              5.0,
+              -1.0
+            ],
+            [
+              5.0,
+              0.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              7.0,
+              -1.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              7.0,
+              1.0
+            ],
+            [
+              10.0,
+              -1.0
+            ],
+            [
+              10.0,
+              0.0
+            ],
+            [
+              10.0,
+              1.0
+            ]
+          ],
+          "signed_speeds_deg_s": [
+            -27.517993927001953,
+            6.3310866355896,
+            -48.52745819091797,
+            -14.743531227111816,
+            16.7913875579834,
+            -91.53582000732422,
+            -46.26738739013672,
+            -8.689275741577148,
+            -173.70591735839844,
+            -113.55828857421875,
+            -60.79146194458008,
+            -317.52850341796875,
+            -271.4619140625,
+            -213.184814453125
+          ],
+          "closed_loop": {
+            "failure": null,
+            "all_15_segments_completed": true,
+            "segments": [
+              {
+                "cycle": 0,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.179606819767221,
+                "peak_force": 4.818697521355698
+              },
+              {
+                "cycle": 0,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5366509506986508,
+                "peak_force": 2.53706931783461
+              },
+              {
+                "cycle": 0,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.741408682884706,
+                "peak_force": 3.7417653635681445
+              },
+              {
+                "cycle": 0,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.5251624137133675,
+                "peak_force": 4.52558092665362
+              },
+              {
+                "cycle": 0,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 4.994447784481532,
+                "peak_force": 4.995436891955285
+              },
+              {
+                "cycle": 1,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.179591797459272,
+                "peak_force": 4.814164227109554
+              },
+              {
+                "cycle": 1,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.53665712551398,
+                "peak_force": 2.5370803675915803
+              },
+              {
+                "cycle": 1,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.7414018551319668,
+                "peak_force": 3.7417648023043126
+              },
+              {
+                "cycle": 1,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.525118893731451,
+                "peak_force": 4.525440302879989
+              },
+              {
+                "cycle": 1,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 4.994362498975606,
+                "peak_force": 4.995463239506099
+              },
+              {
+                "cycle": 2,
+                "target": 1.0,
+                "ticks": 100,
+                "steady_force": 1.1794866064383782,
+                "peak_force": 4.814209949197492
+              },
+              {
+                "cycle": 2,
+                "target": 3.0,
+                "ticks": 100,
+                "steady_force": 2.5366571911374014,
+                "peak_force": 2.53709694658664
+              },
+              {
+                "cycle": 2,
+                "target": 5.0,
+                "ticks": 100,
+                "steady_force": 3.7414209487013363,
+                "peak_force": 3.741829771997372
+              },
+              {
+                "cycle": 2,
+                "target": 7.0,
+                "ticks": 100,
+                "steady_force": 4.525110805076781,
+                "peak_force": 4.52548532083939
+              },
+              {
+                "cycle": 2,
+                "target": 10.0,
+                "ticks": 100,
+                "steady_force": 4.994362493405941,
+                "peak_force": 4.995463254649563
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "note": "Frozen replay training, same-session chronological tail and identified bottle simulation. Partial segments are not scored as successful evaluations.",
+  "paired_rng_equal": true
+}

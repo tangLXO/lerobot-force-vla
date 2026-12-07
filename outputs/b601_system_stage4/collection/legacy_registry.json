@@ -1,0 +1,23 @@
+{
+  "trials": [
+    {
+      "episode_uid": "791a1d3b-8ae6-4f88-b777-5ebf4cfc6886",
+      "run_uid": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "session_id": "historical-20261119-campaign",
+      "trial_id": "0514c6f9-9e9b-41e0-840a-1658e8345eae",
+      "role": "development",
+      "control_sha256": "148fb452d1557b6932adffba81bc98e980c3f49df34eec3139754f56d643a635",
+      "frames_sha256": "0ca99c4df1dd0d27342f265a40e2df3964327af71d07a1d11beb6cebae3e21b9"
+    },
+    {
+      "episode_uid": "b2c85449-9889-4ff7-bc95-aa05abd52577",
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "session_id": "historical-20261119-campaign",
+      "trial_id": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "role": "development",
+      "control_sha256": "f265af08fc5d528f92bb399233bbc182ff4b7a6d9e83a5f6e40420be0bc3d44d",
+      "frames_sha256": "04856e505193443cc5ae1bf0916a4076af8828e22727a286fb301dd4ea85b9e5"
+    }
+  ],
+  "strict_unseen_N": null
+}

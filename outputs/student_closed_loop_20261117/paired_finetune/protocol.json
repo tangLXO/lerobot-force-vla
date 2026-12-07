@@ -1,0 +1,38 @@
+{
+  "seed": 42,
+  "epochs": 20,
+  "batch_size": 128,
+  "optimizer": "AdamW",
+  "lr": 0.0001,
+  "weight_decay": 0.01,
+  "loss": "mean squared normalized action error",
+  "selection": "fixed final epoch; no validation-based checkpoint selection",
+  "initialization": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+  "initial_sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+  "normalization": "unchanged old checkpoint",
+  "training_runs": [
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\01_next_tick\\run\\stream",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\04_next_tick\\run\\stream",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\01_next_tick\\run\\stream",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\04_next_tick\\run\\stream"
+  ],
+  "training_actions": 611,
+  "validation_run": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\01_teacher_shadow\\run\\stream",
+  "validation_actions": 252,
+  "no_force_removed_all_history": [
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "force_error_N",
+    "force_age_s",
+    "contact_estimate"
+  ],
+  "independence_limit": "Same bottle/day; heldout run is only a pilot validation, not object/session generalization",
+  "input_hashes": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\01_next_tick\\run\\stream\\control.jsonl": "0a36dbb9159caa75ce8bb09e73bc46e81b1981643e34fbacf7f0eafab7ccc74b",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_20261117\\04_next_tick\\run\\stream\\control.jsonl": "44f5f336b4980d1ffe894bed782fc3e766570064af40f242f448897e265b33bd",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\01_next_tick\\run\\stream\\control.jsonl": "27c121533aa5b6d08556e507c011b4203a50a8b429b6e01f8b09967ed319f458",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\bottle_contact_ip_timing_5s_20261117\\04_next_tick\\run\\stream\\control.jsonl": "57e0b59a4389a6515e0611affae63e747bde6d1c9c3ce2b450631e11cea47c63",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\student_closed_loop_20261117\\01_teacher_shadow\\run\\stream\\control.jsonl": "11d03a6930b0658d32bec8ff48a650bbbfb424d49571dcc3d61fd8223d4f4fa6"
+  }
+}

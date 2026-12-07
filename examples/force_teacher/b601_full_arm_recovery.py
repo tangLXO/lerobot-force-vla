@@ -110,11 +110,14 @@ def query_disabled_arm(
         receipt["errors"].append(f"{type(exc).__name__}: {exc}")
     finally:
         if device is not None:
-            try:
-                if device.has_resources:
+            # Keep the serial close on the same query-only Owner.
+            for _ in range(2):
+                if not device.has_resources:
+                    break
+                try:
                     device.close()
-            except Exception as exc:
-                receipt["errors"].append(f"close: {type(exc).__name__}: {exc}")
+                except Exception as exc:
+                    receipt["errors"].append(f"close: {type(exc).__name__}: {exc}")
             receipt["transport_closed"] = not device.has_resources
             if device.has_resources and retain is not None:
                 retain(device)

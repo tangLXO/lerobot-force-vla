@@ -239,6 +239,10 @@ def make_pre_post_processors(
             revision=pretrained_revision,
         )
         _reconnect_relative_absolute_steps(preprocessor, postprocessor)
+        if getattr(policy_cfg, "type", None) == "pi0":
+            from .pi0.processor_pi0 import ensure_force_task_processor
+
+            ensure_force_task_processor(preprocessor, policy_cfg)
         if isinstance(policy_cfg, Evo1Config):
             from .evo1.processor_evo1 import reconcile_evo1_processors
 

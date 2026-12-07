@@ -1,0 +1,29 @@
+{
+  "checkpoint": "/cluster/home/USER/runs/force-vla/b601-stage7-engineering-20261202/baseline/balanced/checkpoints/001000",
+  "weight_sha256": "d766827fee62e07f9ac2e59e588e82236d9b249dbd48d55c7bcb944c2ac012c7",
+  "weight_size": 8892502976,
+  "optimizer_sha256": "04e09f69f8dfa02b69a953afa5a968ee7c21ef8d9f0792a0210f3321b959b99b",
+  "rng_sha256": "a4076f992de8e67d92f74e341e3a366e7f848c6f7e4c773e4f482d669efcbf50",
+  "adamw_parameters_at_step_1000": 173,
+  "training_step": {
+    "step": 1000,
+    "dp_world_size": 1,
+    "batch_size": 2,
+    "grad_accum_steps": 1,
+    "parallelism": {
+      "dp_replicate": 1,
+      "dp_shard": 1,
+      "ring_degree": 1,
+      "ulysses_degree": 1
+    }
+  },
+  "teacher_budget": {
+    "micro_batch_steps": 1000,
+    "optimizer_updates": 1000,
+    "samples_seen": 2000
+  },
+  "scheduler_epoch": 1000,
+  "lr": [
+    2.5e-06
+  ]
+}

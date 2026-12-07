@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "status": "design_only_no_training",
+  "hypothesis": "At equal update budget and matched within-batch recording identity, balancing source phases improves within-chunk six-joint dynamics on both existing development recordings.",
+  "population": {
+    "source_split": "eight training recordings only",
+    "legal": 11058,
+    "source_window_length": 50,
+    "stage_labels": [
+      "approach",
+      "contact_to_air",
+      "confirmed_air",
+      "air_to_release",
+      "after_release"
+    ],
+    "note": "Phase labels describe the source observation. Several 50-slot plans cross phase boundaries."
+  },
+  "parent": {
+    "condition": "A6",
+    "step": 500,
+    "checkpoint_cluster": "~/work/force-vla/runs/b601-stage5-paired500-20261202/training/A6/checkpoints/000500",
+    "parameter_sha256": "dd8988211585f257eb6a870d2a19063c3a090e3a67309483c1df8b2099ee3203",
+    "adam_sha256": "e9baeedce73b6af11ffbf4fcf8d24f8d91d3c43b3cdae30c57a39baa4be4e0e3",
+    "rng_per_field_sha256": {
+      "py_rng_version": "35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b",
+      "py_rng_state": "29d7ab605913b8d3918593ab7c937895bea030adc987038d57d571f310fa8193",
+      "np_rng_state_values": "85f761e1a2ab8439dc89b6a79d108c4d5002b7b41f4ac5ffbb43c80f8f34b5a5",
+      "np_rng_state_index": "a50467e8524d3118dc9bb12908cfed8a8394b3594cc1dc41578fe25b1767e726",
+      "np_rng_has_gauss": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "np_rng_cached_gaussian": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+      "torch_rng_state": "ad34945001b5f12f7d31c85f8a66437b3bdc93e0773fbcbba4a1a02e4b124e22",
+      "torch_cuda_rng_state": "8735c4ddbf6b4b5c519e987e68ee2f21bb7740af2dcc78bcd63079110e298496"
+    },
+    "scheduler_start_position": 500
+  },
+  "common_training": {
+    "updates": [
+      501,
+      1000
+    ],
+    "additional_optimizer_updates": 500,
+    "additional_micro_batch_steps": 500,
+    "gradient_accumulation": 1,
+    "micro_batch": 2,
+    "window_exposures_per_arm": 1000,
+    "lr_constant": 2.5e-06,
+    "inherited_train_seed": 417,
+    "amp_dtype_and_architecture": "inherit A6 native config",
+    "same_components": [
+      "full A6 parent including model, AdamW moments, scheduler and all training RNG states",
+      "train-only normalization statistics",
+      "50 slots, same masks and Flow Matching reduction",
+      "Teacher dataset and two images/state/verbatim task",
+      "lr floor every update, scheduler position 501..1000",
+      "training time/noise RNG stream for matching steps",
+      "no shuffle/drop-last/resampling after schedule restoration"
+    ],
+    "control": "Use actual uniform 501..1000 control receipts. Replay only if matching full train state/precision/augmentation/noise pipeline fails; a replacement run requires authorization.",
+    "after_read": "Compare every actual batch (UID,frame) to the schedule before processing its update. Abort and retain trace on discrepancy.",
+    "resume": "Resume at next real optimizer update and use the corresponding CSV rows, with full optimizer, scheduler, RNG and counter restoration."
+  },
+  "only_planned_change": "Within the original recording at each batch position, reallocate source windows across available phases.",
+  "selection": {
+    "master_seed": 660501,
+    "generator": "Sort SHA256(ASCII compact JSON [seed,namespace,run_uid,(phase if origin),zero_based_cycle,value]); value breaks ties. No model RNG consumption.",
+    "phase_cycle": "Per recording, each block visits every available phase once in a freshly seeded order. Final partial block allowed.",
+    "origin_cycle": "Per recording and phase, the common first 500 updates count toward the first pass. Shuffle remaining legal starts without replacement. After exhaustion restore the entire stratum and start a fresh without-replacement pass.",
+    "parent_seen_and_repeat_accounting": "Exposure counters are in composition.csv. Eligible pool is identical for the two arms at the start of update 501.",
+    "selection_inputs_sha256": {
+      "outputs/b601_stage5_native/data/windows.csv": "414a840292584b03c0366936a3e6ec2109683fe4db5f0eff3cc064ddc6775b7e",
+      "outputs/b601_stage6/training/extend/diagnostics/training_from_500.jsonl": "10b2b8b2e37fb0e30ea2693de90cb3d68b844e72d61039973fbc3785b4b11518",
+      "outputs/b601_stage5_paired500/training/A6/paired_receipts/saved_500.json": "d27222aa8631bf2971c3efc9fdee3cd725421d0957e23136750fae335e77bbf4",
+      "outputs/b601_stage5_paired500/training/A6/paired_receipts/steps_1_50_1796210117919110973.jsonl": "f0be59f576b0f8f1065e7ffea0a7266a6f97e20512f57d105a4318361c69b908",
+      "outputs/b601_stage5_paired500/training/A6/paired_receipts/steps_301_500_1796211614309483752.jsonl": "f9af7f8ba8e49ddb3c92dbe518dcf0ab91f42fd62a1d2dd4cf2e78db9f2fa274",
+      "outputs/b601_stage5_paired500/training/A6/paired_receipts/steps_51_300_1796210388976939889.jsonl": "fbbd437fd819912ed4078d8c1af7c89ce2a984efa8c5f9ed75e13c4d581be3c7"
+    },
+    "dev_prediction_files_read_for_selection": 0,
+    "selection_on_high_motion": false
+  },
+  "frozen_schedules_sha256": {
+    "uniform": "1fc8a8f5bbfbb31baecff3f282d08fb5ebfe0f25dcbe6a9d193ec85eedc01022",
+    "balanced": "a34a36715d09b30f1ccba001156092c6d66c616377e179bdfafb3fe605f96ef8"
+  },
+  "composition_sha256": "a0e58e1258f9418409e2d1d1db61078f2ea06f3dd8698436f7adb5431a725a83",
+  "pairwise_same_run_positions": 1000,
+  "same_as_control_uid_frame_same_position": 1,
+  "shared_distinct_origins_across_arms": 113,
+  "summary": {
+    "uniform": {
+      "arm": "uniform",
+      "run_uid": "*",
+      "source_phase": "*",
+      "legal_origins": 11058,
+      "eligible_unseen_at_500": 10058,
+      "exposures": 1000,
+      "unique_origins": 1000,
+      "repeat_exposures": 0,
+      "high_motion_exposures": 660,
+      "parent_seen_exposures": 0
+    },
+    "balanced": {
+      "arm": "balanced",
+      "run_uid": "*",
+      "source_phase": "*",
+      "legal_origins": 11058,
+      "eligible_unseen_at_500": 10058,
+      "exposures": 1000,
+      "unique_origins": 1000,
+      "repeat_exposures": 0,
+      "high_motion_exposures": 744,
+      "parent_seen_exposures": 0
+    }
+  },
+  "evaluation": {
+    "when": "One prespecified assessment at 1000 cumulative updates, no tuning on dev.",
+    "grid": "Use unchanged V2 starts_by_run and held_out_run_uids. Fixed Linux seed417 artifact and shared ten-step predictions give primary results. Two-step and additional seeds are secondary.",
+    "development_runs": [
+      "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "9d6d8602-f8c4-4377-bbde-326fb7bc955a"
+    ],
+    "primary_horizon": 50,
+    "metric_source": "analyze_motion.measure, proximal axes normalized by pre-existing fixed_axis_scales_deg; nominal FK from B601-DM.urdf",
+    "decision": "Both development recordings must meet all four inequalities individually. Equal weighting across recordings is descriptive only. Missing/invalid endpoints leave assessment pending.",
+    "primary_shape": "On all grid origins, R=proximal_shape_relative_to_static must be <1 and lower than paired uniform U1000.",
+    "primary_amplitude": "On prespecified high_motion_origins, absolute distance |proximal_amplitude-1| must be smaller than paired uniform U1000.",
+    "guards": [
+      "On all grid slots, six-joint mae_deg must be <= paired uniform U1000 and below source-hold baseline.",
+      "On all grid slots, nominal endpoint fk_mm must be <= paired uniform U1000."
+    ],
+    "guard_noninferiority_margin": 0,
+    "parent_diagnostics": "Also report R, amplitude, MAE and FK against A6-500. If relative-to-control gains are smaller than parent values permit, explicitly report absolute progress relative to parent.",
+    "secondary": [
+      "phase-level diagnostics and supports",
+      "signed direction, amplitude/shape at short horizons",
+      "per-axis and paired seed sensitivity"
+    ],
+    "reference_file_sha256": {
+      "outputs/b601_stage5_paired500/protocol.json": "792fa3b4daff822fddf3f680b42236cf35350dfe7a2316a220f115a999309d9b",
+      "outputs/b601_stage6/motion/analyze_motion.py": "2e9d286542fb7ad44b56f1d65dadf29f2859774706511803bcfba4d711929d6b",
+      "outputs/b601_stage6/train/paired_noise.npy": "17645ee3879345a25a403cb2e742759bba3ed6aebc9a15def0ed96b63884cd25",
+      "outputs/b601_stage6/train/B601-DM.urdf": "bce0d4740ec97a27e30d521e890416231c6d0117093fa997d1ae7ac95204ffb6",
+      "outputs/b601_stage5_paired500/A6_TRAIN_CONFIG.json": "dbe2534d72cd7e604533de4c4473fd645ccf2cbf8ef9f01e0ad5e2d2ac8d2d18"
+    }
+  },
+  "limits": [
+    "One window sequence/seed and two development recordings cannot establish independent task generalization or physical success.",
+    "Balancing source phases also changes the distribution of velocities, directions and overlapping targets. A net sampling effect does not identify a unique mechanism.",
+    "The existing uniform endpoint was known when this follow-up was designed. The candidate selection reads zero development predictions and a future result is developmental."
+  ]
+}

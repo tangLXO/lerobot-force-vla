@@ -1,0 +1,13 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "seconds": 8.937000000005355,
+  "full_unique_instructions": 816,
+  "l2_distinct_masked_inputs": 436,
+  "l1_archived_raw_features_reused": 10,
+  "l1_rejected_long": [],
+  "l2_archived_projection_weights": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_system_stage4\\semantics\\local_context\\language.safetensors",
+  "projection_sha256": "652f85cd141505cef433c7aaffc2ddfc76cfddb5780b97f87b017d18e6e59346",
+  "pi0_text_checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage6\\training\\extend\\checkpoints\\001000\\pretrained_model\\model.safetensors",
+  "pi0_sha256": "a02d240e60b7087deef5480a297209c5df3613f2cf75016c8a34c4a0d9529134",
+  "frozen_tokenizer_sha256": "ee726ea83cc9cfac4c3bae873d1f885a0e81b5832fabd413d425b778b2141b50"
+}

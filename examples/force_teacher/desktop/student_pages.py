@@ -192,6 +192,21 @@ class StudentArtifacts:
             self.loss.hide()
             self.loss.clear()
         try:
+            causal_report = folder / "report.json"
+            if causal_report.is_file():
+                document = read_json(causal_report)
+                if document.get("contract") == "causal_contact_observation_v1":
+                    self.report = document
+                    self.summary.setPlainText(
+                        "因果历史部署日志回放\n"
+                        f"完成：{document.get('complete', False)} · 一致：{document.get('matched', False)}\n"
+                        f"复算预测：{document.get('reproduced_predictions', 0)}\n"
+                        f"最大速率差：{document.get('max_abs_rate_difference_deg_s', '未完成')} °/s\n"
+                        f"最大目标差：{document.get('max_abs_candidate_difference_deg', '未完成')} °\n"
+                        + (f"错误：{document['error']}\n" if document.get("error") else "")
+                        + "此结果验证记录与回放一致，不代表闭环性能验收。"
+                    )
+                    return
             report = read_json(folder / "metrics.json")
             self.report = report
             label = {"val": "独立验证", "trace": "部署日志回放"}.get(report["split"], "训练集诊断")
@@ -507,7 +522,8 @@ class StudentDeploymentPage:
         actions.addWidget(self.confirmed)
         live = QtWidgets.QHBoxLayout()
         self.connect = window._button("连接只读", "connect", primary=True)
-        self.start = window._button("启动七轴部署", "start", payload=self._payload, primary=True)
+        self.start_caption = "启动夹爪部署" if window.gripper_only else "启动七轴部署"
+        self.start = window._button(self.start_caption, "start", payload=self._payload, primary=True)
         self.takeover = window._button(
             "切回 Teacher", "student_mode", payload=lambda: {"value": "teacher"}, update=False
         )
@@ -605,7 +621,11 @@ class StudentDeploymentPage:
         )
         self.active_source.setText(source or ("等待动作" if running and phase != "FAULT" else "无"))
         self.mode_caption.setText("切换至" if running else "拟启动模式")
-        self.mode_help.setText(MODE_HELP[selected])
+        self.mode_help.setText(
+            MODE_HELP[selected].replace("，六轴继续跟随", "")
+            if self.window.gripper_only
+            else MODE_HELP[selected]
+        )
         self.connect.setVisible(state in ("disconnected", "recovery_required", "connecting"))
         self.start.setVisible(ready or state == "starting")
         self.apply_mode.setVisible(running)
@@ -616,7 +636,7 @@ class StudentDeploymentPage:
         self.recording.setEnabled(self.window.recording_enabled.isEnabled())
         self.record_box.toggle.setText("示范录制 · " + self.window.record_badge.text().removeprefix("录制："))
         path = self.checkpoint.text().strip()
-        info = self._model_info if path and self._model_info and self._model_info["path"] == path else None
+        info = self._selected_model_info()
         model_caption = "下次启动模型" if running else "模型"
         self.model_summary.setText(
             f"{model_caption}：{info['model'].upper()} · {Path(path).name} · 已加载"
@@ -626,14 +646,14 @@ class StudentDeploymentPage:
         if self._model_error and path == self._model_error:
             self.model_summary.setText(self.model_summary.text() + " · 加载失败，请展开模型详情")
         start_reason = snapshot.capabilities.get("start", "")
-        if self.window.gripper_only:
-            start_reason = "请使用七轴入口打开工作台。"
-        elif not self.confirmed.isChecked():
+        if not self.confirmed.isChecked():
             start_reason = start_reason or "请先完成机械和力通道确认"
         if selected != "teacher" and not path:
             start_reason = start_reason or "请先选择学生模型"
+        elif path and info is None:
+            start_reason = start_reason or "请先加载并检查所选模型"
         self.start.setEnabled(ready and not start_reason and not self.window._closing)
-        self.start.setToolTip(start_reason or "使用所选模式启动七轴遥操")
+        self.start.setToolTip(start_reason or self.start_caption)
         if running:
             reason = snapshot.capabilities.get("student_mode", "等待控制反馈")
             self.apply_mode.setEnabled(not reason and selected != active and not self.window._closing)
@@ -665,8 +685,6 @@ class StudentDeploymentPage:
         state, row = snapshot.state, snapshot.telemetry
         if snapshot.error or phase == "FAULT":
             return "会话异常。打开顶部「问题详情」查看原因。"
-        if self.window.gripper_only:
-            return "请使用七轴入口打开工作台。"
         if state == "running":
             if row.get("student_shadow_error"):
                 return "Shadow 推理已停止，Teacher 继续控制。请查看会话日志。"
@@ -695,9 +713,14 @@ class StudentDeploymentPage:
                 )
             if selected != "teacher" and not path:
                 return "选择学生模型，再完成机械和力通道确认。"
+            if path and self._selected_model_info() is None:
+                return "请先加载并检查所选模型。"
             if not self.confirmed.isChecked():
                 return "现场确认机械支撑、校准与力通道，双手移开后勾选确认。"
-            return snapshot.capabilities.get("start") or f"点击「启动七轴部署」，进入 {MODES[selected]}。"
+            return (
+                snapshot.capabilities.get("start")
+                or f"点击「{self.start_caption}」，进入 {MODES[selected]}。"
+            )
         if state in ("disconnected", "recovery_required"):
             return "点击「连接只读」，检查设备反馈。"
         return snapshot.message or "等待当前操作完成。"
@@ -718,13 +741,31 @@ class StudentDeploymentPage:
             if prepared:
                 self.prepared.setText(prepared)
 
+    def _selected_model_info(self):
+        path = self.checkpoint.text().strip()
+        return (
+            self._model_info
+            if path and self._model_info and self._model_info["path"] == str(Path(path).resolve())
+            else None
+        )
+
     def _payload(self):
-        if self.window.gripper_only:
-            raise ValueError("学生部署使用七轴入口")
+        path = self.checkpoint.text().strip()
+        info = self._selected_model_info()
+        if path and info is None:
+            raise ValueError("请先加载并检查所选模型")
+        default_pin = getattr(self, "default_model_pin", None)
+        if info and default_pin and info["path"] == default_pin[0] and info.get("sha256") != default_pin[1]:
+            raise ValueError("默认部署模型已改变，请恢复已验证权重")
+        deployment = {"checkpoint": path, "mode": self.mode.currentData()}
+        if info and info.get("contract"):
+            deployment["history_contract"] = info["contract"]
+        if info and info.get("sha256"):
+            deployment["checkpoint_sha256"] = info["sha256"]
         return {
-            "mode": "hybrid",
+            "mode": "approach" if self.window.gripper_only else "hybrid",
             "confirmed": self.window.confirmed.isChecked(),
-            "deployment": {"checkpoint": self.checkpoint.text().strip(), "mode": self.mode.currentData()},
+            "deployment": deployment,
         }
 
     def _start_job(self, python, args):
@@ -745,9 +786,13 @@ class StudentDeploymentPage:
             if not self.prepared.text().strip():
                 self._fill_prepared(checkpoint)
             self._inspection_path = str(checkpoint)
+            self._model_info = None
             self._model_error = None
             self.replay_run = None
-            self._start_job(sys.executable, ["-m", "lerobot.force_student.inference", checkpoint])
+            self._start_job(
+                sys.executable,
+                ["-m", "lerobot.force_student.inference", checkpoint, "--history-contract", "auto"],
+            )
         except (OSError, ValueError) as exc:
             self._model_error = self.checkpoint.text().strip()
             self.log.appendPlainText(str(exc))
@@ -756,10 +801,16 @@ class StudentDeploymentPage:
     def _replay(self):
         try:
             checkpoint = self._checkpoint_path()
+            info = self._selected_model_info()
+            if info is None:
+                raise ValueError("请先加载并检查所选模型")
+            contract = info.get("contract", "legacy")
             prepared = Path(self.prepared.text()).resolve()
             if not (prepared / "manifest.json").is_file():
                 raise ValueError("请选择 prepared 数据目录或部署日志的 stream 目录")
             control = prepared / "control.jsonl"
+            if contract != "legacy" and not control.is_file():
+                raise ValueError("因果历史模型请选择包含 control.jsonl 的完整部署日志目录")
             source = ["--control", control] if control.is_file() else ["--prepared", prepared]
             output = Path(self.replay_output.text()).resolve()
             self.replay_run = output
@@ -771,6 +822,8 @@ class StudentDeploymentPage:
                     "lerobot.force_student.replay",
                     "--checkpoint",
                     checkpoint,
+                    "--history-contract",
+                    contract,
                     *source,
                     "--split",
                     self.replay_split.currentData(),

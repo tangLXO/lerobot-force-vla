@@ -1,0 +1,299 @@
+{
+  "training": {
+    "history": 20,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "epochs": 60,
+    "patience": 12,
+    "seed": 42,
+    "workers": 0,
+    "near_zero_epsilon_deg_s": 0.01
+  },
+  "model": "gru",
+  "device": "cuda",
+  "precision": "float32",
+  "architecture": "ForceStudent(\n  (gru): GRU(13, 128, batch_first=True)\n  (head): Sequential(\n    (0): Linear(in_features=128, out_features=64, bias=True)\n    (1): SiLU()\n    (2): Linear(in_features=64, out_features=1, bias=True)\n  )\n)",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "prepared_manifest_sha256": "dacac125e4664f891d25ad56f996e1e067c7932ab573f14931a502e63fb71dd5",
+  "prepared": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_student\\deployment_training_20261104_105010\\prepared",
+  "split": {
+    "version": 1,
+    "features": [
+      "force_left_N",
+      "force_right_N",
+      "force_mean_N",
+      "force_target_N",
+      "force_error_N",
+      "q_measured_close_deg",
+      "q_previous_close_deg",
+      "reference_lead_deg",
+      "dt_control_s",
+      "force_age_s",
+      "feedback_age_s",
+      "contact_estimate"
+    ],
+    "episodes": [
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103",
+        "episode_uid": "5bb41f37-25b6-46ec-bf03-f0fd87aa957a",
+        "run_uids": [
+          "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          3.0
+        ],
+        "control_rows": 918,
+        "supervised_rows": 537,
+        "excluded_rows": 381,
+        "exclusion_counts": {
+          "outside_force_track": 381,
+          "force_label_invalid": 381,
+          "no_aligned_frame": 1,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/5bb41f37-25b6-46ec-bf03-f0fd87aa957a/control.jsonl",
+            "rows": 918,
+            "sha256": "215f9aef0f1c3f059466a3f041fad8de5f967fb835e879c700887142d3989bc0"
+          },
+          "frames": {
+            "path": "teacher/5bb41f37-25b6-46ec-bf03-f0fd87aa957a/frames.jsonl",
+            "rows": 917,
+            "sha256": "490273eedadd169dcfd0f9abc6b1c2f0c4e6cb5b07e1f559e190eb7adcd614de"
+          }
+        }
+      },
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103",
+        "episode_uid": "cfa41abc-2061-47a8-9fb0-7727aa0b661f",
+        "run_uids": [
+          "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          3.0
+        ],
+        "control_rows": 1536,
+        "supervised_rows": 813,
+        "excluded_rows": 723,
+        "exclusion_counts": {
+          "outside_force_track": 723,
+          "no_aligned_frame": 2,
+          "force_label_invalid": 723,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/cfa41abc-2061-47a8-9fb0-7727aa0b661f/control.jsonl",
+            "rows": 1536,
+            "sha256": "0c917f0467deafc1e758494daa3430a298218cff5e5dd4a3e68a82f68bd4ae55"
+          },
+          "frames": {
+            "path": "teacher/cfa41abc-2061-47a8-9fb0-7727aa0b661f/frames.jsonl",
+            "rows": 1534,
+            "sha256": "e860704796307098d98033817394cbe3e674c173703a6f066c3974f9fcbbee16"
+          }
+        }
+      },
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_3n_home_20261103",
+        "episode_uid": "d4b708a1-3983-4bbb-a09b-34797eba5225",
+        "run_uids": [
+          "87c39161-3ad2-4e96-b8d5-ae7a28cb9582"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          3.0
+        ],
+        "control_rows": 2525,
+        "supervised_rows": 1989,
+        "excluded_rows": 536,
+        "exclusion_counts": {
+          "outside_force_track": 536,
+          "force_label_invalid": 536,
+          "no_aligned_frame": 1,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/d4b708a1-3983-4bbb-a09b-34797eba5225/control.jsonl",
+            "rows": 2525,
+            "sha256": "6328fddcec5cf1c656c4d7e271180e5677868489f630c62ccf5cba78d50144cf"
+          },
+          "frames": {
+            "path": "teacher/d4b708a1-3983-4bbb-a09b-34797eba5225/frames.jsonl",
+            "rows": 2524,
+            "sha256": "bbcf8be2cd02b71fa79c15ff62c5d4f1cfbd86e11cf291272945a8e47db14fc0"
+          }
+        }
+      },
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103",
+        "episode_uid": "0be99e64-489c-41ac-a941-d4b46821d3e9",
+        "run_uids": [
+          "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          5.0
+        ],
+        "control_rows": 3801,
+        "supervised_rows": 2797,
+        "excluded_rows": 1004,
+        "exclusion_counts": {
+          "outside_force_track": 1004,
+          "no_aligned_frame": 2,
+          "force_label_invalid": 1004,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/0be99e64-489c-41ac-a941-d4b46821d3e9/control.jsonl",
+            "rows": 3801,
+            "sha256": "cadafb735b18a7ada1036898415f8fa3dafd526d367828e61c6a9b7e0306eb89"
+          },
+          "frames": {
+            "path": "teacher/0be99e64-489c-41ac-a941-d4b46821d3e9/frames.jsonl",
+            "rows": 3799,
+            "sha256": "29ecd58c711a1fb78eba87c35f2a634246deb2563dd8a141dd3e5dbd66a0d6f9"
+          }
+        }
+      },
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103",
+        "episode_uid": "35fcff7e-a7ad-4073-9bf6-5b0683c39ec3",
+        "run_uids": [
+          "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          5.0
+        ],
+        "control_rows": 3741,
+        "supervised_rows": 2281,
+        "excluded_rows": 1460,
+        "exclusion_counts": {
+          "outside_force_track": 1460,
+          "no_aligned_frame": 2,
+          "force_label_invalid": 1460,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/35fcff7e-a7ad-4073-9bf6-5b0683c39ec3/control.jsonl",
+            "rows": 3741,
+            "sha256": "3e9dbf5f15dea183acabdcc4032d11f202abec392c9d09b3a25e9141c6fa898c"
+          },
+          "frames": {
+            "path": "teacher/35fcff7e-a7ad-4073-9bf6-5b0683c39ec3/frames.jsonl",
+            "rows": 3739,
+            "sha256": "dc4afe120ed68e7854e68087c4e846964e9d5f4b32055cd773a9d2b510e6ea02"
+          }
+        }
+      },
+      {
+        "split": "train",
+        "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\teacher_bottle_grasp_5n_home_20261103",
+        "episode_uid": "a54c6473-5daa-4b27-a599-1dc488ff9954",
+        "run_uids": [
+          "82fb8e0b-0e23-4291-a4f3-719b880d9f48"
+        ],
+        "object_id": "bottle",
+        "contact_condition_id": "bottle_grasp_5n",
+        "task_result": "success",
+        "targets_N": [
+          5.0
+        ],
+        "control_rows": 2381,
+        "supervised_rows": 1167,
+        "excluded_rows": 1214,
+        "exclusion_counts": {
+          "outside_force_track": 1214,
+          "force_label_invalid": 1214,
+          "no_aligned_frame": 1,
+          "unusable_observation": 1,
+          "action_label_invalid": 1,
+          "label_difference_invalid": 1
+        },
+        "recovery_samples": {
+          "low_force_recovery": 0,
+          "high_force_recovery": 0,
+          "contact_change_recovery": 0
+        },
+        "input_evidence": {
+          "control": {
+            "path": "teacher/a54c6473-5daa-4b27-a599-1dc488ff9954/control.jsonl",
+            "rows": 2381,
+            "sha256": "10eb3b32f6baa2c832fcef0ff80ca9342e3020d85c17425c6eae99fcd0f84de1"
+          },
+          "frames": {
+            "path": "teacher/a54c6473-5daa-4b27-a599-1dc488ff9954/frames.jsonl",
+            "rows": 2380,
+            "sha256": "cb3220b718627112c0c3621956216a5acba67a942143affbd823b2f75724bbf5"
+          }
+        }
+      }
+    ],
+    "excluded_episodes": [],
+    "validation_coverage": {
+      "episode_count": 0,
+      "expected": null
+    }
+  }
+}

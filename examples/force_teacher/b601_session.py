@@ -70,6 +70,7 @@ _UI_ACTIONS = frozenset(
         "recover",
         "start",
         "student_mode",
+        "rl_command",
         "preflight",
         "apply",
         "target",
@@ -80,6 +81,7 @@ _UI_ACTIONS = frozenset(
         "record_start",
         "record_finish",
         "record_discard",
+        "record_pause",
         "record_outcome",
         "load_settings",
         "save_settings",
@@ -329,6 +331,8 @@ class SessionController:
                 signal_error = f"停止信号通信失败：{type(exc).__name__}: {exc}"
         with self._lock:
             if self.demo:
+                if self._recording.get("active"):
+                    self._recording.update(state="interrupted", file_complete=False)
                 self._recording = {**self._recording, **{"active": False, "busy": False}}
             self._changed(
                 signal_error or "停止请求已发送，正在等待资源退出确认…",
@@ -420,6 +424,8 @@ class SessionController:
             save_settings="" if hardware_edit else "请先停止并断开设备",
             load_calibration="" if hardware_edit else "请先停止并断开设备",
         )
+        if self._retained:
+            result.update(connect="前次只读资源关闭未确认", recover="前次只读资源关闭未确认")
         for key in ("resume", "approach", "position", "release"):
             result[key] = "" if active else "请先启动控制会话"
         if active:
@@ -436,6 +442,12 @@ class SessionController:
             if active and self._config is not None and self._config.student is not None
             else "请从学生部署页启动会话"
         )
+        rl_running = active and self._config is not None and self._config.rl is not None
+        result["rl_command"] = "" if rl_running else "请先启动 RL Teacher 夹爪会话"
+        if rl_running:
+            for key in ("apply", "resume", "approach", "position", "release", "edit_live"):
+                result[key] = "RL 会话使用已审定的夹爪配置及 RL Teacher 操作"
+            result["target"] = ""
         for key in ("record_start", "record_finish", "record_discard", "record_outcome"):
             result[key] = "请先启用录制准备并启动遥操"
         if record_ready and not blocked_record and self._recording_values.get("enabled"):
@@ -445,7 +457,7 @@ class SessionController:
                 result.update(record_outcome="")
             else:
                 result["record_start"] = ""
-                if self._recording.get("file_complete") or self.demo:
+                if self._recording.get("file_complete") or (self.demo and record_state == "saved"):
                     result["record_outcome"] = ""
         verifying = self._verification_worker is not None
         can_verify = (
@@ -470,6 +482,7 @@ class SessionController:
                 "enumerate_cameras",
             ):
                 result[key] = "请等待完整核验结束或取消"
+        result["record_pause"] = result["record_discard"]
         return result
 
     def _assert_current(self, generation):
@@ -712,6 +725,16 @@ class SessionController:
                 raise ValueError("请先加载 checkpoint 并启动部署")
             self._live.submit("student_mode", mode)
             self._changed("已提交保力动作来源切换")
+        elif action == "rl_command":
+            from lerobot.force_rl.online import COMMANDS
+
+            if self._capabilities()["rl_command"]:
+                raise ValueError(self._capabilities()["rl_command"])
+            command = payload.get("value")
+            if not isinstance(command, str) or command not in COMMANDS:
+                raise ValueError("未知 RL Teacher 操作")
+            self._live.submit("rl_command", command)
+            self._changed("已提交 RL 操作，等待 Owner 确认")
         elif action == "preflight":
             self._changed("正在检查参数与录制目录…", state="preflighting", error="")
             if not self.demo:
@@ -907,6 +930,8 @@ class SessionController:
         if payload.get("confirmed") is not True:
             raise ValueError("请确认机械设置、闭合方向和力通道，手已移开")
         if self.demo:
+            if payload.get("rl") is not None:
+                raise ValueError("离线演示请使用 RL Teacher 数据页的合成演练")
             self._control_is_gripper = payload.get("mode") in (
                 "force",
                 "gripper_hybrid",
@@ -934,21 +959,58 @@ class SessionController:
         self._changed("正在检查配置和录制目录…", state="preflighting", error="")
         mode = payload.get("mode", "force" if self.gripper_only else "hybrid")
         config = self._build_config(mode, confirmed=True, payload=payload)
+        rl_document = payload.get("rl")
+        if rl_document is not None:
+            from lerobot.force_rl.config import RLConfig
+
+            if self._recording_values.get("enabled"):
+                raise ValueError("请关闭七轴示范录制准备。RL 会话独立保存原生证据。")
+            object_id = rl_document.get("object_id", config.runtime.object_id)
+            if (
+                not isinstance(object_id, str)
+                or not 1 <= len(object_id.strip()) <= 128
+                or not object_id.isprintable()
+            ):
+                raise ValueError("请填写本次 RL 支撑物体的标识")
+            config = replace(config, runtime=replace(config.runtime, object_id=object_id.strip()))
+            rl_config = RLConfig.from_document(rl_document["settings"])
+            rl_config.validate_profile(config)
         if payload.get("deployment") is not None:
-            if mode != "hybrid" or len(config.runtime.joint_names) != 7:
-                raise ValueError("学生部署使用七轴遥操入口")
+            if not (
+                (mode == "hybrid" and len(config.runtime.joint_names) == 7)
+                or (
+                    self.gripper_only
+                    and mode == "approach"
+                    and tuple(config.runtime.joint_names) == ("gripper",)
+                )
+            ):
+                raise ValueError("学生部署需要七轴遥操或单夹爪接近入口")
             deployment = payload["deployment"]
             checkpoint = deployment.get("checkpoint")
+            contract = deployment.get("history_contract", "legacy")
+            coordinate = deployment.get("coordinate_token")
+            history_gap = deployment.get("history_max_gap_ms")
+            if contract == "causal_contact_observation_v1":
+                coordinate = (
+                    coordinate
+                    or "b601_calibration_sha256:"
+                    + hashlib.sha256(self._calibration_path.read_bytes()).hexdigest()
+                )
+                history_gap = config.safety.max_dt_s * 1000 if history_gap is None else history_gap
             student = StudentDeploymentConfig(
-                checkpoint=Path(checkpoint).resolve() if checkpoint else None, mode=deployment["mode"]
+                checkpoint=Path(checkpoint).resolve() if checkpoint else None,
+                mode=deployment["mode"],
+                history_contract=contract,
+                coordinate_token=coordinate,
+                history_max_gap_ms=history_gap,
+                isolated_forward=contract == "causal_contact_observation_v1",
+                checkpoint_sha256=deployment.get("checkpoint_sha256"),
             )
             student.validate()
             config = replace(config, student=student)
         if len(config.runtime.joint_names) != 7 and self._recording_values.get("enabled"):
             raise ValueError("示范录制需要七轴遥操；单独夹爪控制请关闭录制准备")
         recording = self._recording_config() if self._recording_values.get("enabled") else None
-        if recording:
-            TeacherRecordConfig(**recording).validate()
         if (config.b601.port.casefold(), asdict(self._calibration)) != self._monitor_values_pin:
             raise ValueError("端口或校准已变化，请重新连接")
         self._assert_current(generation)
@@ -960,6 +1022,19 @@ class SessionController:
             raise ValueError("预检后反馈已过期，请重新取得失能反馈")
         folder = self._output_root / uuid.uuid4().hex
         folder.mkdir(parents=True, exist_ok=False)
+        if rl_document is not None:
+            from lerobot.scripts.lerobot_force_teacher import RLDeploymentConfig
+
+            settings_path = folder / "rl_settings.json"
+            rl_config.save(settings_path)
+            checkpoints = {
+                field: Path(rl_document[field]).expanduser().resolve() if rl_document.get(field) else None
+                for field in ("bc_checkpoint", "deployment_checkpoint", "resume_checkpoint")
+            }
+            if checkpoints["bc_checkpoint"] is None:
+                raise ValueError("请选择 BC 预训练 checkpoint")
+            config = replace(config, rl=RLDeploymentConfig(settings=settings_path, **checkpoints))
+            config.validate()
         path = folder / "reviewed.json"
         config = replace(config, trace_root=folder / "run/stream")
         operator_values = dict(self._values)
@@ -1015,6 +1090,7 @@ class SessionController:
         if (
             cleanup.get("transport_closed") is not True
             or cleanup.get("sensor_closed") is not True
+            or cleanup.get("handoff_cancelled")
             or self._retained
         ):
             self._exit_confirmed = False
@@ -1105,6 +1181,8 @@ class SessionController:
         self._changed("操作请求已发送，等待实际应用反馈")
 
     def _record_command(self, action, payload):
+        if action == "record_pause":
+            action, payload = "record_discard", {"rerecord": False}
         if action not in ("record_start", "record_finish", "record_discard", "record_outcome"):
             raise ValueError("当前采集后端不支持此录制操作")
         if action == "record_start":
@@ -1117,7 +1195,7 @@ class SessionController:
             if value["task_result"] not in ("success", "failure", "unknown"):
                 raise ValueError("请选择成功、失败或未确认")
         if self.demo:
-            if action == "record_start" or action == "record_discard":
+            if action == "record_start" or (action == "record_discard" and value["rerecord"]):
                 self._recording = {
                     **self._recording,
                     **{
@@ -1125,7 +1203,18 @@ class SessionController:
                         "active": True,
                         "frame_count": 0,
                         "episode_uid": uuid.uuid4().hex,
+                        "task_result": "unknown",
+                        "file_complete": False,
+                        "error": None,
                     },
+                }
+            elif action == "record_discard":
+                self._recording = {
+                    **self._recording,
+                    "state": "discarded",
+                    "active": False,
+                    "file_complete": False,
+                    "error": "Discarded by operator",
                 }
             elif action == "record_finish":
                 count = self._recording.get("completed_episode_count", 0) + 1
@@ -1146,9 +1235,7 @@ class SessionController:
         else:
             self._live.submit(action, value)
             self._pending_record = (action, time.monotonic(), copy.deepcopy(self._recording), value)
-        self._changed(
-            "离线演示 · 录制状态已更新，未保存正式数据" if self.demo else "录制请求已发送，等待保存与核验反馈"
-        )
+        self._changed("离线演示 · 录制状态已更新，未保存正式数据" if self.demo else "录制请求已提交")
 
     def _accept_result(self, result, path, *, initializing=False):
         self._last_result, self._last_result_path = result, Path(path)
@@ -1157,6 +1244,9 @@ class SessionController:
         self._unconfirmed_calibration = result.get("calibration")
         if isinstance(result.get("recording"), dict):
             self._recording = copy.deepcopy(result["recording"])
+        final_rl = self._rl_result_status(result, path)
+        if final_rl is not None:
+            self._telemetry = final_rl
         report = stop_report(result, path)
         self._result_errors = tuple(str(error) for error in (result.get("errors") or ()))
         self._error = report["summary"] if result.get("errors") else ""
@@ -1164,6 +1254,38 @@ class SessionController:
             report["summary"],
             state=None if initializing else ("disconnected" if self._exit_confirmed else "recovery_required"),
         )
+
+    @staticmethod
+    def _rl_result_status(result, path):
+        """Retain final RL receipts and inspect legacy files as read-only evidence."""
+        if isinstance(result.get("rl_final"), dict):
+            return copy.deepcopy(result["rl_final"])
+        if not isinstance(result.get("config", {}).get("rl"), dict):
+            return None
+        folder = Path(path).parent
+        try:
+            with (folder / "stream/control.jsonl").open("rb") as handle:
+                handle.seek(0, io.SEEK_END)
+                offset = max(0, handle.tell() - 262_144)
+                handle.seek(offset)
+                lines = handle.read().splitlines()
+            if offset:
+                lines = lines[1:]
+            terminal = json.loads(lines[-1])
+            if not isinstance(terminal.get("rl"), dict):
+                return None
+            manifest = json.loads((folder / "stream/manifest.json").read_text(encoding="utf-8"))
+            terminal["rl_sidecar"] = manifest.get("metadata", {}).get("rl_sidecar", {})
+        except (OSError, ValueError, TypeError, AttributeError, IndexError):
+            return None
+        checkpoint, deployment = folder / "rl/last.pt", folder / "rl/deployment.pt"
+        if checkpoint.is_file():
+            terminal["rl"]["saved"] = {
+                "path": str(checkpoint.resolve()),
+                "deployment_path": str(deployment.resolve()) if deployment.is_file() else None,
+                "evidence": "existing_files",
+            }
+        return terminal
 
     def _recover(self, generation):
         if self.demo:
@@ -1278,23 +1400,31 @@ class SessionController:
         token = uuid.uuid4().hex
         started = time.perf_counter_ns()
         observed, cleanup = {}, {}
+        validated_ns = None
+        port = self._values["port"]
+        calibration_identity = asdict(calibration)
+        joint_age_ms = positive("只读位置年龄", float(self._values["start_feedback_max_age_ms"]))
+        force_age_ms = positive("只读力年龄", float(self._values["force_max_age_ms"]))
         self._stop_monitor.clear()
         self._changed("正在原串口只读复核夹爪失能及新鲜力反馈…", state="recovering")
 
         def publish(row):
+            nonlocal validated_ns
             reference = dict(row, monitor_session=token)
+            checked_ns = time.perf_counter_ns()
             if not readonly_exit_reference(
                 reference,
                 session_token=token,
                 started_ns=started,
-                now_ns=time.perf_counter_ns(),
-                joint_age_ms=float(self._values["start_feedback_max_age_ms"]),
-                force_age_ms=float(self._values["force_max_age_ms"]),
+                now_ns=checked_ns,
+                joint_age_ms=joint_age_ms,
+                force_age_ms=force_age_ms,
             ):
                 raise ValueError("夹爪失能或力反馈未通过新鲜只读复核")
             if not calibration.minimum_deg <= reference["q_measured_deg"] <= calibration.maximum_deg:
                 raise ValueError("失能位置超出当前校准范围")
             observed.update(reference)
+            validated_ns = checked_ns
             self._stop_monitor.set()
 
         self._services.get("monitor", monitor)(
@@ -1305,34 +1435,50 @@ class SessionController:
             cleanup.update,
             retained=self._retained,
         )
+        closed_ns = time.perf_counter_ns()
         self._assert_current(generation)
         calibration.require_unchanged()
         if (
             not observed
             or self._retained
+            or asdict(calibration) != calibration_identity
+            or self._values["port"].casefold() != port.casefold()
+            or cleanup.get("read_only") is not True
+            or cleanup.get("motion_attempted") is not False
+            or cleanup.get("parameter_writes") is not False
             or cleanup.get("transport_closed") is not True
             or cleanup.get("sensor_closed") is not True
         ):
             raise ValueError("夹爪只读反馈或资源关闭证据不完整")
-        if not readonly_exit_reference(
-            observed,
-            session_token=token,
-            started_ns=started,
-            now_ns=time.perf_counter_ns(),
-            joint_age_ms=float(self._values["start_feedback_max_age_ms"]),
-            force_age_ms=float(self._values["force_max_age_ms"]),
+        if (
+            not readonly_exit_reference(
+                observed,
+                session_token=token,
+                started_ns=started,
+                now_ns=validated_ns,
+                joint_age_ms=joint_age_ms,
+                force_age_ms=force_age_ms,
+            )
+            or not started <= validated_ns <= closed_ns
         ):
-            raise ValueError("夹爪只读复核收据已过期")
+            raise ValueError("夹爪只读复核观测时刻证据无效")
         evidence = {
             "source": "fresh_query_only_monitor",
-            "port": self._values["port"],
+            "session_id": token,
+            "started_ns": started,
+            "validated_ns": validated_ns,
+            "closed_ns": closed_ns,
+            "freshness_scope": "at_validation_timestamp",
+            "joint_max_age_ms": joint_age_ms,
+            "force_max_age_ms": force_age_ms,
+            "port": port,
             "motor_id": 7,
             "read_only": True,
             "motion_attempted": False,
             "parameter_writes": False,
             "hardware_ack": "unknown",
             "disabled_feedback_observed": True,
-            "calibration": asdict(calibration),
+            "calibration": calibration_identity,
             "reference": observed,
             "cleanup": cleanup,
             "previous_exit_log": str(self._last_result_path),
@@ -1344,7 +1490,9 @@ class SessionController:
         self._recovery_evidence, self._exit_confirmed = evidence, True
         self._telemetry = {}
         self._changed(
-            "夹爪已只读观察到失能且资源已关闭；请重新连接后确认启动", state="disconnected", error=""
+            "夹爪在复核观测时失能且资源已关闭；请重新连接取得新鲜反馈后确认启动",
+            state="disconnected",
+            error="",
         )
 
     def _camera_command(self, action, payload, generation):
@@ -1585,6 +1733,20 @@ class SessionController:
 
     def _poll(self):
         self._drain_completions()
+        if self._retained and self._resources_stopped():
+            # A retained entry can outlive its handles. Unknown resource types
+            # still block recovery; a fresh query remains required after pruning.
+            retained = [
+                entry
+                for entry in self._retained
+                if any(
+                    getattr(resource, "has_resources", True)
+                    for resource in (entry[:2] if isinstance(entry, tuple) else (entry,))
+                )
+            ]
+            if len(retained) != len(self._retained):
+                self._retained[:] = retained
+                self._changed()
         self._poll_verification()
         if self.demo:
             self._demo_poll()
@@ -1686,7 +1848,21 @@ class SessionController:
         action, _, before, value = self._pending_record
         current = self._recording
         state = current.get("state")
-        if current.get("busy") or current.get("error") or state in ("corrupt", "commit_unknown"):
+        if action == "record_discard" and value.get("rerecord"):
+            return (
+                state in ("error", "closed", "corrupt", "commit_unknown")
+                or bool(current.get("request_error"))
+                or (
+                    current.get("active") is True
+                    and bool(current.get("episode_uid"))
+                    and current["episode_uid"] != before.get("episode_uid")
+                )
+            )
+        if (
+            current.get("request_error")
+            or (current.get("error") and state != "discarded")
+            or state in ("error", "closed", "corrupt", "commit_unknown")
+        ):
             return True
         if action == "record_start":
             return current.get("active") is True or current.get("episode_uid") != before.get("episode_uid")

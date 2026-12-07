@@ -427,6 +427,7 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
     assert factory.call_count == 1
     assert not commands(fake)  # connect is read-only, including mode verification
     feedback = snapshot(device, clock)
+    fake.write_delay_ns = 100_000
     receipt = device.send_gripper_position(0.5, feedback_snapshot=feedback)
     assert receipt.all_submitted and len(receipt.results) == 1
     result = receipt.get("gripper")
@@ -434,11 +435,24 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
     assert int.from_bytes(packet[13:17], "little") == 0x307
     assert result.submitted_deg == math.degrees(struct.unpack("<f", packet[21:25])[0])
     assert result.hardware_ack == "unknown"
+    assert result.send_start_ns < result.write_completed_ns < result.send_end_ns <= receipt.send_end_ns
     assert feedback.get("gripper").time_source == "host_serial_read_return_perf_counter_ns"
     assert {item[1] for item in fake.calls} == {device._owner_thread.ident}
     device.disconnect()
     assert commands(fake)[-1] == encode_disable(7)
     assert not device.has_resources
+
+
+def test_legacy_gripper_honors_caller_deadline_before_transport_write(setup_backend, monkeypatch):
+    device, fake, clock, _ = connected(setup_backend, monkeypatch)
+    feedback = snapshot(device, clock)
+    receipt = device.send_gripper_position(
+        0.5, feedback_snapshot=feedback, deadline_ns=clock.now + 500_000
+    )
+    assert not receipt.all_submitted
+    assert receipt.get("gripper").write_completed_ns is None
+    assert not commands(fake)
+    device.disconnect()
 
 
 def test_integer_speed_is_reported_and_submitted_without_degree_round_trip(setup_backend, tmp_path):

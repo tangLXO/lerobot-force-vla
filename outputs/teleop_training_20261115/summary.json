@@ -1,0 +1,1772 @@
+{
+  "episode_cv": {
+    "base5_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.17743238989629237,
+              "closing_fraction": 0.5142991407089151
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.295961130296867,
+              "closing_fraction": 0.8790322580645161
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.7360252979586885,
+              "closing_fraction": 0.7698289269051322
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.1251658274617703,
+              "closing_fraction": 0.4257543103448276
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.1580304648687761,
+              "closing_fraction": 0.5349598333829217
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.6155383575446,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.3287956801465255
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.19351851168480225,
+              "closing_fraction": 0.3226369495166488
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.2898547677452776,
+              "closing_fraction": 0.5099255583126551
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.7827677814151912,
+              "closing_fraction": 0.7651632970451011
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.14896110282719638,
+              "closing_fraction": 0.31939655172413794
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.1576099811856819,
+              "closing_fraction": 0.15709610235049093
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.394426712041641,
+              "closing_fraction": 0.03125
+            },
+            "balanced_stage_mae_deg": 0.3447984082933368
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.16641091768319083,
+              "closing_fraction": 0.5403464017185822
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.279571035784825,
+              "closing_fraction": 0.7096774193548387
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.7338632767602038,
+              "closing_fraction": 0.7729393468118196
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.10712433793506264,
+              "closing_fraction": 0.5066810344827586
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.16727181705726876,
+              "closing_fraction": 0.5075870276703363
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.170895452315869,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.32195761688434
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.1791206064214285,
+        "min_mae_deg": 0.16641091768319083,
+        "max_mae_deg": 0.19351851168480225
+      },
+      "approach": {
+        "mean_mae_deg": 0.2884623112756565,
+        "min_mae_deg": 0.279571035784825,
+        "max_mae_deg": 0.295961130296867
+      },
+      "contact": {
+        "mean_mae_deg": 0.7508854520446945,
+        "min_mae_deg": 0.7338632767602038,
+        "max_mae_deg": 0.7827677814151912
+      },
+      "hold": {
+        "mean_mae_deg": 0.12708375607467645,
+        "min_mae_deg": 0.10712433793506264,
+        "max_mae_deg": 0.14896110282719638
+      },
+      "opening": {
+        "mean_mae_deg": 0.1609707543705756,
+        "min_mae_deg": 0.1576099811856819,
+        "max_mae_deg": 0.16727181705726876
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 4.39362017396737,
+        "min_mae_deg": 4.170895452315869,
+        "max_mae_deg": 4.6155383575446
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.33185056844140076,
+        "min_mae_deg": 0.32195761688434,
+        "max_mae_deg": 0.3447984082933368
+      }
+    },
+    "base5_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.14611905026774957,
+              "closing_fraction": 0.5856605800214822
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.3021075306977236,
+              "closing_fraction": 0.8337468982630273
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.6537908217303489,
+              "closing_fraction": 0.776049766718507
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.08798117659488322,
+              "closing_fraction": 0.5230603448275862
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.13470372393053756,
+              "closing_fraction": 0.6030943171675097
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.862585784917453,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.2946458132383733
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.127368633077761,
+              "closing_fraction": 0.5826396348012889
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.26077386739873065,
+              "closing_fraction": 0.8405707196029777
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.6457088396663463,
+              "closing_fraction": 0.7589424572317263
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.06651770313886869,
+              "closing_fraction": 0.48114224137931033
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.13223463702630534,
+              "closing_fraction": 0.7054448080928295
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.982523733988609,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.27630876180756275
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.13297480615237733,
+              "closing_fraction": 0.6385606874328679
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.25874324252118713,
+              "closing_fraction": 0.8722084367245657
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.5784636500656519,
+              "closing_fraction": 0.7916018662519441
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.08173641617883268,
+              "closing_fraction": 0.6461206896551724
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.1288998918089491,
+              "closing_fraction": 0.4763463254983636
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.353131846591914,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.2619608001436552
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.13548749649929595,
+        "min_mae_deg": 0.127368633077761,
+        "max_mae_deg": 0.14611905026774957
+      },
+      "approach": {
+        "mean_mae_deg": 0.2738748802058804,
+        "min_mae_deg": 0.25874324252118713,
+        "max_mae_deg": 0.3021075306977236
+      },
+      "contact": {
+        "mean_mae_deg": 0.625987770487449,
+        "min_mae_deg": 0.5784636500656519,
+        "max_mae_deg": 0.6537908217303489
+      },
+      "hold": {
+        "mean_mae_deg": 0.0787450986375282,
+        "min_mae_deg": 0.06651770313886869,
+        "max_mae_deg": 0.08798117659488322
+      },
+      "opening": {
+        "mean_mae_deg": 0.131946084255264,
+        "min_mae_deg": 0.1288998918089491,
+        "max_mae_deg": 0.13470372393053756
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 4.066080455165992,
+        "min_mae_deg": 3.862585784917453,
+        "max_mae_deg": 4.353131846591914
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.2776384583965304,
+        "min_mae_deg": 0.2619608001436552,
+        "max_mae_deg": 0.2946458132383733
+      }
+    },
+    "trend7_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.15177968543537376,
+              "closing_fraction": 0.6392991407089151
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.2514065191257925,
+              "closing_fraction": 0.8486352357320099
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.5227725237924785,
+              "closing_fraction": 0.80248833592535
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.10697301537554506,
+              "closing_fraction": 0.6307112068965517
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.15673626002110333,
+              "closing_fraction": 0.5313894674204106
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.4910154617487725,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.25947207957872986
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.17934553044946738,
+              "closing_fraction": 0.5561895810955961
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.25497781749687765,
+              "closing_fraction": 0.7760545905707196
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.47632047116415405,
+              "closing_fraction": 0.8087091757387247
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.14774719447785092,
+              "closing_fraction": 0.5299568965517242
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.1735015626472156,
+              "closing_fraction": 0.47485867301398393
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.8142972255215084,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.26313676144652454
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.14703028802849688,
+              "closing_fraction": 0.5729054779806659
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.22940828722847234,
+              "closing_fraction": 0.6892059553349876
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.4645751014789473,
+              "closing_fraction": 0.8087091757387247
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.11183425343548482,
+              "closing_fraction": 0.6376077586206896
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.14394922622074677,
+              "closing_fraction": 0.29336506991966677
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.034374246932457,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.2374417170909128
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.15938516797111266,
+        "min_mae_deg": 0.14703028802849688,
+        "max_mae_deg": 0.17934553044946738
+      },
+      "approach": {
+        "mean_mae_deg": 0.24526420795038084,
+        "min_mae_deg": 0.22940828722847234,
+        "max_mae_deg": 0.25497781749687765
+      },
+      "contact": {
+        "mean_mae_deg": 0.48788936547852657,
+        "min_mae_deg": 0.4645751014789473,
+        "max_mae_deg": 0.5227725237924785
+      },
+      "hold": {
+        "mean_mae_deg": 0.1221848210962936,
+        "min_mae_deg": 0.10697301537554506,
+        "max_mae_deg": 0.14774719447785092
+      },
+      "opening": {
+        "mean_mae_deg": 0.15806234962968857,
+        "min_mae_deg": 0.14394922622074677,
+        "max_mae_deg": 0.1735015626472156
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 3.4465623114009123,
+        "min_mae_deg": 3.034374246932457,
+        "max_mae_deg": 3.8142972255215084
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.2533501860387224,
+        "min_mae_deg": 0.2374417170909128,
+        "max_mae_deg": 0.26313676144652454
+      }
+    },
+    "trend7_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.1066049374634683,
+              "closing_fraction": 0.5130236305048335
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.16248333034184312,
+              "closing_fraction": 0.7915632754342432
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.48859414344246005,
+              "closing_fraction": 0.8118195956454122
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.06754636513742247,
+              "closing_fraction": 0.48060344827586204
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.11456938924010421,
+              "closing_fraction": 0.4117822076762868
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 5.012243832049518,
+              "closing_fraction": 0.09375
+            },
+            "balanced_stage_mae_deg": 0.20829830704045746
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.15998679910144245,
+              "closing_fraction": 0.6293635875402793
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.13435511835346456,
+              "closing_fraction": 0.8027295285359801
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.5072135384974974,
+              "closing_fraction": 0.8195956454121306
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.15867772317261336,
+              "closing_fraction": 0.603125
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.10946603163747669,
+              "closing_fraction": 0.5822671823861946
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 5.139218393118207,
+              "closing_fraction": 0.09375
+            },
+            "balanced_stage_mae_deg": 0.227428102915263
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.11809011341655289,
+              "closing_fraction": 0.472140171858217
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.1504124367844545,
+              "closing_fraction": 0.6985111662531017
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.4672831456756718,
+              "closing_fraction": 0.8118195956454122
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.09173140662878924,
+              "closing_fraction": 0.47446120689655175
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.10856142968515618,
+              "closing_fraction": 0.29217494793216303
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.36426420489955,
+              "closing_fraction": 0.09375
+            },
+            "balanced_stage_mae_deg": 0.20449710469351792
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.12822728332715455,
+        "min_mae_deg": 0.1066049374634683,
+        "max_mae_deg": 0.15998679910144245
+      },
+      "approach": {
+        "mean_mae_deg": 0.14908362849325407,
+        "min_mae_deg": 0.13435511835346456,
+        "max_mae_deg": 0.16248333034184312
+      },
+      "contact": {
+        "mean_mae_deg": 0.4876969425385431,
+        "min_mae_deg": 0.4672831456756718,
+        "max_mae_deg": 0.5072135384974974
+      },
+      "hold": {
+        "mean_mae_deg": 0.10598516497960836,
+        "min_mae_deg": 0.06754636513742247,
+        "max_mae_deg": 0.15867772317261336
+      },
+      "opening": {
+        "mean_mae_deg": 0.11086561685424569,
+        "min_mae_deg": 0.10856142968515618,
+        "max_mae_deg": 0.11456938924010421
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 4.838575476689091,
+        "min_mae_deg": 4.36426420489955,
+        "max_mae_deg": 5.139218393118207
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.21340783821641277,
+        "min_mae_deg": 0.20449710469351792,
+        "max_mae_deg": 0.227428102915263
+      }
+    }
+  },
+  "run_holdout": {
+    "base5_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 1.0792791897560408,
+              "closing_fraction": 0.34969119226638024
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.832960639762337,
+              "closing_fraction": 0.42555831265508687
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.8115353770123857,
+              "closing_fraction": 0.6345256609642301
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 1.2397808929048775,
+              "closing_fraction": 0.33394396551724137
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.6141702843596764,
+              "closing_fraction": 0.30229098482594463
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.3405225977506747,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 1.124611798509819
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.6300895985821154,
+              "closing_fraction": 0.31887755102040816
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.5416130172216979,
+              "closing_fraction": 0.9007444168734491
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.1225441573514638,
+              "closing_fraction": 0.7169517884914464
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.6334118840225331,
+              "closing_fraction": 0.1259698275862069
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.5691390359451697,
+              "closing_fraction": 0.49628086878905087
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.8463043243939525,
+              "closing_fraction": 0.03125
+            },
+            "balanced_stage_mae_deg": 0.7166770236352161
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.5460935741783297,
+              "closing_fraction": 0.41930719656283566
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.5208129426057726,
+              "closing_fraction": 0.9094292803970223
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.9541437588040831,
+              "closing_fraction": 0.7356143079315708
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.5415193449317324,
+              "closing_fraction": 0.28588362068965517
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.49278353454400164,
+              "closing_fraction": 0.4921154418327879
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 2.8120449314004703,
+              "closing_fraction": 0.03125
+            },
+            "balanced_stage_mae_deg": 0.6273148952213975
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.7518207875054953,
+        "min_mae_deg": 0.5460935741783297,
+        "max_mae_deg": 1.0792791897560408
+      },
+      "approach": {
+        "mean_mae_deg": 0.6317955331966025,
+        "min_mae_deg": 0.5208129426057726,
+        "max_mae_deg": 0.832960639762337
+      },
+      "contact": {
+        "mean_mae_deg": 1.2960744310559775,
+        "min_mae_deg": 0.9541437588040831,
+        "max_mae_deg": 1.8115353770123857
+      },
+      "hold": {
+        "mean_mae_deg": 0.8049040406197143,
+        "min_mae_deg": 0.5415193449317324,
+        "max_mae_deg": 1.2397808929048775
+      },
+      "opening": {
+        "mean_mae_deg": 0.5586976182829493,
+        "min_mae_deg": 0.49278353454400164,
+        "max_mae_deg": 0.6141702843596764
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 3.3329572845150324,
+        "min_mae_deg": 2.8120449314004703,
+        "max_mae_deg": 3.8463043243939525
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.822867905788811,
+        "min_mae_deg": 0.6273148952213975,
+        "max_mae_deg": 1.124611798509819
+      }
+    },
+    "base5_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.7477307062822648,
+              "closing_fraction": 0.292561761546724
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.4353830741551251,
+              "closing_fraction": 0.4112903225806452
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.0965773472789913,
+              "closing_fraction": 0.702954898911353
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.9614773241677115,
+              "closing_fraction": 0.3256465517241379
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.2406278734501039,
+              "closing_fraction": 0.06575423980958048
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.473272930117784,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.6835164047629828
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.6493124274315096,
+              "closing_fraction": 0.4682465091299678
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.290069147091261,
+              "closing_fraction": 0.5719602977667495
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.0352515646057667,
+              "closing_fraction": 0.7340590979782271
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.859732395197964,
+              "closing_fraction": 0.45883620689655175
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.16679055948528446,
+              "closing_fraction": 0.3936328473668551
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 5.0919331171328865,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.5879609165950691
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.77120216551235,
+              "closing_fraction": 0.49395810955961333
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.347428853782619,
+              "closing_fraction": 0.9392059553349876
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.9121805324569289,
+              "closing_fraction": 0.7340590979782271
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 1.0352515874921915,
+              "closing_fraction": 0.327801724137931
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.21841872385511446,
+              "closing_fraction": 0.6932460577209164
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.021339977536292,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.6283199243967135
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.7227484330753748,
+        "min_mae_deg": 0.6493124274315096,
+        "max_mae_deg": 0.77120216551235
+      },
+      "approach": {
+        "mean_mae_deg": 0.3576270250096683,
+        "min_mae_deg": 0.290069147091261,
+        "max_mae_deg": 0.4353830741551251
+      },
+      "contact": {
+        "mean_mae_deg": 1.0146698147805624,
+        "min_mae_deg": 0.9121805324569289,
+        "max_mae_deg": 1.0965773472789913
+      },
+      "hold": {
+        "mean_mae_deg": 0.9521537689526224,
+        "min_mae_deg": 0.859732395197964,
+        "max_mae_deg": 1.0352515874921915
+      },
+      "opening": {
+        "mean_mae_deg": 0.20861238559683426,
+        "min_mae_deg": 0.16679055948528446,
+        "max_mae_deg": 0.2406278734501039
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 3.862182008262321,
+        "min_mae_deg": 3.021339977536292,
+        "max_mae_deg": 5.0919331171328865
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.6332657485849218,
+        "min_mae_deg": 0.5879609165950691,
+        "max_mae_deg": 0.6835164047629828
+      }
+    },
+    "trend7_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.9428792566306777,
+              "closing_fraction": 0.34761009667024706
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.891115953358749,
+              "closing_fraction": 0.41811414392059554
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.3871591631746825,
+              "closing_fraction": 0.6936236391912908
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.9902888281061932,
+              "closing_fraction": 0.32489224137931033
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.7518080402289421,
+              "closing_fraction": 0.31032430824159474
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.3869089506335435,
+              "closing_fraction": 0.03125
+            },
+            "balanced_stage_mae_deg": 1.0050929962171418
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.3971958974244355,
+              "closing_fraction": 0.45495435016111707
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.5185783070642817,
+              "closing_fraction": 0.9013647642679901
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 1.256971191558902,
+              "closing_fraction": 0.7325038880248833
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.35248936902340966,
+              "closing_fraction": 0.33685344827586206
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.29793157879712967,
+              "closing_fraction": 0.5138351681047307
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 3.8512310002328247,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.6064926116109306
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.7643808398147499,
+              "closing_fraction": 0.6339957035445757
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 1.2772874601017736,
+              "closing_fraction": 0.8945409429280397
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.9742728635769529,
+              "closing_fraction": 0.7744945567651633
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.4599120403382889,
+              "closing_fraction": 0.6060344827586207
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 1.3188897407251279,
+              "closing_fraction": 0.559357334126748
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 2.991620165289402,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 1.0075905261855358
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.7014853312899544,
+        "min_mae_deg": 0.3971958974244355,
+        "max_mae_deg": 0.9428792566306777
+      },
+      "approach": {
+        "mean_mae_deg": 0.8956605735082682,
+        "min_mae_deg": 0.5185783070642817,
+        "max_mae_deg": 1.2772874601017736
+      },
+      "contact": {
+        "mean_mae_deg": 1.2061344061035124,
+        "min_mae_deg": 0.9742728635769529,
+        "max_mae_deg": 1.3871591631746825
+      },
+      "hold": {
+        "mean_mae_deg": 0.6008967458226305,
+        "min_mae_deg": 0.35248936902340966,
+        "max_mae_deg": 0.9902888281061932
+      },
+      "opening": {
+        "mean_mae_deg": 0.7895431199170666,
+        "min_mae_deg": 0.29793157879712967,
+        "max_mae_deg": 1.3188897407251279
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 3.40992003871859,
+        "min_mae_deg": 2.991620165289402,
+        "max_mae_deg": 3.8512310002328247
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.8730587113378694,
+        "min_mae_deg": 0.6064926116109306,
+        "max_mae_deg": 1.0075905261855358
+      }
+    },
+    "trend7_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.17707557764384793,
+              "closing_fraction": 0.681592373791622
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.25052722342863903,
+              "closing_fraction": 0.8554590570719603
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.5883258782275252,
+              "closing_fraction": 0.8304821150855366
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.12059251394965866,
+              "closing_fraction": 0.711853448275862
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.21912402596330297,
+              "closing_fraction": 0.48616483189526927
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.732729837538481,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.29464241039228145
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.1993337128958899,
+              "closing_fraction": 0.5230263157894737
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.2222937433778262,
+              "closing_fraction": 0.705955334987593
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.6420321611085852,
+              "closing_fraction": 0.8242612752721618
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.16813799599695245,
+              "closing_fraction": 0.5466594827586206
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.18976203229026503,
+              "closing_fraction": 0.3124070217197263
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.875576881696736,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.3055564831934072
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.24912080030416653,
+              "closing_fraction": 0.5845864661654135
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.21851349971674444,
+              "closing_fraction": 0.738833746898263
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.6251481910979819,
+              "closing_fraction": 0.8102643856920684
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.2495298148131677,
+              "closing_fraction": 0.615301724137931
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.19073273175997457,
+              "closing_fraction": 0.3826242189824457
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 4.413131633694379,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.32098105934696713
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.20851003028130144,
+        "min_mae_deg": 0.17707557764384793,
+        "max_mae_deg": 0.24912080030416653
+      },
+      "approach": {
+        "mean_mae_deg": 0.23044482217440324,
+        "min_mae_deg": 0.21851349971674444,
+        "max_mae_deg": 0.25052722342863903
+      },
+      "contact": {
+        "mean_mae_deg": 0.6185020768113642,
+        "min_mae_deg": 0.5883258782275252,
+        "max_mae_deg": 0.6420321611085852
+      },
+      "hold": {
+        "mean_mae_deg": 0.1794201082532596,
+        "min_mae_deg": 0.12059251394965866,
+        "max_mae_deg": 0.2495298148131677
+      },
+      "opening": {
+        "mean_mae_deg": 0.1998729300045142,
+        "min_mae_deg": 0.18976203229026503,
+        "max_mae_deg": 0.21912402596330297
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 4.673812784309865,
+        "min_mae_deg": 4.413131633694379,
+        "max_mae_deg": 4.875576881696736
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.30705998431088527,
+        "min_mae_deg": 0.29464241039228145,
+        "max_mae_deg": 0.32098105934696713
+      }
+    }
+  },
+  "all_train_fit": {
+    "base5_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.09438677206876134,
+              "closing_fraction": 0.4207841031149302
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.22196745120233172,
+              "closing_fraction": 0.5831265508684863
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.15974263369319003,
+              "closing_fraction": 0.8087091757387247
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.0626387852972372,
+              "closing_fraction": 0.4240301724137931
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.10835209294109724,
+              "closing_fraction": 0.2597441237726867
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.34006876519159046,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.13817524078346405
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.12274495608003849,
+              "closing_fraction": 0.636546723952739
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.23817910876760567,
+              "closing_fraction": 0.9299007444168734
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.2590198174645466,
+              "closing_fraction": 0.8258164852255054
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.07680079590460764,
+              "closing_fraction": 0.5185344827586207
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.16816513353478454,
+              "closing_fraction": 0.7854805117524546
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.7619365706824426,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.1855412139178861
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.10256779149438476,
+              "closing_fraction": 0.27752416756176157
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.2458951290873378,
+              "closing_fraction": 0.47332506203473945
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.1759838339600409,
+              "closing_fraction": 0.8040435458786936
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.06441115381466381,
+              "closing_fraction": 0.28696120689655175
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.1251335201949362,
+              "closing_fraction": 0.05682832490330259
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.37472289391689684,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.15285590926424467
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.1065665065477282,
+        "min_mae_deg": 0.09438677206876134,
+        "max_mae_deg": 0.12274495608003849
+      },
+      "approach": {
+        "mean_mae_deg": 0.23534722968575839,
+        "min_mae_deg": 0.22196745120233172,
+        "max_mae_deg": 0.2458951290873378
+      },
+      "contact": {
+        "mean_mae_deg": 0.19824876170592584,
+        "min_mae_deg": 0.15974263369319003,
+        "max_mae_deg": 0.2590198174645466
+      },
+      "hold": {
+        "mean_mae_deg": 0.06795024500550288,
+        "min_mae_deg": 0.0626387852972372,
+        "max_mae_deg": 0.07680079590460764
+      },
+      "opening": {
+        "mean_mae_deg": 0.133883582223606,
+        "min_mae_deg": 0.10835209294109724,
+        "max_mae_deg": 0.16816513353478454
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 0.4922427432636433,
+        "min_mae_deg": 0.34006876519159046,
+        "max_mae_deg": 0.7619365706824426
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.15885745465519827,
+        "min_mae_deg": 0.13817524078346405,
+        "max_mae_deg": 0.1855412139178861
+      }
+    },
+    "base5_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.075302336477432,
+              "closing_fraction": 0.38144468313641244
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.19958277786612003,
+              "closing_fraction": 0.46774193548387094
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.17447252294194307,
+              "closing_fraction": 0.80248833592535
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.03690493334231121,
+              "closing_fraction": 0.4650862068965517
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.10274101534642187,
+              "closing_fraction": 0.02856292770008926
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.48643363148978613,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.12842531237419905
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.06943216199590696,
+              "closing_fraction": 0.5308807733619764
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.1865443932141941,
+              "closing_fraction": 0.5490074441687345
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.18643363727487303,
+              "closing_fraction": 0.8195956454121306
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.03646364601617903,
+              "closing_fraction": 0.6462284482758621
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.08190790224095937,
+              "closing_fraction": 0.14846771794108896
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.37085924445236773,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.12283739468655139
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.08916696254481354,
+              "closing_fraction": 0.6370837808807733
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.2229166175838804,
+              "closing_fraction": 0.9925558312655087
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.11940345329035973,
+              "closing_fraction": 0.8118195956454122
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.0384070413973118,
+              "closing_fraction": 0.50625
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.15938581430811444,
+              "closing_fraction": 0.7944064266587325
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.34896545907875054,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.13502823164491656
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.0779671536727175,
+        "min_mae_deg": 0.06943216199590696,
+        "max_mae_deg": 0.08916696254481354
+      },
+      "approach": {
+        "mean_mae_deg": 0.20301459622139817,
+        "min_mae_deg": 0.1865443932141941,
+        "max_mae_deg": 0.2229166175838804
+      },
+      "contact": {
+        "mean_mae_deg": 0.16010320450239193,
+        "min_mae_deg": 0.11940345329035973,
+        "max_mae_deg": 0.18643363727487303
+      },
+      "hold": {
+        "mean_mae_deg": 0.037258540251934015,
+        "min_mae_deg": 0.03646364601617903,
+        "max_mae_deg": 0.0384070413973118
+      },
+      "opening": {
+        "mean_mae_deg": 0.11467824396516522,
+        "min_mae_deg": 0.08190790224095937,
+        "max_mae_deg": 0.15938581430811444
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 0.4020861116736348,
+        "min_mae_deg": 0.34896545907875054,
+        "max_mae_deg": 0.48643363148978613
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.12876364623522232,
+        "min_mae_deg": 0.12283739468655139,
+        "max_mae_deg": 0.13502823164491656
+      }
+    },
+    "trend7_measured_offset": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.09294502976671117,
+              "closing_fraction": 0.6222475832438239
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.17114904526763305,
+              "closing_fraction": 0.7264267990074442
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.11433161032825889,
+              "closing_fraction": 0.8180404354587869
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.07264292182276484,
+              "closing_fraction": 0.6387931034482759
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.10740117895780327,
+              "closing_fraction": 0.4891401368640286
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.15176059816448328,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.11638118909411502
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.08637929928419354,
+              "closing_fraction": 0.44716702470461867
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.16623071501194372,
+              "closing_fraction": 0.9100496277915633
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.102860505394548,
+              "closing_fraction": 0.8180404354587869
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.06913237859004913,
+              "closing_fraction": 0.25301724137931036
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.09254815568394627,
+              "closing_fraction": 0.6902707527521571
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.1742566450912598,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.10769293867012177
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.08600541676595552,
+              "closing_fraction": 0.5561224489795918
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.16484829630318823,
+              "closing_fraction": 0.7704714640198511
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.09860854512039052,
+              "closing_fraction": 0.8118195956454122
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.06739073320413687,
+              "closing_fraction": 0.4273706896551724
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.09717641650048583,
+              "closing_fraction": 0.7598928890211246
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.11099809916584732,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.10700599778205036
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.08844324860562007,
+        "min_mae_deg": 0.08600541676595552,
+        "max_mae_deg": 0.09294502976671117
+      },
+      "approach": {
+        "mean_mae_deg": 0.167409352194255,
+        "min_mae_deg": 0.16484829630318823,
+        "max_mae_deg": 0.17114904526763305
+      },
+      "contact": {
+        "mean_mae_deg": 0.10526688694773247,
+        "min_mae_deg": 0.09860854512039052,
+        "max_mae_deg": 0.11433161032825889
+      },
+      "hold": {
+        "mean_mae_deg": 0.06972201120565029,
+        "min_mae_deg": 0.06739073320413687,
+        "max_mae_deg": 0.07264292182276484
+      },
+      "opening": {
+        "mean_mae_deg": 0.09904191704741179,
+        "min_mae_deg": 0.09254815568394627,
+        "max_mae_deg": 0.10740117895780327
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 0.1456717808071968,
+        "min_mae_deg": 0.11099809916584732,
+        "max_mae_deg": 0.1742566450912598
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.1103600418487624,
+        "min_mae_deg": 0.10700599778205036,
+        "max_mae_deg": 0.11638118909411502
+      }
+    },
+    "trend7_reference_velocity": {
+      "seeds": [
+        {
+          "seed": 42,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.05181942033722693,
+              "closing_fraction": 0.6804511278195489
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.09109124993411191,
+              "closing_fraction": 0.7971464019851117
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.04588130665196705,
+              "closing_fraction": 0.8149300155520995
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.03674406833422174,
+              "closing_fraction": 0.6607758620689655
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.0757442297324461,
+              "closing_fraction": 0.6530794406426659
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.16654289665861943,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.0623652136631867
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.049798001317052545,
+              "closing_fraction": 0.4030612244897959
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.08146021106483214,
+              "closing_fraction": 0.5688585607940446
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.05276928487646551,
+              "closing_fraction": 0.8087091757387247
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.037795255788091515,
+              "closing_fraction": 0.4216594827586207
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.06718433308338254,
+              "closing_fraction": 0.19458494495685807
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.17608472266448638,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.059802271203192925
+          }
+        },
+        {
+          "seed": 44,
+          "metrics": {
+            "all": {
+              "n": 14896,
+              "mae_deg": 0.05327234051814014,
+              "closing_fraction": 0.668703007518797
+            },
+            "approach": {
+              "n": 1612,
+              "mae_deg": 0.09004203281810964,
+              "closing_fraction": 0.7307692307692307
+            },
+            "contact": {
+              "n": 643,
+              "mae_deg": 0.05878138925603811,
+              "closing_fraction": 0.8133748055987559
+            },
+            "hold": {
+              "n": 9280,
+              "mae_deg": 0.03976298108566487,
+              "closing_fraction": 0.7172413793103448
+            },
+            "opening": {
+              "n": 3361,
+              "mae_deg": 0.0718834066316038,
+              "closing_fraction": 0.47723891698899135
+            },
+            "alignment_exact": {
+              "n": 32,
+              "mae_deg": 0.18510779908366864,
+              "closing_fraction": 0.0
+            },
+            "balanced_stage_mae_deg": 0.06511745244785411
+          }
+        }
+      ],
+      "all": {
+        "mean_mae_deg": 0.051629920724139876,
+        "min_mae_deg": 0.049798001317052545,
+        "max_mae_deg": 0.05327234051814014
+      },
+      "approach": {
+        "mean_mae_deg": 0.08753116460568457,
+        "min_mae_deg": 0.08146021106483214,
+        "max_mae_deg": 0.09109124993411191
+      },
+      "contact": {
+        "mean_mae_deg": 0.052477326928156896,
+        "min_mae_deg": 0.04588130665196705,
+        "max_mae_deg": 0.05878138925603811
+      },
+      "hold": {
+        "mean_mae_deg": 0.03810076840265938,
+        "min_mae_deg": 0.03674406833422174,
+        "max_mae_deg": 0.03976298108566487
+      },
+      "opening": {
+        "mean_mae_deg": 0.0716039898158108,
+        "min_mae_deg": 0.06718433308338254,
+        "max_mae_deg": 0.0757442297324461
+      },
+      "alignment_exact": {
+        "mean_mae_deg": 0.17591180613559146,
+        "min_mae_deg": 0.16654289665861943,
+        "max_mae_deg": 0.18510779908366864
+      },
+      "balanced_stage": {
+        "mean_mae_deg": 0.062428312438077914,
+        "min_mae_deg": 0.059802271203192925,
+        "max_mae_deg": 0.06511745244785411
+      }
+    }
+  }
+}

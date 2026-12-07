@@ -1,0 +1,742 @@
+{
+  "schema": "force_vla_matched_repeat_protocol_v1",
+  "date": "2026-11-10",
+  "status": "stopped_on_protection",
+  "purpose": "Frozen balanced B versus separately qualified I-P; no policy updates during formal evaluation",
+  "balanced_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+  "ip_status": "Frozen original gains after independent pilot/qualification",
+  "pilot": "Use the existing 5/3/10/1 N conditions under on-site monitoring; log any tuning separately, change one factor at a time, freeze final I-P before R01. Pilot data excluded from formal estimates.",
+  "plateaus_N_s": [
+    [
+      5,
+      180
+    ],
+    [
+      3,
+      60
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      1,
+      45
+    ]
+  ],
+  "block_order": [
+    "AB",
+    "BA",
+    "AB",
+    "BA",
+    "AB",
+    "BA"
+  ],
+  "independent_runs_per_controller": 6,
+  "within_run_repeats_10to1": 3,
+  "statistical_unit": "independent reset/run; do not treat 18 transitions as 18 independent resets",
+  "pure_runtime_min": 84,
+  "estimated_wall_time": "2-3 hours plus separate I-P pilot",
+  "preflight": [
+    "On-site supervisor and independent protection available",
+    "Fresh disabled feedback before enabling",
+    "Supported object, placement and contact-reset procedure documented",
+    "Same effective safety settings as frozen runtime",
+    "Force freshness, both channels and position feedback valid",
+    "Weights hash matches; actor/critic updates and exploration off"
+  ],
+  "initial_step_gate": "Before each down-step, last 3 s within starting target +/-0.1 N, valid raw support and fresh feedback; failure is retained and marked, no silent extension or exclusion.",
+  "endpoints": {
+    "primary": [
+      "native raw mean final entry +/-0.1 N through fixed window end, minimum 0.5 s",
+      "time-weighted IAE and MAE over entire plateau"
+    ],
+    "compatibility": [
+      "50 Hz control first entry",
+      "50 Hz first >=0.5 s dwell",
+      "50 Hz final entry as in yesterday's report"
+    ],
+    "secondary": [
+      "raw/control undershoot and post-entry rebound",
+      "out-of-band duration and true exits",
+      "last 5 s MAE/SD",
+      "5 N hold stability",
+      "safety events and initial-condition failures"
+    ],
+    "invalid_data": "Invalid samples or gaps interrupt dwell; raw maximum supported gap 25 ms; control requires consecutive ticks and gap <=40 ms. Report missing support separately.",
+    "censored": "No final entry before end -> not settled in window, not an invented settling time"
+  },
+  "stopping": "stale_force, protection trip or abnormal action: stop via existing workflow, preserve failed logs, independently verify disable; new ID for any restarted attempt",
+  "ordinary_exit": "End and save without appended motion; stop/close as appropriate",
+  "analysis": "Show all runs and paired differences, medians/IQR/ranges, failures and safety counts. No superiority/generalization claim from today's historical audit.",
+  "slots": [
+    {
+      "run_id": "R01",
+      "pair": 1,
+      "controller": "balanced_B",
+      "status": "complete",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "User confirmed independent physical reset after P04; ready for formal R01, pair 1 balanced B; supervision and independent protection remain enabled.",
+      "actual_start": "2026-11-10T12:04:08.331047+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R01_balanced",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.018327289860558166,
+          "tail5_sd_N": 0.005329285282144231,
+          "tail5_range_N": [
+            4.97393288,
+            4.993546179999999
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": null,
+            "raw_min_N": 2.83608318,
+            "raw_mae_N": 0.030778327859008248,
+            "raw_iae_Ns": 1.8478590973066094,
+            "tail5_mae_N": 0.02545731426294838,
+            "first_entry_then_exit_count": 5
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 42.4495686,
+            "raw_min_N": 0.8438622324999999,
+            "raw_mae_N": 0.09420191196476724,
+            "raw_iae_Ns": 4.242623970201995,
+            "tail5_mae_N": 0.02192098024900405,
+            "first_entry_then_exit_count": 6
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 9.6624548,
+            "raw_min_N": 0.8311135875,
+            "raw_mae_N": 0.09327912690073348,
+            "raw_iae_Ns": 4.199195063443347,
+            "tail5_mae_N": 0.02044315145000008,
+            "first_entry_then_exit_count": 7
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 31.1147795,
+            "raw_min_N": 0.8217972699999999,
+            "raw_mae_N": 0.09436608491434015,
+            "raw_iae_Ns": 4.249999309767881,
+            "tail5_mae_N": 0.020172487910000085,
+            "first_entry_then_exit_count": 12
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      },
+      "reset_method": "manual"
+    },
+    {
+      "run_id": "R02",
+      "pair": 1,
+      "controller": "I-P",
+      "status": "complete",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "User confirmed independent physical reset after R01; ready for formal R02, pair 1 I-P; supervision and independent protection remain enabled.",
+      "actual_start": "2026-11-10T12:12:34.624247+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R02_ip",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.027341984500000648,
+          "tail5_sd_N": 0.000662221225916794,
+          "tail5_range_N": [
+            4.970990884999999,
+            4.9744232125
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": null,
+            "raw_min_N": 2.8463801625,
+            "raw_mae_N": 0.06369932002794489,
+            "raw_iae_Ns": 3.8218161775934343,
+            "tail5_mae_N": 0.07567145240999998,
+            "first_entry_then_exit_count": 99
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 16.1743853,
+            "raw_min_N": 0.8492558899999999,
+            "raw_mae_N": 0.09739347698552127,
+            "raw_iae_Ns": 4.382472973226732,
+            "tail5_mae_N": 0.026799404259999944,
+            "first_entry_then_exit_count": 39
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 39.1716435,
+            "raw_min_N": 0.8448428975,
+            "raw_mae_N": 0.12053424757348566,
+            "raw_iae_Ns": 5.423775025295063,
+            "tail5_mae_N": 0.013530952111553737,
+            "first_entry_then_exit_count": 112
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": null,
+            "raw_min_N": 0.8472945599999999,
+            "raw_mae_N": 0.10837510277509636,
+            "raw_iae_Ns": 4.876588626890875,
+            "tail5_mae_N": 0.09417972653,
+            "first_entry_then_exit_count": 73
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      },
+      "reset_method": "manual"
+    },
+    {
+      "run_id": "R03",
+      "pair": 2,
+      "controller": "I-P",
+      "status": "complete",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "User confirmed independent physical reset after R02; ready for formal R03, pair 2 I-P; supervision and independent protection remain enabled.",
+      "actual_start": "2026-11-10T12:22:21.366932+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R03_ip",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.02805983128000057,
+          "tail5_sd_N": 0.0010289863212877774,
+          "tail5_range_N": [
+            4.9695198875,
+            4.97393288
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": null,
+            "raw_min_N": 2.8581481424999997,
+            "raw_mae_N": 0.07370780391215011,
+            "raw_iae_Ns": 4.423727569412748,
+            "tail5_mae_N": 0.06618581985000006,
+            "first_entry_then_exit_count": 160
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 2.196485,
+            "raw_min_N": 0.8938761474999999,
+            "raw_mae_N": 0.0886547025505392,
+            "raw_iae_Ns": 3.9874851645665426,
+            "tail5_mae_N": 0.026562083329999937,
+            "first_entry_then_exit_count": 3
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 3.5542358,
+            "raw_min_N": 0.9129991149999999,
+            "raw_mae_N": 0.08274383493478431,
+            "raw_iae_Ns": 3.7249338447390086,
+            "tail5_mae_N": 0.015191440657370428,
+            "first_entry_then_exit_count": 2
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 6.6885681,
+            "raw_min_N": 0.9041731299999999,
+            "raw_mae_N": 0.09097827253417254,
+            "raw_iae_Ns": 4.095605386055959,
+            "tail5_mae_N": 0.028431230819999886,
+            "first_entry_then_exit_count": 6
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      },
+      "reset_method": "manual"
+    },
+    {
+      "run_id": "R04",
+      "pair": 2,
+      "controller": "balanced_B",
+      "status": "complete",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "User confirmed independent physical reset after R03; ready for formal R04, pair 2 balanced B; same bottle, same grasp height and orientation; supervision and independent protection remain enabled.",
+      "actual_start": "2026-11-10T12:32:05.089277+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R04_balanced",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.025008001800000398,
+          "tail5_sd_N": 0.0028958026214966222,
+          "tail5_range_N": [
+            4.970500552499999,
+            4.980797535
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": 1.2117375,
+            "raw_min_N": 2.9258140274999995,
+            "raw_mae_N": 0.030760567779815097,
+            "raw_iae_Ns": 1.8461719645334442,
+            "tail5_mae_N": 0.02375791212151417,
+            "first_entry_then_exit_count": 1
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 2.4566244,
+            "raw_min_N": 0.8732821824999999,
+            "raw_mae_N": 0.0952945918982257,
+            "raw_iae_Ns": 4.289922689829232,
+            "tail5_mae_N": 0.02323020138000007,
+            "first_entry_then_exit_count": 2
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 25.9616351,
+            "raw_min_N": 0.8821081675,
+            "raw_mae_N": 0.09644365428303228,
+            "raw_iae_Ns": 4.3416217497803835,
+            "tail5_mae_N": 0.02348517428000008,
+            "first_entry_then_exit_count": 5
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 5.144098,
+            "raw_min_N": 0.8585722075,
+            "raw_mae_N": 0.0957964881119736,
+            "raw_iae_Ns": 4.312517982076224,
+            "tail5_mae_N": 0.02120646826693235,
+            "first_entry_then_exit_count": 3
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      },
+      "reset_method": "manual"
+    },
+    {
+      "run_id": "R05",
+      "pair": 3,
+      "controller": "balanced_B",
+      "status": "complete",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "Automatic fixed-angle opening to -255 deg verified in reset_before_R05; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+      "actual_start": "2026-11-10T12:44:40.948529+08:00",
+      "object_condition": null,
+      "initial_gate": false,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R05_balanced",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R05",
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.019405630657370918,
+          "tail5_sd_N": 0.0029424684236061312,
+          "tail5_range_N": [
+            4.9744232125,
+            4.986681525
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": 54.611907,
+            "raw_min_N": 2.8424575024999994,
+            "raw_mae_N": 0.05032203355545045,
+            "raw_iae_Ns": 3.021228715178443,
+            "tail5_mae_N": 0.06377088907370523,
+            "first_entry_then_exit_count": 61
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 23.6594976,
+            "raw_min_N": 0.8183649424999999,
+            "raw_mae_N": 0.09660504320282322,
+            "raw_iae_Ns": 4.347014335747963,
+            "tail5_mae_N": 0.01929397616533873,
+            "first_entry_then_exit_count": 20
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 11.6670752,
+            "raw_min_N": 0.82964259,
+            "raw_mae_N": 0.10164440313990004,
+            "raw_iae_Ns": 4.575777314763623,
+            "tail5_mae_N": 0.021147268920000073,
+            "first_entry_then_exit_count": 31
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 43.3394741,
+            "raw_min_N": 0.818855275,
+            "raw_mae_N": 0.13658170384719323,
+            "raw_iae_Ns": 6.145830260948228,
+            "tail5_mae_N": 0.05229736195219128,
+            "first_entry_then_exit_count": 140
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      }
+    },
+    {
+      "run_id": "R06",
+      "pair": 3,
+      "controller": "I-P",
+      "status": "complete",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "Automatic fixed-angle opening to -255 deg verified in reset_before_R06; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+      "actual_start": "2026-11-10T12:54:15.472945+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R06_ip",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R06",
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.019341719430000397,
+          "tail5_sd_N": 0.000469118812710921,
+          "tail5_range_N": [
+            4.9788362049999995,
+            4.981778199999999
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": 16.0689908,
+            "raw_min_N": 2.9012974025,
+            "raw_mae_N": 0.027822594417186982,
+            "raw_iae_Ns": 1.6698336989371976,
+            "tail5_mae_N": 0.012016442329999882,
+            "first_entry_then_exit_count": 21
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 5.7568274,
+            "raw_min_N": 0.914960445,
+            "raw_mae_N": 0.09134873488618131,
+            "raw_iae_Ns": 4.112264286387948,
+            "tail5_mae_N": 0.027652918814740957,
+            "first_entry_then_exit_count": 4
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 9.7615614,
+            "raw_min_N": 0.8977988074999999,
+            "raw_mae_N": 0.0896522803408508,
+            "raw_iae_Ns": 4.034127812245331,
+            "tail5_mae_N": 0.027895154790836586,
+            "first_entry_then_exit_count": 8
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 21.861401,
+            "raw_min_N": 0.8953471449999999,
+            "raw_mae_N": 0.08694033722130765,
+            "raw_iae_Ns": 3.9138330836944584,
+            "tail5_mae_N": 0.011985478769999922,
+            "first_entry_then_exit_count": 16
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      }
+    },
+    {
+      "run_id": "R07",
+      "pair": 4,
+      "controller": "I-P",
+      "status": "complete",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "Automatic fixed-angle opening to -255 deg verified in reset_before_R07; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+      "actual_start": "2026-11-10T13:03:19.587205+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R07_ip",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R07",
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.027020435776893028,
+          "tail5_sd_N": 0.0006718390957094158,
+          "tail5_range_N": [
+            4.971481217499999,
+            4.974913545
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": 1.3365984,
+            "raw_min_N": 2.9101233874999997,
+            "raw_mae_N": 0.035568431718601336,
+            "raw_iae_Ns": 2.1347193625284606,
+            "tail5_mae_N": 0.02784811836653375,
+            "first_entry_then_exit_count": 2
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 15.5519595,
+            "raw_min_N": 0.8605335374999998,
+            "raw_mae_N": 0.09232519741991516,
+            "raw_iae_Ns": 4.1581293066379805,
+            "tail5_mae_N": 0.024002547679999937,
+            "first_entry_then_exit_count": 27
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 30.4414881,
+            "raw_min_N": 0.8497462225,
+            "raw_mae_N": 0.1029376500233095,
+            "raw_iae_Ns": 4.631938883326749,
+            "tail5_mae_N": 0.00876828025896406,
+            "first_entry_then_exit_count": 66
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": null,
+            "raw_min_N": 0.8492558899999999,
+            "raw_mae_N": 0.0912171984186825,
+            "raw_iae_Ns": 4.1063791508550445,
+            "tail5_mae_N": 0.03216136201999992,
+            "first_entry_then_exit_count": 12
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      }
+    },
+    {
+      "run_id": "R08",
+      "pair": 4,
+      "controller": "balanced_B",
+      "status": "complete",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "Automatic fixed-angle opening to -255 deg verified in reset_before_R08; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+      "actual_start": "2026-11-10T13:12:08.605406+08:00",
+      "object_condition": null,
+      "initial_gate": true,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R08_balanced",
+      "stop_reason": null,
+      "disabled_feedback_observed": true,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R08",
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.021839711513944655,
+          "tail5_sd_N": 0.0035969464616427077,
+          "tail5_range_N": [
+            4.971971549999999,
+            4.98570086
+          ]
+        },
+        "steps": [
+          {
+            "target_N": 3.0,
+            "repeat": 1,
+            "raw_final_entry_s": 4.2372143,
+            "raw_min_N": 2.8434381674999996,
+            "raw_mae_N": 0.0322583324614968,
+            "raw_iae_Ns": 1.9354171889378777,
+            "tail5_mae_N": 0.02105746546000026,
+            "first_entry_then_exit_count": 13
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 1,
+            "raw_final_entry_s": 11.8397746,
+            "raw_min_N": 0.8213069375,
+            "raw_mae_N": 0.10138475115451548,
+            "raw_iae_Ns": 4.564061208693245,
+            "tail5_mae_N": 0.01965273546000008,
+            "first_entry_then_exit_count": 36
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 2,
+            "raw_final_entry_s": 16.1767692,
+            "raw_min_N": 0.81395195,
+            "raw_mae_N": 0.10716565799105256,
+            "raw_iae_Ns": 4.824343832982089,
+            "tail5_mae_N": 0.022443043854581752,
+            "first_entry_then_exit_count": 54
+          },
+          {
+            "target_N": 1.0,
+            "repeat": 3,
+            "raw_final_entry_s": 27.6792968,
+            "raw_min_N": 0.8031646349999999,
+            "raw_mae_N": 0.12183456263970485,
+            "raw_iae_Ns": 5.484701739194024,
+            "tail5_mae_N": 0.022093364501992112,
+            "first_entry_then_exit_count": 103
+          }
+        ],
+        "deadline_misses": 0,
+        "errors": []
+      }
+    },
+    {
+      "run_id": "R09",
+      "pair": 5,
+      "controller": "balanced_B",
+      "status": "stopped",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": "Automatic fixed-angle opening to -255 deg verified in reset_before_R09; both channels cleared and disabled feedback confirmed. User authorized automatic resets; same bottle, height and orientation; existing supervision/protection continue.",
+      "actual_start": "2026-11-10T13:20:44.211798+08:00",
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\R09_balanced",
+      "stop_reason": "RuntimeError('Session stopped: decision_expired')",
+      "disabled_feedback_observed": true,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R09",
+      "results": {
+        "hold5": {
+          "tail5_mae_N": 0.02092647407000039,
+          "tail5_sd_N": 0.006433523860572413,
+          "tail5_range_N": [
+            4.9680488899999995,
+            4.992565514999999
+          ]
+        },
+        "steps": [],
+        "deadline_misses": 0,
+        "errors": [
+          "RuntimeError: decision_expired"
+        ]
+      }
+    },
+    {
+      "run_id": "R10",
+      "pair": 5,
+      "controller": "I-P",
+      "status": "not_run_due_to_protection",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R10"
+    },
+    {
+      "run_id": "R11",
+      "pair": 6,
+      "controller": "I-P",
+      "status": "not_run_due_to_protection",
+      "checkpoint_sha256": null,
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R11"
+    },
+    {
+      "run_id": "R12",
+      "pair": 6,
+      "controller": "balanced_B",
+      "status": "not_run_due_to_protection",
+      "checkpoint_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+      "reset_id": null,
+      "actual_start": null,
+      "object_condition": null,
+      "initial_gate": null,
+      "log_path": null,
+      "stop_reason": null,
+      "disabled_feedback_observed": null,
+      "reset_method": "automatic_fixed_angle_-255deg",
+      "reset_evidence_path": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\matched_repeat_20261110_01\\reset_before_R12"
+    }
+  ],
+  "ip_final_config_sha256": "97e419d159fdb220300c5baceb19186eb0815947183771d4a4a829f17d05f17a",
+  "completed_pairs": 4,
+  "reset_protocol_amendment": "reset_protocol_amendment.json",
+  "fully_gate_matched_pairs": 3,
+  "stop_event": "R09 decision_expired; STOP latch retained; no automatic reset or restart"
+}

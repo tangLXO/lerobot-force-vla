@@ -1,0 +1,23 @@
+{
+  "seed": 20261116,
+  "schedule": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "start_deg": -62.019063999531184,
+  "start_tolerance_deg": 1.0,
+  "window_ns": 200000000,
+  "primary": "mean absolute force error to 5 N over post-send raw samples",
+  "A": "first feedback P=0",
+  "B": "first feedback P uses force from successful reset tick",
+  "unit": "independently restarted empty-gripper closure; two pairs on one gripper",
+  "input_sha256": {
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\b601_capture_parameters.json": "4c38791f940ba4cee01236c9ff8716e6d9ba0b89193142f1d67fbf262a9e67e9",
+    "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json": "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_control\\teacher.py": "3190e8053c8f4536642bdc7fc03815b33c6b1429524f4aa337c08a4199be393c",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_control\\runtime.py": "7707f31d4c268403520b85437cb5680791af4f99d87a80f3283a7bc51c4f4cb7",
+    "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\src\\lerobot\\force_control\\safety.py": "860f5ccd3c287ca7ce8a0a11c7f6b7972f5d15168a22b7f127c35d90f5db6cfb"
+  }
+}

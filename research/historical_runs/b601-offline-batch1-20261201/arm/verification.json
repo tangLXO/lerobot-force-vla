@@ -1,0 +1,42 @@
+{
+  "phase_protocol_sha256": "1807ef54a42c5576750345eb20b287ff4f9b86d1cb5032c07838e15b1666afcf",
+  "held_annotations_sha256": "ecf4a62eb05e62884c139f06d5fb5abb9bd77acae8a617b036bf1edd7fa5b994",
+  "validated_inputs": [
+    {
+      "run_uid": "7816e7b8-4bfe-4650-ac69-aa9c9383cb0c",
+      "episode_uid": "b5cab658-8cf1-426c-8ccd-afb091f3e12e",
+      "frames": 1328,
+      "first_tick": 4665,
+      "last_tick": 5992,
+      "refills": 27,
+      "last_chunk_frames": 28,
+      "current_head_signature": "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89",
+      "evidence_sha256": {
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_01_retry1\\teacher\\b5cab658-8cf1-426c-8ccd-afb091f3e12e\\frames.jsonl": "45409a336f92c16b893d8ed356efe078cabf30752b282580e329cf9250e5ba40",
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_01_retry1\\teacher\\b5cab658-8cf1-426c-8ccd-afb091f3e12e\\control.jsonl": "7ad7a1e0614bd107142ecf65d84dfbbb82e79049e00f58244796d18ae8093359",
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_01_retry1\\data\\chunk-000\\file-000.parquet": "1e37e75b9241e764a62a376610f3ada30dba61357ec452d88e1881f9fd29140e",
+        "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-execution-replay-20261201\\joint_7816e7b8.npz": "ef10914df4799ba88876ddcc66c4bcc02244ac37133b1020741d0a46e47329ce",
+        "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-execution-replay-20261201\\joint_7816e7b8.json": "e6117b18946f76d8476b45f6ae8fe77edab6e89e0a10889fef1859ad24043f7b"
+      }
+    },
+    {
+      "run_uid": "9d6d8602-f8c4-4377-bbde-326fb7bc955a",
+      "episode_uid": "b2c85449-9889-4ff7-bc95-aa05abd52577",
+      "frames": 1339,
+      "first_tick": 508,
+      "last_tick": 1846,
+      "refills": 27,
+      "last_chunk_frames": 39,
+      "current_head_signature": "1fce24be1bb2d0fbe0a0f7e3b0d3fb8b14c611c4d90095c096d39b57b15bce89",
+      "evidence_sha256": {
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_02_retry1\\teacher\\b2c85449-9889-4ff7-bc95-aa05abd52577\\frames.jsonl": "04856e505193443cc5ae1bf0916a4076af8828e22727a286fb301dd4ea85b9e5",
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_02_retry1\\teacher\\b2c85449-9889-4ff7-bc95-aa05abd52577\\control.jsonl": "f265af08fc5d528f92bb399233bbc182ff4b7a6d9e83a5f6e40420be0bc3d44d",
+        "C:\\Users\\BEAR\\work\\force-vla\\data\\b601_demos\\ip_crossover_round1_20261119\\pilot5_02_retry1\\data\\chunk-000\\file-000.parquet": "4e736c1b8dcf5a96796400fdb962ab3a08739a9c5d6d7279a8a8082a69dc6f07",
+        "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-execution-replay-20261201\\joint_9d6d8602.npz": "6f135f5b0fd1bb44fb786101569ea1dd986ade98cb2eec969998506e8d635c5d",
+        "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-execution-replay-20261201\\joint_9d6d8602.json": "6994dde8a80ca6850788563fec06194936b44a56897cdc2d8ed259a43b7c39a1"
+      }
+    }
+  ],
+  "aligned_frames": 2667,
+  "boundary_steps_joint_rows": 312
+}

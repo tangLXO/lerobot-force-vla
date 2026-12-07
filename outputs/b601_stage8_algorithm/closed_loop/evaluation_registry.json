@@ -1,0 +1,308 @@
+[
+  {
+    "regime": "reference",
+    "variant": "IP_unified",
+    "fit_seed": -1,
+    "checkpoint": "",
+    "checkpoint_sha256": null,
+    "trace": "traces/reference_IP_unified_s-1.npz",
+    "trace_sha256": "50f144554ba7e9cc672fa99dbe88d752546d8617813340209abe48738ac70f54"
+  },
+  {
+    "regime": "reference",
+    "variant": "IP_family",
+    "fit_seed": -1,
+    "checkpoint": "",
+    "checkpoint_sha256": null,
+    "trace": "traces/reference_IP_family_s-1.npz",
+    "trace_sha256": "04a1acde4c98e1a04258f8a4af30acbec461057b7c0bd1b2c449829547a4d9c7"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S0",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\multiscale\\weights\\S0_s42.pt",
+    "checkpoint_sha256": "5f2650184b5f84da8432efafb7ede1ba71743a800e65e0c1196592a18e5c386b",
+    "trace": "traces/real_frozen_S0_s42.npz",
+    "trace_sha256": "d1e64a52c00695492335a4b89eaf7c06e80180fe847a117a4a8dff5e83448a8d"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S1",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage7\\contact\\weights\\current_s42.pt",
+    "checkpoint_sha256": "851c78395e0c12c0950fc8ae910ba7a343b306b8fa5eb83cc93180b1c997156b",
+    "trace": "traces/real_frozen_S1_s42.npz",
+    "trace_sha256": "39cc54ebe084051d898a203a66c58671199ef0fcf23761c34042bf51a6efc7a5"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S2",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage7\\contact\\weights\\short_trend_s42.pt",
+    "checkpoint_sha256": "a7245cd0df0a0d6c66e35b59cbd224f1217318f02d0900feac0ba303be157ec4",
+    "trace": "traces/real_frozen_S2_s42.npz",
+    "trace_sha256": "1413153de4123855110fc59d2f0bb3cfde44081345ee180097f9d8ae9f5072f1"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S3",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage7\\contact\\sensitivity\\force_200ms_s42.pt",
+    "checkpoint_sha256": "96bf0d2148a9f69e3bf351ef19c69942c6baec63f5dd21c6986a7e7318b825e2",
+    "trace": "traces/real_frozen_S3_s42.npz",
+    "trace_sha256": "24e1da7f66c770c52f6031498ccf8f3a197716ffb055a4db9092bd1ec7646875"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S4",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\multiscale\\weights\\S4_s42.pt",
+    "checkpoint_sha256": "7bf738c43cf8cf35af3407aab30f66fb5c5ad7c40281ec161f00509207e4711b",
+    "trace": "traces/real_frozen_S4_s42.npz",
+    "trace_sha256": "54b98d5c41d50f1f6db7d900405dec36a2e7260871677c9621aca2ad41d22e6a"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "S5",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_algorithm_stage7\\small_brain\\weights\\B2_s42.pt",
+    "checkpoint_sha256": "8d2eade94633e66b84b3f8b7f054f9205fdff299ffc86c258e8bbf1235ee3e94",
+    "trace": "traces/real_frozen_S5_s42.npz",
+    "trace_sha256": "e7917d6971ff4ab0b673f230db7106db6e3f183383993ebb7fb798633768da3e"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "GRU_frozen",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\models\\force_student\\force_feedback_20261117\\force.pt",
+    "checkpoint_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+    "trace": "traces/real_frozen_GRU_frozen_s42.npz",
+    "trace_sha256": "48f8759ce38120e6230bfcf07ed4c6ae3139961d615690fa652024acbd9df2de"
+  },
+  {
+    "regime": "real_frozen",
+    "variant": "GRU_total_s42",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\work\\force-vla\\runs\\b601-algorithm-round3-20261201\\gru\\total_s42.pt",
+    "checkpoint_sha256": "2d8a6fe27dfd6389aaf8de9d1c50261651cb5d72a7f4d80284e24577f36656e6",
+    "trace": "traces/real_frozen_GRU_total_s42_s42.npz",
+    "trace_sha256": "b447ce84b78928929166fa7f1474e8143fca71e0cf2015a757e4a8c88a045a7f"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S0",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S0_s42.pt",
+    "checkpoint_sha256": "5b315794e4cdc2eda06c104b4ce07d6c15f0246c6f9b2371d644b4b993c139c1",
+    "trace": "traces/mixed_AB_S0_s42.npz",
+    "trace_sha256": "4cf1ac282c7242ae9873f42fff14c6b598a26e94a516e1b9514efbc6440717da"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S0",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S0_s43.pt",
+    "checkpoint_sha256": "f7c8c51b11910b4217d3f32f2840019909a4a373e3e2b5f47e402f661e949332",
+    "trace": "traces/mixed_AB_S0_s43.npz",
+    "trace_sha256": "e38e2ce26d2d40fea7539858c92ff319f21ddeb437d690bdb861b5e1d97fc0fa"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S0",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S0_s44.pt",
+    "checkpoint_sha256": "05574e501456fb879d20357521093c8c0295f660fa2ec192a8e0164cf516837e",
+    "trace": "traces/mixed_AB_S0_s44.npz",
+    "trace_sha256": "e6eb56d3a365649ef254b21d0feaf1a22cc8764355f7222b87b5fb2c1b059bf4"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S1",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S1_s42.pt",
+    "checkpoint_sha256": "2eb6c313a7e50e214964cc027a8449f184a14eca537f84b27ed1d971bd0dc372",
+    "trace": "traces/mixed_AB_S1_s42.npz",
+    "trace_sha256": "1be3130dd4e187771f82b04f9fe11dac64c0d2d06eba5468dedd4064f5df03c5"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S1",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S1_s43.pt",
+    "checkpoint_sha256": "054d25a7dcd83c16ddcb7b53bf74d8678d3ef52c4a6c52b38957f8635a7ff411",
+    "trace": "traces/mixed_AB_S1_s43.npz",
+    "trace_sha256": "2324d6ef0e65e7cba4f4fad4d079444579c6385613a8412bae5bcf49f306447a"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S1",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S1_s44.pt",
+    "checkpoint_sha256": "2e705629aa047b0ec0d49264a4379f6f3de6c269d3670738939968d73cc75d05",
+    "trace": "traces/mixed_AB_S1_s44.npz",
+    "trace_sha256": "f4fc9357e704acd0a660b31843cdd7dfd7bc0dabf5287f14fab0cfaae89e9637"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S2",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S2_s42.pt",
+    "checkpoint_sha256": "1b9649c802cb169e9f95100a9ac13e1841de961bc5b169125b230dea5baebed8",
+    "trace": "traces/mixed_AB_S2_s42.npz",
+    "trace_sha256": "e8b0ecb5055f498146877203a75ea55e9c378ea8f94e1871d9ed05b7996f6328"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S2",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S2_s43.pt",
+    "checkpoint_sha256": "5ccd7c8bad891084a9db9a5a5bc7aa33693a4e1a9543f86628e259944d79c73d",
+    "trace": "traces/mixed_AB_S2_s43.npz",
+    "trace_sha256": "f239d1fa8550ecbc066ae34fde440a56d39672f5a9d689b94ded403b2f6d1a2f"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S2",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S2_s44.pt",
+    "checkpoint_sha256": "855e19e17c7fd79b4b602115c28e0d6ed0ccab41a9eb912224adcabc6f243e6d",
+    "trace": "traces/mixed_AB_S2_s44.npz",
+    "trace_sha256": "3926d99c4b51533cc40c70e94b59a4f80acf6e05400afd42d2d4e30ee875b84a"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S4",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S4_s42.pt",
+    "checkpoint_sha256": "f673e86a1d631c021cbc42cacf3e4e3849c29e5ba2dc270dc7e34a10fa28e3b2",
+    "trace": "traces/mixed_AB_S4_s42.npz",
+    "trace_sha256": "65b68a94276f1f3a75cdebc0e716c957a26ebe2084a029feca7e71535a87e6e6"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S4",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S4_s43.pt",
+    "checkpoint_sha256": "37951ae4389ea15a334f91694a443f1a108555445404e03e0c98d0c3fcf7f964",
+    "trace": "traces/mixed_AB_S4_s43.npz",
+    "trace_sha256": "f798f1f80c7ec59dd6ec1f166a3a9d47e6832ef46dfa52a6bf48eeab1330972b"
+  },
+  {
+    "regime": "mixed_AB",
+    "variant": "S4",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\mixed_AB_S4_s44.pt",
+    "checkpoint_sha256": "fca63a2791730d8b40f9c4897b0de75653e97198b38ddcb9bddf81522ce4f043",
+    "trace": "traces/mixed_AB_S4_s44.npz",
+    "trace_sha256": "dd98c6f225af7475d7ed0f3ad74c2f261f592d8e12c24c3198d2bff4101e7573"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S0",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S0_s42.pt",
+    "checkpoint_sha256": "333051874d5c5c1a839c02bc20e13401eab404be6b3fdf1b3f750275dc15effe",
+    "trace": "traces/family_selected_S0_s42.npz",
+    "trace_sha256": "7cc886819e292c892f20201b7c2bf028cd1bc4e24e60aee56c59d5e8ad27d758"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S0",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S0_s43.pt",
+    "checkpoint_sha256": "a589083cfe65c382f8ffc732e7b701b39af0720f98a74665f26906e61e28f8f9",
+    "trace": "traces/family_selected_S0_s43.npz",
+    "trace_sha256": "51ce8cb4b1b5eae3c5082f27002291429084a9dfde0c7180641fe880a0f0673b"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S0",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S0_s44.pt",
+    "checkpoint_sha256": "68f84b20ae6409a940070308667d3f0c6712a2142ab03c57e8d69ff6219b9645",
+    "trace": "traces/family_selected_S0_s44.npz",
+    "trace_sha256": "f8c5a0debdbb76e63435b765106c8e81310ffee3f0c021dfffc6a992f1c0ae3c"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S1",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S1_s42.pt",
+    "checkpoint_sha256": "ef1a3934fd07608e12ababf23bdecd1e3733fb9b43e734531aff8b1383dfd205",
+    "trace": "traces/family_selected_S1_s42.npz",
+    "trace_sha256": "7938cb5782114cabc1cf1a19381bbdadcececa7c01587a2b3783c102eca42d8f"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S1",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S1_s43.pt",
+    "checkpoint_sha256": "599116ded2694cdde413b5e3ad2b1c6064d0faf2eb2a9ee2dcfeecbf4b70f300",
+    "trace": "traces/family_selected_S1_s43.npz",
+    "trace_sha256": "0c37f7ee98d4c991eddf62d1febfff3634ceb4e7f608c143931a24dab5b03c5a"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S1",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S1_s44.pt",
+    "checkpoint_sha256": "eab35a58d4eb61fd83281913be268a2b7d31297edbd962699ce1f31995e59f81",
+    "trace": "traces/family_selected_S1_s44.npz",
+    "trace_sha256": "ba8143c569521609a64b5432d5f6fe268555542b5db175bbb0b26f8749f788bc"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S2",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S2_s42.pt",
+    "checkpoint_sha256": "45bff8b32995a52774369cedbe979b2f1d05c7a9cee6ede704f54d5d32c9de08",
+    "trace": "traces/family_selected_S2_s42.npz",
+    "trace_sha256": "e2ffe66a64dbdbb0bf91242e17b66e6b9ab580a2d818d12e5504dd1ac8c12df7"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S2",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S2_s43.pt",
+    "checkpoint_sha256": "4bb423161b78e0e8fb625dc0ad944aebac9d6e95e20f84903b3047e4bebff4f3",
+    "trace": "traces/family_selected_S2_s43.npz",
+    "trace_sha256": "b74581423688428908d910e3642cc07b53d0ca43c1193c88da8b462d3771203a"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S2",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S2_s44.pt",
+    "checkpoint_sha256": "c917f57633a8a96f0369bdccd7a0345792130c326e7be1041e03dc6c104a038b",
+    "trace": "traces/family_selected_S2_s44.npz",
+    "trace_sha256": "da563dafbdfb7657d8ae698d811ddf2a6e70ec1276a754421a5140092ce382d4"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S4",
+    "fit_seed": 42,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S4_s42.pt",
+    "checkpoint_sha256": "0e83eb15a3837758853c60ee5626e90d913343f6b40efc0d1918e5dd1449d074",
+    "trace": "traces/family_selected_S4_s42.npz",
+    "trace_sha256": "a8d2922b53443b58b8a74b816f8c53808198c32b362569e24cafc6eacf750fa2"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S4",
+    "fit_seed": 43,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S4_s43.pt",
+    "checkpoint_sha256": "d5dd0539a98c34bb0196369955a599299830481d94c7d6c443fbedf066a5f15f",
+    "trace": "traces/family_selected_S4_s43.npz",
+    "trace_sha256": "1244e692687709e51f77ec25b151a59bdd3bdd246eef9c17b54e25e67c2dde7e"
+  },
+  {
+    "regime": "family_selected",
+    "variant": "S4",
+    "fit_seed": 44,
+    "checkpoint": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\weights\\family_selected_S4_s44.pt",
+    "checkpoint_sha256": "29b97163621d1f3def129b5693bae456ec9f7fa0839f67848c6086df8a28b737",
+    "trace": "traces/family_selected_S4_s44.npz",
+    "trace_sha256": "0c9f2d5e925bd80dcefc283bcae1d4d08ba8079bdca47ad9d6365b41a7cd912f"
+  }
+]

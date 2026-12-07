@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "features": [
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "force_target_N",
+    "force_error_N",
+    "q_measured_close_deg",
+    "q_previous_close_deg",
+    "reference_lead_deg",
+    "dt_control_s",
+    "force_age_s",
+    "feedback_age_s",
+    "contact_estimate"
+  ],
+  "episodes": [],
+  "excluded_episodes": [
+    {
+      "split": "train",
+      "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\final_plan_20261027\\hardware_02\\dataset",
+      "episode_uid": "0e0009d9-84d5-44d5-9f7c-65bd11407180",
+      "reason": "0e0009d9-84d5-44d5-9f7c-65bd11407180: ValueError: Unsupported Teacher demonstration schema"
+    },
+    {
+      "split": "train",
+      "root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\final_plan_20261027\\hardware_02\\dataset",
+      "episode_uid": "279e0ca2-10ee-4221-933c-1e6eef4f715b",
+      "reason": "279e0ca2-10ee-4221-933c-1e6eef4f715b: ValueError: Unsupported Teacher demonstration schema"
+    }
+  ],
+  "validation_coverage": {
+    "episode_count": 0,
+    "expected": null
+  }
+}

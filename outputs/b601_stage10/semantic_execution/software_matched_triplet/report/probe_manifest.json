@@ -1,0 +1,40 @@
+{
+  "schema": "b601.response.probes/1",
+  "match_max_span": {
+    "left_N": 0.025,
+    "right_N": 0.025,
+    "measured_close_deg": 0.025,
+    "trend_left_N_s": 0.35,
+    "trend_right_N_s": 0.35,
+    "lead_deg": 0.018
+  },
+  "trials": [
+    {
+      "run_uid": "ba28067e-6c4a-4075-a852-bb38c93b606d",
+      "episode_uid": "ba28067e-6c4a-4075-a852-bb38c93b606d",
+      "split": "dev",
+      "session_id": "mock-fd88aa87a6be4196860976c302e0cc45",
+      "condition_id": "single_supported_mock",
+      "minimum_distinct_command_deg": 0.08,
+      "external_intervention_intervals_ns": [],
+      "field_observation_status": "mock_fixture",
+      "probes": [
+        {
+          "request_id": "a3ee3ae772764efca2fc26448292e117",
+          "action": "hold",
+          "known_at_ns": 364604635331500,
+          "match_group": "supported_preload",
+          "start_by_ns": 364604795331500,
+          "hold_until_ns": 364604975331500,
+          "q_base_deg": 1.9995593989640588,
+          "q_target_deg": 1.9995593989640588,
+          "candidate_delta_deg": 0.0,
+          "tick_id": 69
+        }
+      ],
+      "unavailable_probes": [],
+      "ticks": "tables/ba28067e-6c4a-4075-a852-bb38c93b606d/ticks.parquet",
+      "native_force": "tables/ba28067e-6c4a-4075-a852-bb38c93b606d/native_force.parquet"
+    }
+  ]
+}

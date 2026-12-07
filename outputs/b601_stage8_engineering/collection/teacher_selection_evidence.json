@@ -1,0 +1,69 @@
+{
+  "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage8_algorithm\\closed_loop\\closed_loop_trials.csv",
+  "sha256": "13afab7ddf7262f978b6d8b8f068ca5866a427320cb5127f8011ef3c08118e95",
+  "scope": "synthetic contact response",
+  "comparison": [
+    {
+      "regime": "family_selected",
+      "variant": "S2",
+      "fit_seed": 42,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.20541834820889765
+    },
+    {
+      "regime": "family_selected",
+      "variant": "S2",
+      "fit_seed": 43,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.2121471795770857
+    },
+    {
+      "regime": "family_selected",
+      "variant": "S2",
+      "fit_seed": 44,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.21058133316950667
+    },
+    {
+      "regime": "mixed_AB",
+      "variant": "S2",
+      "fit_seed": 42,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.38340986851188874
+    },
+    {
+      "regime": "mixed_AB",
+      "variant": "S2",
+      "fit_seed": 43,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.37351379315886235
+    },
+    {
+      "regime": "mixed_AB",
+      "variant": "S2",
+      "fit_seed": 44,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.3583642529944579
+    },
+    {
+      "regime": "reference",
+      "variant": "IP_family",
+      "fit_seed": -1,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.16813517708538306
+    },
+    {
+      "regime": "reference",
+      "variant": "IP_unified",
+      "fit_seed": -1,
+      "hypothetical_scenarios": 72,
+      "mean_planned_mae_N": 0.17203197240208584
+    }
+  ],
+  "primary_supervision": "signed total increment of successful gripper submission",
+  "auxiliary_existing_fields": [
+    "delta_i_deg",
+    "delta_p_deg"
+  ],
+  "additional_I_P_demonstration_quota": 0
+}

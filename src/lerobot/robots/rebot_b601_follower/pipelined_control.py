@@ -250,7 +250,6 @@ class PipelinedControl:
         """Drain available replies without requiring a same-cycle seven-axis group."""
         device, session = self.device, self.session
         device._check_owner()
-        session.wait_guard()
         if device._rx_poison is not None:
             raise RuntimeError(device._rx_poison)
         deadline = self.service_deadline_ns
@@ -258,6 +257,7 @@ class PipelinedControl:
             # Between ticks there is no live decision. Bound service by the oldest
             # cached input's expiry, never extend an active decision's deadline.
             if not self.cached_rows:
+                session.wait_guard()
                 return
             deadline = min(row.receive_timestamp_ns for row in self.cached_rows.values()) + int(
                 device.config.feedback_max_age_s * 1e9
@@ -265,6 +265,11 @@ class PipelinedControl:
         context = device._new_rx_context("cached_control", deadline)
         received_bytes = 0
         for _ in range(device.config.prequery_byte_limit + 1):
+            # This is the first I/O boundary in this poll and every subsequent
+            # frame iteration. Do not also run the same guard before the pure
+            # context/deadline setup above: an empty poll would perform two
+            # filesystem/force/leader checks with no intervening I/O. Keep the
+            # separate _read_rx_chunk guard after in_waiting (a driver call).
             session.wait_guard()
             device._remaining(deadline)
             available = device._serial.in_waiting

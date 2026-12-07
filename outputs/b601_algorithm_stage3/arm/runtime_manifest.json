@@ -1,0 +1,63 @@
+{
+  "server_runs": "~/work/force-vla/runs",
+  "python": "~/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/runtime/bin/python",
+  "pythonpath_dirs": [
+    "pi0-b601-history-learning-20261201/source/src",
+    "pi0-b601-release-sampling-20261201",
+    "pi0-b601-history-concat-20261201",
+    "pi0-b601-history-learning-20261201"
+  ],
+  "source_and_history_sha256": {
+    "pi0-b601-release-sampling-20261201/comparison.py": "21587809704e17a4e2469b975081275b943f1ee2255dcb5ed30d3cf9dc07564b",
+    "pi0-b601-release-sampling-20261201/evaluate.py": "b59d99b24dfc58675881dd35939185e7b16e01c0beb8a1eb8c16d5d6cbf381cf",
+    "pi0-b601-history-learning-20261201/history_tools.py": "3b0476ed9ed4fb9e61f678478feed36244ad84133da3032cb26a4d7a0942a7fe",
+    "pi0-b601-history-concat-20261201/concat_model.py": "e7408acc4ad22fe1902fd71ddb96431e7326d6adef8d1b30cee2334919ed4956",
+    "pi0-b601-history-concat-20261201/b_heads.safetensors": "fd1812169c1d4eb168ee3b6ec93475d20960970461b3258af0e1df868a7f2b80",
+    "pi0-b601-history-learning-20261201/source/src/lerobot/policies/pi0/modeling_pi0.py": "e2a879a73810e651cbd6b8f5a438274140dbf1d50557d1963a51deb05c396953",
+    "pi0-b601-history-learning-20261201/source/src/lerobot/policies/pi0/tactile_history.py": "fe685ff6d2269eb94d2fcd7f28b7de402b43eddf8710efa70e1d87d51c6b4df5",
+    "pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/config.json": "1900ff024c4aa0bcb836f50ffbefedad8613cedf03c6a2de36854de9f39616bb"
+  },
+  "base_and_processors": {
+    "/cluster/home/USER/work/force-vla/pretrained/pi0_base/model.safetensors": {
+      "size": 14005618584,
+      "sha256": "8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303"
+    },
+    "/cluster/home/USER/work/force-vla/pretrained/pi0_base/config.json": {
+      "size": 1895,
+      "sha256": "700c59d206885faff307d63272558fb9ad9a6b9feecdae55626ed9e3f594feb9"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/config.json": {
+      "size": 2979,
+      "sha256": "1900ff024c4aa0bcb836f50ffbefedad8613cedf03c6a2de36854de9f39616bb"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/policy_postprocessor.json": {
+      "size": 777,
+      "sha256": "1c34e47ea2101b993b6c379edb679519fd06ac14a69e8b3f361aec7dcaf2c502"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/policy_postprocessor_step_0_unnormalizer_processor.safetensors": {
+      "size": 10692,
+      "sha256": "b026245f08af820efdc38034a5728ab0310077db30844bccd7033142577269fc"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/policy_preprocessor.json": {
+      "size": 2442,
+      "sha256": "0e7b9f871b5254e568a594d90542b0c35003a463e0799c754a98aee47f7ce9a0"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/policy_preprocessor_step_6_normalizer_processor.safetensors": {
+      "size": 10628,
+      "sha256": "e455857b9b410d17f91ace52dda91d9ff1740250858b958975afd6041e9d3375"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer/tokenizer.json": {
+      "size": 34387382,
+      "sha256": "ee726ea83cc9cfac4c3bae873d1f885a0e81b5832fabd413d425b778b2141b50"
+    },
+    "/cluster/home/USER/work/force-vla/runs/pi0-b601-tactile-20261127-7a21/training-v2/checkpoints/000016/pretrained_model/tokenizer/tokenizer_config.json": {
+      "size": 692,
+      "sha256": "46fa0de26eb2584638d725f1510a9bd9d97b9b9c7713d2d5a5837fb30f815f26"
+    }
+  },
+  "kinematics": {
+    "url": "https://github.com/Seeed-Projects/reBot-DevArm/blob/8494bdfa91f4e3712bb7e7743e7bbcc63b01b9af/Rebot_Arm_description/DM/urdf/ReBot_Arm_DM.urdf",
+    "sha256": "bce0d4740ec97a27e30d521e890416231c6d0117093fa997d1ae7ac95204ffb6",
+    "frame": "end_link"
+  }
+}

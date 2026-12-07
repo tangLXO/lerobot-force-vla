@@ -1,0 +1,576 @@
+{
+  "schema": "force_vla_offline_freeze_v1",
+  "created_at": "2026-11-10T11:03:58.115556+08:00",
+  "branch": "codex/force-student-and-control-improvements",
+  "head": "9cc5eb38e1ee17bd181772a89f8a264298e720a2",
+  "repository": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla",
+  "source_scope": "All current tracked and untracked nonignored repository files, excluding outputs",
+  "historical_source_limit": "Today's source snapshot is not proof of exact code bytes at yesterday's evaluation.",
+  "calibration_limit": "Calibration copied today; historical runs record path but not calibration content hash.",
+  "safety_state": "offline_only_no_device_access",
+  "source_count": 1374,
+  "files": [
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\hardware_training_metrics.json",
+      "frozen": "frozen\\balanced\\historical_metrics.json",
+      "sha256": "83318ed0e816c4c8bb9f527433d9a1341b2cb24cb8a0d24493f2b3b09164e740",
+      "bytes": 69010,
+      "source_mtime_ns": 1794231068406124200
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\b9c32744ce0c4604be5db19006c6edc7\\run\\result.json",
+      "frozen": "frozen\\balanced\\result.json",
+      "sha256": "589ecef209a2b4e2960dc468b21192bcdbda979987a897dee423e9ef3b1aca37",
+      "bytes": 29365,
+      "source_mtime_ns": 1794231009196377200
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\b9c32744ce0c4604be5db19006c6edc7\\run\\stream\\manifest.json",
+      "frozen": "frozen\\balanced\\stream\\manifest.json",
+      "sha256": "31337a64cf789f3c3f369e3b076837955457ed4fdeb8acd69be3ff9f9d330948",
+      "bytes": 24712,
+      "source_mtime_ns": 1794231001749394800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\b9c32744ce0c4604be5db19006c6edc7\\run\\stream\\control.jsonl",
+      "frozen": "frozen\\balanced\\stream\\control.jsonl",
+      "sha256": "454e5bb4a3abb56052c7828ef0d24b705780de5a2b26c04f389faf92fcbf0ce6",
+      "bytes": 173042948,
+      "source_mtime_ns": 1794231000940454400
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\b9c32744ce0c4604be5db19006c6edc7\\run\\stream\\raw_force.jsonl",
+      "frozen": "frozen\\balanced\\stream\\raw_force.jsonl",
+      "sha256": "4945b6c6bf4e71ed54aa9f8fa991603bcbdf2a2c5637d4098888ad0af7527df9",
+      "bytes": 78015126,
+      "source_mtime_ns": 1794231000940454400
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\validation_plan.json",
+      "frozen": "frozen\\balanced\\validation_plan.json",
+      "sha256": "767c0e10c07b58ec6a8add8eb39246cfe1c4c545eaee9cb70bfe72ca810cf7c9",
+      "bytes": 1127,
+      "source_mtime_ns": 1794230546497948700
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\operator_settings.json",
+      "frozen": "frozen\\balanced\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042,
+      "source_mtime_ns": 1794230546494973400
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\trained_B\\session_settings.json",
+      "frozen": "frozen\\balanced\\session_settings.json",
+      "sha256": "4aa73ad57f338f8741efe8881cffefb99f53f2e414ca5a4542f0087d20d5762c",
+      "bytes": 3119,
+      "source_mtime_ns": 1794230546496906200
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\train\\4946f442e16341e6aee2693d77e4c560\\run\\rl\\deployment.pt",
+      "frozen": "frozen\\balanced\\deployment.pt",
+      "sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "bytes": 533242,
+      "source_mtime_ns": 1794230531635283800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\hardware_training_metrics.json",
+      "frozen": "frozen\\original_B\\historical_metrics.json",
+      "sha256": "5fc5b8abffac8a533c859fb68a96ac06ade95f5c5484c2112951307f836e42f8",
+      "bytes": 53985,
+      "source_mtime_ns": 1794225958097538800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\1b7431b122f94a268b06c3946e5654e7\\run\\result.json",
+      "frozen": "frozen\\original_B\\result.json",
+      "sha256": "b308ee1913ac73509d9584ccb4a1bc22b5e5f8f0d27319f7366fbaa23b199c22",
+      "bytes": 29381,
+      "source_mtime_ns": 1794225910055827000
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\1b7431b122f94a268b06c3946e5654e7\\run\\stream\\manifest.json",
+      "frozen": "frozen\\original_B\\stream\\manifest.json",
+      "sha256": "ab901dddccd5e72ea864c889ce9f4632a0085641f49b8f4b6facd52267a1563a",
+      "bytes": 24697,
+      "source_mtime_ns": 1794225904558029800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\1b7431b122f94a268b06c3946e5654e7\\run\\stream\\control.jsonl",
+      "frozen": "frozen\\original_B\\stream\\control.jsonl",
+      "sha256": "32dd69981426bbfdf2310e677c070a1acf003ec909233b92fb8bfb7328a2cbbf",
+      "bytes": 172849706,
+      "source_mtime_ns": 1794225896981645500
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\1b7431b122f94a268b06c3946e5654e7\\run\\stream\\raw_force.jsonl",
+      "frozen": "frozen\\original_B\\stream\\raw_force.jsonl",
+      "sha256": "2d34fbb453aa90e9d778c158e2d66e47dfda7c84c57e2b2d5eedc5060b55e833",
+      "bytes": 77337382,
+      "source_mtime_ns": 1794225903946807300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\validation_plan.json",
+      "frozen": "frozen\\original_B\\validation_plan.json",
+      "sha256": "91f5c5c63ca446158d1841e82676a1c25f04dd347dc525b1a94d74960a2804e7",
+      "bytes": 1129,
+      "source_mtime_ns": 1794225453700066800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\operator_settings.json",
+      "frozen": "frozen\\original_B\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042,
+      "source_mtime_ns": 1794225453695549800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\trained_B\\session_settings.json",
+      "frozen": "frozen\\original_B\\session_settings.json",
+      "sha256": "ca7cdf7ddab9a9e45e8f7027433d85d517bedb7a0556634cdcf64903b6e90d0f",
+      "bytes": 3087,
+      "source_mtime_ns": 1794225453697553700
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_live_damping_20261109_194916\\train\\bc114fee596b4738a587e4f7f07b2d8c\\run\\rl\\deployment.pt",
+      "frozen": "frozen\\original_B\\deployment.pt",
+      "sha256": "30420c7f07493838f84ff8a830aa8376edc49d60d60de28471af395a0291de0c",
+      "bytes": 533178,
+      "source_mtime_ns": 1794225446640915300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\hardware_training_metrics.json",
+      "frozen": "frozen\\drop_focus\\historical_metrics.json",
+      "sha256": "6f650fd4dddb6dddd2c32f7e6ede96dba717ae16911e834d4037906987154e13",
+      "bytes": 64075,
+      "source_mtime_ns": 1794229477099132500
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\8bb82e90789f496ca451d3478379e6d5\\run\\result.json",
+      "frozen": "frozen\\drop_focus\\result.json",
+      "sha256": "a0e9f38641536e1870bfa0c0ad136439891f290681f537f3f93ec08974a0075d",
+      "bytes": 29465,
+      "source_mtime_ns": 1794229429792219800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\8bb82e90789f496ca451d3478379e6d5\\run\\stream\\manifest.json",
+      "frozen": "frozen\\drop_focus\\stream\\manifest.json",
+      "sha256": "872a53c198bb354ad6ef98ed0bcbe06156c47425162528acdfba6d815c276930",
+      "bytes": 24798,
+      "source_mtime_ns": 1794229423002070300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\8bb82e90789f496ca451d3478379e6d5\\run\\stream\\control.jsonl",
+      "frozen": "frozen\\drop_focus\\stream\\control.jsonl",
+      "sha256": "e580409c05a2ee680a04c9afa86ced632770fb59640c4b4e2f08dcf9d11efd6b",
+      "bytes": 172949674,
+      "source_mtime_ns": 1794229422209828700
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\8bb82e90789f496ca451d3478379e6d5\\run\\stream\\raw_force.jsonl",
+      "frozen": "frozen\\drop_focus\\stream\\raw_force.jsonl",
+      "sha256": "1d25292795f8df4e095b34ec449502b6670a8c2e497b305498e3c59df3813e16",
+      "bytes": 77879333,
+      "source_mtime_ns": 1794229422209828700
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\validation_plan.json",
+      "frozen": "frozen\\drop_focus\\validation_plan.json",
+      "sha256": "206f659d9c5e78b51be7200b0be80888df96ce5f7e2a5a06f32c0a2a38415132",
+      "bytes": 1139,
+      "source_mtime_ns": 1794228969053111500
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\operator_settings.json",
+      "frozen": "frozen\\drop_focus\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042,
+      "source_mtime_ns": 1794228969051112800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\trained_B\\session_settings.json",
+      "frozen": "frozen\\drop_focus\\session_settings.json",
+      "sha256": "ca7cdf7ddab9a9e45e8f7027433d85d517bedb7a0556634cdcf64903b6e90d0f",
+      "bytes": 3087,
+      "source_mtime_ns": 1794228969052112300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_drop_focus_20261109_204426\\recovery\\train\\00516aefe7cd4d929a537907d01e274f\\run\\rl\\deployment.pt",
+      "frozen": "frozen\\drop_focus\\deployment.pt",
+      "sha256": "798e372c0c0a97fe9a014826a8e3314cafadef32159409e8d56a799a96e34a0a",
+      "bytes": 533178,
+      "source_mtime_ns": 1794228963637727800
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_long_validation_20261109_190715\\B\\8d63842445fd43598eed93d31f02d681\\run\\result.json",
+      "frozen": "frozen\\historical_IP\\result.json",
+      "sha256": "5fe2a40d15f5e9a00c25eb31b5e58c6b6c72e19bf0522a2c0b062a3f5fef81fa",
+      "bytes": 29298,
+      "source_mtime_ns": 1794223476799340600
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_long_validation_20261109_190715\\B\\8d63842445fd43598eed93d31f02d681\\run\\stream\\manifest.json",
+      "frozen": "frozen\\historical_IP\\stream\\manifest.json",
+      "sha256": "3a4d6004478ac1ba00177679a7b2483716767de937a2b13757a14d131260a284",
+      "bytes": 24595,
+      "source_mtime_ns": 1794223458758491700
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_long_validation_20261109_190715\\B\\8d63842445fd43598eed93d31f02d681\\run\\stream\\control.jsonl",
+      "frozen": "frozen\\historical_IP\\stream\\control.jsonl",
+      "sha256": "36d097a26f1b13105a4eb2de49480e43d39017a5d502b8b72c292f1744d92507",
+      "bytes": 315445252,
+      "source_mtime_ns": 1794223457983853300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_long_validation_20261109_190715\\B\\8d63842445fd43598eed93d31f02d681\\run\\stream\\raw_force.jsonl",
+      "frozen": "frozen\\historical_IP\\stream\\raw_force.jsonl",
+      "sha256": "9d7e475fa0f66cbaa4abea0c938ae983a3253d5609ecb9ab1138cfbd77e8ad64",
+      "bytes": 155974625,
+      "source_mtime_ns": 1794223457983853300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\train\\4946f442e16341e6aee2693d77e4c560\\run\\rl\\last.pt",
+      "frozen": "frozen\\balanced\\training\\last.pt",
+      "sha256": "83f444b72ed5336dc32e3b775a8cce398f562bbb5141abee092b5be3bf7ceea3",
+      "bytes": 434538036,
+      "source_mtime_ns": 1794230531606588900
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\train\\4946f442e16341e6aee2693d77e4c560\\run\\rl\\bc.pt",
+      "frozen": "frozen\\balanced\\training\\bc.pt",
+      "sha256": "0e18913e271b7c75d54e5961cf95d5245f41f1b20595298e3c5740097b9f9d6a",
+      "bytes": 533357,
+      "source_mtime_ns": 1794230043004994400
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\train\\4946f442e16341e6aee2693d77e4c560\\run\\rl\\config.json",
+      "frozen": "frozen\\balanced\\training\\config.json",
+      "sha256": "bb2732be2eec074af444b2895e13c9938cc92217f40e5644acd34692f9c9572a",
+      "bytes": 3121,
+      "source_mtime_ns": 1794230043003962600
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\prepared\\migration.json",
+      "frozen": "frozen\\balanced\\migration\\migration.json",
+      "sha256": "ffbcd77c177cc1b560510acd1822c00e302c378eeae20c8f15630e39b1e320ab",
+      "bytes": 1628,
+      "source_mtime_ns": 1794230031602744200
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\prepared\\config.json",
+      "frozen": "frozen\\balanced\\migration\\config.json",
+      "sha256": "4aa73ad57f338f8741efe8881cffefb99f53f2e414ca5a4542f0087d20d5762c",
+      "bytes": 3119,
+      "source_mtime_ns": 1794229943374060000
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\diagnosis.json",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\diagnosis.json",
+      "sha256": "18b42a1ab13fc329c7fa1d92bf2cc095a82948b1208aa55973ce2437b0b86344",
+      "bytes": 15939,
+      "source_mtime_ns": 1794229757844800200
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\burst.json",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\burst.json",
+      "sha256": "9846866024c0b4be5aeb455a88c0c733b4276b1cf5b03fc8defe159421491df1",
+      "bytes": 12735,
+      "source_mtime_ns": 1794229756423496300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\diagnose.py",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\diagnose.py",
+      "sha256": "aa2ead2c3b59ee6bc7d29145f3cdf75722021dc71e93f4c8c47f423ec7381bd6",
+      "bytes": 8237,
+      "source_mtime_ns": 1794229682543301000
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\burst.py",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\burst.py",
+      "sha256": "5d81c1f9dca28d95fa2d319b05257547ceb06825d85f368bc1907fb40278be2b",
+      "bytes": 2193,
+      "source_mtime_ns": 1794229746870628300
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\prepare.py",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\prepare.py",
+      "sha256": "ecfee499b746bb99b63b4a4585ea3ce450068d9756222ed51ee192582dac64e0",
+      "bytes": 4439,
+      "source_mtime_ns": 1794230015905733900
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\run.py",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\run.py",
+      "sha256": "12c12f3b0bfe18b5cc70e27cb289562f5dd5aa729f9ee1f557111cdeb8022203",
+      "bytes": 1616,
+      "source_mtime_ns": 1794229954039193600
+    },
+    {
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_rl\\hardware_B_balanced_20261109_210638\\measure.py",
+      "frozen": "frozen\\balanced\\prior_diagnosis\\measure.py",
+      "sha256": "3e64320cdac1b298c58387072a4f099dc0cc3ef46624ae1d06bc59d2e58eb8d7",
+      "bytes": 1205,
+      "source_mtime_ns": 1794230056209690100
+    },
+    {
+      "source": "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+      "frozen": "frozen\\calibration\\current_calibration.json",
+      "sha256": "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+      "bytes": 1086,
+      "source_mtime_ns": 1792050337819406000
+    }
+  ],
+  "generated_frozen_files": [
+    {
+      "path": "frozen\\effective_runtime_config.json",
+      "sha256": "b7dfc9ab8e015a776988b6b1b51efa9c25a8367760cdb875bf0ac13a7e02df4a",
+      "bytes": 5885
+    },
+    {
+      "path": "frozen\\ip_candidate.json",
+      "sha256": "d2b7c1da099845a9dac9c7034e5f1106a5d25840ec94611b569a04d516cfaf91",
+      "bytes": 4096
+    },
+    {
+      "path": "frozen\\source_index.json",
+      "sha256": "3e7270ab3fb543c9440945a9d5910d2fce89e290fa8f5787ed822d433ad39c68",
+      "bytes": 297403
+    },
+    {
+      "path": "frozen\\source_snapshot.zip",
+      "sha256": "f1677cd4cfbda6be3cfdc1e2f5bce71df1b56541f7b0cead3fb7320824d85005",
+      "bytes": 22078040
+    },
+    {
+      "path": "frozen\\working_tree.patch",
+      "sha256": "2ed4f955a0c67f297ae7bd723479fcf38689b79ae636ea6ddc46f2381bcfd54c",
+      "bytes": 89192
+    },
+    {
+      "path": "frozen\\working_tree_status.txt",
+      "sha256": "687d0a6b57c75459b751d174e1dd6c0dd7cf3c96f86ba50686b70e402d3ee17b",
+      "bytes": 863
+    },
+    {
+      "path": "frozen\\balanced\\deployment.pt",
+      "sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884",
+      "bytes": 533242
+    },
+    {
+      "path": "frozen\\balanced\\historical_metrics.json",
+      "sha256": "83318ed0e816c4c8bb9f527433d9a1341b2cb24cb8a0d24493f2b3b09164e740",
+      "bytes": 69010
+    },
+    {
+      "path": "frozen\\balanced\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042
+    },
+    {
+      "path": "frozen\\balanced\\result.json",
+      "sha256": "589ecef209a2b4e2960dc468b21192bcdbda979987a897dee423e9ef3b1aca37",
+      "bytes": 29365
+    },
+    {
+      "path": "frozen\\balanced\\session_settings.json",
+      "sha256": "4aa73ad57f338f8741efe8881cffefb99f53f2e414ca5a4542f0087d20d5762c",
+      "bytes": 3119
+    },
+    {
+      "path": "frozen\\balanced\\validation_plan.json",
+      "sha256": "767c0e10c07b58ec6a8add8eb39246cfe1c4c545eaee9cb70bfe72ca810cf7c9",
+      "bytes": 1127
+    },
+    {
+      "path": "frozen\\calibration\\current_calibration.json",
+      "sha256": "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+      "bytes": 1086
+    },
+    {
+      "path": "frozen\\drop_focus\\deployment.pt",
+      "sha256": "798e372c0c0a97fe9a014826a8e3314cafadef32159409e8d56a799a96e34a0a",
+      "bytes": 533178
+    },
+    {
+      "path": "frozen\\drop_focus\\historical_metrics.json",
+      "sha256": "6f650fd4dddb6dddd2c32f7e6ede96dba717ae16911e834d4037906987154e13",
+      "bytes": 64075
+    },
+    {
+      "path": "frozen\\drop_focus\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042
+    },
+    {
+      "path": "frozen\\drop_focus\\result.json",
+      "sha256": "a0e9f38641536e1870bfa0c0ad136439891f290681f537f3f93ec08974a0075d",
+      "bytes": 29465
+    },
+    {
+      "path": "frozen\\drop_focus\\session_settings.json",
+      "sha256": "ca7cdf7ddab9a9e45e8f7027433d85d517bedb7a0556634cdcf64903b6e90d0f",
+      "bytes": 3087
+    },
+    {
+      "path": "frozen\\drop_focus\\validation_plan.json",
+      "sha256": "206f659d9c5e78b51be7200b0be80888df96ce5f7e2a5a06f32c0a2a38415132",
+      "bytes": 1139
+    },
+    {
+      "path": "frozen\\historical_IP\\result.json",
+      "sha256": "5fe2a40d15f5e9a00c25eb31b5e58c6b6c72e19bf0522a2c0b062a3f5fef81fa",
+      "bytes": 29298
+    },
+    {
+      "path": "frozen\\original_B\\deployment.pt",
+      "sha256": "30420c7f07493838f84ff8a830aa8376edc49d60d60de28471af395a0291de0c",
+      "bytes": 533178
+    },
+    {
+      "path": "frozen\\original_B\\historical_metrics.json",
+      "sha256": "5fc5b8abffac8a533c859fb68a96ac06ade95f5c5484c2112951307f836e42f8",
+      "bytes": 53985
+    },
+    {
+      "path": "frozen\\original_B\\operator_settings.json",
+      "sha256": "99a193d637d7f53fcf4af3e43ae1617587613e4adc1aae2ca94a66d9c29cb0ca",
+      "bytes": 3042
+    },
+    {
+      "path": "frozen\\original_B\\result.json",
+      "sha256": "b308ee1913ac73509d9584ccb4a1bc22b5e5f8f0d27319f7366fbaa23b199c22",
+      "bytes": 29381
+    },
+    {
+      "path": "frozen\\original_B\\session_settings.json",
+      "sha256": "ca7cdf7ddab9a9e45e8f7027433d85d517bedb7a0556634cdcf64903b6e90d0f",
+      "bytes": 3087
+    },
+    {
+      "path": "frozen\\original_B\\validation_plan.json",
+      "sha256": "91f5c5c63ca446158d1841e82676a1c25f04dd347dc525b1a94d74960a2804e7",
+      "bytes": 1129
+    },
+    {
+      "path": "frozen\\balanced\\migration\\config.json",
+      "sha256": "4aa73ad57f338f8741efe8881cffefb99f53f2e414ca5a4542f0087d20d5762c",
+      "bytes": 3119
+    },
+    {
+      "path": "frozen\\balanced\\migration\\migration.json",
+      "sha256": "ffbcd77c177cc1b560510acd1822c00e302c378eeae20c8f15630e39b1e320ab",
+      "bytes": 1628
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\burst.json",
+      "sha256": "9846866024c0b4be5aeb455a88c0c733b4276b1cf5b03fc8defe159421491df1",
+      "bytes": 12735
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\burst.py",
+      "sha256": "5d81c1f9dca28d95fa2d319b05257547ceb06825d85f368bc1907fb40278be2b",
+      "bytes": 2193
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\diagnose.py",
+      "sha256": "aa2ead2c3b59ee6bc7d29145f3cdf75722021dc71e93f4c8c47f423ec7381bd6",
+      "bytes": 8237
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\diagnosis.json",
+      "sha256": "18b42a1ab13fc329c7fa1d92bf2cc095a82948b1208aa55973ce2437b0b86344",
+      "bytes": 15939
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\measure.py",
+      "sha256": "3e64320cdac1b298c58387072a4f099dc0cc3ef46624ae1d06bc59d2e58eb8d7",
+      "bytes": 1205
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\prepare.py",
+      "sha256": "ecfee499b746bb99b63b4a4585ea3ce450068d9756222ed51ee192582dac64e0",
+      "bytes": 4439
+    },
+    {
+      "path": "frozen\\balanced\\prior_diagnosis\\run.py",
+      "sha256": "12c12f3b0bfe18b5cc70e27cb289562f5dd5aa729f9ee1f557111cdeb8022203",
+      "bytes": 1616
+    },
+    {
+      "path": "frozen\\balanced\\stream\\control.jsonl",
+      "sha256": "454e5bb4a3abb56052c7828ef0d24b705780de5a2b26c04f389faf92fcbf0ce6",
+      "bytes": 173042948
+    },
+    {
+      "path": "frozen\\balanced\\stream\\manifest.json",
+      "sha256": "31337a64cf789f3c3f369e3b076837955457ed4fdeb8acd69be3ff9f9d330948",
+      "bytes": 24712
+    },
+    {
+      "path": "frozen\\balanced\\stream\\raw_force.jsonl",
+      "sha256": "4945b6c6bf4e71ed54aa9f8fa991603bcbdf2a2c5637d4098888ad0af7527df9",
+      "bytes": 78015126
+    },
+    {
+      "path": "frozen\\balanced\\training\\bc.pt",
+      "sha256": "0e18913e271b7c75d54e5961cf95d5245f41f1b20595298e3c5740097b9f9d6a",
+      "bytes": 533357
+    },
+    {
+      "path": "frozen\\balanced\\training\\config.json",
+      "sha256": "bb2732be2eec074af444b2895e13c9938cc92217f40e5644acd34692f9c9572a",
+      "bytes": 3121
+    },
+    {
+      "path": "frozen\\balanced\\training\\last.pt",
+      "sha256": "83f444b72ed5336dc32e3b775a8cce398f562bbb5141abee092b5be3bf7ceea3",
+      "bytes": 434538036
+    },
+    {
+      "path": "frozen\\drop_focus\\stream\\control.jsonl",
+      "sha256": "e580409c05a2ee680a04c9afa86ced632770fb59640c4b4e2f08dcf9d11efd6b",
+      "bytes": 172949674
+    },
+    {
+      "path": "frozen\\drop_focus\\stream\\manifest.json",
+      "sha256": "872a53c198bb354ad6ef98ed0bcbe06156c47425162528acdfba6d815c276930",
+      "bytes": 24798
+    },
+    {
+      "path": "frozen\\drop_focus\\stream\\raw_force.jsonl",
+      "sha256": "1d25292795f8df4e095b34ec449502b6670a8c2e497b305498e3c59df3813e16",
+      "bytes": 77879333
+    },
+    {
+      "path": "frozen\\historical_IP\\stream\\control.jsonl",
+      "sha256": "36d097a26f1b13105a4eb2de49480e43d39017a5d502b8b72c292f1744d92507",
+      "bytes": 315445252
+    },
+    {
+      "path": "frozen\\historical_IP\\stream\\manifest.json",
+      "sha256": "3a4d6004478ac1ba00177679a7b2483716767de937a2b13757a14d131260a284",
+      "bytes": 24595
+    },
+    {
+      "path": "frozen\\historical_IP\\stream\\raw_force.jsonl",
+      "sha256": "9d7e475fa0f66cbaa4abea0c938ae983a3253d5609ecb9ab1138cfbd77e8ad64",
+      "bytes": 155974625
+    },
+    {
+      "path": "frozen\\original_B\\stream\\control.jsonl",
+      "sha256": "32dd69981426bbfdf2310e677c070a1acf003ec909233b92fb8bfb7328a2cbbf",
+      "bytes": 172849706
+    },
+    {
+      "path": "frozen\\original_B\\stream\\manifest.json",
+      "sha256": "ab901dddccd5e72ea864c889ce9f4632a0085641f49b8f4b6facd52267a1563a",
+      "bytes": 24697
+    },
+    {
+      "path": "frozen\\original_B\\stream\\raw_force.jsonl",
+      "sha256": "2d34fbb453aa90e9d778c158e2d66e47dfda7c84c57e2b2d5eedc5060b55e833",
+      "bytes": 77337382
+    }
+  ],
+  "balanced_model": "deploy:5a521a196d84",
+  "balanced_sha256": "5a521a196d847307b2c9347745aaff3ff5a408377899e62274dfced23528e884"
+}

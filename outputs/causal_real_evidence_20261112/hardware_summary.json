@@ -1,0 +1,684 @@
+{
+  "handoff": {
+    "run_uid": "c4d8ba04-7584-4ef1-9d44-c98ea152b460",
+    "replay": {
+      "contract": "causal_contact_observation_v1",
+      "complete": true,
+      "matched": true,
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\causal_real_evidence_20261112\\hardware_handoff\\run\\stream\\control.jsonl",
+      "source_manifest_sha256": "dd5cdd73a71e96109b95168b21e35d81770c5eb98e5bee0e5ca4486c4d8a2bdb",
+      "source_control": {
+        "rows": 404,
+        "size_bytes": 3073777,
+        "sha256": "8130637717f2838c0ce14ab9aa593a811e3b967bbed8184b0a3e169768f29055"
+      },
+      "source_terminal_state": "FAULT",
+      "checkpoint": {
+        "path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+        "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+        "contract": "causal_contact_observation_v1",
+        "model": "regression",
+        "features": [
+          "force_left_N",
+          "force_right_N",
+          "force_mean_N",
+          "force_target_N",
+          "force_error_N",
+          "reference_lead_deg",
+          "dt_control_s",
+          "force_age_s",
+          "contact_estimate"
+        ],
+        "history": 20,
+        "normalization": {
+          "feature_mean": [
+            4.126831506093489,
+            4.092790131351732,
+            4.10981081872261,
+            4.303213689482471,
+            0.19340287075986054,
+            0.02620663484419284,
+            0.020000044271702842,
+            0.0012265861644407347,
+            0.9971828046744574
+          ],
+          "feature_scale": [
+            1.087171864419856,
+            1.0951602415014747,
+            1.0909572691906135,
+            0.952922587889713,
+            0.6236185694994529,
+            1.009765706492876,
+            0.00025940926280436827,
+            0.0010102336889699643,
+            0.05300244084983551
+          ],
+          "action_mean_deg_s": 1.0245206253820522,
+          "action_scale_deg_s": 22.4267650995513
+        },
+        "action_unit": "deg/s",
+        "positive_direction": "close",
+        "device": "cpu"
+      },
+      "context": {
+        "session_token": "c4d8ba04-7584-4ef1-9d44-c98ea152b460",
+        "coordinate_token": "b601_native_x518:316830679dce183f4e7462ef4fcab3a6b917c70c17bc142649007701a97dbd1d",
+        "max_gap_ns": 60000000
+      },
+      "native_trace_valid": true,
+      "rate_atol_deg_s": 0.0,
+      "candidate_atol_deg": 0.0,
+      "export_windows": true,
+      "claim": "Recorded software reproduction only; no counterfactual control, timing or hardware-success claim.",
+      "ticks": 404,
+      "observed_windows": 393,
+      "alignment_windows": 1,
+      "preserved_handoffs": 1,
+      "reproduced_predictions": 392,
+      "single_frame_predictions": 0,
+      "recorded_error_rows": 0,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "max_abs_candidate_difference_deg": 0.0
+    },
+    "runner_errors": [],
+    "native_trace_valid": true,
+    "phases": {
+      "DISABLED": 1,
+      "ARMED": 1,
+      "APPROACH": 8,
+      "FORCE_TRACK": 393,
+      "FAULT": 1
+    },
+    "action_sources": {
+      "null": 4,
+      "teacher": 158,
+      "transition": 1,
+      "student": 241
+    },
+    "faults": [
+      {
+        "tick_id": 403,
+        "phase": "FAULT",
+        "failure_reason": "user_stop",
+        "send_status": "none"
+      }
+    ],
+    "first_prediction": {
+      "tick_id": 11,
+      "student_mode": "shadow",
+      "force_left_N": 0.6393935799999999,
+      "force_right_N": 0.661948875,
+      "q_measured_deg": -237.77070932824674,
+      "student_prediction": {
+        "history_count": 2,
+        "history_reset": null,
+        "rate_deg_s": 10.870478287393604,
+        "candidate_deg": -237.2032796995916,
+        "model_ms": 3.2055,
+        "inference_ms": 3.243,
+        "observation_contract": "causal_contact_observation_v1"
+      },
+      "gripper_action_source": "teacher"
+    },
+    "first_window_valid_bits": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "alignment": [
+      {
+        "tick_id": 10,
+        "phase_before": "APPROACH",
+        "transition": "APPROACH->FORCE_TRACK",
+        "delta_contact_deg": -9.167892152051792,
+        "student_prediction": null,
+        "student_observation": {
+          "count": 1,
+          "reset": "post_action_failure_or_exit",
+          "contract": "causal_contact_observation_v1",
+          "predecision": {
+            "tick_id": 10,
+            "run_uid": "c4d8ba04-7584-4ef1-9d44-c98ea152b460",
+            "epoch": 0,
+            "decision_anchor_ns": 96816343139600,
+            "dt_control_s": 0.0202576,
+            "force_timestamp_ns": 96816342213100,
+            "force_arrival_timestamp_ns": 96816342310500,
+            "feedback_received_ns": 96816343098500,
+            "force_valid": true,
+            "feedback_valid": true,
+            "force_left_N": 0.132389775,
+            "force_right_N": 0.12748645,
+            "force_target_effective_N": 5.0,
+            "q_measured_deg": -238.29527586075378,
+            "q_prev_sent_deg": -229.12738370870198,
+            "close_sign": 1,
+            "contact_force_threshold_N": 0.1,
+            "force_max_age_ms": 50.0,
+            "joint_feedback_max_age_ms": 50.0,
+            "calibration_id": "driver_semantic_N",
+            "force_metric": "mean_normal",
+            "filter_id": "none",
+            "profile_id": "b601_force_pos_ip",
+            "controller_id": "force_teacher_ip",
+            "mode": "TEACHER",
+            "student_mode_before": "shadow",
+            "student_mode": "shadow",
+            "event": null,
+            "control_reference_reset_ns": null,
+            "phase_before": "APPROACH",
+            "transition": "APPROACH->FORCE_TRACK",
+            "contact_alignment_before": false,
+            "delta_contact_deg": -9.167892152051792,
+            "gripper_action_source": "transition"
+          },
+          "policy_token": "cd5d63695bb11e98bea820677b5509262aa6861676a6535714043ed3fb3dee91",
+          "context": {
+            "session_token": "c4d8ba04-7584-4ef1-9d44-c98ea152b460",
+            "coordinate_token": "b601_native_x518:316830679dce183f4e7462ef4fcab3a6b917c70c17bc142649007701a97dbd1d",
+            "max_gap_ns": 60000000
+          },
+          "checkpoint_sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+          "external_reset": null,
+          "window_sha256": "aa60bfe756707fc6f5cf0fd7b0bab495e57a9ffa61c9607b685bb2f5740b4942"
+        }
+      }
+    ],
+    "handoffs": [
+      {
+        "tick_id": 162,
+        "before": "shadow",
+        "after": "student",
+        "previous_count": 20,
+        "count": 20,
+        "reset": null,
+        "external_reset": null,
+        "window_sha256": "cce227d43ee91217fd5e973af4ff38850c136bac81e637372d4b4719d59726e4"
+      }
+    ],
+    "inference_ms": {
+      "n": 392,
+      "min": 0.6452,
+      "mean": 1.5324637755102042,
+      "p95": 2.6367,
+      "max": 3.9992
+    },
+    "observed_control_dt_ms": {
+      "n": 393,
+      "min": 19.142300000000002,
+      "mean": 20.001075572519085,
+      "p95": 20.3477,
+      "max": 20.752799999999997
+    },
+    "observed_force_left_N": {
+      "n": 393,
+      "min": 0.132389775,
+      "mean": 4.775676353498727,
+      "p95": 5.03669544,
+      "max": 5.093574009999999
+    },
+    "observed_force_right_N": {
+      "n": 393,
+      "min": 0.12748645,
+      "mean": 4.747601386793892,
+      "p95": 5.010217484999999,
+      "max": 5.06415406
+    },
+    "by_mode": {
+      "shadow": {
+        "mean_force_N": {
+          "n": 152,
+          "min": 0.12993811249999998,
+          "mean": 4.452838467368421,
+          "p95": 5.0450310925,
+          "max": 5.0783737024999995
+        },
+        "absolute_error_N": {
+          "n": 152,
+          "min": 0.0020408275000001197,
+          "mean": 0.5575247810855265,
+          "p95": 3.52704117,
+          "max": 4.8700618875
+        }
+      },
+      "student": {
+        "mean_force_N": {
+          "n": 241,
+          "min": 4.8763567125,
+          "mean": 4.956400949906639,
+          "p95": 5.002372165,
+          "max": 5.053366745
+        },
+        "absolute_error_N": {
+          "n": 241,
+          "min": 7.949749999980327e-05,
+          "mean": 0.04626731415975133,
+          "p95": 0.08000369500000026,
+          "max": 0.1236432875000002
+        }
+      }
+    },
+    "shutdown": {
+      "transport_closed": true,
+      "fault_disposition": {
+        "action": "disable_gripper",
+        "status": "submitted",
+        "reason": "user_stop",
+        "hardware_ack": "unknown",
+        "hardware_stop_confirmed": false,
+        "send_start_ns": 96824198649500,
+        "send_end_ns": 96824199446200,
+        "error": null,
+        "per_joint_results": [
+          {
+            "name": "gripper",
+            "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+            "status": "submitted",
+            "send_start_ns": 96824198655700,
+            "send_end_ns": 96824199444000,
+            "hardware_ack": "unknown",
+            "error": null,
+            "intermediate_feedback": [],
+            "intermediate_feedback_byte_limit": 256,
+            "receive_budget_s": 0.05,
+            "receive_deadline_ns": 96824249061200,
+            "feedback": {
+              "position_deg": -230.49234868971146,
+              "velocity_rad_s": -0.0073260073260073,
+              "status_code": 0,
+              "receive_timestamp_ns": 96824199400300,
+              "packet_hex": "aa1108170000000756ce7ff81c211d55",
+              "time_source": "host_receive_no_device_request_token",
+              "rx_context": {
+                "operation": 1235,
+                "source": "fault_disable_feedback",
+                "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                "deadline_ns": 96824249061200,
+                "session_signature": [
+                  "COM22",
+                  30528,
+                  11500,
+                  [
+                    [
+                      "gripper",
+                      7,
+                      23,
+                      "4310"
+                    ]
+                  ],
+                  [
+                    [
+                      "gripper",
+                      21,
+                      12.5
+                    ],
+                    [
+                      "gripper",
+                      22,
+                      30.0
+                    ],
+                    [
+                      "gripper",
+                      23,
+                      10.0
+                    ]
+                  ],
+                  [
+                    "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                    "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                    1792050337819406000,
+                    -300.0,
+                    0.0
+                  ],
+                  [
+                    [
+                      "gripper",
+                      "force_pos",
+                      -270.0,
+                      0.0
+                    ]
+                  ]
+                ],
+                "first_receive_timestamp_ns": 96824199348000,
+                "last_receive_timestamp_ns": 96824199400300,
+                "first_audit_sequence": 2452,
+                "last_audit_sequence": 2453,
+                "inherited": false
+              },
+              "position_within_limits": true
+            }
+          }
+        ],
+        "outstanding_query_before_disable": null,
+        "query_write_inflight_before_disable": null,
+        "disabled_feedback_observed": true,
+        "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+        "outstanding_query_accounted": true
+      }
+    },
+    "post_disabled": {
+      "complete": true,
+      "all_joints_disabled_observed": true,
+      "transport_closed": true,
+      "errors": [],
+      "hardware_ack": "unknown",
+      "hardware_stop_confirmed": false
+    }
+  },
+  "cold": {
+    "run_uid": "820390c2-f1a0-4a3b-b477-760f14234331",
+    "replay": {
+      "contract": "causal_contact_observation_v1",
+      "complete": true,
+      "matched": true,
+      "source": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\causal_real_evidence_20261112\\hardware_cold\\run\\stream\\control.jsonl",
+      "source_manifest_sha256": "6dc342fd40064bf3e9751c4af18db0326eba2f3e4de0f0677b9eabc24dbd9605",
+      "source_control": {
+        "rows": 205,
+        "size_bytes": 1561282,
+        "sha256": "276564d79c6b07b2373d70ba3f11a4357ea4acf853a3d96a2f0b2794ab0ca397"
+      },
+      "source_terminal_state": "FAULT",
+      "checkpoint": {
+        "path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+        "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+        "contract": "causal_contact_observation_v1",
+        "model": "regression",
+        "features": [
+          "force_left_N",
+          "force_right_N",
+          "force_mean_N",
+          "force_target_N",
+          "force_error_N",
+          "reference_lead_deg",
+          "dt_control_s",
+          "force_age_s",
+          "contact_estimate"
+        ],
+        "history": 20,
+        "normalization": {
+          "feature_mean": [
+            4.126831506093489,
+            4.092790131351732,
+            4.10981081872261,
+            4.303213689482471,
+            0.19340287075986054,
+            0.02620663484419284,
+            0.020000044271702842,
+            0.0012265861644407347,
+            0.9971828046744574
+          ],
+          "feature_scale": [
+            1.087171864419856,
+            1.0951602415014747,
+            1.0909572691906135,
+            0.952922587889713,
+            0.6236185694994529,
+            1.009765706492876,
+            0.00025940926280436827,
+            0.0010102336889699643,
+            0.05300244084983551
+          ],
+          "action_mean_deg_s": 1.0245206253820522,
+          "action_scale_deg_s": 22.4267650995513
+        },
+        "action_unit": "deg/s",
+        "positive_direction": "close",
+        "device": "cpu"
+      },
+      "context": {
+        "session_token": "820390c2-f1a0-4a3b-b477-760f14234331",
+        "coordinate_token": "b601_native_x518:316830679dce183f4e7462ef4fcab3a6b917c70c17bc142649007701a97dbd1d",
+        "max_gap_ns": 60000000
+      },
+      "native_trace_valid": true,
+      "rate_atol_deg_s": 0.0,
+      "candidate_atol_deg": 0.0,
+      "export_windows": true,
+      "claim": "Recorded software reproduction only; no counterfactual control, timing or hardware-success claim.",
+      "ticks": 205,
+      "observed_windows": 201,
+      "alignment_windows": 0,
+      "preserved_handoffs": 0,
+      "reproduced_predictions": 201,
+      "single_frame_predictions": 1,
+      "recorded_error_rows": 0,
+      "max_abs_rate_difference_deg_s": 0.0,
+      "max_abs_candidate_difference_deg": 0.0
+    },
+    "runner_errors": [],
+    "native_trace_valid": true,
+    "phases": {
+      "DISABLED": 1,
+      "ARMED": 1,
+      "FORCE_TRACK": 202,
+      "FAULT": 1
+    },
+    "action_sources": {
+      "null": 4,
+      "student": 201
+    },
+    "faults": [
+      {
+        "tick_id": 204,
+        "phase": "FAULT",
+        "failure_reason": "user_stop",
+        "send_status": "none"
+      }
+    ],
+    "first_prediction": {
+      "tick_id": 3,
+      "student_mode": "student",
+      "force_left_N": 4.47379373,
+      "force_right_N": 4.449277104999999,
+      "q_measured_deg": -230.5797764451293,
+      "student_prediction": {
+        "history_count": 1,
+        "history_reset": "post_action_failure_or_exit",
+        "rate_deg_s": -5.804794582055145,
+        "candidate_deg": -230.63399517261038,
+        "model_ms": 5.7717,
+        "inference_ms": 5.8082,
+        "observation_contract": "causal_contact_observation_v1"
+      },
+      "gripper_action_source": "student"
+    },
+    "first_window_valid_bits": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "alignment": [],
+    "handoffs": [],
+    "inference_ms": {
+      "n": 201,
+      "min": 0.6498,
+      "mean": 1.484747263681592,
+      "p95": 1.913,
+      "max": 5.8082
+    },
+    "observed_control_dt_ms": {
+      "n": 201,
+      "min": 9.3393,
+      "mean": 19.946817412935324,
+      "p95": 20.3414,
+      "max": 20.6055
+    },
+    "observed_force_left_N": {
+      "n": 201,
+      "min": 4.470851734999999,
+      "mean": 4.922435770174129,
+      "p95": 4.990604185,
+      "max": 5.10730332
+    },
+    "observed_force_right_N": {
+      "n": 201,
+      "min": 4.449277104999999,
+      "mean": 4.90385680340796,
+      "p95": 4.971971549999999,
+      "max": 5.09161268
+    },
+    "by_mode": {
+      "shadow": {
+        "mean_force_N": null,
+        "absolute_error_N": null
+      },
+      "student": {
+        "mean_force_N": {
+          "n": 201,
+          "min": 4.461045084999999,
+          "mean": 4.9131462867910445,
+          "p95": 4.981287867499999,
+          "max": 5.099458
+        },
+        "absolute_error_N": {
+          "n": 201,
+          "min": 0.016750802500000717,
+          "mean": 0.09305338445273674,
+          "p95": 0.4987476500000003,
+          "max": 0.5389549150000006
+        }
+      }
+    },
+    "shutdown": {
+      "transport_closed": true,
+      "fault_disposition": {
+        "action": "disable_gripper",
+        "status": "submitted",
+        "reason": "user_stop",
+        "hardware_ack": "unknown",
+        "hardware_stop_confirmed": false,
+        "send_start_ns": 96896800832600,
+        "send_end_ns": 96896802029800,
+        "error": null,
+        "per_joint_results": [
+          {
+            "name": "gripper",
+            "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+            "status": "submitted",
+            "send_start_ns": 96896800842100,
+            "send_end_ns": 96896802027600,
+            "hardware_ack": "unknown",
+            "error": null,
+            "intermediate_feedback": [],
+            "intermediate_feedback_byte_limit": 256,
+            "receive_budget_s": 0.05,
+            "receive_deadline_ns": 96896851518300,
+            "feedback": {
+              "position_deg": -229.90221134064103,
+              "velocity_rad_s": -0.0073260073260073,
+              "status_code": 0,
+              "receive_timestamp_ns": 96896801976300,
+              "packet_hex": "aa1108170000000756e97ff838211d55",
+              "time_source": "host_receive_no_device_request_token",
+              "rx_context": {
+                "operation": 638,
+                "source": "fault_disable_feedback",
+                "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                "deadline_ns": 96896851518300,
+                "session_signature": [
+                  "COM22",
+                  28048,
+                  26728,
+                  [
+                    [
+                      "gripper",
+                      7,
+                      23,
+                      "4310"
+                    ]
+                  ],
+                  [
+                    [
+                      "gripper",
+                      21,
+                      12.5
+                    ],
+                    [
+                      "gripper",
+                      22,
+                      30.0
+                    ],
+                    [
+                      "gripper",
+                      23,
+                      10.0
+                    ]
+                  ],
+                  [
+                    "C:\\Users\\BEAR\\.cache\\huggingface\\lerobot\\calibration\\robots\\rebot_b601_follower\\b601_x518_follower1.json",
+                    "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                    1792050337819406000,
+                    -300.0,
+                    0.0
+                  ],
+                  [
+                    [
+                      "gripper",
+                      "force_pos",
+                      -270.0,
+                      0.0
+                    ]
+                  ]
+                ],
+                "first_receive_timestamp_ns": 96896801873200,
+                "last_receive_timestamp_ns": 96896801976300,
+                "first_audit_sequence": 1254,
+                "last_audit_sequence": 1255,
+                "inherited": false
+              },
+              "position_within_limits": true
+            }
+          }
+        ],
+        "outstanding_query_before_disable": null,
+        "query_write_inflight_before_disable": null,
+        "disabled_feedback_observed": true,
+        "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+        "outstanding_query_accounted": true
+      }
+    },
+    "post_disabled": {
+      "complete": true,
+      "all_joints_disabled_observed": true,
+      "transport_closed": true,
+      "errors": [],
+      "hardware_ack": "unknown",
+      "hardware_stop_confirmed": false
+    }
+  }
+}

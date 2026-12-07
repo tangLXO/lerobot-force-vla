@@ -1,0 +1,189 @@
+{
+  "engineering_baseline": true,
+  "pi0_numeric_understanding_tested": false,
+  "hardware_authorized": false,
+  "clock": "logical_50Hz_not_timing_benchmark",
+  "force_input": "constant_synthetic_0.7N_not_physics_validation",
+  "first_contact_tested": false,
+  "student_checkpoint": {
+    "path": "C:\\Users\\BEAR\\Desktop\\force-vla-cerebellum-offline-20261111\\run_006_causal_history\\regression_causal_seed42.pt",
+    "sha256": "b2dce30dcd3944517a3676122f413f337c24f256624b5ff239614a348cc3fdd9",
+    "contract": "causal_contact_observation_v1",
+    "model": "regression",
+    "features": [
+      "force_left_N",
+      "force_right_N",
+      "force_mean_N",
+      "force_target_N",
+      "force_error_N",
+      "reference_lead_deg",
+      "dt_control_s",
+      "force_age_s",
+      "contact_estimate"
+    ],
+    "history": 20,
+    "normalization": {
+      "feature_mean": [
+        4.126831506093489,
+        4.092790131351732,
+        4.10981081872261,
+        4.303213689482471,
+        0.19340287075986054,
+        0.02620663484419284,
+        0.020000044271702842,
+        0.0012265861644407347,
+        0.9971828046744574
+      ],
+      "feature_scale": [
+        1.087171864419856,
+        1.0951602415014747,
+        1.0909572691906135,
+        0.952922587889713,
+        0.6236185694994529,
+        1.009765706492876,
+        0.00025940926280436827,
+        0.0010102336889699643,
+        0.05300244084983551
+      ],
+      "action_mean_deg_s": 1.0245206253820522,
+      "action_scale_deg_s": 22.4267650995513
+    },
+    "action_unit": "deg/s",
+    "positive_direction": "close",
+    "device": "cpu"
+  },
+  "directives": [
+    {
+      "task_id": "bc6c7239-7694-47c0-bd96-05a1ccf7900f:pick_return_bottle",
+      "task_revision": 1,
+      "language_instruction": "以 3 N 的目标力抓取并放回瓶子",
+      "target_source": "explicit_template_parser_v1_engineering_baseline",
+      "target_command_version": 1,
+      "parsed_target_N": 3.0
+    },
+    {
+      "task_id": "bc6c7239-7694-47c0-bd96-05a1ccf7900f:pick_return_bottle",
+      "task_revision": 2,
+      "language_instruction": "以 5 N 的目标力抓取并放回瓶子",
+      "target_source": "explicit_template_parser_v1_engineering_baseline",
+      "target_command_version": 3,
+      "parsed_target_N": 5.0
+    }
+  ],
+  "student_submissions": {
+    "3.0": 25,
+    "5.0": 26
+  },
+  "native_validation": {
+    "schema": "teacher_bench_schema_v1",
+    "valid": true,
+    "errors": [],
+    "statistics": {
+      "control_tick_count": 54,
+      "communication_row_count": 0,
+      "raw_attempt_count": 54,
+      "label_valid_count": 0,
+      "measured_control_hz": 50.0,
+      "decision_interval_s": {
+        "count": 53,
+        "min": 0.02,
+        "p50": 0.02,
+        "p95": 0.02,
+        "p99": 0.02,
+        "max": 0.02
+      },
+      "dt_control_s": {
+        "count": 54,
+        "min": 0.02,
+        "p50": 0.02,
+        "p95": 0.02,
+        "p99": 0.02,
+        "max": 0.02
+      },
+      "send_duration_ms": {
+        "count": 51,
+        "min": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "selected_force_age_ms": {
+        "count": 53,
+        "min": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "deadline_miss_count": 0,
+      "force_sample_updates": 53,
+      "feedback_updates": 53,
+      "measured_feedback_update_hz": 50.0,
+      "selected_force_reuse_count": 0,
+      "raw_valid_response_hz": 50.0,
+      "force_track_mae_N": 3.3196078431372547,
+      "force_track_rmse_N": 3.466902329848056,
+      "force_track_max_overshoot_N": 0.0,
+      "saturation_tick_count": 51,
+      "safety_override_tick_count": 1,
+      "submission_failure_tick_count": 0,
+      "band_N": null,
+      "force_track_in_band_fraction": null,
+      "recovery_dwell_s": null,
+      "segment_recovery": [],
+      "software_submission_only": true
+    },
+    "capture_summary": {
+      "available": true,
+      "annotation_schema": "force_capture_annotations_v1",
+      "file_complete": true,
+      "control_tick_count": 54,
+      "annotated_tick_count": 54,
+      "phase_counts": {
+        "ARMED": 2,
+        "FORCE_TRACK": 51,
+        "FAULT": 1
+      },
+      "phase_changed_tick_count": 3,
+      "phase_transition_count": 3,
+      "phase_transition_counts": {
+        "DISABLED->ARMED": 1,
+        "ARMED->FORCE_TRACK": 1,
+        "FORCE_TRACK->FAULT": 1
+      },
+      "capture_stage_counts": {
+        "idle": 2,
+        "force_control": 51,
+        "fault": 1
+      },
+      "contact_estimate_counts": {
+        "contact": 53,
+        "unknown": 1
+      },
+      "force_label_counts": {
+        "valid": 0,
+        "invalid": 54,
+        "unavailable": 0
+      },
+      "action_label_counts": {
+        "valid": 49,
+        "invalid": 5,
+        "unavailable": 0
+      },
+      "observed_stages": {
+        "approach": false,
+        "contact_transition": false,
+        "force_control": true,
+        "release": false
+      },
+      "all_stages_observed": false,
+      "normal_release_completed": false,
+      "normal_release_completed_count": 0,
+      "software_evidence_only": true
+    },
+    "run_uid": "bc6c7239-7694-47c0-bd96-05a1ccf7900f",
+    "complete": true,
+    "terminal_state": "FAULT"
+  }
+}

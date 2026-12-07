@@ -30,6 +30,8 @@ def load_checkpoint(path, device):
     path = Path(path).resolve()
     content = path.read_bytes()
     checkpoint = torch.load(io.BytesIO(content), map_location=device, weights_only=True)
+    if checkpoint.get("contract") not in (None, "legacy"):
+        raise ValueError("Checkpoint requires explicit matching history contract")
     config = checkpoint["config"]
     features = model_features(config.get("use_absolute_position", True), config.get("use_feedback_age", True))
     if (
@@ -151,9 +153,42 @@ class StudentInference:
         return evidence
 
 
-if __name__ == "__main__":
+def load_inference(path, *, history_contract="legacy", device="cpu"):
+    """Select a history contract explicitly; never infer or convert it from weights."""
+    if history_contract == "legacy":
+        return StudentInference(path, device=device)
+    from .causal import CONTRACT, CausalRegressionInference
+
+    if history_contract != CONTRACT:
+        raise ValueError(f"Unknown student history contract: {history_contract}")
+    if torch.device(device) != torch.device("cpu"):
+        raise ValueError("Causal regression inference requires CPU")
+    return CausalRegressionInference(path)
+
+
+def main():
+    """Inspect and warm up a selected checkpoint without constructing any device."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Inspect a force-student checkpoint on CPU.")
     parser.add_argument("checkpoint", type=Path)
-    print(json.dumps(StudentInference(parser.parse_args().checkpoint).identity, ensure_ascii=False))
+    parser.add_argument(
+        "--history-contract", default="legacy", choices=("auto", "legacy", "causal_contact_observation_v1")
+    )
+    args = parser.parse_args()
+    contract = args.history_contract
+    if contract == "auto":
+        checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+        contract = checkpoint.get("contract", "legacy")
+        if contract is None:
+            contract = "legacy"
+    print(
+        json.dumps(
+            load_inference(args.checkpoint, history_contract=contract).identity,
+            ensure_ascii=False,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,109 @@
+{
+  "runs": [
+    {
+      "stream": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\semantic_execution\\field\\runs\\probe_01\\stream",
+      "zero_load_interval_ns": null,
+      "steady_selection": "probe_ready",
+      "zero_load_N": {
+        "left.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        },
+        "right.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        }
+      },
+      "steady_native_N": {
+        "left.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        },
+        "right.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        }
+      },
+      "steady_selected_N": {
+        "left.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        },
+        "right.normal_force": {
+          "count": 0,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "std": null
+        }
+      },
+      "start_state_observed": {},
+      "candidate_match_spans_p05_p95": {},
+      "timing": {
+        "control_period_ms": {
+          "count": 490,
+          "p05": 19.600634999999997,
+          "median": 20.00055,
+          "p95": 20.418174999999998,
+          "std": 0.9226754894309191
+        },
+        "valid_native_interval_ms": {
+          "count": 3927,
+          "p05": 2.0603599999999997,
+          "median": 2.5229,
+          "p95": 2.76462,
+          "std": 0.20640596336425798
+        },
+        "position_receipt_interval_ms": {
+          "count": 488,
+          "p05": 19.496135,
+          "median": 20.008,
+          "p95": 20.49906,
+          "std": 1.8006773546259316
+        },
+        "force_arrival_lag_ms": {
+          "count": 3928,
+          "p05": 0.114735,
+          "median": 0.15805,
+          "p95": 0.3115949999999999,
+          "std": 0.08961720806286522
+        }
+      },
+      "raw_rows": 3928,
+      "valid_native_unique": 3928,
+      "valid_native_rate_hz_over_recording": 399.9146156327143,
+      "position_changes_deg": {
+        "count": 2,
+        "p05": 0.021856938854455166,
+        "median": 0.021856938854455166,
+        "p95": 0.021856938854455166,
+        "std": 0.0
+      },
+      "minimum_observed_position_change_deg": 0.021856938854455166,
+      "candidate_label_tolerance_ms": {
+        "force": 1.38231,
+        "position": 10.24953
+      }
+    }
+  ],
+  "horizon_offsets": {
+    "max_abs_force_offset_ms": null,
+    "max_abs_position_offset_ms": null,
+    "max_abs_position_minus_force_ms": null
+  }
+}

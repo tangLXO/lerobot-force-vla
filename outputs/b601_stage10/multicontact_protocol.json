@@ -1,0 +1,33 @@
+{
+  "schema": "b601.cerebellum_multicontact_design/1",
+  "status": "design_only",
+  "shared_policy": true,
+  "object_id_use": ["replay_object_balancing", "evidence_grouping"],
+  "grouping_keys": ["object_instance_id", "session_id", "independent_grasp_id", "grasp_point_id"],
+  "required_before_multicontact_training": [
+    "aligned_real_force_and_position_response",
+    "effective_stage10_training_replay_and_updates",
+    "repeatable_independent_single_contact_frozen_tracking",
+    "accepted_real_safety_and_timing"
+  ],
+  "training_material_candidates": ["rigid_bottle", "deformable_bottle", "foam", "complex_soft_object"],
+  "safe_target_N_by_instance": {},
+  "groups_to_fill_before_use": {
+    "train_object_instances": [],
+    "development_object_instances": [],
+    "held_out_object_instances": [],
+    "held_out_grasp_points_on_seen_instances": [],
+    "held_out_sustained_targets_N": []
+  },
+  "frozen_evaluation_cells": [
+    {"object": "seen", "force": "seen", "grasp": "independent_repeat"},
+    {"object": "seen", "force": "held_out", "grasp": "independent_repeat"},
+    {"object": "seen", "force": "seen", "grasp": "held_out"},
+    {"object": "held_out", "force": "seen", "grasp": "new_instance"},
+    {"object": "held_out", "force": "held_out", "grasp": "new_instance"},
+    {"object": "held_out", "force": "prespecified_safe", "grasp": "new_instance", "disturbance": ["underforce", "overforce", "sham"]}
+  ],
+  "freeze": ["checkpoint_hash", "normalization", "gain_and_prior_settings", "target_schedule", "split_membership", "metrics_and_stops"],
+  "supports": ["supported_force_tracking", "independently_scored_suspended_hold"],
+  "physical_runs_completed": 0
+}

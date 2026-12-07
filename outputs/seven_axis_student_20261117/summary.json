@@ -1,0 +1,500 @@
+{
+  "trace": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\force_teacher_tuning\\d1f8cfeb5c614cd991a49df8dade56eb\\run",
+  "planned_duration_s": 20,
+  "elapsed_first_send_to_fault_s": 15.5401374,
+  "startup_complete": true,
+  "joint_names": [
+    "shoulder_pan",
+    "shoulder_lift",
+    "elbow_flex",
+    "wrist_flex",
+    "wrist_yaw",
+    "wrist_roll",
+    "gripper"
+  ],
+  "communication_mode": "cached",
+  "cpu_threads": 1,
+  "checkpoint_sha256": "1a3fcc2e3de085c84886f5a4137a2a026814e8dcbb5c737cbedc4cf61646249d",
+  "submitted_ticks": 776,
+  "seven_joint_submitted_ticks": 776,
+  "predictions": 316,
+  "student_submitted_ticks": 315,
+  "reset_ticks": [
+    463
+  ],
+  "first_prediction_tick": 464,
+  "motions": [
+    {
+      "joint": "shoulder_pan",
+      "leader_intent_span_deg": 0.10000000000000053,
+      "leader_span_after_first_second_deg": 0.10000000000000053,
+      "measured_span_deg": 4.611814098291115
+    },
+    {
+      "joint": "shoulder_lift",
+      "leader_intent_span_deg": 0.0,
+      "leader_span_after_first_second_deg": 0.0,
+      "measured_span_deg": 0.0
+    },
+    {
+      "joint": "elbow_flex",
+      "leader_intent_span_deg": 0.1,
+      "leader_span_after_first_second_deg": 0.1,
+      "measured_span_deg": 0.0
+    },
+    {
+      "joint": "wrist_flex",
+      "leader_intent_span_deg": 0.4,
+      "leader_span_after_first_second_deg": 0.4,
+      "measured_span_deg": 0.06557081656338076
+    },
+    {
+      "joint": "wrist_yaw",
+      "leader_intent_span_deg": 6.6,
+      "leader_span_after_first_second_deg": 6.6,
+      "measured_span_deg": 2.8632589899342937
+    },
+    {
+      "joint": "wrist_roll",
+      "leader_intent_span_deg": 6.1,
+      "leader_span_after_first_second_deg": 6.1,
+      "measured_span_deg": 7.824784109896772
+    },
+    {
+      "joint": "gripper",
+      "leader_intent_span_deg": 202.2,
+      "leader_span_after_first_second_deg": 202.2,
+      "measured_span_deg": 188.71281006941058
+    }
+  ],
+  "student_force_mean_N": 4.457415067888888,
+  "student_force_peak_N": 5.313242969999999,
+  "last_3s_student_force_mean_N": 4.988349971828859,
+  "last_3s_student_force_mae_N": 0.04783182723154375,
+  "fault": {
+    "tick": 779,
+    "reason": "B601 write has less than one millisecond remaining",
+    "send_status": "unknown",
+    "partial_submitted_joints": [
+      "shoulder_pan.pos",
+      "shoulder_lift.pos",
+      "elbow_flex.pos",
+      "wrist_flex.pos",
+      "wrist_yaw.pos",
+      "wrist_roll.pos"
+    ],
+    "model_ms": 2.1544,
+    "send_elapsed_ms": 13.2232,
+    "loop_ms": 47.5535,
+    "events": [
+      {
+        "sequence": 12692,
+        "kind": "command_attempt",
+        "ms_after_anchor": 11.413,
+        "packet": "55aa1e03010000000a00000000010000000008000081487ff170fff7ff00"
+      },
+      {
+        "sequence": 12693,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 11.958,
+        "packet": "aa1108110000001181197ff836201d55"
+      },
+      {
+        "sequence": 12694,
+        "kind": "command_attempt",
+        "ms_after_anchor": 12.5277,
+        "packet": "55aa1e03010000000a0000000002000000000800007ffa7ff170fff7ff00"
+      },
+      {
+        "sequence": 12695,
+        "kind": "command_attempt",
+        "ms_after_anchor": 13.1233,
+        "packet": "55aa1e03010000000a00000000030000000008000080047ff170fff7ff00"
+      },
+      {
+        "sequence": 12696,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 16.7325,
+        "packet": "aa110812000000127fff7ff7f61f1d55"
+      },
+      {
+        "sequence": 12697,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 17.1529,
+        "packet": "aa110813000000137ffc7ff8071e1c55"
+      },
+      {
+        "sequence": 12698,
+        "kind": "command_attempt",
+        "ms_after_anchor": 18.1182,
+        "packet": "55aa1e03010000000a0000000004000000000800007ffa7ff0413337ff00"
+      },
+      {
+        "sequence": 12699,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 18.8337,
+        "packet": "aa110814000000147ffa7ff7fd201e55"
+      },
+      {
+        "sequence": 12700,
+        "kind": "command_attempt",
+        "ms_after_anchor": 19.1816,
+        "packet": "55aa1e03010000000a000000000500000000080000813b7ff0493337ff00"
+      },
+      {
+        "sequence": 12701,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 19.8672,
+        "packet": "aa1108150000001580c27ff853211f55"
+      },
+      {
+        "sequence": 12702,
+        "kind": "command_attempt",
+        "ms_after_anchor": 20.8383,
+        "packet": "55aa1e03010000000a0000000006000000000800007fa37ff0413337ff00"
+      },
+      {
+        "sequence": 12703,
+        "kind": "cached_control_rx",
+        "ms_after_anchor": 21.4768,
+        "packet": "aa110816000000167fe27ff7d6211f55"
+      },
+      {
+        "sequence": 12704,
+        "kind": "command_attempt",
+        "ms_after_anchor": 21.9615,
+        "packet": "55aa1e03010000000a000000000100000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12705,
+        "kind": "command_attempt",
+        "ms_after_anchor": 23.5857,
+        "packet": "55aa1e03010000000a000000000200000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12706,
+        "kind": "command_attempt",
+        "ms_after_anchor": 25.1254,
+        "packet": "55aa1e03010000000a000000000300000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12707,
+        "kind": "command_attempt",
+        "ms_after_anchor": 26.6236,
+        "packet": "55aa1e03010000000a000000000400000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12708,
+        "kind": "command_attempt",
+        "ms_after_anchor": 28.1202,
+        "packet": "55aa1e03010000000a000000000500000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12709,
+        "kind": "command_attempt",
+        "ms_after_anchor": 29.753,
+        "packet": "55aa1e03010000000a000000000600000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12710,
+        "kind": "command_attempt",
+        "ms_after_anchor": 31.1434,
+        "packet": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00"
+      },
+      {
+        "sequence": 12711,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.3496,
+        "packet": "aa1108110000000181197ff838201d55"
+      },
+      {
+        "sequence": 12712,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.4231,
+        "packet": "aa110812000000027fff7ff7f61f1d55"
+      },
+      {
+        "sequence": 12713,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.4831,
+        "packet": "aa110813000000037ffc7ff8081e1c55"
+      },
+      {
+        "sequence": 12714,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.5379,
+        "packet": "aa110814000000047ffa7ff7fd201e55"
+      },
+      {
+        "sequence": 12715,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.604,
+        "packet": "aa1108150000000580c27ff853211f55"
+      },
+      {
+        "sequence": 12716,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.6579,
+        "packet": "aa110816000000067fe27ff7d6211f55"
+      },
+      {
+        "sequence": 12717,
+        "kind": "full_validation_stop_rx",
+        "ms_after_anchor": 31.71,
+        "packet": "aa1108170000000773917ff80f211e55"
+      },
+      {
+        "sequence": 12718,
+        "kind": "query_attempt",
+        "ms_after_anchor": 38.5684,
+        "packet": "55aa1e03010000000a00000000ff070000000800000100cc000000000000"
+      },
+      {
+        "sequence": 12719,
+        "kind": "query_rx",
+        "ms_after_anchor": 38.9715,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12720,
+        "kind": "query_rx",
+        "ms_after_anchor": 39.051,
+        "packet": "1108110000000181197ff80a201d55"
+      },
+      {
+        "sequence": 12721,
+        "kind": "query_attempt",
+        "ms_after_anchor": 39.1657,
+        "packet": "55aa1e03010000000a00000000ff070000000800000200cc000000000000"
+      },
+      {
+        "sequence": 12722,
+        "kind": "query_rx",
+        "ms_after_anchor": 39.5698,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12723,
+        "kind": "query_rx",
+        "ms_after_anchor": 39.6293,
+        "packet": "110812000000027fff7ff7ff1f1d55"
+      },
+      {
+        "sequence": 12724,
+        "kind": "query_attempt",
+        "ms_after_anchor": 40.3712,
+        "packet": "55aa1e03010000000a00000000ff070000000800000300cc000000000000"
+      },
+      {
+        "sequence": 12725,
+        "kind": "query_rx",
+        "ms_after_anchor": 40.8398,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12726,
+        "kind": "query_rx",
+        "ms_after_anchor": 40.8872,
+        "packet": "110813000000037ffc7ff7fc1e1c55"
+      },
+      {
+        "sequence": 12727,
+        "kind": "query_attempt",
+        "ms_after_anchor": 40.9801,
+        "packet": "55aa1e03010000000a00000000ff070000000800000400cc000000000000"
+      },
+      {
+        "sequence": 12728,
+        "kind": "query_rx",
+        "ms_after_anchor": 41.4674,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12729,
+        "kind": "query_rx",
+        "ms_after_anchor": 41.5174,
+        "packet": "110814000000047ffa800801201e55"
+      },
+      {
+        "sequence": 12730,
+        "kind": "query_attempt",
+        "ms_after_anchor": 41.6059,
+        "packet": "55aa1e03010000000a00000000ff070000000800000500cc000000000000"
+      },
+      {
+        "sequence": 12731,
+        "kind": "query_rx",
+        "ms_after_anchor": 42.1137,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12732,
+        "kind": "query_rx",
+        "ms_after_anchor": 42.1888,
+        "packet": "1108150000000580bc7f0811211f55"
+      },
+      {
+        "sequence": 12733,
+        "kind": "query_attempt",
+        "ms_after_anchor": 42.4643,
+        "packet": "55aa1e03010000000a00000000ff070000000800000600cc000000000000"
+      },
+      {
+        "sequence": 12734,
+        "kind": "query_rx",
+        "ms_after_anchor": 42.895,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12735,
+        "kind": "query_rx",
+        "ms_after_anchor": 42.9466,
+        "packet": "110816000000067fe38037ef211f55"
+      },
+      {
+        "sequence": 12736,
+        "kind": "query_attempt",
+        "ms_after_anchor": 43.0449,
+        "packet": "55aa1e03010000000a00000000ff070000000800000700cc000000000000"
+      },
+      {
+        "sequence": 12737,
+        "kind": "query_rx",
+        "ms_after_anchor": 43.455,
+        "packet": "aa"
+      },
+      {
+        "sequence": 12738,
+        "kind": "query_rx",
+        "ms_after_anchor": 43.4943,
+        "packet": "11081700000007738e7f380f211e55"
+      }
+    ]
+  },
+  "strict_validation": {
+    "schema": "teacher_bench_schema_v1",
+    "valid": false,
+    "errors": [
+      "Run is incomplete"
+    ],
+    "statistics": {
+      "control_tick_count": 781,
+      "communication_row_count": 0,
+      "raw_attempt_count": 6526,
+      "label_valid_count": 0,
+      "measured_control_hz": 48.03933786173483,
+      "decision_interval_s": {
+        "count": 780,
+        "min": 0.0152861,
+        "p50": 0.02000875,
+        "p95": 0.02049928,
+        "p99": 0.020998422000000006,
+        "max": 0.6012753
+      },
+      "dt_control_s": {
+        "count": 781,
+        "min": 0.0150649,
+        "p50": 0.0199973,
+        "p95": 0.0203997,
+        "p99": 0.0205774,
+        "max": 0.0601508
+      },
+      "send_duration_ms": {
+        "count": 777,
+        "min": 2.6532,
+        "p50": 3.9316,
+        "p95": 7.977959999999995,
+        "p99": 8.90326,
+        "max": 13.2232
+      },
+      "selected_force_age_ms": {
+        "count": 780,
+        "min": 0.3111,
+        "p50": 0.5612,
+        "p95": 2.7279099999999996,
+        "p99": 3.244740000000002,
+        "max": 582.5302
+      },
+      "deadline_miss_count": 2,
+      "force_sample_updates": 780,
+      "feedback_updates": 780,
+      "measured_feedback_update_hz": 48.2116599559213,
+      "selected_force_reuse_count": 0,
+      "raw_valid_response_hz": 399.8405883065067,
+      "force_track_mae_N": 0.5948693928243672,
+      "force_track_rmse_N": 1.3589628953825859,
+      "force_track_max_overshoot_N": 0.31324296999999923,
+      "saturation_tick_count": 0,
+      "safety_override_tick_count": 2,
+      "submission_failure_tick_count": 1,
+      "band_N": null,
+      "force_track_in_band_fraction": null,
+      "recovery_dwell_s": null,
+      "segment_recovery": [],
+      "software_submission_only": true
+    },
+    "capture_summary": {
+      "available": true,
+      "annotation_schema": "force_capture_annotations_v1",
+      "file_complete": false,
+      "control_tick_count": 781,
+      "annotated_tick_count": 781,
+      "phase_counts": {
+        "DISABLED": 1,
+        "ARMED": 1,
+        "FOLLOW": 461,
+        "FORCE_TRACK": 316,
+        "FAULT": 2
+      },
+      "phase_changed_tick_count": 4,
+      "phase_transition_count": 4,
+      "phase_transition_counts": {
+        "DISABLED->ARMED": 1,
+        "ARMED->FOLLOW": 1,
+        "FOLLOW->FORCE_TRACK": 1,
+        "FORCE_TRACK->FAULT": 1
+      },
+      "capture_stage_counts": {
+        "idle": 2,
+        "approach": 461,
+        "contact_transition": 1,
+        "force_control": 315,
+        "fault": 2
+      },
+      "contact_estimate_counts": {
+        "no_contact": 462,
+        "unknown": 2,
+        "contact": 317
+      },
+      "force_label_counts": {
+        "valid": 0,
+        "invalid": 781,
+        "unavailable": 0
+      },
+      "action_label_counts": {
+        "valid": 775,
+        "invalid": 6,
+        "unavailable": 0
+      },
+      "observed_stages": {
+        "approach": true,
+        "contact_transition": true,
+        "force_control": true,
+        "release": false
+      },
+      "all_stages_observed": false,
+      "normal_release_completed": false,
+      "normal_release_completed_count": 0,
+      "software_evidence_only": true
+    },
+    "run_uid": "e6c98195-e0cb-4228-8cf8-46266995281d",
+    "complete": false,
+    "terminal_state": "FAULT"
+  },
+  "manifest_complete": false,
+  "all_axes_disabled_after": true,
+  "transport_closed": true,
+  "passed_full_trial": false,
+  "limits_and_weights_unchanged": true,
+  "note": "Descriptive measurements before protective stop. Incomplete run is not accepted as a completed trial or zero-difference replay."
+}

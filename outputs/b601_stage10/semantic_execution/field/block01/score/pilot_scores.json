@@ -1,0 +1,284 @@
+{
+  "schema": "b601.first_round_physical/1",
+  "protocol": {
+    "error_band_n": 0.04,
+    "dwell_s": 0.4,
+    "max_gap_s": 0.01,
+    "tail_s": 1.0,
+    "minimum_coverage": 0.95,
+    "required_in_band_fraction": 0.8,
+    "window_s": 3.0
+  },
+  "protocol_sha256": "09b22d925655b1b1401e8f22e2c87ff30998b07c3a9e4536d303206364879c23",
+  "attempts": [
+    {
+      "run_root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\semantic_execution\\field\\block01\\runs\\B1-G1",
+      "run_uid": "7ea29a49-650d-416b-b6f3-b7fcb4800b35",
+      "method": "bc",
+      "backend": "b601",
+      "outcome": "failed",
+      "source_files": {
+        "manifest_sha256": "37984f304d35d77d288e575aaf954eae8f1bdbbe114cf4279074f12378e15151",
+        "control.jsonl": {
+          "rows": 19,
+          "size_bytes": 144719,
+          "sha256": "fe9a81e1c681f3cf5624f44796e6bd63c274e5c00096019a41916a8ae359695b"
+        },
+        "raw_force.jsonl": {
+          "rows": 525,
+          "size_bytes": 233014,
+          "sha256": "981ef8137572abe998cd7e4100e5f1f658beded80336a5bae4115b0bf8765bcd"
+        },
+        "trial_sha256": "bedc6bda687e560f76cf611b5e6a2f3a7bfe109ef083bf3544c7d8ae8d54d0ae",
+        "run_receipt_sha256": "f48c7da57a610f6bf77c7d7c893ad92cdfe7f118fcf125b10625aaed625346c9"
+      },
+      "physical_control_pass": false,
+      "protective_abort": true,
+      "observation": {
+        "run_uid": "7ea29a49-650d-416b-b6f3-b7fcb4800b35",
+        "support_mode": "supported",
+        "source": "在台操作者，本次对话，事后目视报告上格无可见滑移或干预；开始前确认台面承托。",
+        "held": null,
+        "dropped": null,
+        "moved": false,
+        "actually_released": null,
+        "landing_correct": null,
+        "disturbances": [],
+        "source_file_sha256": "513c7687c25460348a83523ff1fa1f160cd7e98f685266fde0c30c9e24d702ee"
+      },
+      "windows": [
+        {
+          "index": 0,
+          "evaluation_indices": [
+            0
+          ],
+          "target_n": 1.83,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 1,
+          "evaluation_indices": [
+            1
+          ],
+          "target_n": 1.89,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 2,
+          "evaluation_indices": [
+            2
+          ],
+          "target_n": 1.77,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        }
+      ],
+      "errors": [],
+      "trace_complete": false,
+      "support_setup": "bottle independently supported; operator confirmed hands clear and stop ready",
+      "first_submission_end_ns": null,
+      "abort_reason": "gripper: TimeoutError: B601 read-only deadline expired",
+      "recorded_disturbance_edges": [],
+      "disturbance_recoveries": [],
+      "all_target_windows_pass": false
+    },
+    {
+      "run_root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\semantic_execution\\field\\block01\\runs\\B1-G2",
+      "run_uid": "842f1da4-33a9-4270-89f2-314219347d09",
+      "method": "ip",
+      "backend": "b601",
+      "outcome": "failed",
+      "source_files": {
+        "manifest_sha256": "2be579518932010690678376baf9104d7325c0cf77232086de4ff60f074030c0",
+        "control.jsonl": {
+          "rows": 324,
+          "size_bytes": 2353892,
+          "sha256": "9a614920798ef955464294616da7419130775db4950a3bc6307ed70cf9f8a87d"
+        },
+        "raw_force.jsonl": {
+          "rows": 2841,
+          "size_bytes": 1267918,
+          "sha256": "77fd7e7365154df59dc7b55ddd65d94f5f480faf0350848d6c1b664cd15b51cb"
+        },
+        "trial_sha256": "60ecdf678115353dc2b24977712e4552671fde5531493cd5e11085986012dd6f",
+        "run_receipt_sha256": "6318d912978338555ee241bdd2d914b7fb2304eacaf545fd4a4488d1a434674b"
+      },
+      "physical_control_pass": false,
+      "protective_abort": false,
+      "observation": {
+        "run_uid": "842f1da4-33a9-4270-89f2-314219347d09",
+        "support_mode": "supported",
+        "source": "在台操作者，本次对话，事后目视报告上格无可见滑移或干预；开始前确认台面承托。",
+        "held": null,
+        "dropped": null,
+        "moved": false,
+        "actually_released": null,
+        "landing_correct": null,
+        "disturbances": [],
+        "source_file_sha256": "c5bbb8115afae6b838506a9826a7f615ec5fbb78fd1e59b2e75b962a853f1521"
+      },
+      "windows": [
+        {
+          "index": 0,
+          "evaluation_indices": [
+            0
+          ],
+          "target_n": 1.83,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 1,
+          "evaluation_indices": [
+            1
+          ],
+          "target_n": 1.89,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 2,
+          "evaluation_indices": [
+            2
+          ],
+          "target_n": 1.77,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        }
+      ],
+      "errors": [],
+      "trace_complete": true,
+      "support_setup": "bottle independently supported; operator confirmed hands clear and stop ready",
+      "first_submission_end_ns": null,
+      "abort_reason": null,
+      "recorded_disturbance_edges": [],
+      "disturbance_recoveries": [],
+      "all_target_windows_pass": false
+    },
+    {
+      "run_root": "C:\\Users\\BEAR\\Desktop\\lerobot-force-vla\\outputs\\b601_stage10\\semantic_execution\\field\\block01\\runs\\B1-G3",
+      "run_uid": "e8654436-cd1a-493c-a2b3-ae1e043575a7",
+      "method": "adaptive-ip",
+      "backend": "b601",
+      "outcome": "failed",
+      "source_files": {
+        "manifest_sha256": "3056dadb88305be7a08db42bebd3202d23c1cfc200a16c000420b05fed84c75f",
+        "control.jsonl": {
+          "rows": 18,
+          "size_bytes": 138134,
+          "sha256": "f1017115d10af57ce8483101cb57975aa051e4a28f9f3fb0f8d8db1c5a3b9608"
+        },
+        "raw_force.jsonl": {
+          "rows": 481,
+          "size_bytes": 213995,
+          "sha256": "e7106aab564f4f9c1d6400a611d52f20a0b431054848ba0e97b5e62462efdecc"
+        },
+        "trial_sha256": "97439c415f771bfbca55d1d170c04067d743e0ba7ccf43ebde5661f9b2484bb6",
+        "run_receipt_sha256": "5070eb4bb5dd06fc8adc98dd1ac26f8dfe85925a10bbe61432e3a177990736b4"
+      },
+      "physical_control_pass": false,
+      "protective_abort": true,
+      "observation": {
+        "run_uid": "e8654436-cd1a-493c-a2b3-ae1e043575a7",
+        "support_mode": "supported",
+        "source": "在台操作者，本次对话事后目视：全程承托，未见滑移或人工干预。",
+        "held": null,
+        "dropped": false,
+        "moved": false,
+        "actually_released": null,
+        "landing_correct": null,
+        "disturbances": [],
+        "source_file_sha256": "d4105bd5ad72c4347dca0b406e0673823a16be83bf60cf1123db790ed2c0796b"
+      },
+      "windows": [
+        {
+          "index": 0,
+          "evaluation_indices": [
+            0
+          ],
+          "target_n": 1.83,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 1,
+          "evaluation_indices": [
+            1
+          ],
+          "target_n": 1.89,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        },
+        {
+          "index": 2,
+          "evaluation_indices": [
+            2
+          ],
+          "target_n": 1.77,
+          "target_activation_ns": null,
+          "start_ns": null,
+          "mean_force_n": null,
+          "tracking_pass": null,
+          "recovery_status": "not_reached"
+        }
+      ],
+      "errors": [],
+      "trace_complete": false,
+      "support_setup": "bottle independently supported; operator confirmed hands clear and stop ready",
+      "first_submission_end_ns": null,
+      "abort_reason": "tick_deadline_after_send",
+      "recorded_disturbance_edges": [],
+      "disturbance_recoveries": [],
+      "all_target_windows_pass": false
+    }
+  ],
+  "attempt_count": 3,
+  "outcomes": {
+    "failed": 3
+  },
+  "control_passed": 0,
+  "control_failed": 3,
+  "control_unknown": 0,
+  "protective_aborts": 2,
+  "holding_by_support": {
+    "supported": {
+      "observed_attempts": 3,
+      "held": 0,
+      "failed_to_hold": 0,
+      "unknown": 3
+    },
+    "suspended": {
+      "observed_attempts": 0,
+      "held": 0,
+      "failed_to_hold": 0,
+      "unknown": 0
+    }
+  },
+  "without_independent_observation": 0
+}
