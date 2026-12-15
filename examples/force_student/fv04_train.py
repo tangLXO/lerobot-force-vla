@@ -176,7 +176,12 @@ def validate(net, x, y, dev, simulation):
     mask = abs(y) > 0.01
     signed = float((np.sign(pred[mask]) == np.sign(y[mask])).mean()) if mask.any() else None
     metrics = {"dev_action_mae_deg": mae, "dev_grasp_mae_deg": grasp_mae, "dev_sign_001": signed}
-    if simulation == "workspace":
+    if simulation == "open":
+        from fv04_fast import validation
+
+        losses, experiment = validation(net)
+        metrics.update(experiment)
+    elif simulation == "workspace":
         from fv04_workspace import validate_workspace
 
         losses, experiment = validate_workspace(net)
@@ -265,6 +270,8 @@ def fit(directory, out, cfg, *, resume=False, until=None):
         if data["source"] == "workspace"
         else data["source"] in ("sim", "family", "recovery", "adaptive")
     )
+    if data["source"] in ("open_fixed", "open_adaptive"):
+        simulation = "open"
     train_meta = meta[train].reset_index(drop=True)
     dev_meta = meta[~train].reset_index(drop=True)
     scales = Scales.fit(x[train], y[train], normalization=cfg.normalization)
@@ -281,6 +288,11 @@ def fit(directory, out, cfg, *, resume=False, until=None):
         **(
             {"workspace": sha256_file(ROOT / "examples/force_student/fv04_workspace.py")}
             if simulation == "workspace"
+            else {}
+        ),
+        **(
+            {k: sha256_file(ROOT / f"examples/force_student/fv04_{k}.py") for k in ("fast", "workspace")}
+            if simulation == "open"
             else {}
         ),
         "source": data["source"],
@@ -480,7 +492,15 @@ def replay(directory, out):
     report = {}
     summary = json.loads((out / "summary.json").read_bytes())
     predictions = {}
-    if receipt["source"] not in ("sim", "family", "recovery", "adaptive", "workspace"):
+    if receipt["source"] not in (
+        "sim",
+        "family",
+        "recovery",
+        "adaptive",
+        "workspace",
+        "open_fixed",
+        "open_adaptive",
+    ):
         predictions.update(
             zero=np.zeros_like(y[dev]),
             median=np.full_like(y[dev], np.median(y[~dev])),

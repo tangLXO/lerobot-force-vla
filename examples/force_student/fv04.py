@@ -99,7 +99,18 @@ def main():
     p.add_argument("--recordings", type=Path)
     p.add_argument(
         "--source",
-        choices=["pilot", "sim", "family", "adaptive", "recovery", "new", "workspace", "archive"],
+        choices=[
+            "pilot",
+            "sim",
+            "family",
+            "adaptive",
+            "recovery",
+            "new",
+            "workspace",
+            "archive",
+            "open_fixed",
+            "open_adaptive",
+        ],
         default="sim",
     )
     p.add_argument("--experiment", default="main")
@@ -133,6 +144,8 @@ def main():
             if args.recordings is None:
                 p.error("Specify --recordings for the historical recordings")
             prepare_archive(args.recordings, directory)
+        elif args.source in ("open_fixed", "open_adaptive"):
+            raise ValueError("Prepare paired sources together using fv04_fast.py prepare")
         elif args.source == "workspace":
             from fv04_workspace import prepare
 
