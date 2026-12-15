@@ -69,9 +69,9 @@ def validate_prefix(labels, ledger):
                 raise ValueError("Mismatched training trajectory")
 
 
-def run_check(x, y, labels, method, dest):
+def run_check(x, y, labels, method, dest, *, seed=42):
     """Fit the predetermined 100 passes before any development-dependent LR reduction."""
-    cfg = Schedule(method, 42, normalization=RELATIVE)
+    cfg = Schedule(method, seed, normalization=RELATIVE)
     init_seed(cfg.seed)
     net = FeedbackNet(method, Scales.fit(x, y, normalization=RELATIVE), normalization=RELATIVE)
     z = net.normalize(torch.from_numpy(x))
