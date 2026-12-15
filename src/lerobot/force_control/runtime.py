@@ -1901,7 +1901,15 @@ class ForceRuntime:
             )
             if on_service is not None:
                 on_service()
-            if self._stop.is_set():
+            # The bounded gripper has already latched and disposed this stop. Do not spin
+            # and republish it while the supervisor closes the single-use session.
+            disposed = (
+                self.controller.phase == ControlPhase.FAULT
+                and self._fv04 is not None
+                and self._fv04.context.supported is not None
+                and self._fault_disposition is not None
+            )
+            if self._stop.is_set() and not disposed:
                 if watch is not None and self.clock() >= watch:
                     break
                 return self.tick(communication_only=True, io_error=self._priority_stop_reason or "user_stop")

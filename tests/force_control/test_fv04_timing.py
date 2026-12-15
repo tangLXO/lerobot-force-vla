@@ -134,6 +134,13 @@ def test_last_interval_is_observed_and_stoppable(monkeypatch, case):
         assert step["fv04_terminal_watch"]["accepted_before"] == 148
         if case == "normal":
             assert clock() == end and "fv04_supported_window_end" in step["failure_reason"]
+            seen = len(tr.rows)
+            count = rt.tick_id
+            for k in range(1, 4):
+                # A posted stop is still set. Waiting must not create a stream of duplicate FAULTs.
+                due = end + k * 20_000_000
+                assert rt.wait_for_next_tick(due) is None
+                assert clock() == due and rt.tick_id == count and len(tr.rows) == seen
         else:
             assert "fv04_supported_window_end" not in step["failure_reason"]
             if case.startswith("final_"):
