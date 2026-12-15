@@ -1,0 +1,119 @@
+{
+  "combined_commit": "3cc10ea9caa7846e40a472d8bd7c236d14a96162",
+  "tested_scopes": [
+    "tests/force_control",
+    "tests/force_rl",
+    "tests/sensors",
+    "tests/datasets/test_sensor*.py",
+    "tests/robots/test_sensor*.py"
+  ],
+  "combined": {
+    "collected": 4604,
+    "passed": 4601,
+    "skipped": 3,
+    "failed": 0,
+    "skip_reasons": [
+      "Tk display",
+      "CUDA",
+      "Windows symlink privilege"
+    ]
+  },
+  "tk_isolated_rerun": {
+    "test": "tests/force_control/test_b601_tuner.py::test_startup_receipt_updates_separate_timing_bar_without_replacing_request_values",
+    "passed": 1
+  },
+  "windows_provenance_trigger_and_retest": {
+    "passed": 20,
+    "commit": "b927e32ab9a0fdd795ab3ca7ca50a7c34c06c7c8"
+  },
+  "accessed_live_hardware_for_tests": false,
+  "data_root": "outputs/fv04",
+  "readout_generator": "352eaafff0497cff51c0abc74a96654c51212072",
+  "local_files": {
+    "regression_field_delivery.log": {
+      "sha256": "ac3fa66ad0c3b20e76f386a243b36d76f9ae82d3a262f8b0723db260f2bf2f9d",
+      "bytes": 32392
+    },
+    "regression_combined_paused.log": {
+      "sha256": "2e7cda9287908ee4ab3b90baec3f70b0f37d2f3c5855026ad2748cf3c13884d8",
+      "bytes": 32963
+    },
+    "qa_spawn_reference.log": {
+      "sha256": "2e0d17cdb7d506be75fe92471bc18fc580fec76c98e9f0431827e620b63c889b",
+      "bytes": 131
+    },
+    "regression_combined_clean.log": {
+      "sha256": "0060b9a40e1c0cdc57f5452ccbb3d5040fbf523f12438a33faeff3412969dbfc",
+      "bytes": 6037
+    },
+    "qa_tk_643.log": {
+      "sha256": "4c5d020777ecc0d8e24fcf05404be96f2b5ffceebf20730cc00e95774703cef6",
+      "bytes": 130
+    },
+    "qa_env_retest.log": {
+      "sha256": "bb8147aa0265c155171267d0a00b04ac66c3a9b57d5137d0f7e71c6f43e98867",
+      "bytes": 130
+    },
+    "qa_git_clean.log": {
+      "sha256": "9e7642127f2af31a0a23e6e4cabfa5eadd058a0a6b8a3f157fd188c18e11e6ae",
+      "bytes": 151
+    },
+    "git-env-audit.txt": {
+      "sha256": "052d7510cd0215a1384e3515b23910a995bdc7c1eed46661068a4c78d39fb451",
+      "bytes": 1407
+    },
+    "git-env-after.txt": {
+      "sha256": "6fff4d620d25f6ff274a0bd008121e93ded4204b82664ac4b62db7a05ba13c87",
+      "bytes": 1475
+    },
+    "regression_clean.py": {
+      "sha256": "8ec3e65277265ffa87bdd410ec2869b9842d8ac72da6f0d58096c9760133fa58",
+      "bytes": 1815
+    },
+    "qa_diagnostics_unguarded.source.txt": {
+      "sha256": "832085a8148adbaecf1ce034b3e3f284969c2534b38d03071959f5f60bf91352",
+      "bytes": 1631
+    },
+    "regression_diagnostics.py": {
+      "sha256": "9b640d2277a0339c2d80b6f8da019c5dc8673221f4d9e1671d2e5c1c9a7ddf3c",
+      "bytes": 1817
+    },
+    "d-check-3cc10ea9/output.txt": {
+      "sha256": "0e0cb974ccfd3d9a06eae4783a7aa8a3d6e8f9c13709003a817d0584848e80ba",
+      "bytes": 7318
+    },
+    "reader-qa-check69a/view.png": {
+      "sha256": "5b8b44d0bd78d09fbabd415997d1730ca9a56891f2bdc744e61dfb6cefb29006",
+      "bytes": 162200
+    },
+    "reader-qa-reportfinal/view.png": {
+      "sha256": "79b294e51aeb0068997eb91fbc9318c196d255d52848666a7fb08da0d5d4fd66",
+      "bytes": 116580
+    },
+    "reader-qa-reportfinalm/view.png": {
+      "sha256": "37b66641753518d49a72f626e105202629e391717a20f3b718f77473d5f491e6",
+      "bytes": 82584
+    },
+    "Force-VLA_04_实验报告.html": {
+      "sha256": "08acbaa696f28916649f2af9e5c830f123d75d21b033ed52b7dd84f26df734a5",
+      "bytes": 2988495
+    },
+    "实测力复核_69条曲线.html": {
+      "sha256": "70332ae1e8bcf1542b36235b6b04a88f6b6bebf3c3cafbf092b52b0e8dbe0c7c",
+      "bytes": 3483236
+    },
+    "regression_syntax_clean.log": {
+      "sha256": "212d2e80ced4f9fe8a317cf8d7d32e9650021276484acd9c5a3d152a22c17ea8",
+      "bytes": 660
+    }
+  },
+  "after_format": {
+    "commit": "021d8067d12e85bfb2d74f6d95e8c2345c2cc7f8",
+    "equal_ast": 4,
+    "passed": 478,
+    "failed": 0,
+    "skipped": 0,
+    "overlap": true,
+    "ruff_and_format": 132
+  }
+}
