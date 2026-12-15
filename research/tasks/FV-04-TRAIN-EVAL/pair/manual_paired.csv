@@ -1,0 +1,7 @@
+block,cycle,slot,goal_N,left,right,left_id,right_id,band,observed_N,diagnostic_N,coverage,both_complete,force_pass_diff,left_force_pass,right_force_pass,pass_diff,left_pass,right_pass
+1,1,B,2,MLP-History,MLP-Summary,V03,V04,0.0124323333333333,-0.00517535413793344,-0.00152170317495137,0.000884566666666586,True,0,True,True,1,True,False
+1,1,B,2,MLP-Summary,adaptive,V04,V02,0.0324909666666667,-0.00455699722808559,-0.00367188484276185,-0.000209566666666605,True,0,True,True,-1,False,True
+1,1,B,2,MLP-History,adaptive,V03,V02,0.0449233,-0.00973235136601902,-0.00519358801771322,0.000674999999999981,True,0,True,True,0,True,True
+1,1,B,2,adaptive,fixed,V02,V01,0.0367339,-0.062513848507173,-0.0628971458418812,-0.000710633333333321,True,0,True,True,0,True,True
+1,1,B,2,MLP-Summary,fixed,V04,V01,0.0692248666666667,-0.0670708457352585,-0.0665690306846431,-0.000920199999999927,True,0,True,True,-1,False,True
+1,1,B,2,MLP-History,fixed,V03,V01,0.0816572,-0.072246199873192,-0.0680907338595944,-3.56333333333403e-05,True,0,True,True,0,True,True

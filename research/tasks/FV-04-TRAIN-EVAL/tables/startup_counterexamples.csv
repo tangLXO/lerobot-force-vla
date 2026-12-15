@@ -1,0 +1,5 @@
+fixture,sequence,arrival_before_end_ms,complete,interruption,status,band,commands_issued
+observed,1923,2.2809,True,False,complete,0.821669733333333,0
+dip,1923,2.2809,False,True,incomplete,0.821669733333333,0
+peak,1923,2.2809,False,True,incomplete,0.821669733333333,0
+invalid,1923,2.2809,False,True,incomplete,0.820885133333333,0

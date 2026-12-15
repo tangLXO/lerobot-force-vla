@@ -1,0 +1,2 @@
+method,slot,target_N,attempts,accepted,complete,force_pass,qualified,band,mean_observed_N,evaluable,mean_feedback_N,high_left_N,high_right_N,coverage,changed,estimates,usable,fallback,clips
+fixed,B,2,1,149,1,1,1,0.852488233333333,0.186097689067602,1,0.174347819416018,2.362421985,2.37909329,0.999125166666667,0,0,0,0,0

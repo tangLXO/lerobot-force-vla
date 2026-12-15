@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-15",
+  "series": "V",
+  "meaning": "现场口头观察和机器复核分账。整段答复不充作每一行的独立人工标注。",
+  "count": 48,
+  "independent_repositions": false,
+  "bottles": 2,
+  "order": "B 24 个窗口，A 24 个窗口。保留原行号和各瓶内部顺序。",
+  "earlier_series": {
+    "name": "人工卸载版本",
+    "rows": 4,
+    "unloaded": 4,
+    "intervention_flagged": [
+      "V04"
+    ],
+    "intervention_phase": null,
+    "field_qualified": 3,
+    "included": false
+  },
+  "scope_observations": [
+    {
+      "rows": "B V01",
+      "source": "单次本机确认和现场答复",
+      "status": "操作者单独启动回开位，报告正常卸载。"
+    },
+    {
+      "rows": "B V02",
+      "source": "整次现场答复",
+      "status": "定位后只读密度未过，现场随后报告正常并已卸载。"
+    },
+    {
+      "rows": "B V03、V04、V13、V14",
+      "source": "中断后的现场答复",
+      "status": "现场未见异常或干预。V14 未自动回开位。操作者报告按规程卸载并恢复开位。随后两次仅只读，实角都为 −250.164°。"
+    },
+    {
+      "rows": "B V15–20、V25–28、V41–48",
+      "source": "换瓶时现场答复",
+      "status": "末段无异常、无干预，换 A。"
+    },
+    {
+      "rows": "A V05–12、V21–24、V29–40",
+      "source": "本瓶结束后现场答复",
+      "status": "无明显异常或干预，已卸载。"
+    }
+  ],
+  "missing": [
+    "抓点处精确外宽",
+    "瓶壁形变的独立测量",
+    "逐次同步的人工滑移标注",
+    "悬空持物与抓放结局"
+  ],
+  "machine_checks": {
+    "independent_sensor_read_after_open": 46,
+    "opening_executions": 47,
+    "qualified_force_windows": 38,
+    "qualified_force_and_opening": 37,
+    "last_measured_angle_deg": -251.693579378538,
+    "last_read_pairs": 601,
+    "mean_normal_force_N": 0.004986542828618969,
+    "seven_disabled": true,
+    "transports_released": true
+  }
+}

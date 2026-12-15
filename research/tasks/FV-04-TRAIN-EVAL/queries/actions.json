@@ -1,0 +1,513 @@
+{
+  "version": "368cf47608f10998039922911902bffb6cce6a60",
+  "trials": [
+    {
+      "station": "V01",
+      "hash": "6278dad30d2ee146d7832edbe4f3870ff1d3d376f40f2d6ca81154d7956d2ca1",
+      "rows": 149,
+      "run": "19d10623-9b2f-4626-8fd4-51a8d186cdef",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V02",
+      "hash": "9eddb8d151aa2a274de96afec577c024f131cc77936eefc88fc4de8f3cd7860c",
+      "rows": 149,
+      "run": "54341602-1a0c-467c-9611-79ed38737574",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V03",
+      "hash": "82176353e245d321676da992b6f9ecfd80e9fff0a3f22f9316b2b51cfcd1e73b",
+      "rows": 149,
+      "run": "093e6e4f-23fa-4e77-9555-7b93829dd824",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V04",
+      "hash": "93a11b93f873ad262535ba6aaf015569407cb7d4c44f525c9912bd93e1b91a9a",
+      "rows": 149,
+      "run": "e9314969-0959-47da-ac68-f6ba967d70ba",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V13",
+      "hash": "5d21ab75e0dd42237d42dccd40c2f99d8aedf4bc26b49770b26e461fd1fc3e49",
+      "rows": 148,
+      "run": "47e39992-214c-43d5-9ad0-5a5dc479b96a",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V14",
+      "hash": "7669aa15050008e6507426e78b5817c6104818cea571d66416b9c08e052c6066",
+      "rows": 148,
+      "run": "9dbdad52-2592-408e-ae2c-f09eac3abfa5",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V15",
+      "hash": "2e9243ef324c60488650183679743f764bbab823d536289fead63341f6e4afda",
+      "rows": 149,
+      "run": "7d2ee29c-1fac-4d8f-9c4b-3f7f76d1580e",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V16",
+      "hash": "c25fcd372db79de0327b7b0ab74d4d5acd6b4d892a4760397135c1af0043b57b",
+      "rows": 149,
+      "run": "88854a4f-b42b-4afd-ac04-c970bfc783bb",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V17",
+      "hash": "817e39e45482e6c8d2034a46b5192eb35b011adeb5e7d2d12f93f4c3e23c755a",
+      "rows": 149,
+      "run": "040054dc-06bc-4f14-9dbf-84b96d2d41e0",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V18",
+      "hash": "53b2c6d518224810043543080ac7ae09d50ada028facccdeaa6dfc7c9c352e00",
+      "rows": 149,
+      "run": "6d21313d-ece1-4ca1-949a-afeff7dc534f",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V19",
+      "hash": "e9697580b71b00d476a7b728a710e87023594b59002e463cf1a63f0d3a47fe74",
+      "rows": 149,
+      "run": "187b78f7-9fc9-403b-962e-4e109c91bbf6",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V20",
+      "hash": "a1edf5345bf9de3922fb7146a3458802d3a5ccdd84c6b90ed8756823d5bbc9a0",
+      "rows": 148,
+      "run": "b6587db6-7352-413d-a3d1-eb167a6704ec",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V25",
+      "hash": "e61dd4c506f115e04b4deb8739b31590ca07801f5375f64a4b2cd1d8a8e78e21",
+      "rows": 148,
+      "run": "01da6acb-0d43-4534-bbdf-1d24c1d72107",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V26",
+      "hash": "ba11c1a386b69623e7fd7c468d8be0ee58d0c4221be28b0ae9cbef627872fa8a",
+      "rows": 148,
+      "run": "1a8d14c5-971b-4841-bd2e-772edfe5f63a",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V27",
+      "hash": "b6acbb6908573f5d65c9a75dde9e685ae8cd103f80ac7547ad6b451af0c03d59",
+      "rows": 148,
+      "run": "41de963d-853f-48ee-9529-0c02391da8d0",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V28",
+      "hash": "775359bcdf5a8768f8446e98fc17fcf9f70b97beb691e24d0edaed4d596900b9",
+      "rows": 149,
+      "run": "0f8fa6fb-9ca1-4da2-9dc5-242acd6e3736",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V41",
+      "hash": "6884b3cd7ab2c159ad85b0ec9ffbc0cde50cd72facfad407d493cf7a1970ebeb",
+      "rows": 148,
+      "run": "517be99f-c225-4008-9755-91a897f51545",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V42",
+      "hash": "319f765f978b06fe201a60baf7f8194163c6277a1aaafee08995eb697a721085",
+      "rows": 148,
+      "run": "746c711e-090e-4244-b95c-5f187c206b3b",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V43",
+      "hash": "8a73f8af72065f222ef9fb54595a741ad663a4d22d95238f1241e029a9a518d7",
+      "rows": 149,
+      "run": "2875e55d-b486-47f7-9bf6-ffa6f4b66d29",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V44",
+      "hash": "f3c2ca88b677c93c36dc5334e572dea4322d8e4fb782199b4e8ce14f580003e3",
+      "rows": 149,
+      "run": "6d5cedb1-3ee4-4633-ae10-92a604c7e052",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V45",
+      "hash": "15ec0a2821f01f232a9c4e089ebfd2ddbcebf8b61306983fefad63609b8aa7f5",
+      "rows": 148,
+      "run": "b8b0fcd7-e4e8-4a9b-a5be-cc93a3989210",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V46",
+      "hash": "ca3f842e08fdfbc3dba1de108a325edea9b07fd00f0989fe7c67214406fa84a7",
+      "rows": 149,
+      "run": "66b79d21-b07d-4bb4-b01a-e5d485e7d6ed",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V47",
+      "hash": "26e1d0ec34fff9d9e37d67a84e300d13a60852330e625f92dfbe7d2c194db891",
+      "rows": 149,
+      "run": "9d70b4d6-4946-4806-a200-40ab6b6a63db",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V48",
+      "hash": "40155d173e71f0cdcae0acfc359b5fe2bce00783b35b471e5f5d35db340c272e",
+      "rows": 149,
+      "run": "31b0029f-7869-4aeb-b65f-066770197214",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V05",
+      "hash": "2eb5418243879f96b04c3c27a1081732fa62d0531fbf62f7bca0b6bb7d988a50",
+      "rows": 149,
+      "run": "ead6214a-1c05-4c27-8bc7-a26e4d5a2145",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V06",
+      "hash": "1f85f0e38bda36272bf8a8189379c91c631664c4453e13894a7a387abc731743",
+      "rows": 149,
+      "run": "52ff285b-d245-409c-bf41-0639c19664ce",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V07",
+      "hash": "04c4c6447e8f91b9b80060e8875bfa028bde14c053f51ad78d2e6e72eccd2b86",
+      "rows": 149,
+      "run": "d82fbc8b-a213-49a7-876a-25f90872f9c5",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V08",
+      "hash": "cb75ad111715647ec9115da9db96beda1a1911cc03c1e16b7871921e00e52ea1",
+      "rows": 149,
+      "run": "1bfa0ace-6cde-4d2f-bc82-b470e0906c75",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V09",
+      "hash": "07fa77cebac72320d93c368b427996ed031f2a9af72af63f1ccc0f1871ea5fd9",
+      "rows": 149,
+      "run": "90db3f35-c48c-4e22-be5a-dc31b53e8c3f",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V10",
+      "hash": "35e2dcff2d75faf160953716310b86047fce21e741c4d27c7bcc882e076fdb45",
+      "rows": 149,
+      "run": "178994c2-527b-471e-afb3-1d7387ffadde",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V11",
+      "hash": "8d097a4a19ed39444ee6055639885cd6b0594f6ca0ed751a3928a6496060fd41",
+      "rows": 149,
+      "run": "a87275bf-7212-45fd-9ba1-dada9b0838c8",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V12",
+      "hash": "487474c6b744e2fe0d71c85378b82caba90c34ce1f5f5b1a1f0319e9e00e5223",
+      "rows": 149,
+      "run": "4dfd160d-d818-40b1-a8eb-ec404fb08b43",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V21",
+      "hash": "f63eb7f3a50757bbde44d55d717a1a3ec02a0a4c23de695e79a77618369c0980",
+      "rows": 149,
+      "run": "e6a2cbc9-b5f9-4316-9632-17ce35827054",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V22",
+      "hash": "0e119e9b46bd0fac103494ff0ceaf2da82bb206b219cb842a57766afe157580f",
+      "rows": 149,
+      "run": "ff31bb58-3cef-4a95-88f8-6f8f807a6711",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V23",
+      "hash": "88d4d3e8c49a490e16c1da27180993c3a2e5cc57711c08ebc9b9c60da39d2584",
+      "rows": 149,
+      "run": "e6d15021-4998-4556-bcd8-51d6739e23d0",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V24",
+      "hash": "d27bd1800e2fda5386da87f5e86e7e73e77f8f4cf590ed978ba2e245ee86df92",
+      "rows": 149,
+      "run": "bddb0421-430e-49fe-a70a-cb21756af59b",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V29",
+      "hash": "8bddaf24cf14327bc2c89f0ae7d9e590e3c17360cbb23a572ed67e4d7d66b91d",
+      "rows": 149,
+      "run": "bbc81a8e-a3ae-4ef0-ba41-10882ebec94b",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V30",
+      "hash": "146282a55a673a597c2ad9932efe564e883116ac14e6845dfc12e9269246a797",
+      "rows": 149,
+      "run": "7c1842e7-e1a4-4fd0-abcc-d844056ada03",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V31",
+      "hash": "da5928b5c3dbd195f4deccdf58625d03ddf94ec3b639bd841a140c6633af884d",
+      "rows": 149,
+      "run": "23f94a2e-3f6b-429a-9518-ba00df3a7470",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V32",
+      "hash": "6f20131321affb27011961545e4bba7b38372d75236d13fd887d35013a4822d7",
+      "rows": 148,
+      "run": "710c9b6a-cd6f-4613-bf08-a9352ef38f33",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V33",
+      "hash": "3d39a65aec2d97ede94f1ffc5d5251995367f886616ba425665ba0ec4a0d5119",
+      "rows": 149,
+      "run": "9f8c8770-1bbb-44f6-9f72-17749922af69",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V34",
+      "hash": "93045d5601cf57d13b94ca0eddda09c0c8627fc6109ca7a1ad57c4e61ca6ab93",
+      "rows": 149,
+      "run": "51362240-67f5-48de-8a16-bfd1741434b5",
+      "source": "MLP-History"
+    },
+    {
+      "station": "V35",
+      "hash": "197ce417cc01f706b75c57ae7e5072e44495c45c955dfa8afb658c70a31a5cc2",
+      "rows": 149,
+      "run": "b072835a-4052-4794-8418-28864f1d9330",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V36",
+      "hash": "528693c306a2a653281ac90e1750c7b8e791e7a7b091168bb83499f839dbcd7b",
+      "rows": 149,
+      "run": "97ca4f71-694f-4929-8c25-1a4b6f12c275",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V37",
+      "hash": "b6f43234be50dabb62997540e4983b43db85b697d4feacb5a218459de1d1c0a5",
+      "rows": 149,
+      "run": "12a8d0bf-2942-4b38-904c-6d926b36450d",
+      "source": "adaptive_ip"
+    },
+    {
+      "station": "V38",
+      "hash": "46d1e437de8cdc3dcdfbb77213b3713e4ba556fb408c3608aa3278d4c044bf8b",
+      "rows": 149,
+      "run": "b6682bd7-a583-45dc-b29b-b0ab85e47374",
+      "source": "MLP-Summary"
+    },
+    {
+      "station": "V39",
+      "hash": "f1dd73e28507a9e1b16766d7855907e1ca34e5bfc20c0bc9543c57228a1322e3",
+      "rows": 149,
+      "run": "610e69c6-ca40-48ed-8311-590e26fd2364",
+      "source": "fixed_ip"
+    },
+    {
+      "station": "V40",
+      "hash": "0b3ddedbdbe17b7deb3515ee8871f9640f5945332ddfeadb00aa5c1be20061a0",
+      "rows": 148,
+      "run": "30a2f48a-3fc6-4bc3-a8b0-8582b54696ea",
+      "source": "MLP-History"
+    }
+  ],
+  "weights": [
+    {
+      "method": "MLP-Current",
+      "seed": 42,
+      "sha256": "eb7aa023aa22f72847dbd0b9cb7463905f55757706bcdefb444162888c0d98e8",
+      "epoch": 35
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 42,
+      "sha256": "15e52611dd6aa8d5e80dcb0d3e45fd4ce39da1df28a7aaca6271c4fd49e7eee8",
+      "epoch": 100
+    },
+    {
+      "method": "MLP-History",
+      "seed": 42,
+      "sha256": "c94d52470c587ada0a1ff71a182daa9ad64dd0f9ae58c4e63c42e8cc54fd0e2f",
+      "epoch": 55
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 42,
+      "sha256": "44f977c7e8efa93cfc1b99e6b1a13efef34ab0164b7d9ca2dbe42148430bc427",
+      "epoch": 65
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 42,
+      "sha256": "015b74e9e3929e40abba1ebbaedf2aabd5b7196d566196015a43a3d76acaede4",
+      "epoch": 65
+    },
+    {
+      "method": "MLP-Current",
+      "seed": 43,
+      "sha256": "652bf711afa4720c372092f3440fdb8455d00c89b0abf97aafe531695935c03f",
+      "epoch": 85
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 43,
+      "sha256": "263b9cfd3e358fe3a82b978286d08926c02e65850c4c30110e86ad863dba64c6",
+      "epoch": 15
+    },
+    {
+      "method": "MLP-History",
+      "seed": 43,
+      "sha256": "e122f5d0b5a9604b70386aeffa55219e3aa770f2a140a48bd854ea2fec76e160",
+      "epoch": 25
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 43,
+      "sha256": "62cd36085a3211cfde20220eed207958ce6b291841d39a99bf311462b8bca0c0",
+      "epoch": 65
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 43,
+      "sha256": "ccd9df85e4dd0e0bcfef69a258931d6d46a0a0e1e2bdbb23fd21c3fc9f4d8b55",
+      "epoch": 65
+    },
+    {
+      "method": "MLP-Current",
+      "seed": 44,
+      "sha256": "068e2eef26e28e5e2869bb1bdb5f3922d16f937d6c28246e09ff0092bc8a18ae",
+      "epoch": 20
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 44,
+      "sha256": "2774106684e6bae5690cb7aaebfa5591875255a7ebb5ade597b001f905b3ac5e",
+      "epoch": 115
+    },
+    {
+      "method": "MLP-History",
+      "seed": 44,
+      "sha256": "ac556b4a45e14b4106fa5ad1f0a64d3d1b6b08288d0e1d68d6dfca25449ab14b",
+      "epoch": 60
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 44,
+      "sha256": "2a146622de1fee13f6a3b5df6a4056fe124c195f3552758e081aaf2713e80486",
+      "epoch": 60
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 44,
+      "sha256": "80719a4a31d20a86d393df682888b97a9caf85ac1cc0b0917864d618ea6fbfdf",
+      "epoch": 40
+    },
+    {
+      "method": "MLP-Current",
+      "seed": 45,
+      "sha256": "b3b72032b17dd180cd6db442c3933a793c58fe28ffff920dc433f4fc41d6347c",
+      "epoch": 65
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 45,
+      "sha256": "536ea197935e4460c3975c3813618a0856f05cd1f1c8a5d260e99c74a2c76457",
+      "epoch": 90
+    },
+    {
+      "method": "MLP-History",
+      "seed": 45,
+      "sha256": "fa2b83e7c1dca99e5b159183c32e4e58d59d57200e0ee971085f3024bf07bd90",
+      "epoch": 85
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 45,
+      "sha256": "b0161727be3789b8218118ab92e777bd861263d3c5aed81b8bdb68680882bf91",
+      "epoch": 55
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 45,
+      "sha256": "668f40826ad96d67dda550287249e559c98c2d688ad7c34280af518d931bb4f0",
+      "epoch": 55
+    },
+    {
+      "method": "MLP-Current",
+      "seed": 46,
+      "sha256": "a3a22c31a3718155062947ff1084331a197079a0e62fae3257c4b177b8855820",
+      "epoch": 65
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 46,
+      "sha256": "c77c6015cd266b3a7455c652012b2f9fa665f9550dad535c78721708f8ce3c74",
+      "epoch": 50
+    },
+    {
+      "method": "MLP-History",
+      "seed": 46,
+      "sha256": "fbd292405daf9c5dc5d11ab846257ab4f32984c06af782666a76aba9181c54aa",
+      "epoch": 15
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 46,
+      "sha256": "6282e443c22ad3b09d00b0b46f8fc39307574efbd7c9b99cb4c7d0e3546a613d",
+      "epoch": 40
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 46,
+      "sha256": "0257a44eff85e1df3a0c4cd6dfe7472af796652f0ce498c21876d40f2af46358",
+      "epoch": 15
+    }
+  ],
+  "own": [
+    {
+      "method": "MLP-Summary",
+      "rows": 1785,
+      "max_batch_vs_single": 4.76837158203125e-07
+    },
+    {
+      "method": "MLP-History",
+      "rows": 1784,
+      "max_batch_vs_single": 2.384185791015625e-07
+    }
+  ],
+  "units": "degree per decision",
+  "meaning": "frozen replay at admitted real inputs, no alternative outcomes or new training labels",
+  "sha256": {
+    "action_queries.csv.gz": "adcd39f2eef50b500d76f3ce70543d121d63d8ed9954d874619f70dc804139fe",
+    "all_seeds.csv": "f94262f45f9694b88f793b87ab63b7b023903e6245934b65d7d9080b54c2e33d",
+    "query_means.csv": "f5a0a62497f42db3ea343af7f68fbedd2cc612c70934d94df51bdd629dca75d2",
+    "wire_actions.csv": "f3534c44575f319e868ae850d95974126be74276c3582e6a5f7d3ebf06683187"
+  }
+}

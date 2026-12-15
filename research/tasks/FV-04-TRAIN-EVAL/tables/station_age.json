@@ -1,0 +1,13 @@
+{
+  "revision": "6e6e7ecc5d42d29588e95e38e18bb113dba31fe1",
+  "reference_rows": 911,
+  "train_restriction": "pilot train, bottle 5N",
+  "n": 149,
+  "observed_receipt_sha256": "1b807864ed9d8e263c681ad43547beb1b5b6c656919efd80df3a9fe3f2b4030a",
+  "weight": "2b41e64b79bdcdff3b2d2b9d05ce4b88eb051c90797ca56afb5db94bf4442b1c",
+  "meaning": "One feature intervention at a time, with the physical inputs fixed. Never a corrected timestamp.",
+  "origin_position_age_ms": 14.939599670469761,
+  "current_position_age_ms": 0.04619999890564941,
+  "lower_than_train_min": 149,
+  "additional_robot_commands": 0
+}

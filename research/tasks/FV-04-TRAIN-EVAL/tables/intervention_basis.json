@@ -1,0 +1,47 @@
+{
+  "main/sim": {
+    "version": "7a82e902e66b8aed24825d662137d05526a0f774",
+    "source": "sim",
+    "bounds": [
+      -4.308741092681885,
+      8.342050552368164
+    ],
+    "data": "236fabac9ed0273c338b95697d2d2d8dbded8464172d58c0f1aaaf437d37af23",
+    "fixed_basis": {
+      "rows": 35856,
+      "maximum_error_deg": 4.76837158203125e-07,
+      "mae_deg": 3.512459212373642e-09,
+      "initial_mae_deg": 0.010557507164776325
+    }
+  },
+  "shared/sim": {
+    "version": "7a82e902e66b8aed24825d662137d05526a0f774",
+    "source": "sim",
+    "bounds": [
+      -4.308741092681885,
+      8.342050552368164
+    ],
+    "data": "236fabac9ed0273c338b95697d2d2d8dbded8464172d58c0f1aaaf437d37af23",
+    "fixed_basis": {
+      "rows": 35856,
+      "maximum_error_deg": 4.76837158203125e-07,
+      "mae_deg": 3.512459212373642e-09,
+      "initial_mae_deg": 0.010557507164776325
+    }
+  },
+  "shared/adaptive": {
+    "version": "7a82e902e66b8aed24825d662137d05526a0f774",
+    "source": "adaptive",
+    "bounds": [
+      -4.308751106262207,
+      10.553243637084961
+    ],
+    "data": "8719647efdf40fb8ab25cd7868d7b077b9fcaa1d5aae0eebe3f6d3e30beda9a5",
+    "fixed_basis": {
+      "rows": 35856,
+      "maximum_error_deg": 0.7865619659423828,
+      "mae_deg": 0.01194195169955492,
+      "initial_mae_deg": 0.010557507164776325
+    }
+  }
+}

@@ -1,0 +1,5 @@
+variant,group,n,median_ms,p99_ms,p999_ms,max_ms,over_20_ms,over_10_ms,gen2_overlap,gen2_20_ms,expired,unsubmitted
+between,aligned/open_b,2682,1.87635,4.334726,6.56333950000009,8.2733,0,0,0,0,0,0
+between,aligned/open_fixed,2656,1.9208,4.94706999999999,7.51188550000038,13.7614,0,2,0,0,1,1
+normal,aligned/open_b,2600,1.7924,4.719523,8.79496400000014,9.744,0,0,0,0,1,1
+normal,aligned/open_fixed,2682,1.39205,4.170799,7.0378132000002,7.7233,0,0,0,0,0,0

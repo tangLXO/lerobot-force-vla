@@ -1,0 +1,191 @@
+{
+  "code": "3c6818d0d017d91cc021545a6265c09b178e79ca",
+  "trials_sha256": "1c7c804a4d99d8964f670d1e8c28d4d4f0c7ad89b0aa18e814d20768ba65e869",
+  "results": [
+    {
+      "name": "classic_fixed_0",
+      "sha256": "74b03c1f48ddac5c3425c982e64be50e098004dc63a20ce8907b94b9aedb8552",
+      "weight": "cdf8c17a3b4c193a7d7d9e2ea50f5644732e9842abc823f6b12ff39b23d95cac"
+    },
+    {
+      "name": "classic_adaptive_0",
+      "sha256": "9062ea0a49f65c8094dfdcc7ba45cf789fe7cab94a7a7bcf3d14fb20d367961a",
+      "weight": "cdf8c17a3b4c193a7d7d9e2ea50f5644732e9842abc823f6b12ff39b23d95cac"
+    },
+    {
+      "name": "pilot_MLP-Current_42",
+      "sha256": "bc1a0bf527a7463a55c55cb230e5476228afaa2c12af7bab7ef1e20450f37270",
+      "weight": "5da304c2a39b677c15a7b20f9528437eb92f41f059712017bb562bc5c4813b00"
+    },
+    {
+      "name": "pilot_MLP-Summary_42",
+      "sha256": "8105faebfa4c603a69427ef6b1234ec9865300a89883a3d5c3887a340b086080",
+      "weight": "2b41e64b79bdcdff3b2d2b9d05ce4b88eb051c90797ca56afb5db94bf4442b1c"
+    },
+    {
+      "name": "pilot_MLP-History_42",
+      "sha256": "25034f8a89aca6c723740e8f4a2c8e588694cd703393d50cf9239b0a373e3843",
+      "weight": "47971ab8a017122dccdc3a9d5382554907fe7b74d67858c01ad796b31573f15d"
+    },
+    {
+      "name": "pilot_GRU-Late_42",
+      "sha256": "e559e0e5dd4d2a528115e661be5456e3f8186c22fc1568b07485b2d69d9d8dcb",
+      "weight": "2092d291413e15e988c92665451a99293349936199c2e36309ca7bfc7b782996"
+    },
+    {
+      "name": "pilot_GRU-Early_42",
+      "sha256": "df2d29e30788bd7648a116bd1acc244d58059e9390a7cc605ed29860d931ef07",
+      "weight": "6fe05ba63840bee5a180197d99a50ca87d688c4c171ec74296b7e822b84e5af6"
+    },
+    {
+      "name": "shared_sim_MLP-Current_42",
+      "sha256": "e8bc7eaa0d58a8d391c33f923dc372c12466d4786e114c036e873362989544c8",
+      "weight": "b33a5f93fbe4186ef9bcd486a7596c7367e69c4a0cc904dc9ec70b833e86b83e"
+    },
+    {
+      "name": "shared_sim_MLP-Current_43",
+      "sha256": "64200e54fb5c962dc84f3683bfdc559d18bfc01e072d785cebe21adba87824c4",
+      "weight": "698d138b2a2fb5d6af50bcda85cf81ba13628594ed2a599f04533261a56af40d"
+    },
+    {
+      "name": "shared_sim_MLP-Current_44",
+      "sha256": "23f9d2df05af934593d90cab4a3af9e392447edfece62033fe573525d3c1b600",
+      "weight": "c7f3f48c7c12538daa7ca88f35eda51a822cffc2f2afd3b463713c4834e9150c"
+    },
+    {
+      "name": "shared_sim_MLP-Summary_42",
+      "sha256": "6b7496f8cf55682cd45e94faa7a56886d0774720e75b2a59256488f6b81346d4",
+      "weight": "b09eaef916e9a893949356a619c8ba034d5f5baf749de68d828e37c9846e6dd5"
+    },
+    {
+      "name": "shared_sim_MLP-Summary_43",
+      "sha256": "77317519e02257a92fb53afb106a5421722a16fe1d57d95dde6c4083a48f0206",
+      "weight": "ba4316d1ae51014e1f7b46c6ac27cabc0abd6902c44740526d88781316e3528a"
+    },
+    {
+      "name": "shared_sim_MLP-Summary_44",
+      "sha256": "0a643ced5512a8f6500e33537ad64b56208fcecc692c54f0273b4049c69ca3fd",
+      "weight": "3b302c7c423f81f43742bdba07a0a6c416a1c2638aac675742f42f3caa8002b7"
+    },
+    {
+      "name": "shared_sim_MLP-History_42",
+      "sha256": "9e9e03b8ee274fc67033b65069900df0253f91961721b4beece590950bdfeea7",
+      "weight": "a5f1809e49e268caa81ecae6743d99d8c4778722f3fd959b5a6aa8953ab8089e"
+    },
+    {
+      "name": "shared_sim_MLP-History_43",
+      "sha256": "3bfdc7fb2e76691dc6083e78dc3f48817705ae9e83e023452fad979bae70b045",
+      "weight": "8833a43ec4d4822aa01e4119347d53de7b3706128e1a1b2a17541cbcf8a9bfbb"
+    },
+    {
+      "name": "shared_sim_MLP-History_44",
+      "sha256": "71316c1b3d39d456e90d586333069c76822f2f7d23cd1812b84c16fae92d068b",
+      "weight": "9e8854aa5d4c22e035476e7b35888c062af7f6435fcdbde3c00ee2cf5c83cb1d"
+    },
+    {
+      "name": "shared_sim_GRU-Late_42",
+      "sha256": "7877fa358c64b19a9d0ef96426432e3c497a092adf64db6e429f5804128240c1",
+      "weight": "31f2128e2e367caca457d5595f9b08643b7b5ac461298dbe85b4d81e5f254d9d"
+    },
+    {
+      "name": "shared_sim_GRU-Late_43",
+      "sha256": "d48917e938e9ddb9391a4aef294efbffb73ea44b5b8480a52ce2a5f55dbc2c01",
+      "weight": "ef4f71c84f105edcf6e8f21bde9d72e55f74fb1a389315b04d6d4c5a9e236027"
+    },
+    {
+      "name": "shared_sim_GRU-Late_44",
+      "sha256": "3b5711cf56af73774f03146eecbd09f1080666e2076af4a13ed2f99786b3fe5d",
+      "weight": "98ad3e880fdf37d2caf2db10b9eebfd86680dd3bf85416260319df161b75b853"
+    },
+    {
+      "name": "shared_sim_GRU-Early_42",
+      "sha256": "3d2bb54f4681baeb2442cfc7669a60a92b11c10b5fc5fc489fbf84a6c2c04730",
+      "weight": "e024172df817618f285e93da02c21fbec8073f187fe58fb023e3bc87a29b5429"
+    },
+    {
+      "name": "shared_sim_GRU-Early_43",
+      "sha256": "0902f641125ba2dde031e9d68d3c4e73276d0c736b0267868dfb7686c9d6141f",
+      "weight": "97b4fabcf53212614562082cf8cac0019cc33c84f07c5cf6eb1f47f1a8d6d34d"
+    },
+    {
+      "name": "shared_sim_GRU-Early_44",
+      "sha256": "5ec483eff5b4a6a767392bf38456f3e685d89a7d76e25242887069443c5f06f6",
+      "weight": "4b38bb4d76f31b185d1c0bfd64b6e6a8a40d18cfd0410d233b49fc602fec3d5e"
+    },
+    {
+      "name": "workspace_MLP-Current_42",
+      "sha256": "be439fbdcf5fa31d0f7d5b03785d104ed02729da8ff94222d0791e4b724edade",
+      "weight": "03693713902b741fae937eb8b88244ce98b0a88e2ca0eee4041914621f36ee87"
+    },
+    {
+      "name": "workspace_MLP-Current_43",
+      "sha256": "875f9f771977eb29a85b85a09f82ef2286f20d671a9110c041735e7a11801e2e",
+      "weight": "3c6ada601dad13ce6c59b49c368538cfdf57597117936c9355c5b44623b847b7"
+    },
+    {
+      "name": "workspace_MLP-Current_44",
+      "sha256": "f1278c6fd2548335fc490176d9cc3e2137ac17a2c58af8d110f2f8779c40fae2",
+      "weight": "b5409f0134a292b8f19728518007afd6f7398f723a35fed3bf077412a378d635"
+    },
+    {
+      "name": "workspace_MLP-Summary_42",
+      "sha256": "3aa4a4ce356c8e3c36ef145903b08ae8b56f441333d9b8129fc90eeb32036c82",
+      "weight": "4592a3a2649c9f6f0ad1c270541be91d02eb1bc9259951341169a075398c3e9a"
+    },
+    {
+      "name": "workspace_MLP-Summary_43",
+      "sha256": "4a88cb200abf0cb94bd4cbe3605988733aace851db0543927200193288f2a5c0",
+      "weight": "f6bbbd78e207574e67d7b61f8942e4f26529f7d9ac5c9208a4e9843d56537bb4"
+    },
+    {
+      "name": "workspace_MLP-Summary_44",
+      "sha256": "9f226d826801e2642699e96ba1f899255142015e0a52d7238f74d648d0f7e4cf",
+      "weight": "536753187d9b43a3fbb9c0fbdce24e836d246a379e1c2e9cc18dde2c3a227c32"
+    },
+    {
+      "name": "workspace_MLP-History_42",
+      "sha256": "b15caef8d7daae4948e79d508aed22597e49598d7f6febb0880fe771714c05ca",
+      "weight": "df261b9c9565d0a0bd7d2380436b0f4f0580bd56caa8c9ebfb4ea9eeb696098b"
+    },
+    {
+      "name": "workspace_MLP-History_43",
+      "sha256": "3e9ce095a1a9b68fdf2cf38a02391b0dc7a8e94eb976aabb4039d4545b101154",
+      "weight": "33de3e8a9c48e8fff894e2676bd76c9671cf8138c9435a4cb156d0fa8f433f3c"
+    },
+    {
+      "name": "workspace_MLP-History_44",
+      "sha256": "b533229791ad80ee4d0181c892ce03ffe3f0dd097b533f7c9a150d28b1e8c9d1",
+      "weight": "75601493a9cec07b510472fef98cbe84f967108d84830e054940e403f966603e"
+    },
+    {
+      "name": "workspace_GRU-Late_42",
+      "sha256": "7f1757bf332dd32c3b23ecdfdcb77f02d281482b7eacb0fb1912bb056e3c3a00",
+      "weight": "18097d80ec2bfe05c62d13617df618fe65a30879e20375bf26d0f45899e67647"
+    },
+    {
+      "name": "workspace_GRU-Late_43",
+      "sha256": "7b74fe1c69769c5eded7d7d32a6bb9787787a6ccca1666f25ff640e6cb3737df",
+      "weight": "1d3aeda9dff16550f141a5b5b634ade150a01d2f4a0b6d665f4fb00201fa7a24"
+    },
+    {
+      "name": "workspace_GRU-Late_44",
+      "sha256": "1db55f9e4db224cfd22138ffb4a0010a267d616f8e4d6f9cec2c03f78d55f210",
+      "weight": "81ac3e88572ab9ae555c184f7a55ab8083d6dcd1aceb3834214bd04e233a55f6"
+    },
+    {
+      "name": "workspace_GRU-Early_42",
+      "sha256": "ce323419ece061f18aef551a3c7ac8a53ad853017a9854b8be995fb56ecbb8e9",
+      "weight": "bdcdc61609a6536e6885202d32c7a84dc409448d1b90340457117266fce62eca"
+    },
+    {
+      "name": "workspace_GRU-Early_43",
+      "sha256": "e0f763881bd463259b9c8d408bc4c8231fcd7e93f87769c2668f765be70e9f29",
+      "weight": "399348b73923137cb587ef4a4c34387f466a9faae22504dade5438cf24adb122"
+    },
+    {
+      "name": "workspace_GRU-Early_44",
+      "sha256": "16caa6428686aa12cbe3e7a3dcee1432321bf0613aeea4f358c64ec7df58d2c3",
+      "weight": "a65cd7a27a5469cb43645a3689d4c107be96980170c5af4d7bbccaa0ee7f70c9"
+    }
+  ]
+}

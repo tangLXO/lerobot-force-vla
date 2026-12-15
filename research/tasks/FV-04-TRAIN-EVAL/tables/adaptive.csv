@@ -1,0 +1,3 @@
+suite,adaptive_ticks,valid_estimates,usable_estimates,multiplier_changes,changed_after_limits,fallback
+public,54000,4003,16669,16669,16489,37331
+sealed,240000,16095,72068,72068,71636,167932

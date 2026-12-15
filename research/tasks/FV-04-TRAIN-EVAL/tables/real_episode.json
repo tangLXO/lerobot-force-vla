@@ -1,0 +1,70 @@
+{
+  "analysis": "6e6e7ecc5d42d29588e95e38e18bb113dba31fe1",
+  "code": "646be461155f34578b500ed300e84d006275019f",
+  "primary_zero": "first contact arrival",
+  "physical_attempts_in_file": 1,
+  "inflight_pre_contact": [
+    10
+  ],
+  "first_submit_ms": 42.3592,
+  "first_angle_ms": 59.5228,
+  "first_force_ms": 43.7983,
+  "coverage": 0.9990172,
+  "observed_mae_N": 2.3352509091797007,
+  "observed_diagnostic_mae_N": 2.2988034727273585,
+  "accepted": 148,
+  "first_not_max_closure_s": 1.1591482,
+  "consecutive_at_upper_from_first": 56,
+  "decisions_first_600ms": 29,
+  "wire_completions_first_600ms": 28,
+  "receipts_first_600ms": 28,
+  "primary_max_first_600ms_N": 1.46707484,
+  "max_constraint_bound_error_deg": 0.0,
+  "max_wire_rounding_deg": 2.7267134214525868e-05,
+  "wire_reconstructed_exact": 148,
+  "reached_target_s": 2.8459476,
+  "first_inside_s": 2.6111242000000003,
+  "band_samples": 156,
+  "time_in_band_s": 0.3872006,
+  "max_possible_after_first_entry_s": 0.38887579999999966,
+  "active_limit": {
+    "relative": 74,
+    "proposal": 37,
+    "closing_speed": 32,
+    "opening_speed": 5
+  },
+  "contact_load_change": [
+    {
+      "seq": 611,
+      "time_s": 1.2936913,
+      "left": 4.00503586,
+      "right": 3.9589446049999997,
+      "mean": 3.9819902324999994
+    },
+    {
+      "seq": 637,
+      "time_s": 1.3584641000000002,
+      "left": 3.9746352449999995,
+      "right": 3.8795107399999997,
+      "mean": 3.9270729924999994
+    },
+    {
+      "seq": 643,
+      "time_s": 1.3736337,
+      "left": 0.33538743,
+      "right": 0.350097405,
+      "mean": 0.3427424175
+    }
+  ],
+  "last_tick_budget_ms": 0.6776,
+  "last_attempted": "not_attempted",
+  "terminal_send_start": null,
+  "after_stop_before_unload": {
+    "pairs": 403,
+    "left_N": 4.4493525407692305,
+    "right_N": 4.402034846166252,
+    "mean_N": 4.425693693467742
+  },
+  "post_unload_measurement_N": null,
+  "token_sha256": "6708b964699a5f03cd77930edbc08b581b0cde72104c2b24ffe088ea7b204d62"
+}

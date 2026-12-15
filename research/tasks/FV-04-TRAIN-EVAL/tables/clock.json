@@ -1,0 +1,20 @@
+{
+  "version": "90a47ba830b28353f152fe68197280d01a3e540b",
+  "method": "MLP-History",
+  "sha256": "be28cfaf144036628dc4a6b3a049bb6e55d6fd454b675520ce73a2d6acacfbd5",
+  "slots": [
+    {
+      "name": "bin_7.relative_q",
+      "mean": -1.4655971426691394e-05,
+      "std": 0.0006930275703780353
+    },
+    {
+      "name": "bin_7.relative_u",
+      "mean": 4.7258679842343554e-05,
+      "std": 0.0022346910554915667
+    }
+  ],
+  "count": 12,
+  "peak_proposal_deg": 88.12165832519531,
+  "peak_z_q": 1717.8734130859375
+}

@@ -1,0 +1,19 @@
+{
+  "analysis_revision": "6e6e7ecc5d42d29588e95e38e18bb113dba31fe1",
+  "started": 5,
+  "consumed": 6,
+  "loopback": {
+    "false": {
+      "count": 8,
+      "min": 1723.6131,
+      "median": 1843.12345,
+      "max": 4363.4099
+    },
+    "true": {
+      "count": 8,
+      "min": 7540.6683,
+      "median": 7822.95015,
+      "max": 8164.1357
+    }
+  }
+}
