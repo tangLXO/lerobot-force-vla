@@ -109,6 +109,88 @@ def verify_stage(base, through):
         raise ValueError("Unbound control audit")
 
 
+DEMO_PURPOSE = "supported_ip_demonstration"
+DEMO_PROFILE = "supported_teacher_2_25_v1"
+DEMO_LAW = (2.0, 25.0)
+DEMO_TARGETS = (
+    "A3",
+    "B2",
+    "B3",
+    "A2",
+    "A2",
+    "B3",
+    "A3",
+    "B2",
+    "B3",
+    "A2",
+    "B2",
+    "A3",
+    "B3",
+    "A2",
+    "B2",
+    "A3",
+    "A3",
+    "A2",
+    "B2",
+    "B3",
+    "B2",
+    "B3",
+    "A3",
+    "A2",
+)
+DEMO_BLOCKS = ("train-A", "train-B", "dev-A", "dev-B")
+DEMO_START = {"A": (-253.0, -245.608), "B": (-253.0, -249.914)}
+
+
+def demo_order():
+    """The D01–D24 allocation defines roles. A physical placement is the unit of splitting."""
+    return [
+        {
+            "station": f"D{i:02}",
+            "number": i,
+            "method": "fixed",
+            "slot": s[0],
+            "target_N": float(s[1]),
+            "split": "train" if i <= 16 else "dev",
+            "allocation_slot": f"S{(i - 1) // 4 + 1}",
+            "cycle": 1,
+        }
+        for i, s in enumerate(DEMO_TARGETS, 1)
+    ]
+
+
+def demo_group(batch, lock):
+    """One explicitly named object, split, placement and finite ordered list. No inherited V-series grant."""
+    name = batch.get("demo_group")
+    if name not in DEMO_BLOCKS or batch.get("purpose") != DEMO_PURPOSE or batch.get("through") != 24:
+        raise ValueError("Unrecognized demonstration group")
+    split, slot = name.split("-")
+    if (
+        lock.get("purpose") != DEMO_PURPOSE
+        or lock.get("order") != demo_order()
+        or lock["return_limits"] != RETURN_LIMITS
+        or lock["methods"] != {"fixed": list(DEMO_LAW)}
+        or lock["targets"] != {"F1": 2.0, "F2": 3.0}
+        or lock["profile"] != DEMO_PROFILE
+        or lock.get("preceding_stop")
+        or batch["fixed_slot"] != slot
+        or batch.get("initial_range") != list(DEMO_START[slot])
+        or not batch.get("placement_id")
+        or batch.get("new_physical_setup") is not True
+        or batch.get("mode") != FIXED_PLACEMENT
+        or not batch.get("previous_sha256")
+    ):
+        raise ValueError("Different placement, profile or previous receipt")
+    rows = [r for r in lock["order"] if (r["split"], r["slot"]) == (split, slot)]
+    if len(rows) != (8 if split == "train" else 4):
+        raise ValueError("Unexpected size")
+    return rows
+
+
+def _is_demo(batch):
+    return batch.get("purpose") == DEMO_PURPOSE
+
+
 def check_development(site, approval, info, config, policy, observed_at):
     """Verify the attended row against the original frozen order, operator click and previous handoff."""
     base = site.parent
@@ -117,14 +199,28 @@ def check_development(site, approval, info, config, policy, observed_at):
     local = read_bound(site, approval, "local-ready.json", "operator_sha256")
     number = approval["number"]
     cycles = batch.get("mode") == FIXED_PLACEMENT
+    demo = _is_demo(batch)
     if (
-        batch["purpose"] != "two_bottle_development"
+        batch["purpose"] not in ("two_bottle_development", DEMO_PURPOSE)
+        or approval["purpose"] != batch["purpose"]
+        or (
+            demo
+            and (
+                not cycles
+                or not batch.get("demo_group")
+                or policy.adaptive is not None
+                or policy.learned
+                or config.student is not None
+                or policy.source != "fixed_ip"
+                or (config.teacher.kp_deg_per_N, config.teacher.ki_deg_per_N_s) != DEMO_LAW
+            )
+        )
         or lock["purpose"] != batch["purpose"]
         or batch["authority_id"] != approval["batch"]
         or batch["authorization_source"] != approval["authorization_source"]
         or batch["lock"] != approval["batch_lock"]
         or batch["path"] != base.resolve().as_posix()
-        or batch["through"] not in (32, 48)
+        or batch["through"] not in ((24,) if demo else (32, 48))
         or type(number) is not int
         or not 1 <= number <= batch["through"]
         or batch["code"] != info["revision"]
@@ -135,18 +231,18 @@ def check_development(site, approval, info, config, policy, observed_at):
         or local["site"] != batch["path"]
         or not 0 <= observed_at - local["when"] < 30_000_000_000
         or (base / "STOP").exists()
-        or info["profile"] != "bottles_field_23_v1"
+        or info["profile"] != (DEMO_PROFILE if demo else "bottles_field_23_v1")
         or info["target_N"] not in (2.0, 3.0)
         or info["tune_sha256"] != lock["tune"]
         or lock["physical"] is not False
-        or len(lock["order"]) != 48
+        or len(lock["order"]) != (24 if demo else 48)
     ):
         raise ValueError("Missing attended 2/3 N batch evidence")
     row = lock["order"][number - 1]
     if (
         local["item"] != row
         or site.name != row["station"]
-        or row["station"] != f"V{number:02}"
+        or row["station"] != (f"D{number:02}" if demo else f"V{number:02}")
         or row["method"] != info["method"]
         or row["slot"] != info["slot"]
         or row["target_N"] != info["target_N"]
@@ -212,7 +308,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
     pre = read_bound(site, token, "open-passive.json", "passive")
     info = read_bound(site, token, "physical-01/preflight.json", "contract")
     uid = approval["authority_id"]
-    if approval["purpose"] == "two_bottle_development":
+    if approval["purpose"] in ("two_bottle_development", DEMO_PURPOSE):
         check_development(site, approval, info, config, policy, observed_at)
         batch = json.loads((site.parent / "onsite.json").read_bytes())
         if batch.get("mode") == FIXED_PLACEMENT:
@@ -342,6 +438,23 @@ V15_READS = {
 
 def check_start_read(raw, settings, batch, row):
     """Only a named, authorized manual placement can depart from the post-return interval."""
+    if _is_demo(batch) and row == batch["order"][0]:
+        slot = batch["fixed_slot"]
+        if (
+            row not in demo_order()
+            or row["slot"] != slot
+            or not batch["new_physical_setup"]
+            or batch["initial_range"] != list(DEMO_START[slot])
+            or raw.get("phase_seconds") != [1.5]
+        ):
+            raise ValueError("No authorized first placement")
+        low, high = DEMO_START[slot]
+        return _disabled_read(
+            raw,
+            settings,
+            ending=True,
+            initial={"goal_deg": (low + high) / 2, "tolerance_deg": (high - low) / 2},
+        )
     if row["station"] == "V05" and batch.get("single_manual_start"):
         if (
             batch["single_manual_start"] != V05_START
@@ -568,9 +681,20 @@ def claim_opening(config, limits, live):
         or user["batch"] != grip["batch"]
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
-        or batch["purpose"] != "two_bottle_development"
+        or batch["purpose"] not in ("two_bottle_development", DEMO_PURPOSE)
         or lock["purpose"] != batch["purpose"]
-        or batch["through"] not in (32, 48)
+        or (
+            _is_demo(batch)
+            and (
+                batch.get("mode") != FIXED_PLACEMENT
+                or ctrl["profile"] != DEMO_PROFILE
+                or grip["purpose"] != DEMO_PURPOSE
+                or row["method"] != "fixed"
+                or hold["identity"]["method"] != "fixed_ip"
+                or (ctrl["teacher"]["kp_deg_per_N"], ctrl["teacher"]["ki_deg_per_N_s"]) != DEMO_LAW
+            )
+        )
+        or batch["through"] not in ((24,) if _is_demo(batch) else (32, 48))
         or not 1 <= row["number"] <= batch["through"]
         or lock["order"][row["number"] - 1] != row
         or user["item"] != row
@@ -646,14 +770,14 @@ def cycle_order(lock, slot):
 def cycle_index(base, batch, lock, item):
     """Check instance, grant, one-use launch, completion, and previous independent opening checks."""
     slot = batch["fixed_slot"]
-    sequence = cycle_order(lock, slot)
+    sequence = demo_group(batch, lock) if _is_demo(batch) else cycle_order(lock, slot)
     launch = read_bound(base, {"sha": batch["run_sha256"]}, "start.json", "sha")
     if (
         batch["mode"] != FIXED_PLACEMENT
         or batch["path"] != base.resolve().as_posix()
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
-        or batch["through"] != 48
+        or batch["through"] != (24 if _is_demo(batch) else 48)
         or batch["max_cycles"] != len(sequence)
         or batch["order"] != sequence
         or batch["code"] != lock["code"]
@@ -697,7 +821,7 @@ def cycle_index(base, batch, lock, item):
             or hand["opening_sha256"] != opening_manifest(prev)
         ):
             raise ValueError("Previous position return or session was not confirmed")
-    if slot == "A" and i >= 8:
+    if not _is_demo(batch) and slot == "A" and i >= 8:
         audit = json.loads((base / "interim.json").read_bytes())
         if (
             audit["total"] != 32

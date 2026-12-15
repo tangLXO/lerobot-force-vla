@@ -277,6 +277,7 @@ def test_development_eligibility_only_uses_local_fixture(program, tmp_path, wron
         batch["through"] = 1
     program.exclusive(tmp_path / "onsite.json", batch)
     a = {
+        "purpose": program.SCOPE,
         "number": 1,
         "batch": batch_id,
         "authority_id": click["id"],

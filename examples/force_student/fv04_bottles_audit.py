@@ -207,7 +207,23 @@ def window_checks(root, d, slot, target, method, cycle, *, physical, development
     v = read(d / "execution.json")
     info = v["controller"]
     gains = None
-    if development:
+    if development == "demonstration":
+        from fv04_regrasp import STIFF
+
+        from lerobot.force_student.fv04_station import DEMO_LAW, DEMO_PROFILE, RETURN_LIMITS, digest
+
+        gains = DEMO_LAW
+        slope, start, tune = STIFF[slot], RETURN_LIMITS["goal_deg"], digest([DEMO_PROFILE, DEMO_LAW])
+        if (
+            method != "fixed"
+            or target not in (2.0, 3.0)
+            or info["profile"] != DEMO_PROFILE
+            or info["adaptive"] is not None
+            or info["adaptive_sha256"] is not None
+            or info["policy"]["method"] != "fixed_ip"
+        ):
+            raise ValueError("Unexpected demonstration source")
+    elif development:
         from fv04_regrasp import CAL_DIGEST, GAP, ONSET, PAIRS, SERIES, STIFF, TUNE_DIGEST
 
         slope, start, tune = STIFF[slot], ONSET[slot] - GAP[cycle], TUNE_DIGEST

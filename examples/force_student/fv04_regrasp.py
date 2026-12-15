@@ -29,12 +29,16 @@ from lerobot.force_rl.adaptive_ip import AdaptiveIP
 from lerobot.force_student.fv04 import CONTRACT, RELATIVE
 from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import (
+    DEMO_LAW,
+    DEMO_PROFILE,
+    DEMO_PURPOSE,
     FIXED_PLACEMENT,
     RETURN_LIMITS,
     V14_STOP,
     check_cycle_decision,
     check_passive_density,
     check_start_read,
+    demo_order,
     digest,
     opening_manifest,
     read_bound,
@@ -95,6 +99,7 @@ def pin_sources(desktop, root):
 def unchanged(code):
     files = (
         "fv04_attended.py",
+        "fv04_teacher_station.py",
         "fv04_approach.py",
         "fv04_regrasp.py",
         "fv04_regrasp_ui.py",
@@ -136,7 +141,8 @@ def unchanged(code):
 
 def assemble(desktop, root, folder, item):
     """Resolve one scheduled row. Constructing the config cannot open any port."""
-    if plan()[item["number"] - 1] != item:
+    demo = item["station"].startswith("D")
+    if (demo_order() if demo else plan())[item["number"] - 1] != item:
         raise ValueError("Condition changed")
     _, cal = pin_sources(desktop, root)
     method, slot, goal = item["method"], item["slot"], item["target_N"]
@@ -167,7 +173,7 @@ def assemble(desktop, root, folder, item):
         ):
             raise ValueError("Changed policy or scale")
     else:
-        kp, ki = PAIRS[method]
+        kp, ki = DEMO_LAW if demo else PAIRS[method]
         teacher = replace(teacher, kp_deg_per_N=kp, ki_deg_per_N_s=ki)
         estimator = None
         if method == "adaptive":
@@ -183,7 +189,7 @@ def assemble(desktop, root, folder, item):
     ):
         raise ValueError("Original profile not verified")
     info.update(
-        profile=SERIES,
+        profile=DEMO_PROFILE if demo else SERIES,
         slot=slot,
         method=method,
         target_N=goal,
@@ -193,11 +199,11 @@ def assemble(desktop, root, folder, item):
         score=asdict(w),
         supported=asdict(g),
         adaptive=calibration,
-        tune_sha256=TUNE_DIGEST,
+        tune_sha256=digest([DEMO_PROFILE, DEMO_LAW]) if demo else TUNE_DIGEST,
         adaptive_sha256=CAL_DIGEST if calibration else None,
         fixture_slope=STIFF[slot],
         fixture_contact=ONSET[slot],
-        fixture_start=ONSET[slot] - GAP[item["cycle"]],
+        fixture_start=RETURN_LIMITS["goal_deg"] if demo else ONSET[slot] - GAP[item["cycle"]],
     )
     return cfg, ctrl, w, g, info
 
@@ -284,7 +290,9 @@ def prepare(desktop, root, folder, *, workers=1):
 
 
 def mock_ready(frozen, item, info):
-    receipts = read(frozen / "through_48.json")
+    receipts = read(
+        frozen / ("through_24.json" if info.get("profile") == DEMO_PROFILE else "through_48.json")
+    )
     if receipts["lock"] != sha256_file(frozen / "lock.json"):
         raise ValueError("Practice register differs")
     key = digest(info)
@@ -326,7 +334,9 @@ def readiness(site, lock, operator):
     """Do not infer authorization or unloading from reaching a count."""
     doc = read(site / "onsite.json")
     if (
-        doc.get("purpose") != SCOPE
+        doc.get("purpose") not in (SCOPE, DEMO_PURPOSE)
+        or (doc["purpose"] == DEMO_PURPOSE and doc.get("mode") != FIXED_PLACEMENT)
+        or doc["purpose"] != read(lock)["purpose"]
         or not doc.get("authorization_source", "").strip()
         or not doc.get("authority_id")
         or not doc.get("opening_authorization", "").strip()
@@ -334,7 +344,7 @@ def readiness(site, lock, operator):
         or doc.get("path") != site.resolve().as_posix()
         or doc.get("lock") != sha256_file(lock)
         or doc.get("code") != revision()
-        or doc.get("through") not in (32, 48)
+        or doc.get("through") not in ((24,) if doc["purpose"] == DEMO_PURPOSE else (32, 48))
         or (site / "STOP").exists()
         or not operator
         or sha256_file(site / "lock.json") != doc["lock"]
@@ -444,8 +454,8 @@ def operator_record(site, item):
 
 def approval_for(auth, info, item, clicked, site, fixture):
     return {
-        "purpose": SCOPE,
-        "profile": SERIES,
+        "purpose": auth.get("purpose", SCOPE),
+        "profile": DEMO_PROFILE if auth.get("purpose") == DEMO_PURPOSE else SERIES,
         "authority_id": clicked["id"],
         "batch": auth["authority_id"],
         "authorization_source": auth["authorization_source"],
@@ -533,7 +543,7 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
         "contract": sha256_file(physical / "preflight.json"),
         "target": w.target_n,
         "session": physical.name,
-        "purpose": SCOPE,
+        "purpose": auth["purpose"],
     }
     exclusive(d / "physical-consumed.json", token)
     stop_pending(site, d, live)
@@ -712,7 +722,7 @@ def handoff(parent, item, batch, *, interrupted_hold=None):
         or auth != expected
         or token["authority_id"] != click["id"]
         or token["approval"] != claim["approval"]
-        or token["purpose"] != SCOPE
+        or token["purpose"] != batch["purpose"]
         or token["target"] != item["target_N"]
         or token["session"] != "physical-01"
         or info["revision"] != batch["code"]

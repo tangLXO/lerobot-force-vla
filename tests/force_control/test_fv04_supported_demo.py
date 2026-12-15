@@ -1,0 +1,141 @@
+"""Verify split, motion and approval isolation for stationary demonstration sessions, without devices."""
+
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from lerobot.force_student import fv04_station as s
+from tests.force_control.test_fv04_unload import extended_read
+
+
+@pytest.fixture
+def prog(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    return importlib.import_module("fv04_teacher_station")
+
+
+def fixture(prog, base, name):
+    lock = prog.frozen_table()
+    prog.exclusive(base / "lock.json", lock)
+    split, slot = name.split("-")
+    rows = [x for x in s.demo_order() if x["split"] == split and x["slot"] == slot]
+    batch = {
+        "demo_group": name,
+        "purpose": s.DEMO_PURPOSE,
+        "through": 24,
+        "code": lock["code"],
+        "authority_id": "unit",
+        "path": base.resolve().as_posix(),
+        "authorization_source": "unit mock only",
+        "opening_authorization": "unit mock only",
+        "lock": prog.sha256_file(base / "lock.json"),
+        "mode": s.FIXED_PLACEMENT,
+        "placement_id": "unit only",
+        "previous_sha256": "fixture",
+        "initial_range": list(s.DEMO_START[slot]),
+        "fixed_slot": slot,
+        "new_physical_setup": True,
+        "order": rows,
+        "max_cycles": len(rows),
+        "safety_scope": dict.fromkeys(
+            (
+                "fixed_supported",
+                "hands_clear",
+                "emergency_stop_staffed",
+                "operator_present",
+                "stationary",
+                "automatic_return_on_normal",
+            ),
+            True,
+        ),
+    }
+    prog.exclusive(base / "start.json", {"slot": slot, "batch": "unit", "lock": batch["lock"]})
+    batch["run_sha256"] = prog.sha256_file(base / "start.json")
+    prog.exclusive(base / "onsite.json", batch)
+    prog.exclusive(base / "running.json", {"scope": s.digest(batch), "launch": batch["run_sha256"]})
+    return lock, batch
+
+
+@pytest.mark.parametrize("name", s.DEMO_BLOCKS)
+def test_teacher_only_one_placement(prog, tmp_path, name):
+    from fv04_cycles import Supervisor
+    from fv04_regrasp import approval_for
+
+    lock, batch = fixture(prog, tmp_path, name)
+    rows = s.demo_group(batch, lock)
+    assert rows == batch["order"] and len(rows) == (8 if name.startswith("train") else 4)
+    assert sum(r["target_N"] == 2 for r in rows) * 2 == len(rows)
+    r = rows[0]
+    d = tmp_path / r["station"]
+    d.mkdir()
+    dec = Supervisor(None, None, None, tmp_path, batch).decision(r, 0)
+    prog.exclusive(d / "local-ready.json", dec)
+    cfg = SimpleNamespace(
+        runtime=SimpleNamespace(object_id="development_bottle_" + r["slot"]),
+        student=None,
+        teacher=SimpleNamespace(kp_deg_per_N=2.0, ki_deg_per_N_s=25.0),
+    )
+    policy = SimpleNamespace(adaptive=None, learned=False, source="fixed_ip")
+    info = {**r, "profile": s.DEMO_PROFILE, "tune_sha256": lock["tune"], "revision": lock["code"]}
+    user = approval_for(batch, info, r, dec, d, "pytest")
+    s.check_development(d, user, info, cfg, policy, dec["when"] + 1)
+    with pytest.raises(ValueError):
+        s.check_development(
+            d, {**user, "purpose": "two_bottle_development"}, info, cfg, policy, dec["when"] + 1
+        )
+    cfg.teacher.ki_deg_per_N_s = 18.0
+    with pytest.raises(ValueError):
+        s.check_development(d, user, info, cfg, policy, dec["when"] + 1)
+    cfg.teacher.ki_deg_per_N_s = 25.0
+    policy.source = "adaptive_ip"
+    with pytest.raises(ValueError):
+        s.check_development(d, user, info, cfg, policy, dec["when"] + 1)
+    for extra in [
+        {"new_physical_setup": False},
+        {"initial_range": [-270.0, 0.0]},
+        {"through": 48},
+        {"placement_id": ""},
+        {"mode": "manual"},
+    ]:
+        with pytest.raises(ValueError):
+            s.demo_group({**batch, **extra}, lock)
+    for extra in [{"methods": {"fixed": [0.5, 18.0]}}, {"order": list(reversed(s.demo_order()))}]:
+        with pytest.raises(ValueError):
+            s.demo_group(batch, {**lock, **extra})
+    with pytest.raises((ValueError, FileNotFoundError)):
+        s.cycle_index(tmp_path, batch, lock, rows[1])
+    (tmp_path / "STOP").touch()
+    with pytest.raises(ValueError):
+        s.cycle_index(tmp_path, batch, lock, r)
+
+
+@pytest.mark.parametrize("name", s.DEMO_BLOCKS)
+def test_first_pose_only_on_first_read(prog, tmp_path, name):
+    lock, batch = fixture(prog, tmp_path, name)
+    rows = s.demo_group(batch, lock)
+
+    def read(q):
+        raw = extended_read()
+        for b in raw["angle_batches"]:
+            for j in b["feedback"]:
+                if j["name"] == "gripper":
+                    j["position_deg"] = q
+        return raw
+
+    pose = batch["initial_range"][1] - 0.25
+    x = read(pose)
+    assert s.check_start_read(x, "fixture", batch, rows[0])["deg"] == pose
+    assert s.check_start_read(read(-252.0), "fixture", batch, rows[1])["deg"] == -252.0
+    with pytest.raises(ValueError):
+        s.check_start_read(x, "fixture", batch, rows[1])
+    with pytest.raises(ValueError):
+        s.check_return_read(x, "fixture", ending=True)
+    with pytest.raises(ValueError):
+        s.check_start_read(read(pose + 0.26), "fixture", batch, rows[0])
+    x["raw_force"][0]["values"]["left.normal_force"] = 0.11
+    with pytest.raises(ValueError):
+        s.check_start_read(x, "fixture", batch, rows[0])

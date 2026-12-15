@@ -24,6 +24,7 @@ from fv04_regrasp import (
 from fv04_unload import local_return_request, return_after_grasp, review_opening
 
 from lerobot.force_student.fv04_station import (
+    DEMO_PURPOSE,
     FIXED_PLACEMENT,
     INITIAL_CODE,
     STOP_SCOPES,
@@ -252,7 +253,7 @@ def inspect(root, site, item, batch):
         item["method"],
         item["cycle"],
         physical=True,
-        development=True,
+        development="demonstration" if batch.get("purpose") == DEMO_PURPOSE else True,
     )
     fields.update(handoff(d, item, batch))
     fields.update(review_opening(d))
@@ -501,7 +502,7 @@ class Supervisor:
                 self.guard()
                 self.notify("verified", {"elapsed": i + 1, "deg": ended["deg"], "force": ended["mean_N"]})
                 self.live = None
-                if slot == "A" and i == 7:
+                if batch.get("purpose") != DEMO_PURPOSE and slot == "A" and i == 7:
                     self.notify("phase", "累计 32 次，等待原始记录核验。请勿触碰。")
                     checkpoint(self.root, base, batch, 32)
                     self.guard()
@@ -510,7 +511,12 @@ class Supervisor:
             self.guard()
             self.state = "audit"
             self.notify("phase", "正在复核本瓶全部原始记录，等待结束提示")
-            summary = checkpoint(self.root, base, batch, 24 if slot == "B" else 48)
+            if batch.get("purpose") == DEMO_PURPOSE:
+                from fv04_teacher_station import checkpoint_demo
+
+                summary = checkpoint_demo(self.root, base, batch)
+            else:
+                summary = checkpoint(self.root, base, batch, 24 if slot == "B" else 48)
             self.guard()
             self.notify("done", summary["total"])
         except BaseException as err:
@@ -530,12 +536,16 @@ class Supervisor:
                 self.notify("error", repr(err)[:200])
 
 
-def display(desktop, root, frozen, base, *, preview=False):
+def display(desktop, root, frozen, base, *, preview=False, demo=False):
     """Run only the separately authorized object. Closing or Esc latches a stop, never a continuation."""
     import tkinter as tk
 
     if preview:
         batch = {"fixed_slot": "B", "order": [i for i in plan() if i["slot"] == "B" and i["number"] > 1]}
+    elif demo:
+        from fv04_teacher_station import verify_demo
+
+        batch = verify_demo(desktop, root, frozen, base)
     else:
         batch = verify_launch(desktop, root, frozen, base)
     control = Supervisor(desktop, root, frozen, base, batch)
@@ -564,7 +574,12 @@ def display(desktop, root, frozen, base, *, preview=False):
         return box
 
     label(
-        "FORCE-VLA    /    04        ·        同一固定摆位重复循环" + ("   |   仅预览" if preview else ""),
+        (
+            "FORCE-VLA   /   04    ·    Teacher 2/25   ·   " + batch.get("demo_group", "")
+            if demo
+            else "FORCE-VLA    /    04        ·        同一固定摆位重复循环"
+        )
+        + ("   |   仅预览" if preview else ""),
         16,
         "#436073",
     )
