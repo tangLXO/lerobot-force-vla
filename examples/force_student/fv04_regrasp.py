@@ -6,6 +6,7 @@ import gc
 import hashlib
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 import time
@@ -495,6 +496,22 @@ def stop_pending(site, d, live: StopChannel):
         raise RuntimeError("Stop requested")
 
 
+def annotate_force(exc, *, before, angle, force):
+    """Attach already collected observations for operator display only, never infer an unload."""
+    if all(type(v) in (int, float) and math.isfinite(v) for v in (angle, force)):
+        source = "启动前只读" if before else "抓取停后读回"
+        exc.add_note(f"现场读数  {source}均力 {force:.3f} N，实角 {angle:.2f}°。")
+
+
+def check_start_with_observation(pre, settings, auth, item, state):
+    """Preserve the original precheck exception while explaining the measured stop in the panel."""
+    try:
+        return check_start_read(pre, settings, auth, item)
+    except ValueError as exc:
+        annotate_force(exc, before=True, angle=state.get("gripper_last_deg"), force=state.get("mean_N"))
+        raise
+
+
 def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     """Exactly one currently scoped hold. No release, retry or internal loop."""
     verify_operator(clicked, item, site)
@@ -529,7 +546,7 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
     if auth.get("mode") == FIXED_PLACEMENT:
-        check_start_read(pre, info["settings_sha256"], auth, item)
+        check_start_with_observation(pre, info["settings_sha256"], auth, item, state)
     if errors or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS:
         raise ValueError("Precheck did not confirm an unloaded and disabled start: " + str(errors))
     verify_operator(clicked, item, site)

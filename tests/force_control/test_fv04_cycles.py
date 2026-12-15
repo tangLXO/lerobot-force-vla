@@ -184,3 +184,71 @@ def test_recheck_failure_never_rearms_or_starts_a_row(prog, tmp_path, monkeypatc
     assert attempts == ["read"] and (tmp_path / "STOP").exists()
     assert prog.read(tmp_path / "fault.json")["stage"] == "recheck"
     assert not list(tmp_path.glob("V??"))
+
+
+@pytest.mark.parametrize(
+    "force,deg,before,expected",
+    [
+        (2.77529496, -233.8146, False, "停后读回均力 2.775 N"),
+        (2.05660331, -233.8146, True, "启动前只读均力 2.057 N"),
+        (0.00266, -251.8902, False, "停后读回均力 0.003 N"),
+        (None, -233.81, True, "按现场规程核实"),
+        (float("nan"), -233.81, False, "按现场规程核实"),
+        (2.43, float("inf"), True, "按现场规程核实"),
+    ],
+)
+def test_stop_feedback_is_display_only(prog, force, deg, before, expected):
+    cause = ValueError("original evidence")
+    prog.annotate_force(cause, before=before, angle=deg, force=force)
+    msg = prog.interruption_text(cause)
+    assert str(cause) == "original evidence" and repr(cause) == "ValueError('original evidence')"
+    assert "未确认卸载" in msg and expected in msg
+    assert "已卸载" not in msg and "已失能" not in msg
+
+
+def test_loaded_stop_is_shown_and_never_reopens(prog, tmp_path, monkeypatch):
+    _, batch = fixture(prog, tmp_path, "B")
+    worker = prog.Supervisor(None, None, None, tmp_path, batch)
+    calls = []
+
+    def closed(*args):
+        calls.append("grasp")
+        return {
+            "reviewed": False,
+            "disabled": True,
+            "closed": True,
+            "after_deg": -233.8146,
+            "after_N": 2.775295,
+        }
+
+    monkeypatch.setattr(prog, "one_attended", closed)
+    monkeypatch.setattr(prog, "local_return_request", lambda *a, **kw: calls.append("return_request"))
+    monkeypatch.setattr(prog, "return_after_grasp", lambda *a: calls.append("return"))
+    worker.run()
+    assert calls == ["grasp"] and (tmp_path / "STOP").is_file()
+    assert (
+        prog.read(tmp_path / "fault.json")["error"]
+        == "RuntimeError('Hold ended without a normal verified stop')"
+    )
+    events = []
+    while not worker.events.empty():
+        events.append(worker.events.get_nowait())
+    assert events[-1][0] == "error" and "2.775 N" in events[-1][1]
+    assert "未确认卸载" in events[-1][1] and "不补抓" in events[-1][1]
+
+
+def test_precheck_keeps_original_result_and_exception(prog, monkeypatch):
+    pre = importlib.import_module("fv04_regrasp")
+    cause = ValueError("Unconfirmed bilateral unload")
+
+    def reject(*args):
+        raise cause
+
+    observation = {"gripper_last_deg": -233.815, "mean_N": 2.05660331}
+    monkeypatch.setattr(pre, "check_start_read", reject)
+    with pytest.raises(ValueError, match="Unconfirmed bilateral unload") as err:
+        pre.check_start_with_observation({}, None, None, None, observation)
+    assert err.value is cause and "启动前只读均力 2.057 N" in prog.interruption_text(err.value)
+    response = object()
+    monkeypatch.setattr(pre, "check_start_read", lambda *args: response)
+    assert pre.check_start_with_observation({}, None, None, None, observation) is response

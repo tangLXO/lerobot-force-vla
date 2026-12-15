@@ -12,6 +12,7 @@ from fv04_approach import StopChannel
 from fv04_bottles_audit import window_checks
 from fv04_observed import read
 from fv04_regrasp import (
+    annotate_force,
     exclusive,
     handoff,
     local_read,
@@ -390,6 +391,14 @@ def verify_launch(desktop, root, frozen, base):
     return batch
 
 
+def interruption_text(error):
+    """Operator-only context. Absent measurements must never imply a successful release."""
+    observations = [v for v in getattr(error, "__notes__", ()) if v.startswith("现场读数  ")]
+    if observations:
+        return observations[-1] + "未确认卸载，不补抓。"
+    return "未确认卸载，按现场规程核实。" + repr(error)[:62]
+
+
 class Supervisor:
     """Owner is the only writer. The foreground panel can stop the worker but can never add a command."""
 
@@ -477,7 +486,11 @@ class Supervisor:
                 )
                 self.guard()
                 if not hold["reviewed"] or not hold["disabled"] or not hold["closed"]:
-                    raise RuntimeError("Hold ended without a normal verified stop")
+                    failure = RuntimeError("Hold ended without a normal verified stop")
+                    annotate_force(
+                        failure, before=False, angle=hold.get("after_deg"), force=hold.get("after_N")
+                    )
+                    raise failure
                 self.state = "opening"
                 self.notify("phase", "抓取已失能，接下来自动回开位，请勿触碰")
                 req = local_return_request(base, row, batch, ordinal=i + 1)
@@ -533,7 +546,7 @@ class Supervisor:
                     },
                 )
             finally:
-                self.notify("error", repr(err)[:200])
+                self.notify("error", interruption_text(err))
 
 
 def display(desktop, root, frozen, base, *, preview=False, demo=False):
@@ -601,7 +614,7 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
         nonlocal finished
         finished = True
         progress.config(text=text, fg="#00695d" if success else "#9f261c")
-        note.config(text="七轴失能及空载均已复核" if success else "已中止，请立即核实现场状态")
+        note.config(text="七轴失能及空载均已复核" if success else "本批中断。失能后仍可能夹持，请勿靠近夹点")
         cancel.config(text="关闭窗口", command=win.destroy, bg="#425d71")
         win.bell()
 
@@ -643,7 +656,7 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
         while not control.events.empty():
             k, v = control.events.get()
             if k == "error":
-                finish("中断后不补抓。按现场规程处置。" + v[:95], False)
+                finish(v, False)
             elif k == "done":
                 finish(f"{slot} 瓶已结束，累计 {v} 次。不会自动重启。", True)
             elif not control.abort.is_set():
