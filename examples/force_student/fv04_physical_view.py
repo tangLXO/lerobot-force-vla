@@ -104,8 +104,24 @@ def artifact(root, row, folder, *, demo):
     f, a, w = read_curves(streams, origin, row["run_uid"])
     if len(w) != accepted or time_ms(score["first_submit_ns"], origin) != w[0][0]:
         raise ValueError(f"Submission time or count mismatch for {name}")
+    score_cut = None
+    if name == "D20":
+        low = [
+            r
+            for r in map(json.loads, streams["raw_force.jsonl"].splitlines())
+            if origin < r["timestamp_ns"] <= origin + 3_000_000_000
+            and r["arrival_timestamp_ns"] <= origin + 3_000_000_000
+            and r["is_valid"]
+            and (r["values"]["left.normal_force"] + r["values"]["right.normal_force"]) / 2 < 0.1
+        ]
+        if len(low) != 1 or low[0]["sequence"] != 237 or pass_force or row["opening"]:
+            raise ValueError("Changed event at D20")
+        score_cut = time_ms(low[0]["arrival_timestamp_ns"], origin)
+        if sum(i[0] >= score_cut for i in w) != 136:
+            raise ValueError("Invalid submissions after the score cut")
     return {
         "id": name,
+        "cut": score_cut,
         "object": slot,
         "group": group,
         "target": score["window"]["target_n"],

@@ -60,6 +60,7 @@ code{font:12px/1.5 Consolas,monospace}
 <div class="group" id="target"><span>目标</span><button value="2">2 N</button><button value="3">3 N</button></div>
 <div class="group" id="period"><span>轮次</span><button value="1">1</button><button value="2">2</button><button value="3">3</button></div>
 </div>
+<div class="group" id="events"><span>异常记录</span><button value="V13">V13</button><button value="V14">V14</button></div>
 <div class="group"><span>跳转</span><select id="jump" aria-label="跳至单次记录"></select></div>
 </div>
 <article>
@@ -106,8 +107,9 @@ function key(c,t){
 }
 $('total').textContent='V 批 48 次'+(hasD?'　·　D 批 '+(nD+1)+' 次（'+nD+' 条曲线）':'')+'　｜　静臂承托';
 if(hasD){
+  $('events').insertAdjacentHTML('beforeend','<button value="D03">D03</button><button value="D20">D20</button>');
   $('period').insertAdjacentHTML('beforeend','<button value="train">D 训练</button><button value="dev">D 开发</button>');
-  $('dnote').textContent='D 批用另行摆位的固定 I-P 2/25。D14 在控制启动前已停止，没有力窗。D20 按下穿截断，保留后续实测。D 和 V 的摆位不同，分开统计。';
+  $('dnote').textContent='D 批用另行摆位的固定 I-P 2/25。D14 在控制启动前已停止，没有力窗。D20 出现低力，计分中断，实测保留。D21 只读发现残余力，D22 未启动。D 和 V 的摆位不同，分开统计。';
 }
 $('kpis').innerHTML=names.slice(0,4).map(g=>{
  const rs=records.filter(r=>r.group===g),[name,c,note]=profiles[g];
@@ -159,9 +161,9 @@ function choose(r,mode=range){
  x.peak.map(v=>'<td>'+fmt(v,3)+'</td>').join('')+'<td>'+x.sent.length+'</td><td class="'+(x.verified?'good':'bad')+'">'+(x.verified?'通过':x.complete?'未通过':'未执行')+'</td></tr>').join('');
  $('title').textContent=r.id+'　'+label(r)+'　·　'+profiles[r.group][2]+(r.order?'　｜　V 批第 '+r.order+' 次':'');
  $('meta').textContent='首次有效提交 '+fmt(r.start,2)+' ms　·　有效反馈 '+r.sent.length+' 次';
- const alerts={D03:'首次 3 N 掉力后恢复，带内 79.31%，整抓未入训练。',D20:'第 237 个原生序号的双指均值 0.0981 N。原评分在 280.14 ms 截断，覆盖 9.25%，带内记 0%。此处展示实际全程，左右峰值按原生信号。149 次提交，无自动回位。',V02:'定位后独立读回仅 364 对，未达 380 对要求。力窗通过，回位复核失败。',V13:'约 0.69 s 两指同时掉力，均值在 17.58 ms 内由 3.106 降至 0.355 N。可选择“最大掉力附近”查看。',V14:'末拍余量只剩 4.879 ms。预测未提交，反馈仅 148 次。窗口不完整，按原标准记失败。'};
+ const alerts={D03:'首次 3 N 掉力后恢复，带内 79.31%，整抓未入训练。',D20:'原生样本 #237 的双指均值 0.0981 N。红线处中断评分，覆盖 9.25%，带内 0%，MAE 只计截断前。此处保留全程原始曲线与单指峰值。149 次提交中有 136 次在截断后。未自动回位，最后一次只读复核仍有 2.057 N。',V02:'定位后独立读回仅 364 对，未达 380 对要求。力窗通过，回位复核失败。',V13:'约 0.69 s 两指同时掉力，均值在 17.58 ms 内由 3.106 降至 0.355 N。可选择“最大掉力附近”查看。',V14:'末拍余量只剩 4.879 ms。预测未提交，反馈仅 148 次。窗口不完整，按原标准记失败。'};
  $('warning').hidden=!alerts[r.id];$('warning').textContent=alerts[r.id]||'';
- $('k1').innerHTML=key('#1c3b52','双指均力')+key('#bd6317','左指')+key('#087b78','右指')+key('#98a9b5','首次提交');
+ $('k1').innerHTML=key('#1c3b52','双指均力')+key('#bd6317','左指')+key('#087b78','右指')+key('#98a9b5','首次提交')+(r.cut!=null?key('#b93529','计分截断 '+fmt(r.cut,2)+' ms'):'');
  $('k2').innerHTML=key('#144b75','实测夹角')+key('#994075','已提交反馈参考')+'<span class="muted">实角取读回时刻，参考取提交完成时刻，正向闭合</span>';
  $('digest').textContent='控制回执 SHA-256　'+r.hash;
  chooseSpan(mode);
@@ -172,6 +174,7 @@ $('filters').onclick=e=>{
  const rs=records.filter(r=>['object','target','period'].every(a=>String(r[a])===(k===a?b.value:String(current[a]))));
  choose(rs.find(r=>r.group===current.group)||rs[0],'all');
 };
+$('events').onclick=e=>{let b=e.target.closest('button');if(b)choose(records.find(r=>r.id===b.value),b.value==='V14'?'late':'fall')};
 $('range').onclick=e=>{let b=e.target.closest('button');if(b)chooseSpan(b.value)};
 $('rows').onclick=e=>{let b=e.target.closest('button');if(b)choose(records.find(r=>r.id===b.dataset.id))};
 $('jump').onchange=e=>choose(records.find(r=>r.id===e.target.value),'all');
@@ -221,6 +224,11 @@ function drawPlot(id,series,angle=false){
  if(id!=='overview'){
    const first=x(current.start);
    line(first,top,first,bottom,'#8296a4',[3,4]);
+   if(current.cut!=null){
+     const end=x(current.cut);
+     ctx.fillStyle='rgba(187,62,42,.045)';ctx.fillRect(end,top,w-right-end,bottom-top);
+     line(end,top,end,bottom,'#b93529',[6,3]);
+   }
  }
  for(let s of series){
     ctx.strokeStyle=s.color;ctx.setLineDash([]);ctx.lineWidth=s.lw||1.65;ctx.lineJoin='round';
