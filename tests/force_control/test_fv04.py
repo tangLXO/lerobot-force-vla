@@ -115,3 +115,27 @@ def test_plateau_requires_continuation(example):
         expected = {100: "reduce", 125: "plateau_after_reduction"}.get(i, "continue")
         assert status == expected
     assert example.progress_key([0, 0, 0, 0.12], track, 130, True, cfg) == "continue"
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_relative_mask_changes_only_the_absolute_angle(method, tmp_path):
+    from lerobot.force_student.fv04 import RELATIVE, SHARED
+
+    env = plant()
+    series = [features(env.observation())]
+    for _ in range(6):
+        env.advance([0.15, -0.15])
+        series.append(features(env.observation()))
+    x = np.vstack(series)
+    scale = Scales.fit(x, np.linspace(-0.5, 0.5, len(x)), normalization=RELATIVE)
+    a = FeedbackNet(method, scale, normalization=RELATIVE)
+    b = FeedbackNet(method, scale, normalization=SHARED)
+    assert torch.equal(torch.nonzero(a.gate != b.gate).ravel(), torch.tensor([2]))
+    alt = x.copy()
+    alt[:, 2] += 80.0
+    np.testing.assert_array_equal(a.predict(x), a.predict(alt))
+    dest = tmp_path / "test.pt"
+    torch.save(
+        {"specification": specification(method, RELATIVE), "model": a.state_dict(), "provenance": {}}, dest
+    )
+    np.testing.assert_array_equal(a.predict(x), load_policy(dest)[0].predict(alt))

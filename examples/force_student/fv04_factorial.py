@@ -42,7 +42,12 @@ def design():
     ]
 
 
-def jobs(archive):
+def jobs(archive, relative=False):
+    if relative:
+        yield from itertools.product(
+            ("relative_archive", "relative_workspace", "relative_sim"), METHODS, (42, 43, 44)
+        )
+        return
     if not archive:
         yield from (("classic", method, 0) for method in ("fixed", "adaptive"))
     for src in ["archive"] if archive else ["pilot", "sim", "workspace"]:
@@ -63,7 +68,10 @@ def worker(job):
         digest = sha256_file(path)
     else:
         group = "main" if source == "pilot" and method in METHODS[:2] else "shared"
-        path, digest = checkpoint(root / group / source, f"{method}_s{seed}", "best")
+        src = source
+        if source.startswith("relative_"):
+            group, src = source.split("_", 1)
+        path, digest = checkpoint(root / group / src, f"{method}_s{seed}", "best")
         learner, _, _ = load_policy(path)
         pred = learner.predict_batch
     df, tape = run(suite, pred, trace=True)
@@ -100,12 +108,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--archive", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--archive", action="store_true")
+    mode.add_argument("--relative", action="store_true")
     args = parser.parse_args()
-    out = args.root / ("factor_archive" if args.archive else "factor_core")
+    out = args.root / (
+        "factor_relative" if args.relative else ("factor_archive" if args.archive else "factor_core")
+    )
     out.mkdir(parents=True, exist_ok=False)
     code = revision()
-    trials = [(args.root, out, code, *j) for j in jobs(args.archive)]
+    trials = [(args.root, out, code, *j) for j in jobs(args.archive, args.relative)]
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         index = list(pool.map(worker, trials))
     save_json(out / "index.json", {"revision": code, "arms": index, "units_per_arm": 3456})

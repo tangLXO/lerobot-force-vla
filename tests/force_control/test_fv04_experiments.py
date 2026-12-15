@@ -242,3 +242,30 @@ def test_event_ticks_must_be_inside_same_physical_hold(code, monkeypatch):
     for key in ("lift_tick", "transport_tick", "supported_tick", "release_tick"):
         with pytest.raises(ValueError):
             m.check_stages(rows, {**record, key: 9}, False)
+
+
+def test_archive_exemption_does_not_allow_arbitrary_split_or_change_other_sources(code):
+    check = code("fv04_data").validate_split
+    frame = pd.DataFrame({"run_uid": ["shared", "shared"], "tick_id": [1, 2], "split": ["train", "dev"]})
+    for source in ("new", "archive", "pilot"):
+        with pytest.raises(ValueError):
+            check(frame, {"source": source, "runs": []})
+
+
+def test_full_factorial_design_is_paired_and_timing_masks_are_crossed(code):
+    module = code("fv04_factorial")
+    bank = module.design()
+    assert len(bank) == 3456
+    assert len(list(module.jobs(False))) == 37
+    assert len(list(module.jobs(True))) == 15
+    assert len(list(module.jobs(False, True))) == 45
+    for i in range(0, len(bank), 16):
+        each = bank[i : i + 16]
+        assert len({(s.trial, s.initial) for s in each}) == 1
+        assert len({(s.opening, s.age, s.cold) for s in each}) == 16
+    env = code("fv04_workspace").Workcell(bank[:16])
+    obs = env.observation()
+    np.testing.assert_allclose(obs.force_now[:8], obs.force_now[8:])
+    assert obs.force_mask[0].sum() > obs.force_mask[4].sum()
+    assert (obs.anchor_ns[0] - obs.position_time_ns[0, -1]) == 500000
+    assert (obs.anchor_ns[3] - obs.position_time_ns[3, -1]) == 18000000

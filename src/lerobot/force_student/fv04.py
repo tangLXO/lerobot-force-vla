@@ -16,6 +16,7 @@ CONTRACT = "b601.fv04.delta/1"
 INPUT = "fv04.native.200ms.8x25/1"
 NORMALIZATION = "fv04.masked_train_std/1"
 SHARED = "fv04.shared_angle_scale/2"
+RELATIVE = "fv04.shared_angle_scale_mask_q/3"
 ABLATIONS = ("MLP-Delta", "MLP-NoDiff", "MLP-HistoryNoDiff")
 UNIT = "delta_deg_per_decision"
 METHODS = ("MLP-Current", "MLP-Summary", "MLP-History", "GRU-Late", "GRU-Early")
@@ -171,7 +172,7 @@ class Scales:
             supported = values[values[:, j] == 1, i]
             mean[i], sd[i] = (supported.mean(), supported.std()) if len(supported) else (0.0, 1.0)
             mean[j], sd[j] = 0, 1
-        if normalization == SHARED:
+        if normalization in (SHARED, RELATIVE):
             # The last 25 ms may contain one or two real packets. With one packet the centered
             # displacement is exactly zero, irrespective of a motor's speed. Share a physical scale
             # across bins so a different host phase does not amplify a second packet by 1000x.
@@ -197,7 +198,7 @@ class FeedbackNet(nn.Module):
     def __init__(self, method: str, scales: Scales, *, normalization=NORMALIZATION):
         """Use identical widths and paired initializations within each ablation."""
         super().__init__()
-        if method not in METHODS + ABLATIONS or normalization not in (NORMALIZATION, SHARED):
+        if method not in METHODS + ABLATIONS or normalization not in (NORMALIZATION, SHARED, RELATIVE):
             raise ValueError("Unknown FV04 feedback method")
         self.method = method
         self.normalization = normalization
@@ -206,6 +207,9 @@ class FeedbackNet(nn.Module):
         self.register_buffer("offset", torch.tensor(scales.offset, dtype=torch.float32))
         self.register_buffer("scale", torch.tensor(scales.scale, dtype=torch.float32))
         gate = torch.ones(WIDTH)
+        if normalization == RELATIVE:
+            # Paired ablation. Retain physical lead, motion and all timestamps.
+            gate[CURRENT.index("measured_close_deg")] = 0
         if method == "MLP-Current":
             gate[N_CURRENT:] = 0
         elif method in ("MLP-Summary", "MLP-NoDiff"):
@@ -282,7 +286,7 @@ def load_policy(path):
     method = spec["method"]
     norm = spec.get("normalization")
     if (
-        norm not in (NORMALIZATION, SHARED)
+        norm not in (NORMALIZATION, SHARED, RELATIVE)
         or spec != specification(method, norm)
         or method not in METHODS + ABLATIONS
     ):

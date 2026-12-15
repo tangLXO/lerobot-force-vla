@@ -20,14 +20,44 @@ from lerobot.force_student.fv04 import COLUMNS, INPUT, UNIT, features
 from lerobot.force_student.pilot_data import CONTRACT_PATH, _frozen_path, load_pilot_data, sha256_file
 
 
+def validate_split(meta, info):
+    """An isolated pre-registered historical bank holds out complete recordings within each session."""
+    if set(meta.split) != {"train", "dev"} or meta.duplicated(["run_uid", "tick_id"]).any():
+        raise ValueError("Unpaired split or repeated decisions")
+    if info["source"] != "archive":
+        if meta.groupby("run_uid").split.nunique().max() != 1:
+            raise ValueError("Use disjoint complete-grasp splits")
+        return
+    from fv04_archive import RUNS
+
+    if (
+        len(meta) != 9584
+        or len(info["runs"]) != 6
+        or meta.episode_uid.nunique() != 6
+        or set(meta.episode_uid) != {x["episode_uid"] for x in info["runs"]}
+        or set(meta.run_uid) != set(RUNS.values())
+        or not meta.target_N.map(RUNS).eq(meta.run_uid).all()
+        or not meta.groupby("episode_uid")[["run_uid", "episode_index", "split"]].nunique().eq(1).all().all()
+        or not meta.selection_uid.eq(meta.episode_uid).all()
+    ):
+        raise ValueError("Unknown historical sessions")
+    for _, group in meta.groupby("run_uid"):
+        if (
+            group.episode_uid.nunique() != 3
+            or set(group.episode_index) != {0, 1, 2}
+            or not group.split.eq(np.where(group.episode_index == 2, "dev", "train")).all()
+            or group[group.split == "train"].write_ns.max() >= group[group.split == "dev"].anchor_ns.min()
+        ):
+            raise ValueError("Historical split is not chronological")
+
+
 def checked_cache(directory, x, meta, info):
     """Persist only model inputs and audit labels in an experiment directory outside the raw data."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     if x.shape != (len(meta), len(COLUMNS)) or meta.duplicated(["run_uid", "tick_id"]).any():
         raise ValueError("Duplicate or unaligned decision")
-    if set(meta.split) != {"train", "dev"} or meta.groupby("run_uid").split.nunique().max() != 1:
-        raise ValueError("Use disjoint complete-grasp splits")
+    validate_split(meta, info)
     if not np.isfinite(x).all() or not np.isfinite(meta.delta_deg).all():
         raise ValueError("Nonfinite training data")
     ordered = meta.reset_index(drop=True)
@@ -99,12 +129,9 @@ def load_cache(directory):
             raise ValueError("Missing or merged grasp identifiers")
     else:
         meta = pd.read_csv(directory / "labels.csv")
-    if (
-        not np.allclose(meta.delta_deg, y, atol=1e-7)
-        or len(meta) != len(x)
-        or meta.groupby("run_uid").split.nunique().max() != 1
-    ):
+    if not np.allclose(meta.delta_deg, y, atol=1e-7) or len(meta) != len(x):
         raise ValueError("Incorrect alignment or split leakage")
+    validate_split(meta, receipt)
     return x, y, meta, receipt
 
 

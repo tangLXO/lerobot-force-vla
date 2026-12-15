@@ -162,6 +162,8 @@ def epoch_indices(table, config, generator):
 
 def grasp_keys(frame):
     """A long-running Owner may save several independent episodes in a single run."""
+    if "selection_uid" in frame:
+        return frame["selection_uid"]
     return frame["grasp_uid"] if "grasp_uid" in frame else frame["run_uid"]
 
 

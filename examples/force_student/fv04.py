@@ -14,7 +14,7 @@ from fv04_bench import ROOT, compare_classics, revision, tune_adaptive
 from fv04_data import recorded, synthetic
 from fv04_train import METHODS, Schedule, fit_check, replay, run_pair
 
-from lerobot.force_student.fv04 import ABLATIONS, NORMALIZATION, SHARED
+from lerobot.force_student.fv04 import ABLATIONS, NORMALIZATION, RELATIVE, SHARED
 
 
 def names(methods, seeds):
@@ -99,11 +99,11 @@ def main():
     p.add_argument("--recordings", type=Path)
     p.add_argument(
         "--source",
-        choices=["pilot", "sim", "family", "adaptive", "recovery", "new", "workspace"],
+        choices=["pilot", "sim", "family", "adaptive", "recovery", "new", "workspace", "archive"],
         default="sim",
     )
     p.add_argument("--experiment", default="main")
-    p.add_argument("--normalization", choices=[NORMALIZATION, SHARED], default=NORMALIZATION)
+    p.add_argument("--normalization", choices=[NORMALIZATION, SHARED, RELATIVE], default=NORMALIZATION)
     p.add_argument("--methods", choices=METHODS + ABLATIONS, nargs="+", default=METHODS)
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
     p.add_argument("--jobs", type=int, default=4)
@@ -127,6 +127,12 @@ def main():
             if args.recordings is None:
                 p.error("Specify --recordings for the immutable desktop dataset root")
             recorded(args.recordings, directory)
+        elif args.source == "archive":
+            from fv04_archive import prepare as prepare_archive
+
+            if args.recordings is None:
+                p.error("Specify --recordings for the historical recordings")
+            prepare_archive(args.recordings, directory)
         elif args.source == "workspace":
             from fv04_workspace import prepare
 
@@ -136,7 +142,7 @@ def main():
         else:
             synthetic(args.root, directory, source=args.source)
     elif args.action == "fit-check":
-        key = args.source if args.normalization == NORMALIZATION else f"{args.source}_shared"
+        key = args.source + {NORMALIZATION: "", SHARED: "_shared", RELATIVE: "_relative"}[args.normalization]
         fit_check(directory, args.root / "data" / f"{key}_fit.json", normalization=args.normalization)
     elif args.action == "train":
         training(args)
