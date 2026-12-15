@@ -48,6 +48,19 @@ class SupportedWindow:
 
 
 @dataclass(frozen=True)
+class TeacherApproachWindow(SupportedWindow):
+    """Use the Teacher entry threshold during an approach. Keep the first raw edge for scoring."""
+
+    contact_policy: str = "teacher_approach"
+
+    def __post_init__(self):
+        """Reject a preloaded start or an unrecognized transition policy."""
+        super().__post_init__()
+        if self.contact_policy != "teacher_approach" or not self.approach_ns:
+            raise ValueError("Teacher approach semantics require a timed open start")
+
+
+@dataclass(frozen=True)
 class Grasp:
     """Bind a single explicit target to one Owner epoch, object and grasp."""
 
@@ -471,6 +484,11 @@ class SingleTarget:
             and self.permission.active(c.stamp.attempt, now)
         ):
             raise ValueError("Unverified supported feedback profile")
+        if isinstance(w, TeacherApproachWindow) and (
+            w.minimum_contact_n != owner.controller.config.contact_force_threshold_N
+            or w.speed_deg_s != max(cfg.max_open_speed_deg_s, cfg.max_close_speed_deg_s)
+        ):
+            raise ValueError("Teacher and supported timing profiles differ")
         self.guard_live(now)
         self.guard_native(sample, owner)
         low = getattr(owner.trace, "start_sequence", 0)
@@ -612,6 +630,10 @@ class SingleTarget:
                     self.deadline_ns = self.end_ns
                     self._publish_contact(owner)
                 return
+            if isinstance(w, TeacherApproachWindow):
+                # The Teacher latches FORCE_TRACK. Never resume the approach after the reset.
+                # Keep low pairs in the trace and in the original strict independent score.
+                return
             if (left + right) * 0.5 < w.minimum_contact_n or (
                 self.aligned is not None and min(left, right) <= 0
             ):
@@ -717,7 +739,12 @@ class SingleTarget:
         self.guard_live(now)
         if self.decision != row["tick_id"]:
             raise ValueError("Unmatched FV04 decision")
-        if self.context.supported and row.get("feedback_stage") == "pre_contact" and self.first_touch:
+        if (
+            self.context.supported
+            and not isinstance(self.context.supported, TeacherApproachWindow)
+            and row.get("feedback_stage") == "pre_contact"
+            and self.first_touch
+        ):
             raise ValueError("Contact arrived while preparing approach submission")
         if self.opening and row["close_sign"] * (row["q_after_safety_deg"] - row["q_prev_sent_deg"]) >= 0:
             raise ValueError("FV04 release blocked by protected direction")
@@ -768,7 +795,10 @@ class SingleTarget:
             or t >= self.end_ns
             or (
                 stage == FeedbackStage.PRE_CONTACT
-                and (c.supported.approach_ns is None or self.first_touch is not None)
+                and (
+                    c.supported.approach_ns is None
+                    or (self.first_touch is not None and not isinstance(c.supported, TeacherApproachWindow))
+                )
             )
         ):
             raise ValueError("Motion outside the permitted approach or hold")

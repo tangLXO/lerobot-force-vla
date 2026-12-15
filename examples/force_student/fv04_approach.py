@@ -17,7 +17,7 @@ from fv04_supported import METHOD, NS, read, session
 
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_student.fv04 import CONTRACT
-from lerobot.force_student.fv04_online import SupportedWindow
+from lerobot.force_student.fv04_online import SupportedWindow, TeacherApproachWindow
 from lerobot.force_student.fv04_scoring import Window
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
@@ -25,8 +25,8 @@ from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibratio
 from lerobot.scripts.lerobot_force_teacher import StudentDeploymentConfig
 
 
-def profile(source, root, destination):
-    """Recover the original supported approach profile and tighten limits before binding a frozen learner."""
+def profile(source, root, destination, *, teacher_limits=False):
+    """Bind the verified Teacher profile or reproduce the earlier restricted runs, without editing settings."""
     verified = source / "outputs/student_closed_loop_20261117/05_comparison_force/protocol.json"
     doc = read(verified)
     pins = {Path(p).name: h for p, h in doc["input_sha256"].items()}
@@ -56,41 +56,53 @@ def profile(source, root, destination):
     net = load_inference(weights, history_contract=CONTRACT)
     if net.identity["method"] != METHOD or net.origin["source"] != "pilot" or net.origin["epoch"] != 40:
         raise ValueError("Wrong frozen Summary or source")
-    # These intersections apply only to this field experiment. They never replace the operator profile.
-    s = cfg.safety
-    safe = replace(
-        s,
-        max_close_speed_deg_s=min(8.0, s.max_close_speed_deg_s),
-        max_open_speed_deg_s=min(8.0, s.max_open_speed_deg_s),
-        max_relative_target_deg=min(1.0, s.max_relative_target_deg),
-        max_command_tracking_error_deg=min(1.2, s.max_command_tracking_error_deg),
-        hard_force_limit_left_N=min(6.0, s.hard_force_limit_left_N),
-        hard_force_limit_right_N=min(6.0, s.hard_force_limit_right_N),
-        soft_q_min_deg=max(-270.0, s.soft_q_min_deg),
-        soft_q_max_deg=min(-226.0, s.soft_q_max_deg),
-        max_total_travel_deg=min(45.0, s.max_total_travel_deg or 45.0),
-        max_run_time_s=min(10.0, s.max_run_time_s or 10.0),
-        stall_timeout_s=min(0.8, s.stall_timeout_s),
-        stall_position_tolerance_deg=min(0.03, s.stall_position_tolerance_deg),
-    )
-    control = cfg.b601.control
-    (gripper,) = control.profiles
-    narrowed = replace(
-        gripper,
-        minimum_deg=max(gripper.minimum_deg, safe.soft_q_min_deg),
-        maximum_deg=min(gripper.maximum_deg, safe.soft_q_max_deg),
-        max_relative_deg=min(gripper.max_relative_deg, safe.max_relative_target_deg),
-    )
+    if teacher_limits:
+        if sha256_file(verified) != "e40f91d8484d8a2f60aa458c5c9e358551cf8837dbed113ba0fdee4998f21e3e":
+            raise ValueError("Unpinned Teacher protocol")
+        # Use the original Safety, Teacher and calibrated B601 command profile verbatim.
+        # Only the trial identity, frozen predictor and the existing experiment clock are attached.
+        safe = cfg.safety
+        if not cfg.b601.preflight_report(safe, cfg.runtime)["configuration_valid"]:
+            raise ValueError("Teacher preflight rejected")
+    else:
+        # These intersections apply only to this field experiment. They never replace the operator profile.
+        s = cfg.safety
+        safe = replace(
+            s,
+            max_close_speed_deg_s=min(8.0, s.max_close_speed_deg_s),
+            max_open_speed_deg_s=min(8.0, s.max_open_speed_deg_s),
+            max_relative_target_deg=min(1.0, s.max_relative_target_deg),
+            max_command_tracking_error_deg=min(1.2, s.max_command_tracking_error_deg),
+            hard_force_limit_left_N=min(6.0, s.hard_force_limit_left_N),
+            hard_force_limit_right_N=min(6.0, s.hard_force_limit_right_N),
+            soft_q_min_deg=max(-270.0, s.soft_q_min_deg),
+            soft_q_max_deg=min(-226.0, s.soft_q_max_deg),
+            max_total_travel_deg=min(45.0, s.max_total_travel_deg or 45.0),
+            max_run_time_s=min(10.0, s.max_run_time_s or 10.0),
+            stall_timeout_s=min(0.8, s.stall_timeout_s),
+            stall_position_tolerance_deg=min(0.03, s.stall_position_tolerance_deg),
+        )
+        control = cfg.b601.control
+        (gripper,) = control.profiles
+        narrowed = replace(
+            gripper,
+            minimum_deg=max(gripper.minimum_deg, safe.soft_q_min_deg),
+            maximum_deg=min(gripper.maximum_deg, safe.soft_q_max_deg),
+            max_relative_deg=min(gripper.max_relative_deg, safe.max_relative_target_deg),
+        )
+        cfg = replace(
+            cfg,
+            b601=replace(cfg.b601, control=replace(control, profiles=(narrowed,))),
+            safety=safe,
+            teacher=replace(
+                cfg.teacher,
+                target_min_N=5.0,
+                target_max_N=5.0,
+                gripper_follow_speed_deg_s=min(8.0, cfg.teacher.gripper_follow_speed_deg_s),
+            ),
+        )
     cfg = replace(
         cfg,
-        b601=replace(cfg.b601, control=replace(control, profiles=(narrowed,))),
-        safety=safe,
-        teacher=replace(
-            cfg.teacher,
-            target_min_N=5.0,
-            target_max_N=5.0,
-            gripper_follow_speed_deg_s=min(8.0, cfg.teacher.gripper_follow_speed_deg_s),
-        ),
         student=StudentDeploymentConfig(weights, "student", CONTRACT, pins[cal.name], 60, False, sha),
         duration_s=10.0,
         runtime=replace(cfg.runtime, object_id="bottle", contact_condition_id="soft_pad_supported_bottle"),
@@ -98,7 +110,14 @@ def profile(source, root, destination):
     cfg.validate()
     limits = Window(5.0, 3 * NS, 400_000_000, 0.25, 10_000_000, 0.10, 40_000_000)
     digest = hashlib.sha256(json.dumps(asdict(limits), sort_keys=True).encode()).hexdigest()
-    test = SupportedWindow(limits.duration_ns, 0.1, 8.0, digest, approach_ns=6 * NS)
+    window_type = TeacherApproachWindow if teacher_limits else SupportedWindow
+    test = window_type(
+        limits.duration_ns,
+        cfg.teacher.contact_force_threshold_N,
+        max(safe.max_open_speed_deg_s, safe.max_close_speed_deg_s),
+        digest,
+        approach_ns=6 * NS,
+    )
     receipt = {
         "revision": revision(),
         "profile": "bottle_body_supported_5N_single_v1",
@@ -117,6 +136,14 @@ def profile(source, root, destination):
         "fixture_start": -247.98,
         "fixture_contact": -234.35,
     }
+    if teacher_limits:
+        receipt.update(
+            profile="bottle_body_supported_5N_original_teacher",
+            teacher=asdict(cfg.teacher),
+            gripper_profile=asdict(cfg.b601.control.profiles[0]),
+            approach="Teacher threshold for entry, first native touch for scoring, no release or preload",
+            strict_low_pair_scoring=True,
+        )
     return cfg, net, limits, test, receipt
 
 
@@ -179,6 +206,26 @@ def monitored_profile(protection, contract):
     return adjusted, {**contract, "supported": asdict(adjusted)}
 
 
+def verify_scope(approval, contract, *, monitor_tail, teacher_limits):
+    """Prevent reuse of an older one-shot authorization with a different profile."""
+    if (
+        approval.get("monitor_tail", False) is not monitor_tail
+        or (monitor_tail and approval.get("onsite_clear_after_unload") is not True)
+        or approval.get("teacher_limits", False) is not teacher_limits
+        or (contract["profile"] == "bottle_body_supported_5N_original_teacher") != teacher_limits
+    ):
+        raise ValueError("Approval does not cover this trial version")
+    if teacher_limits and (
+        not monitor_tail
+        or approval.get("settings_sha256") != contract["settings_sha256"]
+        or approval.get("approved_profile") != contract["profile"]
+        or approval.get("teacher_contact_entry") is not True
+        or approval.get("single_finger_limit_N") != contract["safety"]["hard_force_limit_left_N"]
+        or approval.get("single_finger_limit_N") != contract["safety"]["hard_force_limit_right_N"]
+    ):
+        raise ValueError("Teacher settings require matching site scope")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source", type=Path, required=True)
@@ -193,22 +240,28 @@ def main():
         action="store_true",
         help="Reserve 5 ms before starting the last decision. Requires scoped permission.",
     )
+    p.add_argument(
+        "--teacher-limits",
+        action="store_true",
+        help="Use the matched Teacher Safety profile and entry threshold. Separate site scope for live use.",
+    )
     args = p.parse_args()
     torch.set_num_threads(1)
-    cfg, net, window, protection, contract = profile(args.source, args.root, args.output)
+    cfg, net, window, protection, contract = profile(
+        args.source, args.root, args.output, teacher_limits=args.teacher_limits
+    )
     if args.monitor_tail:
         protection, contract = monitored_profile(protection, contract)
     args.output.mkdir(parents=True, exist_ok=False)
     save_json(args.output / "preflight.json", contract)
     if args.physical is not None:
         approval = read(args.physical)
+        verify_scope(approval, contract, monitor_tail=args.monitor_tail, teacher_limits=args.teacher_limits)
         stopfile = args.physical.parent / "STOP"
         mock = read(args.physical.parent / approval["mock_receipt"])
         if (
             mock["physical"]
             or not mock["window_pass"]
-            or approval.get("monitor_tail", False) is not args.monitor_tail
-            or (args.monitor_tail and approval.get("onsite_clear_after_unload") is not True)
             or mock["controller"] != read(args.output / "preflight.json")
             or not all(
                 approval.get(k) is True
