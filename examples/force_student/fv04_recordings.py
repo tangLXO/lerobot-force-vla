@@ -175,6 +175,28 @@ def eligible(r):
     return "ok"
 
 
+def linked_boundary(controls, index, transition):
+    """The prior reference must be the adjacent successful submission in this contact episode."""
+    if index <= 0 or index >= len(controls):
+        return False
+    row = controls[index]
+    prev = controls[index - 1]
+    start, end = transition.split("->")
+    written = successful_write(prev)
+    return (
+        row.get("phase_at_tick_start") == row.get("phase_before") == prev.get("phase") == start
+        and row.get("phase") == row.get("phase_after") == end
+        and row.get("transition") == row.get("hybrid_transition") == transition
+        and row.get("prev_successful_tick_id") == prev.get("tick_id") == row["tick_id"] - 1
+        and row.get("q_prev_sent_deg") == prev.get("q_sent_deg")
+        and row.get("epoch") == prev.get("epoch")
+        and row.get("segment_id") == prev.get("segment_id")
+        and row.get("close_sign") == prev.get("close_sign")
+        and written is not None
+        and written <= prev["send_end_ns"] <= row["decision_anchor_ns"]
+    )
+
+
 def check_stages(controls, record, pilot):
     """Bind manual event ticks to the actual transition, held segment and first submitted opening."""
     target = record["target_N"]
@@ -185,10 +207,25 @@ def check_stages(controls, record, pilot):
         for r in controls
     ):
         raise ValueError("Target change, ramp or wrong preload")
-    start = next(i for i, r in enumerate(controls) if r["feedback_stage"] == "reset")
+    starts = [i for i, r in enumerate(controls) if r["feedback_stage"] == "reset"]
+    if len(starts) != 1:
+        raise ValueError("Require one reset per Teacher grasp")
+    start = starts[0]
     reset = controls[start]
     if (
-        reset["phase"] != "FORCE_TRACK"
+        not linked_boundary(controls, start, "FOLLOW->FORCE_TRACK")
+        or reset["phase"] != "FORCE_TRACK"
+        or reset.get("delta_i_deg") != 0.0
+        or reset.get("delta_p_deg") != 0.0
+        or not (
+            0 < reset["contact_force_threshold_N"] <= (reset["force_left_N"] + reset["force_right_N"]) * 0.5
+        )
+        or not math.isclose(
+            reset["close_sign"] * (reset["q_sent_deg"] - reset["q_prev_sent_deg"]),
+            reset["delta_contact_deg"],
+            abs_tol=2e-5,
+            rel_tol=0,
+        )
         or reset["gripper_action_source"] != "transition"
         or reset.get("teacher_active")
         or not reset.get("contact_estimate_valid")
@@ -212,7 +249,8 @@ def check_stages(controls, record, pilot):
     release = controls[ending]
     hold = controls[start + 1 : ending]
     if (
-        release["tick_id"] != record["release_tick"]
+        not linked_boundary(controls, ending, "FORCE_TRACK->FOLLOW_WAIT_CLEAR")
+        or release["tick_id"] != record["release_tick"]
         or release["phase_before"] != "FORCE_TRACK"
         or release["phase"] != "FOLLOW_WAIT_CLEAR"
         or release["gripper_action_source"] != "teleop"
@@ -387,6 +425,15 @@ def integrity_examples(controls, record, manifest):
     for name, src, mod in (
         ("wrong_preload", controls[0], {"force_target_requested_N": 1.8}),
         ("impure_reset", reset, {"teacher_active": True}),
+        ("hidden_p", reset, {"delta_p_deg": 0.001}),
+        ("hidden_i", reset, {"delta_i_deg": 0.001}),
+        ("wrong_edge", reset, {"phase_before": "FORCE_TRACK"}),
+        ("missing_transition", reset, {"transition": None}),
+        ("false_contact", reset, {"contact_force_threshold_N": reset["force_mean_N"] + 1.0}),
+        ("stale_reset", reset, {"q_prev_sent_deg": reset["q_prev_sent_deg"] + 0.1}),
+        ("stale_exit", exit_row, {"q_prev_sent_deg": exit_row["q_prev_sent_deg"] + 0.1}),
+        ("nonadjacent_reset", reset, {"prev_successful_tick_id": reset["tick_id"] - 2}),
+        ("nonadjacent_exit", exit_row, {"prev_successful_tick_id": exit_row["tick_id"] - 2}),
         ("wrong_direction", exit_row, {"q_sent_deg": exit_row["q_prev_sent_deg"]}),
     ):
         changed = [{**r, **mod} if r is src else r for r in controls]
