@@ -119,12 +119,19 @@ def verify_pin(root):
     return release
 
 
-def training(root, out, release, extra=()):
+def training(root, out, release, extra=(), *, demonstrations=False):
     runs, curves, offline, diagnostic, source_coverage = [], [], [], [], []
     baselines = {}
     roster = {d["origin"]: d for d in release["policies"] if d["seed"] is not None}
     recorded_sources = {}
-    for exp, source, methods, seeds in EXPERIMENTS + list(extra):
+    stationary = "supported_teacher_25"
+    if demonstrations:
+        if release["policies"] or not extra or any(source != stationary for _, source, _, _ in extra):
+            raise ValueError("Separate the existing ledger from the new stationary series")
+        tasks = list(extra)
+    else:
+        tasks = EXPERIMENTS + list(extra)
+    for exp, source, methods, seeds in tasks:
         home = root / "aligned_clock" if exp == "aligned" else root
         data_key = ("aligned_clock/" if exp == "aligned" else "") + source
         x, _, labels, receipt = load_cache(home / "data" / source)
@@ -221,7 +228,15 @@ def training(root, out, release, extra=()):
                         variant == "best"
                         and exp != "relative"
                         and source
-                        not in ("pilot", "workspace", "archive", "open_fixed", "open_adaptive", "open_b")
+                        not in (
+                            "pilot",
+                            "workspace",
+                            "archive",
+                            "open_fixed",
+                            "open_adaptive",
+                            "open_b",
+                            stationary,
+                        )
                     ):
                         pin = roster.pop(snap["sha256"])
                         if pin["model_sha256"] != model_digest(net):
@@ -241,7 +256,7 @@ def training(root, out, release, extra=()):
                     row[variant + "_max_reload_deg"] = float(diff)
                 runs.append(row)
                 curves.extend([{**key, **{k: v for k, v in t.items() if k != "key"}} for t in curve])
-                if source in ("pilot", "archive"):
+                if source in ("pilot", "archive", stationary):
                     table = pd.read_csv(folder / "actions.csv")
                     offline.append(table[table.predictor.isin(["budget", "last", "best"])].assign(**key))
                     for pred in ("mean", "median", "zero"):
@@ -253,7 +268,7 @@ def training(root, out, release, extra=()):
                             )
                         else:
                             pd.testing.assert_frame_equal(block, baselines[source, pred])
-    if roster or len(runs) != 192 + sum(len(m) * len(k) for _, _, m, k in extra):
+    if roster or len(runs) != (0 if demonstrations else 192) + sum(len(m) * len(k) for _, _, m, k in extra):
         raise ValueError("Missing registered models or pilot results")
     for home in (root, root / "aligned_clock"):
         for path in sorted((home / "data").glob("*_fit.json")):
@@ -268,10 +283,13 @@ def training(root, out, release, extra=()):
     csv(pd.DataFrame(runs), out / "runs.csv")
     csv(pd.DataFrame(curves), out / "learning.csv")
     actions = pd.concat(offline, ignore_index=True)
-    for src in ("pilot", "archive"):
-        csv(actions[actions.group.str.contains(src)], out / f"{src}_actions.csv")
-    for name in ("episodes.csv", "segments.csv"):
-        csv(pd.read_csv(root / "data/archive" / name), out / ("archive_" + name))
+    if demonstrations:
+        csv(actions, out / "actions.csv")
+    else:
+        for src in ("pilot", "archive"):
+            csv(actions[actions.group.str.contains(src)], out / f"{src}_actions.csv")
+        for name in ("episodes.csv", "segments.csv"):
+            csv(pd.read_csv(root / "data/archive" / name), out / ("archive_" + name))
     csv(pd.concat(source_coverage, ignore_index=True), out / "coverage.csv")
     return pd.DataFrame(runs)
 
