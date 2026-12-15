@@ -80,7 +80,7 @@ def main():
     p.add_argument("--source", required=True, choices=["archive", "workspace", "sim"])
     p.add_argument("--jobs", type=int, default=3)
     args = p.parse_args()
-    out = args.root / ("matrix_" + args.source)
+    out = args.root / ("matrix_v2_" + args.source)
     out.mkdir(parents=True, exist_ok=False)
     jobs = itertools.product([args.root], [out], ["shared", "relative"], [args.source], METHODS, [42, 43, 44])
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:

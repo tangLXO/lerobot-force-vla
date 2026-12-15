@@ -7,7 +7,7 @@ import json
 import math
 from dataclasses import asdict, dataclass
 
-from .fv04 import CONTRACT, INPUT, NORMALIZATION, SHARED, UNIT
+from .fv04 import CONTRACT, INPUT, NORMALIZATION, RELATIVE, SHARED, UNIT
 from .fv04_online import successful_write, valid_observation
 
 
@@ -94,6 +94,10 @@ def _eligible(row, method, sha, target):
     )
 
 
+# Recognize only normalization contracts that can be decoded by load_policy.
+ACCEPTED_SCALES = (NORMALIZATION, SHARED, RELATIVE)
+
+
 def qualified(row, method, sha, window, alignment):
     """Require physical-clock freshness, source, output convention and a real per-axis receipt."""
     if (
@@ -128,7 +132,7 @@ def qualified(row, method, sha, window, alignment):
         and p.get("contract") == CONTRACT
         and p.get("unit") == UNIT
         and p.get("input") == INPUT
-        and p.get("normalization") in (NORMALIZATION, SHARED)
+        and p.get("normalization") in ACCEPTED_SCALES
         and p.get("normalization") == row["fv04"].get("normalization")
         and p.get("target_N") == window.target_n
         and p.get("decision_ns") == row["decision_anchor_ns"]
@@ -284,6 +288,8 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     raw = sorted(raw, key=lambda x: (x[1], x[0]))
     index = {s[0]: s for s in raw}
     issues = [] if evidence_matches else ["unverified control, raw or scoring provenance"]
+    if method not in ("fixed_ip", "adaptive_ip") and identity.get("normalization") not in ACCEPTED_SCALES:
+        issues.append("unrecognized student normalization")
     if len(index) != len(raw):
         issues.append("duplicate raw sequence")
     if rows and any(r["run_uid"] != rows[0]["run_uid"] for r in rows):

@@ -313,3 +313,43 @@ def test_bounded_approach_ends_at_first_contact_and_latches_loss():
         with pytest.raises(ValueError, match=reason):
             other.guard_native(later, owner)
         assert other.ended and other.native_fault is not None
+
+
+def test_relative_checkpoint_is_qualified_but_unknown_scales_are_not(fixture, tmp_path):
+    from lerobot.force_student.fv04 import RELATIVE
+
+    entry, directory, _ = fixture
+    net = FeedbackNet(
+        "MLP-Summary", Scales(torch.zeros(WIDTH), torch.ones(WIDTH), 0.01, 1.0), normalization=RELATIVE
+    )
+    for p in net.parameters():
+        p.data.zero_()
+    path = tmp_path / "relative.pt"
+    torch.save(
+        {
+            "specification": specification("MLP-Summary", RELATIVE),
+            "model": net.state_dict(),
+            "provenance": {"source": "unit-test", "epoch": 1, "seed": 42},
+        },
+        path,
+    )
+    trial = entry.exercise(
+        directory.parents[1], tmp_path / "trial", "MLP-Summary", path, "normal", position_age_ms=3.0
+    )
+    assert trial["identity"]["normalization"] == RELATIVE
+    assert trial["score"]["complete"] and trial["score"]["accepted"] == trial["input_agreement"] == 99
+    rows, raw = read_run(tmp_path / "trial/MLP-Summary", "normal")
+    wrong = "fv04.future_unregistered/9"
+    for row in rows:
+        if "fv04" in row:
+            row["fv04"]["normalization"] = wrong
+        if row.get("student_prediction"):
+            row["student_prediction"]["normalization"] = wrong
+    identity = {
+        **trial["identity"],
+        "normalization": wrong,
+        "evidence": entry.bind_evidence(rows, raw, entry.WINDOW),
+    }
+    score = score_attempt(rows, raw, entry.WINDOW, identity)
+    assert "unrecognized student normalization" in score["evidence_errors"]
+    assert score["accepted"] == 0 and not score["complete"]
