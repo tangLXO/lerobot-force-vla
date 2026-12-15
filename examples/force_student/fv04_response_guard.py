@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 from fv04_bench import CAL, ROOT, revision, save_json
 from fv04_observed import read
-from fv04_response import GAINS, MatchedAdaptive, TUNE_EXPIRY, cases, fast, load, rollout
+from fv04_response import GAINS, TUNE_EXPIRY, MatchedAdaptive, cases, fast, load, rollout
 from fv04_stress import stress_inputs
 
 from lerobot.force_student.pilot_data import sha256_file

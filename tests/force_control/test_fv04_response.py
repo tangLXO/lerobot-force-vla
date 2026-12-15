@@ -39,3 +39,14 @@ def test_load_change_and_negative_controls(study):
     ordinary, trace = study.fast.baseline(sample[:4], "fixed", (2.0, 25.0), trace=True)
     np.testing.assert_allclose(a["raw"][:4], trace["raw"])
     np.testing.assert_allclose(ordinary.band, first.band.iloc[:4])
+
+
+def test_joint_comparisons_retain_speed_variants(study):
+    panel = importlib.import_module("fv04_response_guard")
+    left, right = panel.quicker(), panel.quicker(True)
+    assert len(left) == len(right) == 320
+    for a, b in zip(left, right, strict=True):
+        assert a.trial.profile.max_speed_deg_s == 54 and b.trial.profile.max_speed_deg_s == 78
+        assert a.trial.target_n == b.trial.target_n and a.trial.seed != b.trial.seed
+        assert a.trial.pulse_sign == b.trial.pulse_sign == 0
+        assert a.trial.profile.name == b.trial.profile.name and a.surface == b.surface
