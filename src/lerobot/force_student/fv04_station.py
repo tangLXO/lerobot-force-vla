@@ -140,6 +140,7 @@ DEMO_TARGETS = (
 )
 DEMO_BLOCKS = ("train-A", "train-B", "dev-A", "dev-B")
 D14_OBSERVATION = "ab062abd8021fdd18ccf374d0c6f2b571b993212c00599371a7e528463fba2b8"
+D20_OBSERVATION = "f05eba5c9be5c38be99f66922a4c29b10a715aa5ac802d9ffe47c9a68585a5b9"
 D02_READ = "a3741d8858130823def66783dfc1fa3b47b5c26c79cdb19f16aadb519f023327"
 D02_START = {"goal_deg": -248.043, "tolerance_deg": 0.25}
 DEMO_START = {"A": (-253.0, -245.608), "B": (-253.0, -249.914)}
@@ -177,9 +178,9 @@ def demo_group(batch, lock):
     if not b_entry and "start_once" in batch:
         raise ValueError("Unlinked input position")
     if after_stop and (
-        name != "train-A"
-        or batch["continuation_after"] != D14_OBSERVATION
-        or batch.get("previous_sha256") != D14_OBSERVATION
+        name not in ("train-A", "dev-B")
+        or batch["continuation_after"] != (D14_OBSERVATION if name == "train-A" else D20_OBSERVATION)
+        or batch.get("previous_sha256") != batch["continuation_after"]
     ):
         raise ValueError("No unattempted row in this interrupted placement")
     if (
@@ -201,6 +202,10 @@ def demo_group(batch, lock):
     rows = [r for r in lock["order"] if (r["split"], r["slot"]) == (split, slot)]
     if len(rows) != (8 if split == "train" else 4):
         raise ValueError("Unexpected size")
+    if after_stop and name == "dev-B":
+        if [r["station"] for r in rows] != ["D19", "D20", "D21", "D22"]:
+            raise ValueError("Different order after D20")
+        return rows[2:]
     if after_stop:
         if rows[-2]["station"] != "D14" or rows[-1]["station"] != "D16":
             raise ValueError("Different order after D14")
@@ -459,6 +464,18 @@ V15_READS = {
 
 def check_start_read(raw, settings, batch, row):
     """Only a named, authorized manual placement can depart from the post-return interval."""
+    if _is_demo(batch) and batch.get("continuation_after") == D20_OBSERVATION:
+        if (
+            row not in demo_order()[20:22]
+            or batch["order"] != demo_order()[20:22]
+            or batch["demo_group"] != "dev-B"
+            or batch["fixed_slot"] != "B"
+            or batch["new_physical_setup"] is not False
+            or batch["initial_range"] != [-253.0, -251.0]
+            or raw.get("phase_seconds") != [1.5]
+        ):
+            raise ValueError("No retry or different start after D20")
+        return check_return_read(raw, settings, ending=True)
     if _is_demo(batch) and "continuation_after" in batch:
         if (
             batch["continuation_after"] != D14_OBSERVATION

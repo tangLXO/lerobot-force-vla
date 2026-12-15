@@ -27,6 +27,7 @@ from fv04_unload import rehearse_returns, verify_fixtures
 from lerobot.force_student.fv04_station import (
     D02_READ,
     D14_OBSERVATION,
+    D20_OBSERVATION,
     DEMO_BLOCKS,
     DEMO_LAW,
     DEMO_PROFILE,
@@ -242,10 +243,77 @@ def stopped_b_read(root):
     return prior
 
 
+def stopped_dev_b(root):
+    """Two original B development visits. The second is an interrupted score with no commanded return."""
+    from fv04_cycles import inspect
+    from fv04_regrasp import handoff
+
+    site = root / "teacher25b/dev-B"
+    p = site / "observation-stopped.json"
+    if sha256_file(p) != D20_OBSERVATION:
+        raise ValueError("Unexpected D20 field observation")
+    note = read(p)
+    batch = read(site / "onsite.json")
+    fault = read(site / "fault.json")
+    rows = demo_group(batch, read(site / "lock.json"))
+    if (
+        not (site / "STOP").is_file()
+        or rows != batch["order"]
+        or fault["row"] != rows[1]
+        or [r["station"] for r in rows] != ["D19", "D20", "D21", "D22"]
+        or batch["previous_sha256"] != sha256_file(previous_batch(root, site, batch))
+        or note["placement_id"] != batch["placement_id"]
+        or not note["unchanged_fixture"]
+        or not note["manual_unload_after_stop"]
+        or not note["normal"]
+        or not note["unloaded"]
+        or note["intervention"] is not False
+        or {f.name for f in site.glob("D??")} != {"D19", "D20"}
+        or any((site / f).exists() for f in ("completed.json", "D20/reviewed.json", "D20/opening-01"))
+        or any(sha256_file(site / f) != v for f, v in note["evidence"].items())
+        or digest(batch) != read(site / "running.json")["scope"]
+    ):
+        raise ValueError("Different original D20 ledger")
+    prior = inspect(root, site, rows[0], batch)
+    d = site / "D20"
+    fields = window_checks(
+        root, d / "physical-01", "B", 3.0, "fixed", 1, physical=True, development="demonstration"
+    )
+    evidence = {
+        "batch": batch["authority_id"],
+        "checked_ns": fault["when"],
+        "machine_verified": False,
+        "closed_sha256": sha256_file(d / "closed.json"),
+    }
+    fields.update(handoff(d, rows[1], batch, interrupted_hold=evidence))
+    if (
+        not prior["passed"]
+        or fields["complete"]
+        or fields["passed"]
+        or fields["accepted"] != fields["ip_verified"]
+        or fields["accepted"] != 149
+        or fields["run_uid"] == prior["run_uid"]
+        or fields["coverage"] >= 0.1
+    ):
+        raise ValueError("Unexpected control or scoring evidence")
+    return p, batch, fields
+
+
 def previous_batch(root, base, batch):
     """A completed and separately observed placement is needed before changing bottle or split."""
     group = batch["demo_group"]
     i = DEMO_BLOCKS.index(group)
+    if base.parent == root / "teacher25c":
+        observation, old, _ = stopped_dev_b(root)
+        if (
+            group != "dev-B"
+            or old["placement_id"] != batch["placement_id"]
+            or batch.get("continuation_after") != D20_OBSERVATION
+            or batch["authority_id"] == old["authority_id"]
+            or batch["new_physical_setup"] is not False
+        ):
+            raise ValueError("Unapproved restart after D20")
+        return observation
     if not i and base.parent == root / "teacher25r":
         p, old, _ = interrupted_a(root)
         if (
@@ -299,9 +367,10 @@ def verify_demo(desktop, root, frozen, base):
     lock = read(frozen / "lock.json")
     rows = demo_group(batch, lock)
     if (
-        batch["demo_group"] == "train-A"
-        or base != root / "teacher25b" / batch["demo_group"]
-        or frozen != root / "teacher25b" / "frozen"
+        batch["demo_group"] != "dev-B"
+        or [r["station"] for r in rows] != ["D21", "D22"]
+        or base != root / "teacher25c" / batch["demo_group"]
+        or frozen != root / "teacher25c" / "frozen"
         or batch["order"] != rows
         or batch["code"] != lock["code"]
         or lock != frozen_table()
@@ -383,11 +452,11 @@ def main():
     root = ROOT / "outputs/fv04"
     if args.mode == "supervise" and __name__ == "__main__":
         p.error("Start with fv04_teacher_entry.py to isolate Windows acquisition imports")
-    frozen = root / "teacher25b/frozen"
+    frozen = root / "teacher25c/frozen"
     desktop = args.desktop.resolve()
     torch.set_num_threads(1)
     if args.mode == "prepare":
-        stopped_b_read(root)
+        stopped_dev_b(root)
         prepare(desktop, root, frozen)
     elif args.mode == "check":
         validate_fixtures(desktop, root, frozen)

@@ -216,3 +216,33 @@ def test_approved_d02_start_applies_only_to_first_read(prog, tmp_path):
     data["raw_force"][0]["values"]["right.normal_force"] = 0.11
     with pytest.raises(ValueError):
         s.check_start_read(data, "fixture", batch, rows[0])
+
+
+def test_dev_b_after_interruption_cannot_repeat_or_change_initial_state(prog, tmp_path):
+    lock, batch = fixture(prog, tmp_path, "dev-B")
+    batch.update(
+        continuation_after=s.D20_OBSERVATION,
+        previous_sha256=s.D20_OBSERVATION,
+        new_physical_setup=False,
+        initial_range=[-253.0, -251.0],
+    )
+    batch["order"] = s.demo_group(batch, lock)
+    assert [r["station"] for r in batch["order"]] == ["D21", "D22"]
+    for q in s.demo_order()[18:20]:
+        with pytest.raises(ValueError):
+            s.check_start_read(extended_read(), "fixture", batch, q)
+    for row in batch["order"]:
+        x = extended_read()
+        s.check_start_read(x, "fixture", batch, row)
+        x["angle_batches"][0]["feedback"][-1]["position_deg"] = -250.0
+        with pytest.raises(ValueError):
+            s.check_start_read(x, "fixture", batch, row)
+    for extra in [
+        {"new_physical_setup": True},
+        {"continuation_after": s.D14_OBSERVATION},
+        {"initial_range": list(s.DEMO_START["B"])},
+        {"demo_group": "train-B"},
+        {"previous_sha256": "bad"},
+    ]:
+        with pytest.raises(ValueError):
+            s.demo_group({**batch, **extra}, lock)
