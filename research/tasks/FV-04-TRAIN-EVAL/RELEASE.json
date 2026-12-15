@@ -1,0 +1,1409 @@
+{
+  "registration_commit": "56715aafbccfbdb3e65649c23cb92bff4976d026",
+  "schema": "fv04.frozen/1",
+  "session_id": "fv04-20261215-a",
+  "manifest_sha256_lf": "5b35d32d21a8cb176b65adf8cb8d3f80de41977bd3023ac3a913b47806dda36d",
+  "expanded_sha256": "c8b8637a5d421eeb5accd1d8137506dea354be18ad3e36a80ee4ccd020bc7daf",
+  "stage9a_definition": "7a898508656eac04d3ae18df38d0e795792cd4411ab2c3dae548c1d2e71f8800",
+  "files_sha256_lf": {
+    "examples/force_student/fv04_locked.py": "8b485d52ead742c9b8fd1435dba5d7e74c2eb8edcb9a8e52b321858f1f495e3d",
+    "examples/force_student/fv04_evaluate.py": "03a789f057628af6cadbf50662b16858bfaf37f252c6d3ecd71eba425933eb31",
+    "examples/force_student/fv04_bench.py": "77b70dc0f297e472ac3c58ff96884920f82ecc230e1ede44ab01575be472c13f",
+    "examples/force_student/stage9a_benchmark.py": "4a3f58eb4bbead30ada41a6027c6800ef253d0e81edb93508450f4a41f04db0c",
+    "examples/force_student/stage8_feedback.py": "2116b4a881fb79ccf91db5cf580881341347e71fa88ee3144d18cace1ef7473c",
+    "examples/force_student/stage8_feedback_protocol.py": "79989c00b1905b49f3ae2904ec0a351310cca0aaab86e061c6621037c1e1ee9c",
+    "examples/force_student/stage7_contact.py": "bd96d81ef82fbcd6cb59756192750a691858a72c7079856275ac3f2db5dac7f3",
+    "examples/force_student/fv04_train.py": "3deedb4621dd440cfe72c85b107273c31372507e74983374f27d13a03ca2e255",
+    "examples/force_student/fv04_data.py": "cbf1f235b51743f03f08c934834f41ac1924747217307d47da32ebb1876b8c8b",
+    "src/lerobot/force_student/fv04.py": "404c686794f3a0c6901c40ffa865c038bbc798ffa002e0de0a89980e1e76b8ae",
+    "src/lerobot/force_student/model.py": "d9d7b24ec8a40571c3bb2563c2158af9bd8fff27f527864f09df0830d900b9d0",
+    "src/lerobot/force_student/contact_simulation.py": "9ea7ded1f9e83899bf20026c45074614e503c19b325096e69c8a7a0e4dd9c8a3",
+    "src/lerobot/force_student/multiscale_feedback.py": "a4f8e2555cd2e66a03ba4745485d75b56b121d174b08ebc3abfb95a5045e4511",
+    "src/lerobot/force_student/contact_response.py": "1c990db3d3cc253583993609eff2a6edfd03770a60777a6407e3b203dc29f746",
+    "src/lerobot/force_student/causal.py": "15229a2b5658d4cffcbd7f170b7daccf7e163c8f6a95e7f458b88087f822e252",
+    "src/lerobot/force_student/pilot_data.py": "ea5a77c1f7f9acbddf4d372cb8265c47a32e34188a90e5122b025ca0bddd035e",
+    "outputs/b601_stage9a/protocol.json": "8b1ae086cae7c30936fc81dd0510b6c95a5e90279df69a891be61e9a96f94915",
+    "outputs/b601_stage8_algorithm/closed_loop/tuned_gains.json": "d5c4d29988948e4ed9bcde8ac382f61bb912e4b1e9b386a42a3153a0d85e741d",
+    "outputs/b601_contact_dynamics_pilot/prediction_config_decision_timing.json": "c43c0fa4991589fac2a35b8e68b47a013fa51bc76ee55efb716ffaaffb289b5f",
+    "research/tasks/FV-04-TRAIN-EVAL/PROTOCOL.md": "304b00871f2753fd424e8dd2bc3c878ae32a94c5f75375e6f8d0c29ff897997f",
+    "research/tasks/FV-04-TRAIN-EVAL/locked.json": "5b35d32d21a8cb176b65adf8cb8d3f80de41977bd3023ac3a913b47806dda36d"
+  },
+  "n_scenarios": 960,
+  "sources": {
+    "sim": "236fabac9ed0273c338b95697d2d2d8dbded8464172d58c0f1aaaf437d37af23",
+    "recovery": "561bd79d8850c4c29496131781aaeaeefce5974ab1539575ca17f007f4a4746d",
+    "adaptive": "8719647efdf40fb8ab25cd7868d7b077b9fcaa1d5aae0eebe3f6d3e30beda9a5",
+    "family": "92f28b6a245d4052d59ae83cd79bc7fabbefe99e5251f6e0a6d4d89a13743418"
+  },
+  "classics": {
+    "parameters": {
+      "fixed": [
+        1.25,
+        36.0
+      ],
+      "adaptive": [
+        1.25,
+        36.0
+      ],
+      "multiplier_bounds": [
+        0.5,
+        1.5
+      ],
+      "expiry_ms": 500,
+      "calibration": {
+        "reference_N_per_deg": 0.39321935176849365,
+        "by_train_profile": {
+          "train_soft1": {
+            "valid_ticks": 22,
+            "median_N_per_deg": 0.1883040815591812
+          },
+          "train_soft2": {
+            "valid_ticks": 15,
+            "median_N_per_deg": 0.2821529507637024
+          },
+          "train_firm1": {
+            "valid_ticks": 10,
+            "median_N_per_deg": 0.5042857527732849
+          },
+          "train_firm2": {
+            "valid_ticks": 8,
+            "median_N_per_deg": 0.8099102973937988
+          }
+        }
+      }
+    },
+    "sha256": {
+      "fixed/winner.json": "cbd3c4df4877dff6ec92d231787eb345caf66ddb05c19ae2ffd7cb4de11c63db",
+      "fixed/trials.csv": "cdd5013876f3ede01c9bc0706517b8587f1cfa59dcdc0b0bf3d6ca2b4e190ac4",
+      "adaptive_grid.csv": "74e8d48d05ff782185e1bc99eaa2ca0085af2b4a2d37abd546de9b2a490959c5",
+      "classics.json": "81e8d5817c5eb984554236ee2afc4e0e7b251b441d0c63902c1bb9ca932bd764"
+    }
+  },
+  "selection": "best by development only. Primary original main/sim seeds 42-44. Matched v2 shared/sim and training coverage repair shared/recovery reported alongside. All other contrasts, including 45-46, are sensitivity checks. No within-seed model switching. No interventions or post-holdout tuning.",
+  "learned_candidate": "MLP-Summary (main/sim, 42, 43, 44; mirrored by shared/sim)",
+  "estimand": "History-Summary, Late-Early, Summary-adaptive. First stops and coverage, then fixed-horizon measured MAE including 12 N for each missing decision. Preserve distinct model seeds and pair by trial. Average within contact then resample the 16 whole contacts with replacement, 20000 replicates, RNG 20261215.",
+  "policies": [
+    {
+      "experiment": "classics",
+      "source": "none",
+      "method": "fixed",
+      "seed": null,
+      "origin": "81e8d5817c5eb984554236ee2afc4e0e7b251b441d0c63902c1bb9ca932bd764"
+    },
+    {
+      "experiment": "classics",
+      "source": "none",
+      "method": "adaptive",
+      "seed": null,
+      "origin": "81e8d5817c5eb984554236ee2afc4e0e7b251b441d0c63902c1bb9ca932bd764"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "5501f7869a00704488aeed5826a5fabe4430ed1b"
+      ],
+      "epoch": 20,
+      "origin": "8ae16a8e8befc9c2b705a88d3cc6c19034e6cded294b3f3f75f8a2aed8753bf6",
+      "model_sha256": "98668d81c452882df77cdd4250175a23d5160dbee22f5107a749fdb56889e1ee"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 15,
+      "origin": "284952bb3b2ff7091472b2df8ee94b36fe5d85b675d56b25c0c0c1bca0519f12",
+      "model_sha256": "3c06730f586e7d03a14b1be08c0c57abdf04e62abfebb08a68401895b5d2b9af"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 10,
+      "origin": "3e883dad0ee5c9c5790a10cfc2a32a7de1c4acfa51bcbb06994bb165cfe6b2d5",
+      "model_sha256": "56eb38d095fdb57e6784841b59828ca906c4689ccbb845e91a380729268851d5"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 45,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 10,
+      "origin": "3b0194d37093e91c520e13f2dfa05b2d0f6fcc849edecf907d9083e7ee4d75d9",
+      "model_sha256": "6a966c269fdc39d9adce226de4ca007c6987f36b745e1b1e85a93d8ea3892455"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 46,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 15,
+      "origin": "b1243995380043e0c64ba5e0e5fc86829c12ff8676ca671fe03a169fb0b69535",
+      "model_sha256": "899164b1cd3e71d6f5755d788b5cd0fee2443a22d6bf2421ab07f74a478a26d6"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "5501f7869a00704488aeed5826a5fabe4430ed1b"
+      ],
+      "epoch": 90,
+      "origin": "1e356eec933c06dead6b623903c18d1bbdf4e89ace73cdda7803b37d598e81f4",
+      "model_sha256": "8433508658f687685f1d66998fe7fa790952987f4ce9c5a52e2813c94f4dfadc"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 95,
+      "origin": "61908f259f0c5dbcb055b88b1aec1912b89a59ca93f3d364be38908612db5f4d",
+      "model_sha256": "a8d7be6f3899fbfc1a58979f2043396a3018d21d79e2f2956d835f9adc892dca"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 75,
+      "origin": "fdd9972ef1e42c679bca1558739da2b105451c571a82e9b15ea5908a96f0370c",
+      "model_sha256": "911bc705363a75b48e880888830ff9da0d05a131f78663279d5b14559f36aba8"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 45,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 80,
+      "origin": "4e9c893e19181fe83f5be3dcfabb385ef1b84e18e19e14a9c93a4fe558029da5",
+      "model_sha256": "603c470f2518a0dd74d326d7739861ddd88cf41ae57f93d22f1cd79208d86dbd"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 46,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "bdeff5cab30b22a331c6e691156b3d68cf2cba279acaac47011e1335de8a0c0d",
+      "model_sha256": "b3415ced9112c70000d44dcd24c08107b9b492800a39a71cda45211e03424f70"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "5501f7869a00704488aeed5826a5fabe4430ed1b"
+      ],
+      "epoch": 75,
+      "origin": "bd464a223122227ffcf8ab92b5e30534b7041e9e1f47f760c22234a15f8dd39e",
+      "model_sha256": "c927b5e73eb54c0920cc8bf511ef85c1e7a9fe05648ee438d7c2452d2536128e"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 20,
+      "origin": "b7d1e2a36b9aa46306f478b2f83b602b31dbd8fa5a5b030d5052e6b5e02db5d0",
+      "model_sha256": "813f9ab0d4332045ac2470dbb23e711dfcb24c697d8f4a3255aabe416488346f"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 65,
+      "origin": "ab4bcddce063c28bed8ec14e4e275fc39e6b7ba908733092c1ffbe0cacd67e54",
+      "model_sha256": "a216f1ce6c0b697bfad03064629e7519a1a3127861cd8c942b58c25bac5179e3"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 45,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 35,
+      "origin": "6885cc237a13b5d2143f7c6d7bb023324f8f730275987504dfae695808484173",
+      "model_sha256": "9e454b8ea96c3f74009bc568e5ad9b89c18d5102f3c9fa73aa82fa4d86a7e36c"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 46,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "494ed0f9f3de37db30842242e674f9f879602f8feb4ada5c7065c1d851d73436",
+      "model_sha256": "190d9168e05eb4f0f8433df1237d475a8521998a52b8e3f39e1031e6a4b71ece"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "5501f7869a00704488aeed5826a5fabe4430ed1b"
+      ],
+      "epoch": 80,
+      "origin": "1342d2c69b13d432e06c779f7120ce658de1c4b4fddffac62d444a4cdb6150d0",
+      "model_sha256": "1d11c0a7662eb4af3d16558ec77860fa40739203894f7a02c7f36099d7de3c03"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 70,
+      "origin": "7d4c1105ddde5572969eb228623cc8d1013fc74d599dba68404ede201a39dbc6",
+      "model_sha256": "3f09e7e3f51bfc0100beb9e5e80e91a110ee6abfeb9333b6a0d74d72624da105"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "12a93246a8620a2b85de30ed959040a8f74a6fa1fb2fc31dc79905b108cfbd26",
+      "model_sha256": "6669a292fca527c5d0ecb86975d7965b451893d9ab1ce27763e4adad10e997ed"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 45,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "3cfd0870c0c22456df4f0bfdc249a9e484ea5537c34fca004a83385e46999a8f",
+      "model_sha256": "8bd11cdb9448008291c9d393fe02c59395282559303114b83d59760ac903f30f"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 46,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "894851b0c0175a65621c18c1a68036b682f7eed60c488301c14e02c129ff314a",
+      "model_sha256": "748da8ddd79d32152d06a5f52bfee51550b1d72c0a92fd0cf5f7580a545e1382"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "5501f7869a00704488aeed5826a5fabe4430ed1b"
+      ],
+      "epoch": 105,
+      "origin": "397074d5ddd84e24d74d8f132cbff8e85fbeb2dfa4210ad05cda4c5e3556e2db",
+      "model_sha256": "bae447e494745f57c4053ea6cc755c9ccddd590bd83de82b7a32aec5f91c2e8c"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 65,
+      "origin": "28a5a740f889127ffee08c0c5c7e0126d302da204284afbbadb0ceb45dd68613",
+      "model_sha256": "7113b28a16e753598fe9e406a2ed26f61a4fcea75ecc456bfb8dfc2409ace84f"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 110,
+      "origin": "bf8c6f7b7ea279989ba9e0e9a7a635d148cad9b7afa02fda8f74ec96e343d1fb",
+      "model_sha256": "65608ebe6434a68f05527008c0a0e65b12af6d8ca402d08ea01e772cfcc62521"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 45,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "688744ff6217de18dff3cbe0343ee5c0d9f3fb5b65896054df672a1d19e5faf9",
+      "model_sha256": "a452ad769ea1d7d7877bf3dd64b22ce0a8a26dca0ad6c8fdc7021cb27a268e0c"
+    },
+    {
+      "experiment": "main",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 46,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 55,
+      "origin": "90ea4c28ac80d54e4131530123ed189a25f73201c2c8240383f3b8c249ff50a0",
+      "model_sha256": "50d34fadc086501bd37747a54a071294305e3791b8ad907bf820fd392948d410"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 20,
+      "origin": "b33a5f93fbe4186ef9bcd486a7596c7367e69c4a0cc904dc9ec70b833e86b83e",
+      "model_sha256": "9c3a927bc56d86ebeb5db82d3cd86c000b1017218bfdc7a4b03fef078a145b8f"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 15,
+      "origin": "698d138b2a2fb5d6af50bcda85cf81ba13628594ed2a599f04533261a56af40d",
+      "model_sha256": "a4ad1a900c2e879ef555b1888db7b7d0b6992a7c4e1e419d1c5ed81f80873dfa"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 10,
+      "origin": "c7f3f48c7c12538daa7ca88f35eda51a822cffc2f2afd3b463713c4834e9150c",
+      "model_sha256": "77c0bf5744d6a289a4f19c5830f7ce59a1c43a8c2df04ef40b15d6f9390087eb"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 90,
+      "origin": "b09eaef916e9a893949356a619c8ba034d5f5baf749de68d828e37c9846e6dd5",
+      "model_sha256": "fd6c18ee8233e5719140dc641c3a7054da04a4bd89a82d04ec311ac7a668b4b5"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 95,
+      "origin": "ba4316d1ae51014e1f7b46c6ac27cabc0abd6902c44740526d88781316e3528a",
+      "model_sha256": "18412dd075258cd9241f7df2066a7e2191280acc44af18f69efd8af92bb61dad"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 75,
+      "origin": "3b302c7c423f81f43742bdba07a0a6c416a1c2638aac675742f42f3caa8002b7",
+      "model_sha256": "66c66736d650e638f7289e29053b6f148ee810702128d241bde2f1b9ea170df1"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 90,
+      "origin": "a5f1809e49e268caa81ecae6743d99d8c4778722f3fd959b5a6aa8953ab8089e",
+      "model_sha256": "6d78ba5406bd61fe232e7412bf389c1b2ac464b9418bb2719f6fe51bc83043b5"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 20,
+      "origin": "8833a43ec4d4822aa01e4119347d53de7b3706128e1a1b2a17541cbcf8a9bfbb",
+      "model_sha256": "66917d4a8ac53f9f42bd45db20366db1535efa66127b656fc93b12c9f6f8c297"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 85,
+      "origin": "9e8854aa5d4c22e035476e7b35888c062af7f6435fcdbde3c00ee2cf5c83cb1d",
+      "model_sha256": "bce3200797158a68273cbf00af4c44d9b00e65d1d257ed5ed04bfed164b055aa"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 115,
+      "origin": "31f2128e2e367caca457d5595f9b08643b7b5ac461298dbe85b4d81e5f254d9d",
+      "model_sha256": "0adea81fdcc74be4de352aa967c8bddbc4d86ec0d9fd34b55ac9640e11b16762"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 45,
+      "origin": "ef4f71c84f105edcf6e8f21bde9d72e55f74fb1a389315b04d6d4c5a9e236027",
+      "model_sha256": "c375d654054904aa09ef160bc6f7112837e8110a3eb60d14cee0345eccc57aff"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 90,
+      "origin": "98ad3e880fdf37d2caf2db10b9eebfd86680dd3bf85416260319df161b75b853",
+      "model_sha256": "52fe3a12da3120ea6c918cc4023a1100581a39374a8fe88379dc763e770f2ff0"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 105,
+      "origin": "e024172df817618f285e93da02c21fbec8073f187fe58fb023e3bc87a29b5429",
+      "model_sha256": "052f5993cbb485be1c007a07a7b01f74232c80274280dd579cf7cb40e0f99f7d"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 65,
+      "origin": "97b4fabcf53212614562082cf8cac0019cc33c84f07c5cf6eb1f47f1a8d6d34d",
+      "model_sha256": "b2ff725941ff00ba71e715dd2f30cb24dc50939cb9f2e7bdc00ca900a09515b1"
+    },
+    {
+      "experiment": "shared",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 95,
+      "origin": "4b38bb4d76f31b185d1c0bfd64b6e6a8a40d18cfd0410d233b49fc602fec3d5e",
+      "model_sha256": "ebf30ab335fe41df4404161645193dcd82525a72707d3dedc9fa0cb36b16c4df"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 105,
+      "origin": "2cad9dd424fbc27fb4852b077053ddc64154285f6f646ccc1cdd18c9d7a222d0",
+      "model_sha256": "aca17ad0f452e36bdad996f0d63f5faf7cf18bc1e0e402175eb7f81e73599210"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 5,
+      "origin": "f1a93b342f32fb4d39bca73efed0b43c12b998431c3c4b0800ffcede6736298b",
+      "model_sha256": "34eddb1fdbfca11f8acae8b8d8b0d19dfcfea735a26f1cf547b661ea1ef290ed"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 5,
+      "origin": "642e02fb5aa6b8f6f0a25a0e8ac0f621bdc0a5ff62eb27e0b191855f6534dd7a",
+      "model_sha256": "b877a5e82ec41bef210febfacb13f8e9043bb3043b71cdebc8512d8b61d66841"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 20,
+      "origin": "80b60969631bd7f6b435ddb0f354c595c37f7dcd71dff382a0f3c6b4d4395fb7",
+      "model_sha256": "21b04bc994667a870995fac09f96f18a0366856e3227151ac06cc05de0847a2f"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "4a7b45af577b7dc8b7248e7f6256e2bdb3113546b96d66289bb529f607edc3f5",
+      "model_sha256": "4bf2b234b33208d0bc11eb1731f40bab0a1ede47f4a3c0857381c81297a8f8bb"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "aba139984536c146e1a06d1ba9984f617259ab245264d5fca3ad063c4aafa54f",
+      "model_sha256": "a390a750a0563f6ee5af213e22abce111d51f0a86bd9bdbd17c3528b78c19d81"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 65,
+      "origin": "bf85c9e5a3e522f110be6e5fb86ff417b2a624304d309a11523fa969c4e96630",
+      "model_sha256": "35603498062ebd118528ab7cbfb3065978b897bf59320ef5d22d1b2baf1b9722"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "0985b8d72cb51b0e4e62579153da52d5fec0212d00480090b493c961a8b2b298",
+      "model_sha256": "3d9a6fe2ddf586cfea6b5b012f2ea6f587c981b4a5f3c712152a016228722950"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 45,
+      "origin": "5ae0b4f7efe1b5e7b0f00153f53d0ec8b0cd796250a2b289290243f036e2473e",
+      "model_sha256": "a38798043a0a5f1e4bebf11ba337021a8b9754ea498496d34093394db3afb6c0"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 25,
+      "origin": "854825f2760125ecbb6233e6cff6d3deeb0502da2fc0e00ca61f2bb34606fef2",
+      "model_sha256": "fc047803eda8ace3853abbba7e1379de888be93124df99bfee46bb3788989bee"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "873d4252092af20f93cacb0796e222cb06473b26ad7875b86a74cddbef7a4bcb",
+      "model_sha256": "1875723c5cd63221b2e1820fe1bca52c53b3e9c66c63e060af87aab006bdc7e8"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "8e871906b6f520dc2714ffc08bd0c43173a9e2690e32c3d4ab98403777eeba64",
+      "model_sha256": "f4b7c701deddc37cb27320a1784bbd9ca81c881fdf286db8943c6f636d0c5fe8"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 85,
+      "origin": "df151c4faeb712363700bf34deabf9cd3cb1af25f4f1eaab7c631a047f8a952d",
+      "model_sha256": "9fc5cddd0e696ea68b5e3eb478d3adf53138c9fdb8bd1a8c1cc674ddd3a9e800"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 90,
+      "origin": "298b9758f2899c59d428645c5a7e1773dca56dd99369a6e3727f3ea1c87ecf4e",
+      "model_sha256": "620e1e39ac2d787e78e6b6e61ccec49923b175ecdbf20d8585d5e3f1bbbcc116"
+    },
+    {
+      "experiment": "balanced",
+      "source": "sim",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "bd8a6aaad4231544c319475f3297d5f7c6b15499"
+      ],
+      "epoch": 30,
+      "origin": "62a5aa8ae2583dd9a493686839bcbb2366838b51790a317e86653fb5840c5404",
+      "model_sha256": "1ad8e0ef987f66d4a800e7593f198927cb809a934c97a14c3a2e062713441589"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 45,
+      "origin": "99684adcd602ef329764afa74234c97c4a10a79aef39073ff13444b29b740102",
+      "model_sha256": "67b7e408deff39c4ebe0b7c156826fb052d1c953c1e65de6100c0fcc887e2fe0"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 15,
+      "origin": "588abdf86208cc09189798a964c31140166985f509a63042e5bf8382ee55818b",
+      "model_sha256": "5f7d7d104e249ed4c94d133a9689a88e2aeea5621e00ad33950564ba23965bf9"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 80,
+      "origin": "c3cfb7a72a837f95e2da2144f2eeaf9aa0357984b7a8558a4a9491c461c0c7c4",
+      "model_sha256": "26bbc7ef354c54a1450267c8459741caf204e39b2ae8558b58fbd8db12b2db09"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 40,
+      "origin": "d5415b10b07160c3ce46cce41a59e53d661629c65bb7ba58a910dde66347b3e4",
+      "model_sha256": "88ece4341e7af625a6fdd76db311d39fce24ced9a95b9545e3dbc29368cd9cfd"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 95,
+      "origin": "31e33987a3d1505942eca9079f45af33d30f63f91fe2ea9f8a6d8114ea316aa0",
+      "model_sha256": "2d87b6a9e58b4dc8dee068378185fd55f1eff928a88c8b508a82235de269a0ee"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 115,
+      "origin": "962c1f615f79a05c1ba65a39f51aa27f33dcfcbbcac76e4039498e07e3d456ad",
+      "model_sha256": "0f18d61b239ea7a21c3088d0a5b11dca761cc30db2457f2d3973fe4c00d736c3"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 95,
+      "origin": "a03264e8ea64dd9cdea0b3b30aee7a2ae0e12da3f355800c2f041912a54d2600",
+      "model_sha256": "8d15bc2bd23fc42125e1f0be37ee4b4b69e2f0e17c25ee13dfcf46f32a6cb80b"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 20,
+      "origin": "784562350c786cb485ef7c74961d88cbd66bd414bc3beeeaff24abe0a837e7ed",
+      "model_sha256": "709ca0ca583a232c7aae6f24378a2663902040b842daa6ec145ea512272e90b5"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 75,
+      "origin": "c8b7ca81a8518ee058a0912804902b11af4926ce4558b4317b20ebcb378f729b",
+      "model_sha256": "67cfd93cd846d9fc2091d04f967aba0f23d745c93e1c7be582f79d33ac0ac0fc"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 65,
+      "origin": "ed62a85319d170e68fd48f798461b4b607573f673d26ed3c06c2255aafbd2980",
+      "model_sha256": "79686087186ac1b92625c43c970ac8df1e5a50c93668e29b07808a7da8177d7f"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 45,
+      "origin": "d22acb4a0a991cbd96c775f2f1ad37b30ec950a459b0f0b5fef4dc5f9403190a",
+      "model_sha256": "20539541bb28f616c7d697959d3f77f1dddd019bb7c75f3ba49950fdc11dcc36"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 20,
+      "origin": "80a6437544f42005bcd6c067e684e7983d30b20de32dcf21659a57fd3a85abd8",
+      "model_sha256": "ca441b4958060f8246e1835c054f61fc3c20b1723f7486d896b75a82509d902d"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 75,
+      "origin": "812f264438b926e4d0529dd2e873c114b7054f8f3b90d823c05b8c8fbebb7bf9",
+      "model_sha256": "8ffd8bf35b17a43b298e6904c7d6b0b8e909fbda5e9045a96b3380877a3dff88"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 45,
+      "origin": "7ffd0435372fda11c5c2b5105af49ba89b43dbb0de7a3601ba5beba70ff4dcd8",
+      "model_sha256": "9302bf8283fbe1c5a7a7bca5634a6c4698a9d20194c80c6f3d9dfe51c758482d"
+    },
+    {
+      "experiment": "shared",
+      "source": "recovery",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "4d220442e3b11fae28617dc128c8652a4caa0b29"
+      ],
+      "epoch": 90,
+      "origin": "0e6d7f4f5a3ed81a3b0b32f872391a73e0f11038c03a0326698650ea2b1cc063",
+      "model_sha256": "d70c1a35cd1a27e839e1eea6e9e5be9fc2dc6b0ed968e6e672f41e18d1f91900"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 40,
+      "origin": "d1253cbdc1e21170f62e00f0446cdbf0b5fe71d08147b0aca239d12175074175",
+      "model_sha256": "ddd3fc29eb4585bdb20bb89b71b6a0d6c3fd90323d3804268dc1cc0dc4b33a5e"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 25,
+      "origin": "933c55425e178a1e770c279268d341aa1663b66e8e55c446cb830b5e445690fc",
+      "model_sha256": "bfa8eb1793edeca2dbb594eebb076c33b08b551f114e4848c5753f9942609b04"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 25,
+      "origin": "49bd1f42607d9c6e33b8a1b2646d115df534510dfe65599042573a3db9935cda",
+      "model_sha256": "b8ecf44dfc52e1116dafb572c2ebd63078a62516df18307eafcbea56b2b6fc05"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 30,
+      "origin": "688254a6bb66b6a5f8f82ba5ceac59f09a33a49d394b5fcd5cc796ae253a565c",
+      "model_sha256": "44e5cb729997a0b09f569c95fa2ddb49f5daf4a712b6cbf98d253ff499af97b0"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 145,
+      "origin": "6f074ac5dd7539e19f2b9b39f06790ee6df59b1916f3dd09427c10e57629156a",
+      "model_sha256": "09cee257022438c9f9f9cde8beb4e61f3ad192331e8492443ff0d3d9571a30e5"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 70,
+      "origin": "f639cacbeea156a43caf5989343ad1545af466f824db174583760e837fe7cfcd",
+      "model_sha256": "d44bcafe9322cb43f60af46904503434f0a146bb6e6e8a323d6dad0576ad5c08"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 90,
+      "origin": "a3a9c8bf5fa1197b958318f054a078b7de3b1557926ebfad23d5e09e14633629",
+      "model_sha256": "19e244e4e07d43c40938962ea08c4af19c3097118dfc7b569cc9f46fd26c6d0d"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 95,
+      "origin": "3694e256f8a35bdfa4aa3bf4ed7932f8a6c312d20727272d2b31c7d1d3e60f12",
+      "model_sha256": "67930ed6e05fa68c8ebc44e3764137c99963f317a905d66cc424ae72839ef3bf"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 75,
+      "origin": "7e7d062c5cf728e07256875f168cc9907b6a4393da7af06781f4b5b0cf1d42ff",
+      "model_sha256": "0408a58ed3afe3de946c1a4853c09f54b962b0810a04d3d747de8705fc94efc9"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 65,
+      "origin": "d0081d171f55aa51d521e2d5c7cb37eda36b1061e72d7495b923881497d8168f",
+      "model_sha256": "54ea51a1baccd7c99ed73b91bc0eaa29dc453cb4449d14c06ad853129b879330"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 40,
+      "origin": "67587171a21aa4a827ee4eee5d5f9b60a4943e17437bfd597fdf2755fc4e4eaa",
+      "model_sha256": "82ac5740dba95d02f62517738806969ba3018c082cd7cde109378d8d45202ad7"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 70,
+      "origin": "3adb2e23d341f5f526463c3c04e2a11790a89a210c95ae8a54edccf86e6414c4",
+      "model_sha256": "367ca0074536d36d5386ab3fee1e9f2337d79218beffa16f606e00535f912cb4"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 40,
+      "origin": "e506b3638823a44f18774db3caf7956e7d41058aca63e7d881a2ae77a41ff839",
+      "model_sha256": "a992bef435e64e3ef4683b2ccf2c48ae280cc64b486a753212994fde14b17093"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 45,
+      "origin": "30ada682c112c4cdd05fea2df9bfb58d41c94fd9743f23c14fc796c9b9e19b9a",
+      "model_sha256": "adeadad56eba979848e83fc7cab6060960efe110c043dff4850780e46fa9bc52"
+    },
+    {
+      "experiment": "shared",
+      "source": "adaptive",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 70,
+      "origin": "cb6d767e1cfa0f9293a1d35b6910c9b09b514f35d3aac226cd4d1326a316b674",
+      "model_sha256": "0f46a779d1757c0b9c6e18007098ebab2685fb42472a0784f8aa6b76057e5e0f"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Current",
+      "seed": 42,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 30,
+      "origin": "7e31225706373534cff7def9eb67b32c24a1606b3ec5380de020816e44d30aa6",
+      "model_sha256": "959d976bda7f46366d70313dc67383a4a1c69a15ea1b2ebf1d5b1bf21782b39a"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Current",
+      "seed": 43,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 25,
+      "origin": "2bb2eda1fe3cf9533fc91577198b249d2531157442832b9abe0d9a6af3bdfc72",
+      "model_sha256": "61e38bbd7e26f79c0bb838eac4a4407e4cf6fec79fd845053780715dfac849fb"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Current",
+      "seed": 44,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 25,
+      "origin": "c443da4d8d789a85cfae6913db5fa1cf85190892fa12915def53b77c71fc7c0f",
+      "model_sha256": "8c71b834d80c5046c7027ec17bdba429b769910a28a2468d02bbc55f0ac65c38"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Summary",
+      "seed": 42,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 70,
+      "origin": "cebb746627e37aed061a3a8bd98971764f0e44a48e0bf98d4c0dc2ca07e4196a",
+      "model_sha256": "98fc410d6f38c2268d6ec51a04d36004755c754b36d386cc5864c77f5fa47ad4"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Summary",
+      "seed": 43,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 110,
+      "origin": "778e8ca87900f9c384c96c6abea3a7cc67e118c67ff1ef82d995da71c9ffde2a",
+      "model_sha256": "088aa41a7e8ef1cffcfae3bf9da96a86eb5bb6dcfa73f863843f338bdc51bc0e"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-Summary",
+      "seed": 44,
+      "training": [
+        "79835f7769a104010a97b3cdcab5b3c451f1f13c"
+      ],
+      "epoch": 85,
+      "origin": "64ff61cc31cfd9bb1822a9733026fb37dad3c1c88a65bcce9c3e5004f956499c",
+      "model_sha256": "ce57f6d80628a863e730289278317c5cbbfe4d92e92210219d7d5a169faa871d"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-History",
+      "seed": 42,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 15,
+      "origin": "66d524aefc070fd9d703b4fa5e238f713358f5110f35705e549518a1cb671533",
+      "model_sha256": "6abc2f2ef2209894f38161d32946f7f7629d31851e832405c0ead9eb90bd386b"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-History",
+      "seed": 43,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 75,
+      "origin": "262dfb77c9b02db791f12b855697360996c162366304d3c5a827be7f00724100",
+      "model_sha256": "69e543e80884264d04c82a3890453f353df2e131e222b5dd2551e64ab389744a"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "MLP-History",
+      "seed": 44,
+      "training": [
+        "79835f7769a104010a97b3cdcab5b3c451f1f13c"
+      ],
+      "epoch": 65,
+      "origin": "8810bc7258a806ed06864843e0d344d0e7d183babd1d31a8ff99ba7976394e67",
+      "model_sha256": "9547d26650871d96c3a2b3d578ea36215467a38dee93145f3f551aab3a59663f"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Late",
+      "seed": 42,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 15,
+      "origin": "e17e4493180f621f76e1dd03530202b78da81d76edd6d9ef5fe6cb5724c12c3f",
+      "model_sha256": "6faf94cfc8776fe807369a044479e6a111d7355a3be08fb95881fa6f679ab875"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Late",
+      "seed": 43,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 25,
+      "origin": "c61de256ee1f9d2b5cf1d7f1c16a15df53df08cfabed04d4d62910201c067639",
+      "model_sha256": "49fcb229f732bc737499490e68be27943723e789b334daec990ad628dc45dc42"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Late",
+      "seed": 44,
+      "training": [
+        "79835f7769a104010a97b3cdcab5b3c451f1f13c"
+      ],
+      "epoch": 65,
+      "origin": "8f0b8f1ac9ea41285d3c44ea6573644369f2dff27d5a16f4c38f096c4c015be6",
+      "model_sha256": "7f4bb13338531639966fccee2ccd489ecbf6f0fba11f86b6bd9afa8ed52aae25"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Early",
+      "seed": 42,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 25,
+      "origin": "646e3c0f0ba2acbc9cf2e351c524c61be402041a44495c69278035f624ccd971",
+      "model_sha256": "35efe1e1167c74e37fd1c4274f402a3ba26c8a96d8c7ba7a78e1a9c8d4966c66"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Early",
+      "seed": 43,
+      "training": [
+        "7a82e902e66b8aed24825d662137d05526a0f774"
+      ],
+      "epoch": 55,
+      "origin": "9dc00e23e3521c5231e89f6d81bd77ef89983ee07c6c2e3639b7ee155feadcc0",
+      "model_sha256": "efb68adfa15eb1c16fc6800b969c0864f38d1871907d2a19d7a32a4557618b68"
+    },
+    {
+      "experiment": "shared",
+      "source": "family",
+      "method": "GRU-Early",
+      "seed": 44,
+      "training": [
+        "79835f7769a104010a97b3cdcab5b3c451f1f13c"
+      ],
+      "epoch": 70,
+      "origin": "6fe8d8665a01f243a2c28d3aea07c57f66d05e2abee451b9e6c3ae347dfe134d",
+      "model_sha256": "a306591e86b7dfb6f87fd728e40277702042d079d898bee46f994a8a514dca17"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-Delta",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 45,
+      "origin": "cb74198b2ac0c77c4ccbe5a2d9f28cc6009fac2e4e8a3db47d4e06d14436380c",
+      "model_sha256": "f9569129fa8661d31c8ea306277b16d470ac6434e5d71c8d37cd4813a4ca2358"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-Delta",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 80,
+      "origin": "197064aae6be65a4d2ae39504b87b514c3cdb965d5bba0773fe124742af2f233",
+      "model_sha256": "2cca14c1f7ae86ee0747c651c863db4968f746c39d0797b306ce9ee8e7dea22b"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-Delta",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 120,
+      "origin": "9db70befa69d38e0e48d7572740133aab0e61abc186e62741330d3d0390f6e27",
+      "model_sha256": "499b451c60881735c3b1a50b1c67b633fa2ea9ad2819def04df523fb01634882"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-NoDiff",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 35,
+      "origin": "7f7f44f9476941978539ebd366752d6aa9e18e587722407f7bde533893cbe5bb",
+      "model_sha256": "898eac625ba852d12c4bddb15bbfda4467912344e8d15506c8f46005d95e8349"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-NoDiff",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 135,
+      "origin": "fe28f40ef225635fbed9f6e220f9be8af29f3e1d65a8a1a0154a9e9538c1ef64",
+      "model_sha256": "0ca08d2040654944b69ccb2e5dc36872040276d3d3f33930dd1ac2c3bcbbb8f2"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-NoDiff",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 90,
+      "origin": "9fca2ba6878afee5e029274060fa75ae57d0dc00fcb6c528c680f8ed0eebb374",
+      "model_sha256": "05c9a0a38c39562f7b1799eea974dba3d52f698b955feb0952cde4ea35bc8815"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-HistoryNoDiff",
+      "seed": 42,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 90,
+      "origin": "4b25f1eb9d36b4378c0eb12429d6ccecfcf019bef9b388a625a3345d1abc4bb0",
+      "model_sha256": "a0e70f24c68e922ecbdb9662da92c090f686b4ffa6d5544056370c4cb46b9650"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-HistoryNoDiff",
+      "seed": 43,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 100,
+      "origin": "818f82fe913e8dcf062ab82f5b0d17ca8ac6f618147a9c85684fa48052beb85a",
+      "model_sha256": "312708243fe762d1d655c2811d2da9237bc9ad37e51c709133539d18b8023b50"
+    },
+    {
+      "experiment": "diff",
+      "source": "sim",
+      "method": "MLP-HistoryNoDiff",
+      "seed": 44,
+      "training": [
+        "7a625c9d1ccbaecc76382cc67621bf9b4c4263c6"
+      ],
+      "epoch": 75,
+      "origin": "2253d8e384bb289547ab05826594e144259aaafbc913810e65492f668463f259",
+      "model_sha256": "4d4fc22bec757d283453aa49ad70810b2c5a663503016f4e9d00dfc0de14a867"
+    }
+  ]
+}
