@@ -180,6 +180,11 @@ def load(root):
                 [data.goal_N == 3, data.goal_N == 2], ["both", "D_only"], "interpolation"
             )
         if batch != "legacy":
+            # The CSV archive has two renderings of 50 microseconds, separated by 1e-16 ms.
+            # Pair in the integer nanoseconds of the controller clock, without coarsening a single tick.
+            ns = data.position_age_ms * 1_000_000
+            check((ns - ns.round()).abs().max() < 1e-6, "non-integral age")
+            data["position_age_ns"] = ns.round().astype("int64")
             paired = data.groupby("id")
             for key in (
                 "contact",
@@ -187,7 +192,7 @@ def load(root):
                 "goal_N",
                 "gap",
                 "surface",
-                "position_age_ms",
+                "position_age_ns",
                 "first_decision_ms",
             ):
                 check(paired[key].nunique().eq(1).all(), key)
@@ -356,8 +361,9 @@ def tidy(frame, cols):
 
 
 def tables(root, out):
-    out.mkdir(parents=True, exist_ok=False)
     data = load(root)
+    out.mkdir(parents=True, exist_ok=True)
+    check(not any(out.iterdir()), "non-empty results")
     main = data["main"]
     ref = main[main.fit.isin([0, 42])]
     for name, frame in data.items():
