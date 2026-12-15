@@ -111,6 +111,7 @@ def main():
             "open_fixed",
             "open_adaptive",
             "open_b",
+            "supported_teacher_25",
         ],
         default="sim",
     )
@@ -151,6 +152,8 @@ def main():
             from fv04_workspace import prepare
 
             prepare(args.root)
+        elif args.source == "supported_teacher_25":
+            raise ValueError("Use fv04_static_data.py to validate the D placements")
         elif args.source == "new":
             raise ValueError("Prepare the new-grasp manifest with fv04_recordings.py")
         else:

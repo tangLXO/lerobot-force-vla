@@ -24,6 +24,40 @@ def validate_split(meta, info):
     """An isolated pre-registered historical bank holds out complete recordings within each session."""
     if set(meta.split) != {"train", "dev"} or meta.duplicated(["run_uid", "tick_id"]).any():
         raise ValueError("Unpaired split or repeated decisions")
+    if info["source"] == "supported_teacher_25":
+        from lerobot.force_student.fv04_station import demo_order
+
+        planned = {q["station"]: q for q in demo_order()}
+        registry = {row["station"]: row for row in info["runs"]}
+        if (
+            len(registry) != len(info["runs"])
+            or set(meta.station) != set(registry)
+            or not set(meta.station).issubset(planned)
+            or not meta["controller"].eq("fixed_ip").all()
+            or not meta.demo_label_valid.eq(True).all()
+            or meta.session.nunique() != meta.groupby(["split", "slot"]).ngroups
+            or not meta.groupby("session")[["split", "slot"]].nunique().eq(1).all().all()
+            or not meta.groupby("station")[["session", "run_uid", "grasp_uid"]].nunique().eq(1).all().all()
+            or meta.run_uid.nunique() != len(registry)
+            or meta.grasp_uid.nunique() != len(registry)
+            or meta.query("split=='train'").write_ns.max() >= meta.query("split=='dev'").anchor_ns.min()
+        ):
+            raise ValueError("Missing or overlapping supported Teacher placement")
+        for name, t in meta.groupby("station"):
+            q = planned[name]
+            ref = registry[name]
+            if (
+                ref["passed"] is not True
+                or len(t) != ref["labels"]
+                or not t.split.eq(q["split"]).all()
+                or not t.target_N.eq(q["target_N"]).all()
+                or not t.slot.eq(q["slot"]).all()
+                or any(
+                    not t[k].eq(ref[k]).all()
+                    for k in ("run_uid", "grasp_uid", "session", "instance", "split", "target_N")
+                )
+            ):
+                raise ValueError("Changed D source, goal or split")
     if info["source"] != "archive":
         if meta.groupby("run_uid").split.nunique().max() != 1:
             raise ValueError("Use disjoint complete-grasp splits")
@@ -107,7 +141,7 @@ def load_cache(directory):
         raise ValueError("Altered cache or feature identity")
     x = np.load(directory / "x.npy", allow_pickle=False)
     y = np.load(directory / "y.npy", allow_pickle=False)
-    if receipt["source"] == "new":
+    if receipt["source"] in ("new", "supported_teacher_25"):
         fields = (
             "run_uid",
             "episode_uid",
@@ -129,6 +163,11 @@ def load_cache(directory):
             raise ValueError("Missing or merged grasp identifiers")
     else:
         meta = pd.read_csv(directory / "labels.csv")
+    if receipt["source"] == "supported_teacher_25" and (
+        receipt["attempt_table"] != sha256_file(directory.parent.parent / "attempts.csv")
+        or receipt["audit"] != sha256_file(directory.parent.parent / "audit.json")
+    ):
+        raise ValueError("Supported Teacher ledger changed after caching")
     if not np.allclose(meta.delta_deg, y, atol=1e-7) or len(meta) != len(x):
         raise ValueError("Incorrect alignment or split leakage")
     validate_split(meta, receipt)
