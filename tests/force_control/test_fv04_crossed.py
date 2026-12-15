@@ -72,3 +72,36 @@ def test_three_cells_get_equal_weight_not_five_files(crossed):
     assert panel["paired"].mean_deg.eq(0).all()
     with pytest.raises(ValueError):
         crossed.paired_panel(f[f.block != "BB"])
+
+
+def test_fixed_steps_do_not_double_weight_the_reused_assignment(crossed):
+    steps = importlib.import_module("fv04_same_steps")
+    rows = []
+    for k in ("AA", "AB", "BA", "BB", "AA-last", "BA-last", "BB-last", "full"):
+        for cell, visits in crossed.DEV.items():
+            for s in visits:
+                # B is one of five held recordings and one of three occupied strata.
+                value = 1.0 if cell == "B2" else 0.0
+                for method in steps.MODELS:
+                    for seed in steps.SEEDS:
+                        rows.append(
+                            {
+                                "block": k,
+                                "station": s,
+                                "cell": cell,
+                                "anchor": "step700",
+                                "method": method,
+                                "seed": seed,
+                                "exposure": crossed.exposure(k[:2], cell) if k != "full" else "familiar",
+                                "mae_deg": value,
+                                "after10_deg": value,
+                            }
+                        )
+    frame = pd.DataFrame(rows)
+    pairs, avg = steps.summarize(frame)
+    assert len(pairs) == 100
+    assert avg.loc[avg.weighting == "five_visits", "MLP-Delta"].tolist() == pytest.approx([0.2] * 6)
+    assert avg.loc[avg.weighting == "three_cells", "MLP-Delta"].tolist() == pytest.approx([1.0 / 3] * 14)
+    assert (avg.history_less_summary == 0).all()
+    with pytest.raises(ValueError):
+        steps.summarize(frame[frame.station != "D19"])
