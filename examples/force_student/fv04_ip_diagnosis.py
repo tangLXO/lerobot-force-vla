@@ -14,7 +14,7 @@ from fv04_action_queries import inputs, samples
 from fv04_bench import revision, save_json
 from fv04_observed import read
 from fv04_regrasp_report import emit
-from fv04_static_data import audit_placement, interrupted_a
+from fv04_static_data import audit_placement, authorized_series, interrupted_a
 
 from lerobot.force_student.fv04 import COLUMNS
 
@@ -36,17 +36,18 @@ def terms(x):
 
 def ledger(root, include_dev):
     """Only records whose operator and electrical closure have both been checked are eligible."""
+    if include_dev:
+        for site, r, _ in authorized_series(root, training_and_partial_dev=include_dev == "through-D20"):
+            if r["station"] != "D14":
+                yield site, r, False if r["station"] == "D20" else None
+        return
     marker, a, verified = interrupted_a(root)
     for item, event in zip(a["order"][:6], verified, strict=True):
         yield marker.parent, item, event["passed"]
     for name, folder in [
         ("train-A", "teacher25r"),
         ("train-B", "teacher25b"),
-        ("dev-A", "teacher25b"),
-        ("dev-B", "teacher25b"),
     ]:
-        if name.startswith("dev-") and not include_dev:
-            continue
         rows, _ = audit_placement(root, name, folder)
         d = root / folder / name
         for r in rows:
@@ -64,7 +65,7 @@ def trace_inputs(root, tables, include_dev):
             raise ValueError("Unexpected force outcome")
         if (
             r["identity"]["method"] != "fixed_ip"
-            or not r["window_pass"]
+            or bool(r["window_pass"]) != (item["station"] != "D20")
             or r["controller"]["teacher"]["kp_deg_per_N"] != 2.0
             or r["controller"]["teacher"]["ki_deg_per_N_s"] != 25.0
         ):
@@ -193,5 +194,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "tables", "out"):
         p.add_argument("--" + key, type=Path, required=True)
-    p.add_argument("--include-dev", action="store_true")
+    flags = p.add_mutually_exclusive_group()
+    flags.add_argument("--include-dev", action="store_true")
+    flags.add_argument("--through-d20", dest="include_dev", action="store_const", const="through-D20")
     analysis(**vars(p.parse_args()))

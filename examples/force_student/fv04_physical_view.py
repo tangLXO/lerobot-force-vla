@@ -71,7 +71,7 @@ def read_curves(streams, origin, uid):
 
 def artifact(root, row, folder, *, demo):
     name = row["station"]
-    if demo and (row["outcome"] != "complete" or not row["opening"]):
+    if demo and name != "D20" and (row["outcome"] != "complete" or not row["opening"]):
         raise ValueError("No measureable trace for this row")
     ctl_path = root / folder / name / "physical-01"
     receipt = row["source" if demo else "receipt"]
@@ -113,10 +113,12 @@ def artifact(root, row, folder, *, demo):
         "order": None if demo else int(row["ordinal"]),
         "passes": pass_force,
         "complete": receipt_data["window_pass"],
-        "verified": demo or row["opening_verified"] == "True",
+        "verified": bool(row["opening"]) if demo else row["opening_verified"] == "True",
         "band": primary["in_band"],
         "mae": primary["observed_mae_N"],
-        "peak": [primary["peak_left_N"], primary["peak_right_N"]],
+        "peak": [max(z[1] for z in f if z[0] > 0), max(z[2] for z in f if z[0] > 0)]
+        if name == "D20"
+        else [primary["peak_left_N"], primary["peak_right_N"]],
         "build": score["build_ms"],
         "start": w[0][0],
         "hash": receipt,
@@ -166,9 +168,12 @@ def collect(root, table, teacher):
     ]
     if teacher:
         entries = read_csv(teacher)
+        planned = {f"D{x:02}" for x in range(1, 25)}
+        if len(entries) == 22:
+            planned -= {"D21", "D22"}
         if (
-            len(entries) != 24
-            or {r["station"] for r in entries} != {f"D{x:02}" for x in range(1, 25)}
+            len(entries) != len(planned)
+            or {r["station"] for r in entries} != planned
             or any(r["placement"] not in ("train-A", "train-B", "dev-A", "dev-B") for r in entries)
         ):
             raise ValueError("Incomplete D set")
@@ -182,6 +187,8 @@ def collect(root, table, teacher):
                 if r["placement"] == "train-A"
                 else "teacher25b"
             )
+            if r["station"] in ("D21", "D22"):
+                series = "teacher25d"
             folder = Path(series) / r["placement"]
             if folder.as_posix() != r["directory"]:
                 raise ValueError("Wrong D source")

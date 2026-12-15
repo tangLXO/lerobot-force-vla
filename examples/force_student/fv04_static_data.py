@@ -14,7 +14,7 @@ from fv04_bottles_audit import window_checks
 from fv04_data import checked_cache, load_cache
 from fv04_observed import read
 from fv04_regrasp import handoff
-from fv04_teacher_station import check_placement, interrupted_a
+from fv04_teacher_station import check_placement, interrupted_a, stopped_dev_b
 from fv04_transfer import events
 from fv04_unload import review_opening
 
@@ -33,6 +33,7 @@ from lerobot.force_student.fv04_station import (
 from lerobot.force_student.pilot_data import sha256_file
 
 SOURCE = "supported_teacher_25"
+FINAL_DEV_VERSION = None
 
 
 def encode(rows, raw, item, uid):
@@ -323,7 +324,36 @@ def rejected_start(root, site, batch):
     }
 
 
-def authorized_series(root):
+def rejected_contact(root, site, batch, item):
+    """Score failure at the actual first low pair. Never admit later control rows from this visit."""
+    _, prior, checked = stopped_dev_b(root)
+    if site != root / "teacher25b/dev-B" or prior != batch or item != batch["order"][1]:
+        raise ValueError("Different interruption")
+    receipt = read(site / "D20/physical-01/execution.json")
+    return {
+        "station": "D20",
+        "instance": "B",
+        "target_N": 3.0,
+        "run_uid": checked["run_uid"],
+        "grasp_uid": checked["grasp_id"],
+        "split": "dev",
+        "session": batch["placement_id"],
+        "placement": "dev-B",
+        "version": checked["version"],
+        "source": checked["receipt"],
+        "opening": None,
+        "submitted": checked["accepted"],
+        "passed": False,
+        "labels": 0,
+        "outcome": "incomplete",
+        "reason": "first low mean, native sample 237",
+        "directory": site.relative_to(root).as_posix(),
+        **{k: checked[k] for k in ("band", "mae_N", "diagnostic_N", "build_ms", "peak_left", "peak_right")},
+        "counted_coverage": receipt["score"]["primary"]["coverage"],
+    }
+
+
+def authorized_series(root, *, training_and_partial_dev=False):
     """The resumption changes the launch only. Preserve the interrupted ledger and the original placement."""
     note, old, first = interrupted_a(root)
     origin = note.parent
@@ -333,20 +363,35 @@ def authorized_series(root):
         yield origin, r, old
     yield origin, old["order"][6], old
     for group in DEMO_BLOCKS:
-        series = "teacher25r" if group == "train-A" else "teacher25b"
+        if group == "dev-B":
+            note, old_b, _ = stopped_dev_b(root)
+            for r in old_b["order"][:2]:
+                yield note.parent, r, old_b
+            if training_and_partial_dev:
+                break
+        series = {
+            "train-A": "teacher25r",
+            "train-B": "teacher25b",
+            "dev-A": "teacher25b",
+            "dev-B": "teacher25d",
+        }[group]
         rows, scope = audit_placement(root, group, series)
         site = root / series / group
-        expected = (
-            "b95261e392967bc14f88109aeccb41b9236a7fa6"
-            if group == "train-A"
-            else "6ed8ad64ec0de4110b541478aab84566d2654c98"
-        )
+        expected = {
+            "teacher25r": "b95261e392967bc14f88109aeccb41b9236a7fa6",
+            "teacher25b": "6ed8ad64ec0de4110b541478aab84566d2654c98",
+            "teacher25d": FINAL_DEV_VERSION,
+        }[series]
         if scope["code"] != expected:
             raise ValueError("Unregistered launch revision")
         if group == "train-A" and (
             scope["placement_id"] != old["placement_id"] or [r["station"] for r in rows] != ["D16"]
         ):
             raise ValueError("Changed setup or retried D14")
+        if group == "dev-B" and (
+            scope["placement_id"] != old_b["placement_id"] or [r["station"] for r in rows] != ["D21", "D22"]
+        ):
+            raise ValueError("Changed setup or retried D20")
         for r in rows:
             yield site, r, scope
 
@@ -356,15 +401,17 @@ def contract_hash(path):
     return digest({k: v for k, v in info.items() if k != "revision"})
 
 
-def build(root, out):
+def build(root, out, *, partial=False):
     """Combine only verified D placements. Never train on V comparison, test fixtures or calibration runs."""
     samples = []
     labels = []
     provenance = []
-    for site, r, scope in authorized_series(root):
+    for site, r, scope in authorized_series(root, training_and_partial_dev=partial):
         folder = site / r["station"]
         if r["station"] == "D14":
             entry = rejected_start(root, site, scope)
+        elif r["station"] == "D20":
+            entry = rejected_contact(root, site, scope, r)
         else:
             entry, x, frame = trajectory(root, folder, r, scope)
             entry.update(outcome="complete", directory=site.relative_to(root).as_posix())
@@ -375,21 +422,31 @@ def build(root, out):
         provenance.append(entry)
         print(r["station"], entry["outcome"], entry["labels"], "labels", flush=True)
     audit = pd.DataFrame(provenance)
+    expected = {x["station"] for x in demo_order()}
+    unperformed = {"D21", "D22"} if partial else set()
     if (
         audit.run_uid.nunique() != len(audit)
         or audit.grasp_uid.nunique() != len(audit)
-        or set(audit.station) != {x["station"] for x in demo_order()}
+        or set(audit.station) != expected - unperformed
         or audit.session.nunique() != len(DEMO_BLOCKS)
         or not audit.groupby("session").split.nunique().eq(1).all()
-        or audit.version.nunique() != 3
-        or len(audit) != 24
+        or audit.version.nunique() != (3 if partial else 4)
+        or len(audit) != len(expected) - len(unperformed)
         or not audit.groupby(["instance", "target_N"]).motion_contract.nunique().eq(1).all()
     ):
         raise ValueError("Repeated identity, changed version or placement leakage")
     out.mkdir(parents=True, exist_ok=False)
     audit.drop(columns=["excluded"], errors="ignore").to_csv(out / "attempts.csv", index=False)
     keep = [z for z in provenance if z["passed"]]
-    save_json(out / "audit.json", {"code": revision(), "attempts": provenance})
+    save_json(
+        out / "audit.json",
+        {
+            "code": revision(),
+            "attempts": provenance,
+            "excluded_from_snapshot": sorted(unperformed),
+            "partial_dev": partial,
+        },
+    )
     if not labels:
         raise ValueError("No qualifying supervision")
     table = pd.concat(labels, ignore_index=True)
@@ -422,6 +479,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
+    p.add_argument(
+        "--through-d20",
+        action="store_true",
+        help="Reconstruct a separate snapshot ending at D20. No imputed trials.",
+    )
     args = p.parse_args()
     torch.set_num_threads(1)
-    build(args.root.resolve(), args.out)
+    build(args.root.resolve(), args.out, partial=args.through_d20)
