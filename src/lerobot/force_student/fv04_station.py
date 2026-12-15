@@ -214,6 +214,14 @@ def verify_station_bytes(config, policy, context, live, observed_at):
     uid = approval["authority_id"]
     if approval["purpose"] == "two_bottle_development":
         check_development(site, approval, info, config, policy, observed_at)
+        batch = json.loads((site.parent / "onsite.json").read_bytes())
+        if batch.get("mode") == FIXED_PLACEMENT:
+            check_start_read(
+                pre,
+                info["settings_sha256"],
+                batch,
+                json.loads((site / "local-ready.json").read_bytes())["item"],
+            )
         if getattr(live, "batch_stop", None) != site.parent / "STOP":
             raise ValueError("Batch stop channel missing")
     elif (
@@ -322,7 +330,41 @@ def check_passive_density(raw):
         raise ValueError("Insufficient samples in the fixed final second")
 
 
+V15_START = {"station": "V15", "goal_deg": -250.164, "tolerance_deg": 0.25}
+V15_READS = {
+    "fixed-B-03-recheck-only": "6ac639247dc556c2e31d0b3d2998f6ea85c5b6a27c380faef704116a8f958544",
+    "fixed-B-03": "642429358c06f088d1b42d271a8945db97b98bc914863e6e057874b00ae07506",
+}
+
+
+def check_start_read(raw, settings, batch, row):
+    """Only the first independently reset V15 can use the separately observed and authorized start."""
+    if row["station"] != "V15" or not batch.get("single_manual_start"):
+        return check_return_read(raw, settings, ending=True)
+    if (
+        batch["single_manual_start"] != V15_START
+        or batch["prior_sha256"] != V14_STOP
+        or batch["fixed_slot"] != "B"
+        or batch["order"][0] != row
+        or batch["mode"] != FIXED_PLACEMENT
+        or row["slot"] != "B"
+        or row["number"] != 15
+        or row["method"] != "fixed"
+        or row["target_N"] != 3.0
+        or raw.get("phase_seconds") != [1.5]
+        or not batch.get("readback_authorized")
+        or batch["prior_read_digests"] != V15_READS
+    ):
+        raise ValueError("No single V15 start authorization")
+    return _disabled_read(raw, settings, ending=True, manual_v15=True)
+
+
 def check_return_read(raw, settings_sha256, *, ending=False):
+    """Always enforce the original opening bounds at return, regardless of the starting pose."""
+    return _disabled_read(raw, settings_sha256, ending=ending, manual_v15=False)
+
+
+def _disabled_read(raw, settings_sha256, *, ending, manual_v15):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -406,7 +448,8 @@ def check_return_read(raw, settings_sha256, *, ending=False):
             raise ValueError("Unconfirmed bilateral unload" if ending else "Unverified initial force")
         forces.append(sum(both) / 2)
     if ending:
-        if not all(abs(q - limits["goal_deg"]) <= limits["tolerance_deg"] for q in gripper):
+        pose = V15_START if manual_v15 else limits
+        if not all(abs(q - pose["goal_deg"]) <= pose["tolerance_deg"] for q in gripper):
             raise ValueError("Final independent angle missed fixed position")
     elif not all(
         limits["tolerance_deg"] < q - limits["goal_deg"] <= limits["max_travel_deg"] for q in gripper
@@ -702,7 +745,7 @@ def validate_recheck(base, batch):
     if (
         record["scope"] != digest(batch)
         or data["phase_seconds"] != [1.5]
-        or check_return_read(data, record["settings"], ending=True) != record["state"]
+        or check_start_read(data, record["settings"], batch, batch["order"][0]) != record["state"]
         or record["settings"]
         != json.loads((old / station / "physical-01/preflight.json").read_bytes())["settings_sha256"]
         or data["angle_batches"][0]["started_ns"] <= json.loads((old / "fault.json").read_bytes())["when"]

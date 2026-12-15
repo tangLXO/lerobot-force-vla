@@ -359,3 +359,49 @@ def test_final_second_independent_of_startup_and_unchanged_bilateral_limits():
         x["sequence"] = i
     with pytest.raises(ValueError, match="Insufficient distinct"):
         check_return_read(old, "fixture", ending=True)
+
+
+def test_authorized_one_time_post_manual_start_does_not_affect_return():
+    from lerobot.force_student import fv04_station as s
+
+    row = {"number": 15, "station": "V15", "slot": "B", "target_N": 3.0, "method": "fixed"}
+    batch = {
+        "mode": s.FIXED_PLACEMENT,
+        "single_manual_start": s.V15_START,
+        "prior_sha256": s.V14_STOP,
+        "fixed_slot": "B",
+        "order": [row],
+        "readback_authorized": True,
+        "prior_read_digests": s.V15_READS,
+    }
+
+    def sample(q):
+        x = extended_read()
+        for a in x["angle_batches"]:
+            for j in a["feedback"]:
+                if j["name"] == "gripper":
+                    j["position_deg"] = q
+        return x
+
+    x = sample(-250.1635936587258)
+    assert s.check_start_read(x, "fixture", batch, row)["pairs"] == 600
+    with pytest.raises(ValueError):
+        check_return_read(x, "fixture", ending=True)
+    for y in (-250.415, -249.913, -252.0):
+        with pytest.raises(ValueError):
+            s.check_start_read(sample(y), "fixture", batch, row)
+    for change in (
+        {"prior_sha256": s.V02_STOP},
+        {"fixed_slot": "A"},
+        {"single_manual_start": None},
+        {"order": [{}]},
+        {"prior_read_digests": {}},
+    ):
+        with pytest.raises(ValueError):
+            s.check_start_read(x, "fixture", {**batch, **change}, row)
+    with pytest.raises(ValueError):
+        s.check_start_read(x, "fixture", batch, {**row, "station": "V16"})
+    assert s.check_start_read(sample(-252.0), "fixture", batch, {**row, "station": "V16"})["pairs"] == 600
+    x["raw_force"][0]["values"]["right.normal_force"] = -0.11
+    with pytest.raises(ValueError, match="bilateral"):
+        s.check_start_read(x, "fixture", batch, row)

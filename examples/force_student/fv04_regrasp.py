@@ -34,7 +34,7 @@ from lerobot.force_student.fv04_station import (
     V14_STOP,
     check_cycle_decision,
     check_passive_density,
-    check_return_read,
+    check_start_read,
     digest,
     opening_manifest,
     read_bound,
@@ -518,7 +518,7 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
     if auth.get("mode") == FIXED_PLACEMENT:
-        check_return_read(pre, info["settings_sha256"], ending=True)
+        check_start_read(pre, info["settings_sha256"], auth, item)
     if errors or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS:
         raise ValueError("Precheck did not confirm an unloaded and disabled start: " + str(errors))
     verify_operator(clicked, item, site)

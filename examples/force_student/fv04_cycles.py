@@ -29,7 +29,10 @@ from lerobot.force_student.fv04_station import (
     STOP_SCOPES,
     V02_STOP,
     V14_STOP,
+    V15_READS,
+    V15_START,
     check_return_read,
+    check_start_read,
     cycle_index,
     cycle_order,
     digest,
@@ -42,7 +45,7 @@ from lerobot.force_student.pilot_data import sha256_file
 def active_site(root, slot):
     if slot not in ("A", "B"):
         raise ValueError("Unknown instance")
-    return root / "bottles" / ("fixed-B-03" if slot == "B" else "fixed-A")
+    return root / "bottles" / ("fixed-B-04" if slot == "B" else "fixed-A")
 
 
 def recheck(desktop, root, base, batch):
@@ -52,7 +55,7 @@ def recheck(desktop, root, base, batch):
     probe, _ = pin_sources(desktop, root)
     signature = sha256_file(desktop / "b601_capture_parameters.json")
     result, _ = local_read(probe, desktop, base / "restart.json")
-    event = check_return_read(result, signature, ending=True)
+    event = check_start_read(result, signature, batch, batch["order"][0])
     exclusive(
         base / "restart-check.json",
         {
@@ -208,7 +211,7 @@ def prior_six(root):
 
 def prior(root, slot):
     d = root / "bottles"
-    return d / "onsite-return-01" if slot == "B" else d / "fixed-B-03"
+    return d / "onsite-return-01" if slot == "B" else d / "fixed-B-04"
 
 
 def first_receipt(root):
@@ -329,6 +332,23 @@ def verify_launch(desktop, root, frozen, base):
     older = prior(root, slot)
     if slot == "B":
         prior_six(root)
+        if batch.get("single_manual_start") != V15_START or batch.get("prior_read_digests") != V15_READS:
+            raise ValueError("Missing initial placement agreement")
+        for key, expected in V15_READS.items():
+            old = base.parent / key
+            if (
+                not (old / "STOP").is_file()
+                or list(old.glob("V??"))
+                or read(old / "fault.json")["stage"] != "recheck"
+                or sha256_file(old / "restart.json") != expected
+            ):
+                raise ValueError("Expected two separately stopped read-only checks")
+            check_start_read(
+                read(old / "restart.json"),
+                sha256_file(desktop / "b601_capture_parameters.json"),
+                batch,
+                batch["order"][0],
+            )
         linked = root / "bottles/fixed-B-02/fault.json"
         if batch["prior_sha256"] != V14_STOP or not batch.get("readback_authorized"):
             raise ValueError("No authorization for independent restart read")
