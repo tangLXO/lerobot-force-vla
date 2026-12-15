@@ -171,6 +171,14 @@ class StopChannel:
         return None
 
 
+def monitored_profile(protection, contract):
+    """Use exactly the separately tested admission timing. Safety, target and scoring remain fixed."""
+    if protection.last_slot_min_ns or contract["supported"] != asdict(protection):
+        raise ValueError("Unexpected incoming supported timing")
+    adjusted = replace(protection, last_slot_min_ns=5_000_000)
+    return adjusted, {**contract, "supported": asdict(adjusted)}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source", type=Path, required=True)
@@ -180,9 +188,16 @@ def main():
     actions.add_argument("--mock", action="store_true")
     actions.add_argument("--physical", type=Path, help="Explicit one-use station approval file")
     p.add_argument("--passive", type=Path, help="Fresh disabled baseline")
+    p.add_argument(
+        "--monitor-tail",
+        action="store_true",
+        help="Reserve 5 ms before starting the last decision. Requires scoped permission.",
+    )
     args = p.parse_args()
     torch.set_num_threads(1)
     cfg, net, window, protection, contract = profile(args.source, args.root, args.output)
+    if args.monitor_tail:
+        protection, contract = monitored_profile(protection, contract)
     args.output.mkdir(parents=True, exist_ok=False)
     save_json(args.output / "preflight.json", contract)
     if args.physical is not None:
@@ -192,6 +207,8 @@ def main():
         if (
             mock["physical"]
             or not mock["window_pass"]
+            or approval.get("monitor_tail", False) is not args.monitor_tail
+            or (args.monitor_tail and approval.get("onsite_clear_after_unload") is not True)
             or mock["controller"] != read(args.output / "preflight.json")
             or not all(
                 approval.get(k) is True

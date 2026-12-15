@@ -187,3 +187,20 @@ def test_predeadline_event_cannot_use_a_later_fault_as_cutoff(kind):
     assert first_interruption(
         [{"phase": "FAULT", "decision_anchor_ns": 1004}], [(10, 995, 998, 5.0, 5.0)], None, 500, 1000, 520
     ) == (1004, False)
+
+
+def test_only_opted_in_terminal_timing_can_change(monkeypatch):
+    import importlib
+    from dataclasses import asdict
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    approach = importlib.import_module("fv04_approach")
+    original = target(100_000_000, 0).context.supported
+    contract = {"supported": asdict(original), "score": {"hold": 3}, "safety": {"finger": "fixed"}}
+    changed, doc = approach.monitored_profile(original, contract)
+    assert changed.last_slot_min_ns == 5_000_000
+    assert doc == {**contract, "supported": {**contract["supported"], "last_slot_min_ns": 5_000_000}}
+    assert original.last_slot_min_ns == 0 and contract["supported"]["last_slot_min_ns"] == 0
+    with pytest.raises(ValueError):
+        approach.monitored_profile(changed, doc)
