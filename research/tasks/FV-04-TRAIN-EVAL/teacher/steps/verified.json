@@ -1,0 +1,20 @@
+{
+  "protocol": "afb3ffc0fc178f95605cda9daa11a164b10d6669",
+  "fit": "c2a0fe78aab5123e33fd4e51a69a2f38d80c6bdf",
+  "review": "c2a0fe78aab5123e33fd4e51a69a2f38d80c6bdf",
+  "branches": 105,
+  "additional_updates": 105000,
+  "replay_only": 15,
+  "replay_updates": 25500,
+  "new_snapshots": 240,
+  "reload_max_deg": 0,
+  "parent": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "sha256": {
+    "learning.csv": "18cd136e91a8d67846cb9c9d49aa95d9964326d7ca1ca1baef899a10ae811402",
+    "pairs.csv": "90fe533ab1d67fd728ee0cb5d1c54a7104dca3192719d2019c49092984ea9df4",
+    "runs.csv": "587331313c44e26ca8d3e9c5472b7a264beda08db9f72d3c64dead2ef8b98119",
+    "snapshots.csv": "8ca329b1c3b6b93afd29a5088813b0f4d073f2f89965a63d770e03ea9af86fbd",
+    "summary.csv": "117cb977ef127306fac910d3af318814f3f6e34c45062c38b31856cbfbe71670",
+    "visits.csv": "b10f0b97624592b69b2fa4ccbba1ceadc33309cd9d0d06b2a284812256431d6e"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "code": "6fe6eede952e5ace8847454306818c2c99aa6542",
+  "cache": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "physical": false,
+  "controlled_clock": true,
+  "tested": 90,
+  "normal": 20,
+  "complete_normal": 20,
+  "negative_checks": 32,
+  "events_sha256": "7ae7592fa3463ec50141104d39192b31ef11def9e136a08da18db859cc55d766"
+}

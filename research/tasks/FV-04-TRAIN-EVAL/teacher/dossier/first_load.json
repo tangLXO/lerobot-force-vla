@@ -1,0 +1,16 @@
+{
+  "preregistered": "a892db3de1863a7cf2a88d63418fd505afa6b218",
+  "registered": "2026-12-15T20:17:33+08:00",
+  "before_placement": true,
+  "text_sha256": "6a03c133164f954186e6652830d1d8f3859e0e5a5709456a8eea7565e9e41146",
+  "D19_drop_N": 0.1397447625,
+  "D20_touch_deg": -243.722551036617,
+  "D20_angle_in_descriptive_range": true,
+  "D20_bilateral_drop": true,
+  "D20_drop_N": 2.395764595,
+  "D20_drop_duration_ms": 17.583500000000015,
+  "D21_first_touch_deg": null,
+  "D21_shift_deg": null,
+  "D22_first_touch_deg": null,
+  "full_pattern": "not evaluable, D21 stopped before actuation and D22 not attempted"
+}

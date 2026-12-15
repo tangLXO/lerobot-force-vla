@@ -1,0 +1,46 @@
+{
+  "code": "2caeb67e8e4c8ffe968ec9a2adfca91715f0df08",
+  "full_data": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "results": [
+    {
+      "method": "MLP-Current",
+      "seed": 42,
+      "updates": 1700,
+      "blind": "5c735a91cf51546aae67d52d4e282c173d2f79202019b80a1ef7f87970d1a149",
+      "budget": "d13d0116f9e7391b95a93a2dae06f9260359823b67e4c87b19dc82ba2e43c057",
+      "equal_tensors": 10
+    },
+    {
+      "method": "MLP-Summary",
+      "seed": 42,
+      "updates": 1700,
+      "blind": "2181ba8a9f60690bc6c58b4fa8a132a7c3c56cbf804286b1ec9a5598ce5aaad7",
+      "budget": "f7873001d23ef47e82fd2c9442a8dbb9cc73a51a5836935fe9d4ba2dc5f313c3",
+      "equal_tensors": 10
+    },
+    {
+      "method": "MLP-History",
+      "seed": 42,
+      "updates": 1700,
+      "blind": "4f1b70f42aa5b0a065182580cbc1d7543202224021887bc2e705dfb186997cef",
+      "budget": "3898ff732b40ac28f362d5e279c9365313c56d86f14c7efb08256d8a1a3349e2",
+      "equal_tensors": 10
+    },
+    {
+      "method": "GRU-Late",
+      "seed": 42,
+      "updates": 1700,
+      "blind": "626523e7add8ff31dca4f4a7c6aaa89280abfd15d5605e67cba3c94b35ad403c",
+      "budget": "7c1ff0098b72af61c6a2e6edea9bd0403260e433f1f3a07c2234ca8aa0257392",
+      "equal_tensors": 14
+    },
+    {
+      "method": "GRU-Early",
+      "seed": 42,
+      "updates": 1700,
+      "blind": "eb97967e2f4dae600519667561fe6843b51c35ecd93ff13e494168b2a36bf645",
+      "budget": "512ecab3bb96dfaa696572319d922703c06258735f39c3519f0bee723e89bd33",
+      "equal_tensors": 14
+    }
+  ]
+}

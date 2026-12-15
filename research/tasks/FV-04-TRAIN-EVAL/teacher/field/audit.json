@@ -1,0 +1,19 @@
+{
+  "code": "2caeb67e8e4c8ffe968ec9a2adfca91715f0df08",
+  "cache": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "v_table": "6d3fb7405c3820e15b8c2028f20ac56b6d97b2386d213242f3b4ac4678dcdb3f",
+  "attempts": "0b2de43cdf1b7070a897277455c20ec88503a469cd4dcebb6279e5a2875020b7",
+  "sha256": {
+    "cell_standardized.csv": "473875576b101e127f7d8d3342df98cafcd1867f291d7b4e462e041231e0e287",
+    "cells.csv": "c365dc663eed55337ef0c4dea06c7c66718963387bd5ceb559f0a1de3d25460b",
+    "complete_cells.csv": "2790887ef26b31de39f090e631886890a786b09112393f3fd91af851fdd40c5e",
+    "loading_order.csv": "ca9537c9b1ec3b312eb97f35a2bed88f3f0ab6baf93bf7f2a568fc72dc318d2c",
+    "mean_differences.csv": "d1da1b063a59b095070392cc9741a739f1db721c98e90369504e587384d72cfd",
+    "overall.csv": "a7b7c8b935eaf8aa4aa5c6ed76a7066ea493593fd5d138cc479040a7c8230118",
+    "sensitivity_b3.csv": "f7cc7a40855ecb1100a8c922b5871d30d3b0da6ef0e839847613e8e6e6d09d79",
+    "sensitivity_omitted.csv": "65df8a86be16525a30f035c787adeea590b298823b9d62ede7474d2a819b387a",
+    "teacher_split.csv": "fd3f9411f6a16d39d5a6091492da66c43da23fa689e28bb85375c9f0a9cd80d4",
+    "teacher_windows.csv": "33320734f264e50bb04fc44de12afde52a5b12a6983cf995785d47f205ce4b31",
+    "unpaired_differences.csv": "b38108fdfa40639d0fb3dd4b316a5b7068fabffadb953895c15691c976235fa1"
+  }
+}

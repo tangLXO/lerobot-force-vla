@@ -1,0 +1,5 @@
+clean,code,first_arrival_ms,first_sequence,hardware,legacy_imports,motor_commands,ordinal,publication_ms,ready_ms
+True,b95261e392967bc14f88109aeccb41b9236a7fa6,1671.9482,1,False,False,0,1,1673.1091,1667.5429
+True,b95261e392967bc14f88109aeccb41b9236a7fa6,1909.0729,1,False,False,0,2,1909.1022,1905.7937
+True,b95261e392967bc14f88109aeccb41b9236a7fa6,1827.469,1,False,False,0,3,1827.5154,1824.5091
+True,b95261e392967bc14f88109aeccb41b9236a7fa6,1596.5417,1,False,False,0,4,1596.5869,1593.6331

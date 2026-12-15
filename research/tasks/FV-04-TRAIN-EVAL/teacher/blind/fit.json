@@ -1,0 +1,84 @@
+{
+  "revision": "4c975797e1f9d64b708b700d5ba2ca68cf385997",
+  "train_rows": [
+    1193,
+    447,
+    896,
+    5,
+    1058,
+    1503,
+    17,
+    1359,
+    1191,
+    913,
+    311,
+    760
+  ],
+  "results": [
+    {
+      "source": "supported_teacher_25",
+      "method": "MLP-Current",
+      "n": 12,
+      "initial_mae_deg": 0.5437875390052795,
+      "final_mae_deg": 0.00927846971899271,
+      "sign_accuracy": 1.0,
+      "initial_gradient_norm": 0.5062023997306824,
+      "updates": 500,
+      "loss": 0.0020001844968646765,
+      "change_l2": 11.763862609863281,
+      "seconds": 0.2768549000029452
+    },
+    {
+      "source": "supported_teacher_25",
+      "method": "MLP-Summary",
+      "n": 12,
+      "initial_mae_deg": 0.5443370938301086,
+      "final_mae_deg": 0.0076952469535171986,
+      "sign_accuracy": 1.0,
+      "initial_gradient_norm": 0.6914070248603821,
+      "updates": 140,
+      "loss": 0.0014798716874793172,
+      "change_l2": 3.3977606296539307,
+      "seconds": 0.08049189997836947
+    },
+    {
+      "source": "supported_teacher_25",
+      "method": "MLP-History",
+      "n": 12,
+      "initial_mae_deg": 0.5335275530815125,
+      "final_mae_deg": 0.00595175800845027,
+      "sign_accuracy": 1.0,
+      "initial_gradient_norm": 2.1289961338043213,
+      "updates": 120,
+      "loss": 0.0006873046513646841,
+      "change_l2": 2.4278175830841064,
+      "seconds": 0.0663351999828592
+    },
+    {
+      "source": "supported_teacher_25",
+      "method": "GRU-Late",
+      "n": 12,
+      "initial_mae_deg": 0.5400077700614929,
+      "final_mae_deg": 0.00950151588767767,
+      "sign_accuracy": 1.0,
+      "initial_gradient_norm": 0.8151670694351196,
+      "updates": 100,
+      "loss": 0.0021675352472811937,
+      "change_l2": 3.4197945594787598,
+      "seconds": 0.21993940003449097
+    },
+    {
+      "source": "supported_teacher_25",
+      "method": "GRU-Early",
+      "n": 12,
+      "initial_mae_deg": 0.5399484038352966,
+      "final_mae_deg": 0.009102520532906055,
+      "sign_accuracy": 1.0,
+      "initial_gradient_norm": 0.8085271716117859,
+      "updates": 100,
+      "loss": 0.0022046195808798075,
+      "change_l2": 3.4204535484313965,
+      "seconds": 0.23496450000675395
+    }
+  ]
+}

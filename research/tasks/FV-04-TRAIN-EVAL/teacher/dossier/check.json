@@ -1,0 +1,16 @@
+{
+  "code": "94390ba0ece59e971529171cd8bfb51995529279",
+  "d_source": "33320734f264e50bb04fc44de12afde52a5b12a6983cf995785d47f205ce4b31",
+  "files": {
+    "b_order.csv": "6c781f101c990b7ae31078b05292be7a1cd78998bf2171b578bd4dda0488223e",
+    "by_window.csv": "aa946429fd2f91bc7b46559ae9c695da54e9ed71ea06131e6e1a03cd6628fb8b",
+    "d20_score.json": "1c1c02d29778d24689bdac8be3bb762b20a7608bc16e591911bee8dd8c7c64e4",
+    "first_load.json": "321824fdbd2e57764e8f5fed1ec2a6c15377b897bba729557a1ce960481b6940",
+    "per_stage.csv": "6053b55cb5a96ee0c715420950450dbca74263a076194ee506fe5adef6822dbc",
+    "per_visit_delta.csv": "2a0d50fad7bb87e4d21b6c7acbd7f66b62c57fb15cceb2e4e896cdf3b2ef84c1",
+    "post_stop.csv": "de3e52bca0747e3a2a7d76f6f9fb6759a8fd3fd67e18412168ce3e6e29560253",
+    "sensitivity.csv": "866a07e53fee9311c6c6f9ae9af5bcef0f1f8f502c466b2416411ceca075fe8e",
+    "status.json": "16c91d40a8f3b5f8c6d1c3c4dce98174023f9e7f9e59c3f6a111e5eaa4ecaaa3",
+    "weighting.csv": "4e073daffef7a3acf87017dc8525c37920d6be9a0bc8f1f292adc047c8a03cac"
+  }
+}

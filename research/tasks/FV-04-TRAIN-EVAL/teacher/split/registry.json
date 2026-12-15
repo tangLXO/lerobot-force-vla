@@ -1,0 +1,204 @@
+{
+  "code": "7987317f5a7c4511479d6fd8c3d8637dc11a0474",
+  "parent": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "protocol": "37a187e933c6ec7040f09c7d29f363f3309a57d5",
+  "sets": {
+    "AA": {
+      "scope": {
+        "combo": "AA",
+        "train": [
+          "D04",
+          "D05",
+          "D10",
+          "D01",
+          "D07",
+          "D12"
+        ],
+        "validation": [
+          "D18",
+          "D24",
+          "D17",
+          "D23"
+        ],
+        "holdout": [
+          "D19"
+        ]
+      },
+      "fingerprint": "4dfa7820b3b649996d0c46d56b7c57199baafd1400e433833e523411a1cf6174",
+      "manifest": "760d8ef1d9b807035b914959bd6f35ecfef0ff74daa5d39c1a9a2aaec578dfb4",
+      "counts": {
+        "train": 893,
+        "dev": 596
+      }
+    },
+    "AB": {
+      "scope": {
+        "combo": "AB",
+        "train": [
+          "D04",
+          "D05",
+          "D10",
+          "D06",
+          "D09",
+          "D13"
+        ],
+        "validation": [
+          "D18",
+          "D24"
+        ],
+        "holdout": [
+          "D17",
+          "D23",
+          "D19"
+        ]
+      },
+      "fingerprint": "5d14e99168093af27d12f8f53cd90c47d87337946bb07467b831f377c88fbfd7",
+      "manifest": "319ec53277c902ca3d40da45b6d4e9bdaa91618bf2bd9cae8e02adabb77d3a18",
+      "counts": {
+        "train": 891,
+        "dev": 298
+      }
+    },
+    "BA": {
+      "scope": {
+        "combo": "BA",
+        "train": [
+          "D02",
+          "D08",
+          "D11",
+          "D01",
+          "D07",
+          "D12"
+        ],
+        "validation": [
+          "D17",
+          "D23",
+          "D19"
+        ],
+        "holdout": [
+          "D18",
+          "D24"
+        ]
+      },
+      "fingerprint": "cfb3af070d2bb71d30ac6f939c434b42ede16e3893a16ce14ae46b5b17277958",
+      "manifest": "0d023cbe4d833cb075dc44c9b5b117240e2820e6bce25c9e8bad6beb69787d55",
+      "counts": {
+        "train": 891,
+        "dev": 447
+      }
+    },
+    "BB": {
+      "scope": {
+        "combo": "BB",
+        "train": [
+          "D02",
+          "D08",
+          "D11",
+          "D06",
+          "D09",
+          "D13"
+        ],
+        "validation": [
+          "D19"
+        ],
+        "holdout": [
+          "D18",
+          "D24",
+          "D17",
+          "D23"
+        ]
+      },
+      "fingerprint": "18848b0552d6dd744d045a6f2812a554f15fa47c3962b81837ceb0c8d2230b2b",
+      "manifest": "dd8aa8b3770eb9ed153951d7c5671910c1e34c82a5382ae93316c0bef589f4f0",
+      "counts": {
+        "train": 889,
+        "dev": 149
+      }
+    },
+    "AA-last": {
+      "scope": {
+        "combo": "AA",
+        "train": [
+          "D04",
+          "D05",
+          "D10",
+          "D07",
+          "D12",
+          "D16"
+        ],
+        "validation": [
+          "D18",
+          "D24",
+          "D17",
+          "D23"
+        ],
+        "holdout": [
+          "D19"
+        ]
+      },
+      "fingerprint": "261df0c6a85ffc66c09e27b1564f6f588108827e93612827f3591673e16f2f40",
+      "manifest": "5a21ad9d97631d422088ef5c5be59f0973feb960467f3ba931111e1ffb92becd",
+      "counts": {
+        "train": 894,
+        "dev": 596
+      }
+    },
+    "BA-last": {
+      "scope": {
+        "combo": "BA",
+        "train": [
+          "D08",
+          "D11",
+          "D15",
+          "D07",
+          "D12",
+          "D16"
+        ],
+        "validation": [
+          "D17",
+          "D23",
+          "D19"
+        ],
+        "holdout": [
+          "D18",
+          "D24"
+        ]
+      },
+      "fingerprint": "ff8946736985f776c1cf138e7eb500edb58b998282e61f73c2145ecb95525a4e",
+      "manifest": "c98b711765a5f4283baaa3154ad65d1d85082c1a13dad115fa7cbadbb298259c",
+      "counts": {
+        "train": 893,
+        "dev": 447
+      }
+    },
+    "BB-last": {
+      "scope": {
+        "combo": "BB",
+        "train": [
+          "D08",
+          "D11",
+          "D15",
+          "D06",
+          "D09",
+          "D13"
+        ],
+        "validation": [
+          "D19"
+        ],
+        "holdout": [
+          "D18",
+          "D24",
+          "D17",
+          "D23"
+        ]
+      },
+      "fingerprint": "094afe5d46a395495ab2b66864fe7ca81de6132468c315aa9a9ef679f0b3163e",
+      "manifest": "71c941e10b238a7adb957ad56321eee7a64de1e7288c2d19b806bb9b6a77f506",
+      "counts": {
+        "train": 890,
+        "dev": 149
+      }
+    }
+  },
+  "split_hash": "bb7b7644524c1b0d37c7d9cfa359011f64b11dee107ac3f3ba0fcfa4c48d092b"
+}

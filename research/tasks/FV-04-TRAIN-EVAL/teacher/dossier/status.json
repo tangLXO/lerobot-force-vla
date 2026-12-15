@@ -1,0 +1,10 @@
+{
+  "test_status": "operator_paused",
+  "observed_disabled": true,
+  "unloaded": false,
+  "D20_automatic_return": false,
+  "D21_read_only": true,
+  "D22_started": false,
+  "supersedes_unload_claim_only": true,
+  "correction_sha256": "318cb2558ed2212000041c7678fe093d7d9faaf1f1e5ad2105f20f9a86336d9e"
+}

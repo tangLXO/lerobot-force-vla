@@ -1,0 +1,40 @@
+{
+  "version": "d619c28777e4795ae24cab203207e3c5e6e26eec",
+  "no_device": true,
+  "checks": [
+    {
+      "station": "D14",
+      "read_sha256": "5583271659d0974fae18597e4b2292a2f5e16c166617235ce18bc5c8efae916b",
+      "precheck": "accepted",
+      "msg": "现场读数  抓取停后读回均力 0.003 N，实角 -251.89°。未确认卸载，不补抓。",
+      "closed_hash": "e878f40459f34626a20d330aaf0acd427bdc66d2ac555bc18acff03ac3cacbd8"
+    },
+    {
+      "station": "V14",
+      "read_sha256": "eda5dde9d27dbe9d68dccfae3055626cf0fffe1b01bf8e6d1176fb74e66e53ec",
+      "precheck": "accepted",
+      "msg": "现场读数  抓取停后读回均力 2.842 N，实角 -234.45°。未确认卸载，不补抓。",
+      "closed_hash": "26402a8d4cfdedaf7d187e57a9d0003b0411b3b59583531e74ce0f750eaf9e6e"
+    },
+    {
+      "station": "D20",
+      "read_sha256": "e071edc21ff5d94f6a3eb0320f0ef735999fa75f764649f1dc7209314ba647d5",
+      "precheck": "accepted",
+      "msg": "现场读数  抓取停后读回均力 2.775 N，实角 -233.81°。未确认卸载，不补抓。",
+      "closed_hash": "0b0c545f047fac90d2f1ef6eb9666ce1dd1affa32d75b0df5ef22c5dfbbb149a"
+    },
+    {
+      "station": "D21",
+      "read_sha256": "32bafb7dd570eefa1df08bfdd3b18ccac22f2c10f69148f438dfed7fb9b77141",
+      "precheck": "Unconfirmed bilateral unload",
+      "msg": "现场读数  启动前只读均力 2.057 N，实角 -233.81°。未确认卸载，不补抓。"
+    },
+    {
+      "station": "D19",
+      "read_sha256": "af784f6597ae37a2cfc1f5ae9c9192e260f5342ce02be781c94480c922a53263",
+      "precheck": "accepted",
+      "msg": null,
+      "closed_hash": "514ca86113293f5aaf749fa5d93f3629a10f2ef9472561b6ad10c82018fd993d"
+    }
+  ]
+}

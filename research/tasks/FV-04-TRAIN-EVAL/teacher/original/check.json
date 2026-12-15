@@ -1,0 +1,9 @@
+{
+  "code": "a3eb49b7bedc355368bb0a3223c5e25198137cb6",
+  "files": {
+    "coverage.csv": "9b8f9c2975d0b51053a0b90800952674e6fa35538405e2711ece066bd9cfae7d",
+    "phases.csv": "0023295c4641ccb34bedb81232377e433d78fae6459873a8475e8c3d35ee1c5c",
+    "precision.csv": "43b51abf5da51204bc5cb097e62e18b5acc5ba232a973f9ef9fb9f2bdca8b3ed",
+    "training.csv": "9ede5daa89c5959e3a98a85b42c189cafc3f55647c2fb74ce9fb1c71719aaad2"
+  }
+}

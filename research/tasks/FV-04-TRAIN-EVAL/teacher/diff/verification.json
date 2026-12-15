@@ -1,0 +1,27 @@
+{
+  "registered_and_fitted": "039d6dba11e571d18d7997accac56a511a270a60",
+  "analysis": "a12cb6f5777f89aaa3022e2027adf623ad4bfd25",
+  "source": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "new_fits": 30,
+  "updates": 72760,
+  "new_checkpoints": 90,
+  "old_comparators": 30,
+  "max_reload_deg": 0.0,
+  "registered_raw_sources": 69,
+  "used_for_action_queries": "D-only, 3123 accepted submissions",
+  "sha256": {
+    "actions.csv": "7229109ed6882ccd62e9f85f6b6044e4dafb436eb79aa08e59a42ec32deea4db",
+    "corrections.csv": "f0b034fa3b435665d1268c1b85d4e46487c75bc6566b96a0d17f8d6907d88da0",
+    "coverage.csv": "020f0c9d06a8d6746d99a23d0afbb4efec57473db14b0ee7d914c915dfeb8d9e",
+    "dependencies.csv": "3b36b308595903c1a94b4ab464fa8ff9dfc98134f00f9d721017864f334623c2",
+    "differences.csv": "ca10303cd494259251335b3cf49e48e3776f440c1a90e46fba185c40a6380b4c",
+    "fit_checks.csv": "ef7c39571b37f85f7763156176304a4a8b8ce2918326e3025cd142b68c1a62d2",
+    "learning.csv": "ecc85cecb83b7cb55f60b7af7dce52556f84ee985863d7502243193fb02e076c",
+    "paired.csv": "79eff630257c5ffc202abe93781d4cfd4579161fad27706070c1963f74537261",
+    "per_seed.csv": "a73069ef0d433e5ddf509ed9e7e26f16538c47c7b88fde0f14e2fd4aee5a2c39",
+    "performance.csv": "cefc13d8285861f3723cd81c3f579833b3ad87599e521d8fff54582fe599dda0",
+    "pulses.csv": "4d4357353eb09d9df1eb7f143949cb5f3b7f4e313eb6b7c82de927886c0ca553",
+    "runs.csv": "061a16df163652f9b4d85c8ca4984239b3737764ea8860a0ef49f9ab1db11725",
+    "same_budget.csv": "68933e56eed327b153cb3d412106c83590ab2adef268a790e172b35483181b2a"
+  }
+}

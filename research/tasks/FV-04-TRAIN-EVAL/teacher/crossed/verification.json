@@ -1,0 +1,26 @@
+{
+  "registered": "37a187e933c6ec7040f09c7d29f363f3309a57d5",
+  "fit": "7987317f5a7c4511479d6fd8c3d8637dc11a0474",
+  "review": "28da98fcb4c7c70d7645757378b04aa89a696cb0",
+  "full_ledger": "58cb409e6f80867e00efd04d895c08cb916f79b918994a4a42cb5f1cbe1293cb",
+  "registry": "8d71f903a39007b1f89a6a780dc465fb985b36d012ae1e1463870e6277bcf0e7",
+  "sets": 7,
+  "n_fits": 210,
+  "updates": 277550,
+  "checkpoints": 630,
+  "max_reload_deg": 0.0,
+  "absolute_max_fit_epochs": 315,
+  "min_fit_epochs": 125,
+  "seconds_summed": 506.55597120017046,
+  "files": {
+    "assignment.csv": "dc5c477683a3d807ef35e5918b0a474a13c1e3634dc742c5176d3de57f23e218",
+    "cells.csv": "b2b9a31c558e72ad742d331d4f49ec5e67633cb07b44593cafd7f3d7b5794655",
+    "differences.csv": "84eab0a379076dbe56fcebd2cdf883960c254b8cc55a44cb26c6aed73aee1b26",
+    "learning.csv": "5d9016290845a755b0b656cec1d80ad5d8c22eecd976d79ca3c1cccd364cd22e",
+    "levels.csv": "2da2e5885692e0af64101b91e8bda6b69a959513b0a9d51f1ea12010c5182706",
+    "paired.csv": "61108ae385c4b5dc3021035e71af572b804813e86b908417182d327a48f6decd",
+    "runs.csv": "0ba50c8ff796a69b04fed406be2974c1012a91b5b437cc3f475f4ae7167aaf3d",
+    "seeds.csv": "288fdec5a66fcbad203f7928bd9330a82835960ad7de3abc997ce7249c4a3fc3",
+    "visits.csv": "a57694099f77e0b96a267a410f7bba96b0bfb79449241fa5153891df6d9da020"
+  }
+}
