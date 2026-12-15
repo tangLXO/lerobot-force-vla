@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 from fv04_bench import ROOT, revision, save_json
 from fv04_owner import audit_inputs
-from fv04_station_model import SYNTHETIC, station_model
+from fv04_station_model import SIMULATED, station_model
 from fv04_transfer import events
 
 from lerobot.force_control.trace import validate_trace
@@ -56,7 +56,7 @@ def audit(root, directory):
     v = read(session / "execution.json")
     key = v["controller"]["policy"]["training_source"]
     _, digest, net = station_model(root, key)
-    if key == SYNTHETIC and (
+    if key in SIMULATED and (
         approval.get("training_source") != key or approval.get("authorize_synthetic_summary") is not True
     ):
         raise ValueError("Station scope mismatch")

@@ -121,7 +121,8 @@ def test_prior_single_attempt_scope_never_covers_teacher_limits(monkeypatch):
     verify({}, {"profile": "bottle_body_supported_5N_single_v1"}, teacher_limits=False, monitor_tail=False)
 
 
-def test_two_sources_must_not_share_site_scope(monkeypatch):
+@pytest.mark.parametrize("key", ["open_fixed", "open_b"])
+def test_sources_must_not_share_site_scope(monkeypatch, key):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
     entry = importlib.import_module("fv04_approach")
     selector = importlib.import_module("fv04_station_model")
@@ -129,7 +130,7 @@ def test_two_sources_must_not_share_site_scope(monkeypatch):
         "profile": "bottle_body_supported_5N_original_teacher",
         "safety": {"hard_force_limit_left_N": 11.2, "hard_force_limit_right_N": 11.2},
         "settings_sha256": "c" * 64,
-        "policy": {"training_source": "open_fixed", "sha256": "1" * 64},
+        "policy": {"training_source": key, "sha256": "1" * 64},
     }
     approval = {
         "teacher_limits": True,
@@ -140,7 +141,7 @@ def test_two_sources_must_not_share_site_scope(monkeypatch):
         "settings_sha256": "c" * 64,
         "approved_profile": doc["profile"],
         "sha256": "1" * 64,
-        "training_source": "open_fixed",
+        "training_source": key,
         "authorize_synthetic_summary": True,
     }
     entry.verify_scope(approval, doc, teacher_limits=True, monitor_tail=True)
@@ -156,6 +157,29 @@ def test_two_sources_must_not_share_site_scope(monkeypatch):
     with pytest.raises(ValueError):
         selector.station_model(None, "unknown")
     monkeypatch.setattr(selector, "checkpoint", lambda *a: (None, "unexpected"))
-    for name in ("pilot", "open_fixed"):
+    for other in (*selector.SIMULATED, "absent"):
+        if other != key:
+            with pytest.raises(ValueError):
+                entry.verify_scope(
+                    approval,
+                    {**doc, "policy": {**doc["policy"], "training_source": other}},
+                    teacher_limits=True,
+                    monitor_tail=True,
+                )
+    for name in selector.PROFILES:
         with pytest.raises(ValueError, match="Different model"):
             selector.station_model(Path("not_used"), name)
+
+
+def test_open_host_roster_keeps_previous_six_fixtures(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    host = importlib.import_module("fv04_open_host")
+    old = host.allocation()
+    pairs = host.allocation(low_gain=True)
+    assert len(old) == 42 and len(pairs) == 36
+    assert pairs == host.allocation(low_gain=True)
+    assert {t["group"] for t in pairs} == {"aligned/open_b", "aligned/open_fixed"}
+    for k in ("open_fixed", "open_b"):
+        new = {(t["contact"], t["slope"], t["seed"]) for t in pairs if t["group"] == "aligned/" + k}
+        original = {(t["contact"], t["slope"], t["seed"]) for t in old if t["group"] == "aligned/open_fixed"}
+        assert new == original and len(new) == 18

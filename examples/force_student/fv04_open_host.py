@@ -15,6 +15,7 @@ from fv04_bench import ROOT, revision, save_json
 from fv04_bench_audit import read_stream, rescore
 from fv04_evaluate import checkpoint
 from fv04_fast_eval import CORRECTED, PRIMARY, source
+from fv04_station_model import MODERATE
 from fv04_supported import read, session
 
 from lerobot.force_student.fv04 import CONTRACT
@@ -22,8 +23,10 @@ from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
 
-def allocation():
+def allocation(*, low_gain=False):
     pairs = [("pilot", 42), *itertools.product(CORRECTED, PRIMARY)]
+    if low_gain:
+        pairs = list(itertools.product((CORRECTED[0], f"aligned/{MODERATE}"), PRIMARY))
     gen = np.random.default_rng(151204)
     return [
         {"contact": contact, "slope": slope, "group": pairs[j][0], "seed": pairs[j][1]}
@@ -32,7 +35,7 @@ def allocation():
     ]
 
 
-def host(root, desktop, directory):
+def host(root, desktop, directory, *, low_gain=False):
     torch.set_num_threads(1)
     directory.mkdir(parents=True, exist_ok=False)
     cfg, _, window, guard, contract = profile(desktop, root, directory, teacher_limits=True)
@@ -46,7 +49,7 @@ def host(root, desktop, directory):
         or fake.sensors
     ):
         raise RuntimeError("Only the in-memory gripper and sensor may be used")
-    plan = allocation()
+    plan = allocation(low_gain=low_gain)
     code = revision()
     save_json(directory / "plan.json", {"code": code, "software_only": True, "order": plan})
     preflight = []
@@ -54,7 +57,11 @@ def host(root, desktop, directory):
         folder = directory / f"run_{j:03}"
         folder.mkdir()
         group = item["group"]
-        weights = root / ("aligned_clock" if group in CORRECTED else "") / source(group, "MLP-Summary")
+        weights = (
+            root
+            / ("aligned_clock" if group in (*CORRECTED, f"aligned/{MODERATE}") else "")
+            / source(group, "MLP-Summary")
+        )
         path, w = checkpoint(weights, f"MLP-Summary_s{item['seed']}", "best")
         learner = load_inference(path, history_contract=CONTRACT)
         copy = replace(
@@ -79,14 +86,14 @@ def host(root, desktop, directory):
     )
 
 
-def verify(folder):
+def verify(folder, *, low_gain=False):
     index = read(folder / "index.json")
     plan = read(folder / "plan.json")
     if (
         index["code"] != plan["code"]
         or index["plan"] != sha256_file(folder / "plan.json")
         or not plan["software_only"]
-        or plan["order"] != allocation()
+        or plan["order"] != allocation(low_gain=low_gain)
     ):
         raise ValueError("Invalid order or missing runs")
     summary = []
@@ -143,9 +150,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     p.add_argument("--desktop", type=Path, required=True)
+    p.add_argument("--b", action="store_true", help="Compare 2/25 and 2/50 Summary in the same six fixtures")
     args = p.parse_args()
-    destination = args.root / "open/host"
-    host(args.root, args.desktop, destination)
-    results = verify(destination)
+    destination = args.root / ("open/host_b" if args.b else "open/host")
+    host(args.root, args.desktop, destination, low_gain=args.b)
+    results = verify(destination, low_gain=args.b)
     results.to_csv(destination / "checked.csv", index=False)
     print(results.groupby("group")[["complete", "passed"]].sum())
