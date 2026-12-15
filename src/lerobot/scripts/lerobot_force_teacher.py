@@ -641,6 +641,7 @@ def run(
     fv04_context=None,
     fv04_permission=None,
     fv04_comparison=None,
+    opening=None,
 ) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
@@ -693,6 +694,36 @@ def run(
         or (config.backend == "b601") != (contact_probe.profile.source == "onsite_calibration")
     ):
         raise ValueError("Contact probe uses the single-gripper Teacher bench trace")
+    if opening is None and (
+        config.runtime.object_id == "fv04_attended_unload" or config.trace_root.parent.name == "opening-01"
+    ):
+        raise ValueError("Dedicated opening session requires an explicit opening guard")
+    if opening is not None:
+        from lerobot.force_control.opening import OpeningPosition
+
+        if (
+            type(opening) is not OpeningPosition
+            or config.initial_mode != "position"
+            or config.initial_position_deg != opening.goal_deg
+            or config.initial_position_speed_deg_s != opening.speed_deg_s
+            or config.duration_s != opening.max_seconds
+            or live is None
+            or not callable(getattr(live, "start_site_monitor", None))
+            or config.student is not None
+            or config.rl is not None
+            or config.recording is not None
+            or config.leader_backend is not None
+            or fv04
+            or contact_probe is not None
+            or config.close_sign != 1
+            or not config.explicit_arm
+            or tuple(config.runtime.joint_names) != ("gripper",)
+        ):
+            raise ValueError("One attended stationary outward position command required")
+        if config.backend == "b601":
+            from lerobot.force_student.fv04_station import claim_opening
+
+            claim_opening(config, opening, live)
     if _UNSTOPPED_BENCHES:
         raise RuntimeError("Earlier owner shutdown was not confirmed; resources remain retained")
     if config.initial_mode == "hybrid":
@@ -744,6 +775,12 @@ def run(
         student_mode=config.student.mode if config.student is not None else "teacher",
         contact_probe=contact_probe,
     )
+    if opening is not None:
+        from lerobot.force_control.opening import OpeningGuard
+
+        runtime.opening_guard = OpeningGuard(opening)
+        runtime.opening_guard.stop = live.stop
+        trace.metadata["opening_position"] = asdict(opening)
     service = OwnerService(runtime)
     leader = _leader_worker(config)
     leader_version = None
@@ -804,7 +841,11 @@ def run(
 
     errors, started, complete = [], False, False
     owner_start_attempted = False
-    monitor = live if supported and callable(getattr(live, "start_site_monitor", None)) else None
+    monitor = (
+        live
+        if (supported or opening is not None) and callable(getattr(live, "start_site_monitor", None))
+        else None
+    )
 
     def check_site_stop(stage):
         if monitor is not None and monitor.check_site_stop():
@@ -951,12 +992,17 @@ def run(
             )
             if live is not None:
                 live.startup = getattr(device, "startup_receipt", None)
-        until = None if config.duration_s is None else time.monotonic() + config.duration_s
+        until = (
+            None if config.duration_s is None or opening is not None else time.monotonic() + config.duration_s
+        )
         finish_deadline = None
         capture_finish_requested = False
         release_quiesced = False
         while finish_deadline is not None or until is None or time.monotonic() < until:
             if monitor is not None and monitor.check_site_stop():
+                break
+            if opening is not None and time.perf_counter_ns() >= runtime.opening_guard.end_ns:
+                runtime.request_stop("return_time_exhausted")
                 break
             if supported and time.perf_counter_ns() >= window_controller.end_ns:
                 runtime.request_stop("fv04_supported_window_end")
@@ -993,7 +1039,7 @@ def run(
                     live.applied = snapshot.row["parameter_update"]
                 if live.stop.is_set():
                     break
-                pending = live.take() if finish_deadline is None else None
+                pending = live.take() if finish_deadline is None and opening is None else None
                 if pending is not None:
                     kind, value = pending
                     if rl_session is not None:
@@ -1098,6 +1144,8 @@ def run(
                     raise TimeoutError("release_and_finish did not reach DISABLED within its release budget")
             # Wake on user stop; control cadence remains solely in OwnerService.
             delay = 1 / config.runtime.control_hz
+            if opening is not None:
+                delay = min(delay, max(0.0, (runtime.opening_guard.end_ns - time.perf_counter_ns()) * 1e-9))
             if supported:
                 delay = min(delay, max(0.0, (window_controller.end_ns - time.perf_counter_ns()) * 1e-9))
             if live is not None:
@@ -1172,6 +1220,11 @@ def run(
                 errors.append(exc)
                 complete = False
         shutdown = runtime.shutdown_evidence
+        if opening is not None:
+            trace.metadata["opening_reached"] = runtime.opening_guard.reached
+            trace.metadata["opening_deadline_ns"] = runtime.opening_guard.end_ns
+            trace.metadata["opening_startup"] = getattr(device, "startup_receipt", None)
+            trace.metadata["opening_observations"] = runtime.opening_guard.observations
         if not service.has_resources:
             try:
                 _close_student_forward(runtime)
@@ -1257,7 +1310,7 @@ def run(
             # The supervisor must retain closure facts even if preparation failed
             # before trace.start() could create a manifest. This is no motor-off claim.
             live.shutdown = shutdown
-            if development:
+            if development or opening is not None:
                 live.resources_released = not (
                     service.has_resources or sensor.has_resources or trace.has_resources or _UNSTOPPED_BENCHES
                 )

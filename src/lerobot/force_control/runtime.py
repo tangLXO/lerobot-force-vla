@@ -328,6 +328,7 @@ class ForceRuntime:
         self.student_mode = student_mode
         self._causal_student = False
         self._fv04 = None
+        self.opening_guard = None
         if student is not None or observation_context is not None:
             self.set_student(student, observation_context=observation_context)
         self.rl_control = rl_control
@@ -528,6 +529,8 @@ class ForceRuntime:
         self._force_subscription = self.sensor.subscribe(capacity=128)
         if self._fv04 is not None and self._fv04.context.supported is not None:
             self._fv04.bridge_subscription(self, self._force_subscription.start_sequence)
+        if self.opening_guard is not None:
+            self.opening_guard.bind_native(self, self._force_subscription.start_sequence)
 
     def _check_force_peaks(self):
         """Check every published valid sample, without replacing the tick's observation."""
@@ -547,6 +550,8 @@ class ForceRuntime:
                 self.rl_control.observe_raw(sample)
             if self._fv04 is not None and self._fv04.context.supported is not None:
                 self._fv04.guard_native(sample, self)
+            if self.opening_guard is not None:
+                self.opening_guard.observe(sample, self)
             if not sample.is_valid:
                 if self.contact_probe is not None:
                     self.contact_probe.guard_force(False, None, None)
@@ -647,6 +652,8 @@ class ForceRuntime:
             return True
         if self.controller.phase == ControlPhase.FAULT and command.kind != "reset":
             return False
+        if self.opening_guard is not None and command.kind not in ("arm", "start"):
+            raise RuntimeError("opening_session_does_not_accept_mode_changes")
         self.command_version = command.version
         self.event = command.kind
         if self._fv04 is not None:
@@ -704,6 +711,15 @@ class ForceRuntime:
             ):
                 raise ValueError("start requires mode, position_deg and optional position_speed_deg_s")
             validate_motion_request(self.controller.config, self.safety.config, **request)
+            if self.opening_guard is not None:
+                limits = self.opening_guard.limits
+                if request != {
+                    "mode": "position",
+                    "position_deg": limits.goal_deg,
+                    "position_speed_deg_s": limits.speed_deg_s,
+                }:
+                    raise RuntimeError("invalid_return_position")
+                self.opening_guard.start(measured, self.clock())
             if request["mode"] == "hybrid":
                 if self._hybrid_leader_required:
                     raise RuntimeError("hybrid_restart_requires_new_session")
@@ -714,7 +730,12 @@ class ForceRuntime:
                 self.device, "start_gripper"
             )
             if self._startup_performed:
-                measured = self.device.start_gripper(self.latest_joint_snapshot, self._startup_guard)
+                if self.opening_guard is not None:
+                    measured = self.device.start_gripper(
+                        self.latest_joint_snapshot, self._startup_guard, opening=self.opening_guard
+                    )
+                else:
+                    measured = self.device.start_gripper(self.latest_joint_snapshot, self._startup_guard)
             elif getattr(self.device, "full_arm_validation_config", None) is not None:
                 if request["mode"] != "hybrid":
                     raise RuntimeError("full_arm_validation_requires_hybrid")
@@ -744,6 +765,8 @@ class ForceRuntime:
                     sample.status,
                     calibration_id=self.config.software_calibration_id,
                 )
+            if self.opening_guard is not None:
+                self.opening_guard.check_pose(measured)
             self.controller.start(
                 now_ns=self.clock(), q_measured_deg=measured, force_N=force.mean_N, **request
             )
@@ -1397,6 +1420,15 @@ class ForceRuntime:
         send_deadline_ns = self._submission_deadline(tick_deadline, inputs, snapshot, intent, probe_deadline)
         if self._fv04 is not None:
             send_deadline_ns = min(send_deadline_ns, self._fv04.deadline_ns)
+        if self.opening_guard is not None:
+            self.opening_guard.before_send(inputs, proposal, decision, inputs.joint_received_ns)
+            send_deadline_ns = min(send_deadline_ns, self.opening_guard.end_ns)
+            row["opening_return_confirmations"] = self.opening_guard.confirmed
+            row["opening_last_native"] = self.opening_guard.next_seq - 1
+            if self.opening_guard.reached:
+                row["opening_observed_endpoint"] = True
+                self.request_stop("fv04_open_position_reached")
+                return self._fault(self._priority_stop_reason or "return_stop_requested")
         row["effective_send_deadline_ns"] = send_deadline_ns
         self._active_decision_deadline_ns = send_deadline_ns
         call_ns = self.clock()
@@ -1408,6 +1440,8 @@ class ForceRuntime:
             raise TimeoutError("submission_deadline_before_adapter")
         if self._fv04 is not None:
             self._fv04.before_write(row, self.clock())
+        if self.opening_guard is not None:
+            self.opening_guard.guard_wire(self.clock())
         row.update(send_status="unknown", send_start_ns=call_ns, adapter_call_ns=call_ns)
         if tuple(self.config.joint_names) == ("gripper",):
             receipt = self.device.send_gripper_position(
@@ -1437,6 +1471,8 @@ class ForceRuntime:
             if self.last_send_start is None
             else (receipt.send_start_ns - self.last_send_start) / 1e9,
         )
+        if self.opening_guard is not None and success:
+            self.opening_guard.check_receipt(q_prev, result.submitted_deg)
         if probing and success:
             self.contact_probe.check_receipt(row, result)
         fault = self._submission_fault(row, success, dt)
@@ -1907,8 +1943,10 @@ class ForceRuntime:
             # and republish it while the supervisor closes the single-use session.
             disposed = (
                 self.controller.phase == ControlPhase.FAULT
-                and self._fv04 is not None
-                and self._fv04.context.supported is not None
+                and (
+                    self.opening_guard is not None
+                    or (self._fv04 is not None and self._fv04.context.supported is not None)
+                )
                 and self._fault_disposition is not None
             )
             if self._stop.is_set() and not disposed:

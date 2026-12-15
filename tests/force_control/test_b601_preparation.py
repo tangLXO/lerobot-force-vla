@@ -250,3 +250,66 @@ def test_watchdog_invalid_values_reject_before_io(prepared_backend, value):
         device.connect()
     factory.assert_not_called()
     assert not fake.writes
+
+
+@pytest.mark.parametrize(
+    "shift_after", [None, "disabled_target_preload", "enable_only", "enabled_initial_target"]
+)
+def test_attended_return_rejects_a_rebound_before_enabled_target(prepared_backend, monkeypatch, shift_after):
+    """Only the fake transport is connected. An opening reference may never chase a rebound inward."""
+    from lerobot.force_control.opening import OpeningGuard, OpeningPosition
+
+    device, fake, clock, _ = prepared_backend
+    fake.mode, fake.watchdog = 4, 2000
+    device.connect()
+    snap = snapshot(device, clock)
+    q = snap.get("gripper").position_deg
+    guard = OpeningGuard(OpeningPosition(q, -12.0, 20.0, 2.0, 0.1, 1.0, 26.0))
+    guard.start(q, clock.now)
+    original = device._startup_command
+
+    def adjusted(stage, *args, **kwargs):
+        original(stage, *args, **kwargs)
+        if shift_after == stage:
+            device.startup_receipt["commands"][-1]["feedback"]["position_deg"] = q - 0.5
+
+    monkeypatch.setattr(device, "_startup_command", adjusted)
+    if not shift_after:
+        wire = device.start_gripper(snap, lambda: None, opening=guard)
+        assert abs(wire - q) < guard.wire_epsilon
+        assert device.startup_receipt["complete"]
+    else:
+        with pytest.raises(RuntimeError, match="return_preload_changed"):
+            device.start_gripper(snap, lambda: None, opening=guard)
+        assert not device.startup_receipt["complete"]
+        assert device.startup_receipt["commands"][-1]["stage"] == shift_after
+        assert commands(fake)[-1] == encode_disable(7)
+    device.disconnect()
+
+
+def test_return_stop_before_motion_write_keeps_fault_disable(prepared_backend, monkeypatch):
+    import threading
+
+    from lerobot.force_control.opening import OpeningGuard, OpeningPosition
+
+    device, fake, clock, _ = prepared_backend
+    fake.mode, fake.watchdog = 4, 2000
+    device.connect()
+    snap = snapshot(device, clock)
+    q = snap.get("gripper").position_deg
+    guard = OpeningGuard(OpeningPosition(q, -12.0, 20.0, 2.0, 0.1, 1.0, 26.0))
+    guard.start(q, clock.now)
+    guard.stop = threading.Event()
+    original = device._audit_io
+
+    def trip(action, packet, *args, **kwargs):
+        result = original(action, packet, *args, **kwargs)
+        if action == "command_attempt" and int.from_bytes(packet[13:17], "little") == 0x307:
+            guard.stop.set()
+        return result
+
+    monkeypatch.setattr(device, "_audit_io", trip)
+    with pytest.raises(RuntimeError, match="return_stop_requested"):
+        device.start_gripper(snap, lambda: None, opening=guard)
+    assert all(x == encode_disable(7) for x in commands(fake))
+    device.disconnect()

@@ -18,6 +18,7 @@ from fv04_regrasp import (
     report_unload,
     verify_ready,
 )
+from fv04_unload import local_return_request, return_after_grasp
 
 INK = "#102D38"
 SLATE = "#385565"
@@ -45,6 +46,7 @@ class Station:
         self.stage = "ready"
         self.item = None
         self.limit = 48 if preview else read(base / "onsite.json")["through"]
+        self.return_enabled = preview or bool(read(base / "onsite.json").get("opening_authorization"))
         win.title("Force-VLA   |   04    ·    静臂承托逐次核验" + ("   ·   仅预览" if preview else ""))
         win.geometry(f"680x{min(636, win.winfo_screenheight() - 80)}")
         win.minsize(650, 590)
@@ -89,6 +91,9 @@ class Station:
             )
             box.pack(fill="x")
             self.checks.append((state, box))
+        self.open_button = self.button(
+            self.controls, "确认现场正常，单次回开位   ·   −252°", GOLD, self.begin_opening
+        )
         self.primary = self.button(win, "", TEAL, self.trigger)
         self.primary.pack(fill="x", padx=22, pady=(10, 6))
         self.cancel = self.button(win, "停止本批  ·  Esc", RED, self.stop)
@@ -262,6 +267,7 @@ class Station:
         self.halt = True
         if not self.preview and self.live is not None:
             self.live.request_local_stop()
+        self.open_button.place_forget()
         self.primary.config(state="disabled")
         self.boxes(False)
         if self.preview:
@@ -301,8 +307,8 @@ class Station:
                         default="cancel",
                     )
 
-                normal = answer("本次瓶身、指垫接触和承托情况是否始终正常？")
-                intervention = answer("过程中是否有人员介入？")
+                normal = answer("从接近至三秒计分结束，瓶身、接触和承托是否正常？")
+                intervention = answer("从接近至三秒计分结束，是否有人介入？停后卸载不算。")
                 unloaded = answer("停后是否已按现场规程完成卸载？")
                 report_unload(
                     self.base,
@@ -322,6 +328,67 @@ class Station:
         else:
             self.stop()
 
+    def offer_opening(self, after):
+        self.stage = "opening_ready"
+        self.pending = True
+        self.show(
+            ("预览   " if self.preview else "") + f"七轴已核实失能，停后均力 {after:.2f} N",
+            "保持独立承托。仅在抓取正常、未介入、双手离开夹点、急停有人值守时点击。\n本次将重新使能夹爪，单独向外回开位。",
+            GOLD,
+        )
+        self.goal.config(text="单独卸载     |     −252° 固定参考     |     20°/s     |     最多 2 秒")
+        self.primary.config(text="待回开位并独立复核", state="disabled")
+        self.open_button.config(state="normal")
+        self.open_button.place(relx=0.5, rely=0.5, relwidth=0.98, relheight=0.98, anchor="center")
+        self.cancel.config(text="异常或暂不回开位    ·    停止本批", state="normal")
+        with suppress(self.tk.TclError):
+            self.win.bell()
+
+    def begin_opening(self):
+        if self.stage != "opening_ready" or self.busy or self.halt or self.finished:
+            return
+        if not self.preview and (self.base / "STOP").exists():
+            self.stop()
+            return
+        self.stage = "opening"
+        self.open_button.config(state="disabled")
+        self.open_button.place_forget()
+        self.primary.config(text="正在核验与回开位，禁止换瓶或触碰", state="disabled")
+        self.cancel.config(text="停止本批   ·   Esc", state="normal")
+        self.show("准备核验开位条件", "保持独立承托，远离夹点。异常立即用现场急停。", GOLD)
+        if self.preview:
+            self.busy = True
+            self.win.after(100, lambda: self.notify("opened", {"deg": -251.8, "mean_N": 0.002}))
+            return
+        current = self.item.copy()
+        self.live = StopChannel(self.base / current["station"] / "STOP", batch_stop=self.base / "STOP")
+
+        req = local_return_request(self.base, current, read(self.base / "onsite.json"))
+
+        def work():
+            result = return_after_grasp(*self.args, current, req, self.notify, self.live)
+            self.notify("opened", result)
+
+        self.task(work)
+
+    def opened(self, result):
+        self.busy = False
+        if self.halt:
+            self.finish("回开位期间已请求停止，核实现场后按规程处置。")
+            return
+        self.stage = "observe"
+        self.pending = True
+        self.show(
+            ("预览   " if self.preview else "")
+            + f"七轴已核实失能    ·    实角 {result['deg']:.2f}°    ·    均力 {result['mean_N']:.3f} N",
+            "独立读回已核对双指空载。请按现场规程确认已卸载。\n本次完成后仍须重新摆放，下一次需重新确认。",
+            TEAL,
+        )
+        self.primary.config(text="确认已卸载，计分期间正常且无人干预", state="normal", bg=TEAL)
+        self.cancel.config(text="异常或未确认   ·   停止本批", state="normal")
+        with suppress(self.tk.TclError):
+            self.win.bell()
+
     def show_result(self, r):
         self.busy = False
         if not r["disabled"] or not r["closed"]:
@@ -332,6 +399,9 @@ class Station:
         self.pending = True
         after = r["after_N"]
         clean = r["reviewed"] and not self.halt
+        if self.return_enabled and clean:
+            self.offer_opening(after)
+            return
         self.show(
             ("预览模拟   " if self.preview else "") + f"七轴已核实失能，停后均力 {after:.2f} N",
             (
@@ -363,6 +433,8 @@ class Station:
                     self.show(value, "设备状态核验结束前请勿触碰。异常立即用现场急停。", GOLD)
             elif kind == "post_result":
                 self.show_result(value)
+            elif kind == "opened":
+                self.opened(value)
             elif kind == "next":
                 self.busy = False
                 if self.halt:
@@ -376,6 +448,18 @@ class Station:
             elif kind == "error":
                 self.busy = False
                 self.request_stop()
+                if self.stage == "opening" and not self.preview:
+                    try:
+                        report_unload(
+                            self.base,
+                            self.item,
+                            True,
+                            None,
+                            "Unloading outcome awaits field confirmation after return error",
+                            intervention=False,
+                        )
+                    except Exception:
+                        traceback.print_exc()
                 self.finish("本批中断，核实现场状态，必要时立即急停。")
                 self.detail.config(text=str(value)[:140] + "\n保持独立承托，请按现场规程处置。")
         if not self.finished:

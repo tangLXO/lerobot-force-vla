@@ -5,7 +5,7 @@ def main():
     import argparse
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=["prepare", "supplement", "check", "attend", "preview"])
+    p.add_argument("command", choices=["prepare", "returns", "supplement", "check", "attend", "preview"])
     p.add_argument("--desktop", required=True)
     p.add_argument("--frozen", required=True)
     p.add_argument("--site")
@@ -21,6 +21,10 @@ def main():
     desktop, frozen = Path(args.desktop).resolve(), Path(args.frozen).resolve()
     if args.command == "prepare":
         prepare(desktop, root, frozen)
+    elif args.command == "returns":
+        from fv04_unload import rehearse_returns
+
+        rehearse_returns(desktop, root, frozen)
     elif args.command == "check":
         check_rehearsal(root, frozen)
     elif args.command == "supplement":

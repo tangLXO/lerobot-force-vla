@@ -206,6 +206,14 @@ def test_preview_advances_only_on_local_decisions(program, tmp_path, monkeypatch
         assert ui.busy
         win.after(380, win.quit)
         win.mainloop()
+        assert ui.pending and ui.stage == "opening_ready"
+        ui.primary.invoke()
+        assert ui.stage == "opening_ready"
+        ui.open_button.invoke()
+        ui.open_button.invoke()
+        assert ui.busy and ui.stage == "opening"
+        win.after(370, win.quit)
+        win.mainloop()
         assert ui.pending and ui.stage == "observe"
         ui.trigger()
         assert ui.item["number"] == 2 and ui.primary["state"] == "disabled"

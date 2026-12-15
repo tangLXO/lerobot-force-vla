@@ -1,0 +1,473 @@
+"""One explicitly requested, post-stop position return. Independent of feedback and its scoring window."""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+import uuid
+from contextlib import nullcontext
+from dataclasses import asdict, replace
+from unittest.mock import patch
+
+from fv04_approach import StopChannel, profile
+from fv04_bench import revision, save_json
+from fv04_observed import read
+from fv04_regrasp import exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
+from fv04_station_model import MODERATE
+
+from lerobot.force_control.fake_hardware import FakePlant
+from lerobot.force_control.opening import OpeningGuard, OpeningPosition
+from lerobot.force_control.trace import validate_trace
+from lerobot.force_student.fv04_station import RETURN_LIMITS, check_return_read
+from lerobot.force_student.pilot_data import sha256_file
+from lerobot.scripts import lerobot_force_teacher as runner
+
+# The same opening trajectory must work from both the old calibrated states and the field range.
+MOCK_STARTS = (
+    (-237.20, 2.0, 0.275, 0.04),
+    (-236.61, 2.0, 0.275, 0.06),
+    (-239.20, 3.0, 0.90, 0.05),
+    (-234.00, 3.0, 0.275, 0.12),
+    (-241.00, 2.0, 0.90, 0.12),
+    (-228.00, 3.0, 0.25, 0.15),
+)
+
+
+def config(desktop, root, dest, start, *, physical):
+    base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=MODERATE)
+    move = OpeningPosition(measured_deg=start, **RETURN_LIMITS)
+    cfg = replace(
+        base,
+        teacher=replace(base.teacher, force_target_N=0.0),
+        initial_mode="position",
+        initial_position_deg=move.goal_deg,
+        initial_position_speed_deg_s=move.speed_deg_s,
+        duration_s=move.max_seconds,
+        student=None,
+        runtime=replace(
+            base.runtime, object_id="fv04_attended_unload", contact_condition_id="supported_post_stop"
+        ),
+    )
+    if not physical:
+        cfg = replace(
+            cfg,
+            backend="fake",
+            b601=None,
+            sensors={},
+            dry_run=True,
+            allow_motion=False,
+            fake_sample_rate_hz=400,
+        )
+    cfg.validate()
+    if (
+        cfg.safety != base.safety
+        or cfg.teacher != replace(base.teacher, force_target_N=0.0)
+        or cfg.runtime.joint_names != ("gripper",)
+    ):
+        raise ValueError("Return profile differs")
+    return (
+        cfg,
+        move,
+        {
+            "code": revision(),
+            "limits": RETURN_LIMITS,
+            "safety": info["safety"],
+            "teacher": asdict(cfg.teacher),
+            "settings_sha256": info["settings_sha256"],
+            "calibration_sha256": info["calibration_sha256"],
+            "profile_sha256": info["original_profile_sha256"],
+            "runtime": asdict(cfg.runtime),
+        },
+    )
+
+
+def read_rows(path, name):
+    return [json.loads(line) for line in (path / name).read_bytes().splitlines()]
+
+
+def verify_return(path, move, physical):
+    """Audit the complete Owner writes, not just the requested target or elapsed time."""
+    meta = read(path / "manifest.json")["metadata"]
+    rows = read_rows(path, "control.jsonl")
+    raw = read_rows(path, "raw_force.jsonl")
+    sent = [r for r in rows if r.get("send_status") == "submitted"]
+    faults = [r["failure_reason"] for r in rows if r["phase"] == "FAULT"]
+    count = len(sent)
+    if not validate_trace(path, require_complete=False)["valid"] or not raw:
+        raise ValueError("Return trace does not validate")
+    if (
+        meta["opening_position"] != asdict(move)
+        or meta["backend"] != ("b601" if physical else "fake")
+        or (meta["opening_reached"] and meta["cleanup_errors"])
+        or any(r["send_status"] == "unknown" for r in rows)
+    ):
+        raise ValueError("Unconfirmed return transport")
+    previous = None
+    for r in sent:
+        before = r["q_prev_sent_deg"]
+        actual = r["q_sent_deg"]
+        if (
+            r["phase"] != "POSITION_HOLD"
+            or r["tracking_tag"] != "position_hold"
+            or r.get("student_prediction")
+            or not move.goal_deg - 1e-4 <= actual <= before + 1e-4
+            or before - actual > move.speed_deg_s * r["dt_control_s"] + 1e-4
+            or actual > r["q_measured_deg"] + 2e-4
+            or r["label_valid"]
+            or previous is not None
+            and before != previous
+            or abs(actual - r["q_after_safety_deg"]) > 1e-4
+            or r["safety_override"]
+            or r.get("submission_deadline_miss")
+            or not r["send_start_ns"] <= r["send_end_ns"] <= r["effective_send_deadline_ns"]
+        ):
+            raise ValueError("Unverified direction, profile, timing or receipt")
+        previous = actual
+    endpoints = [r for r in rows if r.get("opening_observed_endpoint")]
+    if len(endpoints) > 1:
+        raise ValueError("Multiple position endpoints")
+    end = endpoints[0] if endpoints else {}
+    if meta["opening_reached"]:
+        if not end or not count or not faults:
+            raise ValueError("Missing position endpoint or termination")
+        last = sent[-1]
+        native = {r["sequence"]: r for r in raw}
+        bridge = meta["opening_bridge"]
+        start = bridge["from_sequence"]
+        stop = end["opening_last_native"]
+        if (
+            bridge["to_exclusive"] - start != bridge["checked"]
+            or len(native) != len(raw)
+            or sorted(native) != list(range(start, start + len(raw)))
+            or end["send_status"] in ("submitted", "unknown")
+            or end["q_sent_deg"] is not None
+            or end["tick_id"] <= last["tick_id"]
+            or end["feedback_received_ns"] <= last["feedback_received_ns"]
+            or abs(end["q_measured_deg"] - move.goal_deg) > move.tolerance_deg
+            or end["q_prev_sent_deg"] != last["q_sent_deg"]
+            or abs(last["q_sent_deg"] - move.goal_deg) > 1e-4
+            or max(abs(end["force_left_N"]), abs(end["force_right_N"])) >= move.unloaded_n
+            or meta["opening_deadline_ns"] <= end["decision_anchor_ns"]
+        ):
+            raise ValueError("Invalid independent endpoint readback")
+        confirmations = {}
+        consecutive = 0
+        last_time = -1
+        for seq in range(start, stop + 1):
+            samp = native[seq]
+            left, right = (samp["values"][k + ".normal_force"] for k in ("left", "right"))
+            if (
+                not samp["is_valid"]
+                or not last_time < samp["timestamp_ns"] <= samp["arrival_timestamp_ns"]
+                or not all(math.isfinite(v) for v in (left, right))
+                or left >= meta["config"]["safety"]["hard_force_limit_left_N"]
+                or right >= meta["config"]["safety"]["hard_force_limit_right_N"]
+            ):
+                raise ValueError("Bad native sequence while opening")
+            consecutive = consecutive + 1 if max(abs(left), abs(right)) < move.unloaded_n else 0
+            confirmations[seq] = consecutive
+            last_time = samp["timestamp_ns"]
+        if consecutive < 5:
+            raise ValueError("Insufficient terminal native observations")
+        for row in [*sent, end]:
+            if confirmations[row["opening_last_native"]] != row["opening_return_confirmations"]:
+                raise ValueError("Endpoint evidence does not match the original samples")
+            if row["force_sequence"] not in native or any(
+                abs(
+                    native[row["force_sequence"]]["values"][side + ".normal_force"]
+                    - row["force_" + side + "_N"]
+                )
+                > 1e-8
+                for side in ("left", "right")
+            ):
+                raise ValueError("Decision did not use its recorded sample")
+        if physical:
+            startup = meta["opening_startup"]
+            if not startup["complete"] or startup["error"]:
+                raise ValueError("No successful preload")
+            commands = startup["commands"]
+            if [c["stage"] for c in commands] != [
+                "disabled_exit_probe",
+                "disabled_target_preload",
+                "enable_only",
+                "enabled_initial_target",
+            ]:
+                raise ValueError("Unexpected startup")
+            wire = startup["wire_position_deg"]
+            guard = OpeningGuard(move)
+            for q in [
+                startup["poses"][-1]["position_deg"],
+                *(x["feedback"]["position_deg"] for x in commands[1:]),
+            ]:
+                guard.guard_preload(q, wire)
+            if (
+                wire != sent[0]["q_prev_sent_deg"]
+                or any(x["status"] != "submitted" for x in commands)
+                or [x["feedback"]["status_code"] for x in commands] != [0, 0, 1, 1]
+            ):
+                raise ValueError("Startup did not align with the position trace")
+    completed = bool(
+        meta["opening_reached"]
+        and set(faults) <= {"fv04_open_position_reached", "RuntimeError('fv04_open_position_reached')"}
+    )
+    return {
+        "reached": completed,
+        "submitted": count,
+        "raw": len(raw),
+        "observations": meta["opening_observations"],
+        "last_deg": end.get("q_measured_deg", sent[-1]["q_measured_deg"] if sent else None),
+        "last_wire_deg": previous,
+        "faults": sorted(set(faults)),
+        "fault_rows": len(faults),
+        "cleanup_errors": meta["cleanup_errors"],
+        "stroke_deg": sent[0]["q_prev_sent_deg"] - previous if sent else 0.0,
+        "largest_inward_step_deg": max((r["q_sent_deg"] - r["q_prev_sent_deg"] for r in sent), default=None),
+        "control_ms": (sent[-1]["send_end_ns"] - sent[0]["decision_anchor_ns"]) / 1e6 if sent else None,
+        "hashes": {k: sha256_file(path / k) for k in ("control.jsonl", "raw_force.jsonl", "manifest.json")},
+    }
+
+
+def run_motion(cfg, move, live, dest, *, mock=None):
+    physical = mock is None
+    if physical:
+        if cfg.backend != "b601" or not cfg.allow_motion or cfg.dry_run:
+            raise ValueError("Return scope missing")
+        test = nullcontext()
+    else:
+        if cfg.backend != "fake" or cfg.b601 or cfg.sensors or cfg.allow_motion or not cfg.dry_run:
+            raise ValueError("Fixture must stay disconnected")
+        start, force, slope, delay = mock
+
+        def loaded(**kw):
+            kw.update(
+                position_deg=start,
+                contact_position_deg=start - force / slope,
+                stiffness_N_deg=slope,
+                response_time_s=delay,
+            )
+            return FakePlant(**kw)
+
+        test = patch.object(runner, "FakePlant", new=loaded)
+    result = {
+        "code": revision(),
+        "physical": physical,
+        "limits": asdict(move),
+        "fake_fixture": mock,
+        "reached": False,
+    }
+    try:
+        with test:
+            runner.run(cfg, live=live, opening=move)
+    except BaseException as ex:
+        result["error"] = repr(ex)
+    finally:
+        result["released"] = bool(getattr(live, "resources_released", False))
+        result["shutdown"] = live.shutdown
+        result["interruption"] = live.observed_reason
+        save_json(dest / "return.json", result)
+    if (cfg.trace_root / "manifest.json").is_file():
+        try:
+            result.update(verify_return(cfg.trace_root, move, physical))
+        except Exception as ex:
+            result["audit_error"] = repr(ex)
+            source = cfg.trace_root / "control.jsonl"
+            if source.is_file():
+                records = read_rows(cfg.trace_root, "control.jsonl")
+                result["submitted"] = sum(r["send_status"] == "submitted" for r in records)
+                result["unknown"] = sum(r["send_status"] == "unknown" for r in records)
+                result["receipt_rows"] = len(records)
+    result["valid"] = bool(
+        result["reached"]
+        and result["released"]
+        and (live.shutdown or {}).get("transport_closed")
+        and not result["interruption"]
+        and not result.get("error")
+        and not result.get("audit_error")
+    )
+    save_json(dest / "return.json", result)
+    print(
+        "physical return" if physical else "fixture return",
+        {
+            k: result.get(k)
+            for k in (
+                "valid",
+                "submitted",
+                "last_deg",
+                "largest_inward_step_deg",
+                "faults",
+                "error",
+                "audit_error",
+            )
+        },
+        flush=True,
+    )
+    return result
+
+
+def test_move(desktop, root, dest, case):
+    dest.mkdir(parents=True, exist_ok=False)
+    cfg, move, info = config(desktop, root, dest, case[0], physical=False)
+    exclusive(dest / "profile.json", info)
+    live = StopChannel(dest / "STOP")
+    return run_motion(cfg, move, live, dest, mock=case)
+
+
+def rehearse_returns(desktop, root, frozen):
+    lock = read(frozen / "lock.json")
+    unchanged(lock["code"])
+    if lock["return_limits"] != RETURN_LIMITS:
+        raise ValueError("Unknown return profile")
+    samples = []
+    for i, case in enumerate(MOCK_STARTS):
+        dest = frozen / "opening" / f"R{i + 1:02d}"
+        r = test_move(desktop, root, dest, case)
+        samples.append(
+            {"index": i, "name": dest.name, "passed": r["valid"], "sha256": sha256_file(dest / "return.json")}
+        )
+    exclusive(frozen / "opening.json", {"cases": samples, "version": revision(), "limits": RETURN_LIMITS})
+    verify_fixtures(frozen)
+
+
+def verify_fixtures(frozen):
+    doc = read(frozen / "opening.json")
+    if doc["version"] != revision() or doc["limits"] != RETURN_LIMITS:
+        raise ValueError("Different return code")
+    for i, (record, case) in enumerate(zip(doc["cases"], MOCK_STARTS, strict=True)):
+        dest = frozen / "opening" / f"R{i + 1:02d}"
+        r = read(dest / "return.json")
+        if (
+            sha256_file(dest / "return.json") != record["sha256"]
+            or not record["passed"]
+            or not r["valid"]
+            or tuple(r["fake_fixture"]) != case
+            or r["physical"]
+            or r["code"] != doc["version"]
+        ):
+            raise ValueError("Return rehearsal needs review")
+        a = verify_return(dest / "trace", OpeningPosition(measured_deg=case[0], **RETURN_LIMITS), False)
+        if any(r[k] != v for k, v in a.items()):
+            raise ValueError("Altered return receipt")
+    return sha256_file(frozen / "opening.json")
+
+
+def local_return_request(site, item, auth):
+    """Invoked only by a single deliberate operator click after the disabled readback."""
+    d = site / item["station"]
+    return {
+        "id": uuid.uuid4().hex,
+        "batch": auth["authority_id"],
+        "site": site.resolve().as_posix(),
+        "when": time.perf_counter_ns(),
+        "item": item,
+        "grasp": sha256_file(d / "closed.json"),
+        "limits": RETURN_LIMITS,
+        "settings_sha256": read(d / "physical-01/preflight.json")["settings_sha256"],
+        "explicit_one_return": True,
+        "rehearsal": auth["opening_rehearsal"],
+    }
+
+
+def return_after_grasp(desktop, root, frozen, site, item, request, notify, live):
+    """Independent operator request, pre-read, one Owner, stop and post-read. No retry or force target."""
+    from lerobot.force_student.fv04_station import opening_manifest
+
+    auth = readiness(site, frozen / "lock.json", request)
+    unchanged(auth["code"])
+    d = site / item["station"]
+    result = read(d / "closed.json")
+    dest = d / "opening-01"
+    if (
+        request["batch"] != auth["authority_id"]
+        or request["site"] != site.resolve().as_posix()
+        or not auth["opening_authorization"].strip()
+        or request["rehearsal"] != sha256_file(frozen / "opening.json")
+        or request["rehearsal"] != auth["opening_rehearsal"]
+        or request["item"] != item
+        or request["limits"] != RETURN_LIMITS
+        or request["grasp"] != sha256_file(d / "closed.json")
+        or not request["explicit_one_return"]
+        or not 0 <= time.perf_counter_ns() - request["when"] < 30_000_000_000
+        or not all(result[k] is True for k in ("disabled", "closed", "resources_released", "reviewed"))
+        or result["operator_stop"]
+        or result["item"] != item
+        or (d / "observed.json").exists()
+        or live.stopfile != d / "STOP"
+        or live.batch_stop != site / "STOP"
+        or item["number"] > auth["through"]
+    ):
+        raise ValueError("No live post-stop permission for this return")
+    probe, _ = pin_sources(desktop, root)
+    stop_pending(site, d, live)
+    dest.mkdir(exist_ok=False)
+    exclusive(dest / "request.json", request)
+    notify("read", "开位前独立核验，请保持承托并远离夹点")
+    stop_pending(site, d, live)
+    pre, _ = local_read(probe, desktop, dest / "unload-before.json")
+    state = check_return_read(pre, request["settings_sha256"])
+    if abs(state["deg"] - result["after_deg"]) > RETURN_LIMITS["tolerance_deg"]:
+        raise ValueError("Gripper position changed since the independent stop readback")
+    cfg, move, info = config(desktop, root, dest, state["deg"], physical=True)
+    exclusive(dest / "profile.json", info)
+    exclusive(
+        dest / "bound.json",
+        {
+            "request": sha256_file(dest / "request.json"),
+            "before": sha256_file(dest / "unload-before.json"),
+            "profile": sha256_file(dest / "profile.json"),
+        },
+    )
+    stop_pending(site, d, live)
+    notify("active", "正在向外回到 −252°，勿触碰，异常立即急停")
+    motion = run_motion(cfg, move, live, dest)
+    shutdown = motion["shutdown"] or {}
+    if not motion["released"] or not shutdown.get("transport_closed"):
+        raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
+    notify("post", "开位已请求停止，独立复核失能与双指空载")
+    post, _ = local_read(probe, desktop, dest / "unload-after.json")
+    ended = check_return_read(post, request["settings_sha256"], ending=True)
+    if (
+        not motion["valid"]
+        or live.observed_stop_ns is not None
+        or (site / "STOP").exists()
+        or (d / "STOP").exists()
+    ):
+        raise RuntimeError("开位回执或停止状态需复核，不能自动重试。")
+    closed = {
+        "request": sha256_file(dest / "request.json"),
+        "before": sha256_file(dest / "unload-before.json"),
+        "motion": sha256_file(dest / "return.json"),
+        "after": sha256_file(dest / "unload-after.json"),
+        "state": ended,
+        "item": item,
+    }
+    exclusive(dest / "closed.json", closed)
+    opening_manifest(d)
+    return ended
+
+
+def review_opening(parent):
+    """Revalidate the separate post-score evidence before attributing any trial to a completed handoff."""
+    from lerobot.force_student.fv04_station import opening_manifest
+
+    dest = parent / "opening-01"
+    event = read(parent / "observed.json")
+    end = read(dest / "closed.json")
+    outcome = read(dest / "return.json")
+    if (
+        opening_manifest(parent) != event["opening_sha256"]
+        or event["operator_confirmed_ns"]
+        <= read(dest / "unload-after.json")["raw_force"][-1]["arrival_timestamp_ns"]
+    ):
+        raise ValueError("Unverified unload observation")
+    replay = verify_return(dest / "trace", OpeningPosition(**outcome["limits"]), True)
+    if not replay["reached"] or any(outcome[k] != v for k, v in replay.items()):
+        raise ValueError("Changed outward move")
+    return {
+        "opening_before_deg": outcome["limits"]["measured_deg"],
+        "opening_after_deg": end["state"]["deg"],
+        "opening_force_N": end["state"]["mean_N"],
+        "opening_submitted": outcome["submitted"],
+        "opening_sha256": event["opening_sha256"],
+        "opening_control_ms": outcome["control_ms"],
+    }

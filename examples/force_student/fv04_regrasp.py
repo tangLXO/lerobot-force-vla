@@ -27,7 +27,14 @@ from stage7_contact import local_slope
 from lerobot.force_rl.adaptive_ip import AdaptiveIP
 from lerobot.force_student.fv04 import CONTRACT, RELATIVE
 from lerobot.force_student.fv04_online import ClassicalFeedback
-from lerobot.force_student.fv04_station import digest, read_bound, stage_binding, verify_stage
+from lerobot.force_student.fv04_station import (
+    RETURN_LIMITS,
+    digest,
+    opening_manifest,
+    read_bound,
+    stage_binding,
+    verify_stage,
+)
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -85,6 +92,7 @@ def unchanged(code):
         "fv04_approach.py",
         "fv04_regrasp.py",
         "fv04_regrasp_ui.py",
+        "fv04_unload.py",
         "fv04_bottles_audit.py",
         "fv04_supported.py",
     )
@@ -217,6 +225,7 @@ def prepare(desktop, root, folder):
         "independent_check": PASSIVE,
         "physical": False,
         "automatic_regrasp": False,
+        "return_limits": RETURN_LIMITS,
         "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
     }
     save_json(folder / "lock.json", doc)
@@ -299,6 +308,8 @@ def readiness(site, lock, operator):
         doc.get("purpose") != SCOPE
         or not doc.get("authorization_source", "").strip()
         or not doc.get("authority_id")
+        or not doc.get("opening_authorization", "").strip()
+        or doc.get("opening_rehearsal") != sha256_file(lock.parent / "opening.json")
         or doc.get("path") != site.resolve().as_posix()
         or doc.get("lock") != sha256_file(lock)
         or doc.get("code") != revision()
@@ -314,6 +325,7 @@ def readiness(site, lock, operator):
 def next_row(site, limit):
     """A site may progress only over closed and explicitly unloaded rows, without holes or substitutions."""
     rows = plan()
+    opening = (site / "lock.json").is_file() and "return_limits" in read(site / "lock.json")
     if limit not in (32, 48) or (site / "STOP").exists():
         raise ValueError("Stopped or unregistered series")
     for j, item in enumerate(rows[:limit]):
@@ -337,6 +349,7 @@ def next_row(site, limit):
             or operator["unloaded"] is not True
             or operator["normal"] is not True
             or operator["intervention"] is not False
+            or (opening and operator.get("opening_sha256") != opening_manifest(d))
             or (d / "STOP").exists()
         ):
             raise ValueError("Unresolved stop or field observation")
@@ -553,6 +566,17 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
 def report_unload(site, item, normal, unloaded, note="", *, intervention=None):
     folder = site / item["station"]
     result = read(folder / "closed.json")
+    opening_sha = None
+    opening_required = (site / "lock.json").is_file() and "return_limits" in read(site / "lock.json")
+    if (
+        normal is True
+        and unloaded is True
+        and intervention is False
+        and result["reviewed"]
+        and opening_required
+        and (folder / "opening-01/closed.json").is_file()
+    ):
+        opening_sha = opening_manifest(folder)
     if result["item"] != item:
         raise ValueError("Unexpected row at handoff")
     exclusive(
@@ -561,6 +585,7 @@ def report_unload(site, item, normal, unloaded, note="", *, intervention=None):
             "closed_sha256": sha256_file(folder / "closed.json"),
             "normal": normal,
             "intervention": intervention,
+            "opening_sha256": opening_sha,
             "unloaded": unloaded,
             "note": note,
             "operator_confirmed_ns": time.perf_counter_ns(),
@@ -570,6 +595,9 @@ def report_unload(site, item, normal, unloaded, note="", *, intervention=None):
         normal is not True
         or unloaded is not True
         or intervention is not False
+        or (opening_required and not opening_sha)
+        or (site / "STOP").exists()
+        or (folder / "STOP").exists()
         or not all(result[k] is True for k in ("reviewed", "disabled", "closed"))
     ):
         (site / "STOP").touch()
@@ -713,6 +741,10 @@ def audit_batch(root, site, through, physical):
             )
         if physical:
             ev.update(handoff(parent, r, read(site / "onsite.json")))
+            if "return_limits" in lock:
+                from fv04_unload import review_opening
+
+                ev.update(review_opening(parent))
             info = read(parent / "closed.json")
             obs = read(parent / "observed.json")
             if (
@@ -790,6 +822,12 @@ def verify_ready(desktop, root, frozen, site):
     code = approved["code"]
     unchanged(code)
     identity = read(frozen / "lock.json")
+    from fv04_unload import verify_fixtures
+
+    if identity.get("return_limits") != RETURN_LIMITS or approved["opening_rehearsal"] != verify_fixtures(
+        frozen
+    ):
+        raise ValueError("Different opening rehearsal")
     if (
         identity["order"] != plan()
         or identity["code"] != code

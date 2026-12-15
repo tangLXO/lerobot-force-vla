@@ -181,6 +181,7 @@ class B601ControlBackend(ReadonlyB601Transport):
         self._control_session = False
         self._gripper_start_attempted = False
         self._gripper_starting = False
+        self._opening_guard = None
         self._may_be_active = False
         self.calibration: B601GripperCalibration | None = None
         self.startup_receipt: dict | None = None
@@ -1352,7 +1353,9 @@ class B601ControlBackend(ReadonlyB601Transport):
         self.calibration.require_unchanged()
         guard()
 
-    def start_gripper(self, reference_snapshot: JointSnapshot, guard: Callable[[], None]) -> float:
+    def start_gripper(
+        self, reference_snapshot: JointSnapshot, guard: Callable[[], None], *, opening=None
+    ) -> float:
         """Prepare and enable only ID 7, with a fresh guard before every write."""
         self.bind_io_owner()
         self._require_scope()
@@ -1375,6 +1378,7 @@ class B601ControlBackend(ReadonlyB601Transport):
             minimum_deg=self.calibration.minimum_deg,
             maximum_deg=self.calibration.maximum_deg,
         )
+        self._opening_guard = opening
         self._gripper_start_attempted = self._gripper_starting = True
         receipt = self.startup_receipt = {
             "original_registers": [],
@@ -1390,6 +1394,8 @@ class B601ControlBackend(ReadonlyB601Transport):
             "command_settings": self.command_settings,
         }
         deadline = time.perf_counter_ns() + int(self.config.startup_budget_s * 1e9)
+        if opening is not None:
+            deadline = min(deadline, opening.end_ns)
         try:
             self._guard_startup(guard)
             self._disabled_snapshot(deadline)
@@ -1446,9 +1452,17 @@ class B601ControlBackend(ReadonlyB601Transport):
             self._startup_command("disabled_exit_probe", encode_disable(7), 0, deadline, guard)
             fresh = self._disabled_snapshot(deadline).get("gripper").position_deg
             target = encode_position(7, fresh, fresh, startup_profile, self._mapping_values())
+            if opening is not None:
+                opening.guard_preload(fresh, target.wire_position_deg)
             self._startup_command("disabled_target_preload", target.packet, 0, deadline, guard)
+            if opening is not None:
+                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
             self._startup_command("enable_only", encode_enable(7), 1, deadline, guard)
+            if opening is not None:
+                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
             self._startup_command("enabled_initial_target", target.packet, 1, deadline, guard)
+            if opening is not None:
+                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
             self._motion_session = True
             receipt["wire_position_deg"] = target.wire_position_deg
             receipt["complete"] = True
@@ -1628,6 +1642,8 @@ class B601ControlBackend(ReadonlyB601Transport):
         # Guard after audit and packet ownership checks. An expired reservation
         # must not look like entry into the transport or an outstanding response.
         write = self._serial.write
+        if self._opening_guard is not None and not fault_attempt and not query:
+            self._opening_guard.guard_wire(time.perf_counter_ns())
         entered = time.perf_counter_ns()
         if not fault_attempt and entered >= deadline_ns:
             self._io_events[-1]["kind"] = "command_expired"

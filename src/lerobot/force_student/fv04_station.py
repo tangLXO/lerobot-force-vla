@@ -56,6 +56,7 @@ def stage_binding(base, through):
             or obs["normal"] is not True
             or obs["unloaded"] is not True
             or obs["intervention"] is not False
+            or ("return_limits" in lock and obs.get("opening_sha256") != opening_manifest(d))
             or execution["physical"] is not True
             or not execution["window_pass"]
             or not execution["score"]["accepted"]
@@ -164,6 +165,7 @@ def check_development(site, approval, info, config, policy, observed_at):
             or obs["unloaded"] is not True
             or obs["normal"] is not True
             or obs["intervention"] is not False
+            or ("return_limits" in lock and obs.get("opening_sha256") != opening_manifest(prev))
             or not all(record[k] is True for k in ("closed", "disabled", "reviewed"))
             or record["item"] != lock["order"][number - 2]
         ):
@@ -289,3 +291,245 @@ def claim_comparison(config, policy, context, live):
         json.dump(
             {"authority_id": uid, "approval": approval_digest, "attempt": asdict(context.stamp.attempt)}, f
         )
+
+
+# Separate from the scoring approval. Absolute degrees in the original B601 calibration.
+RETURN_LIMITS = {
+    "goal_deg": -252.0,
+    "speed_deg_s": 20.0,
+    "max_seconds": 2.0,
+    "unloaded_n": 0.10,
+    "tolerance_deg": 1.0,
+    "max_travel_deg": 26.0,
+}
+
+
+def check_return_read(raw, settings_sha256, *, ending=False):
+    """Verify independently observed disabled drive states, released transports and both fingers."""
+    axes = raw["angle_batches"]
+    pairs = raw["raw_force"]
+    if (
+        not raw.get("final_disabled_observed")
+        or raw["motor_commands"] != 0
+        or raw.get("error")
+        or raw["cleanup_errors"]
+        or not raw["angle_resources_released"]
+        or not raw["force_resources_released"]
+        or raw["force_overflow"]
+        or raw["settings_sha256"] != settings_sha256
+        or len(axes) < 3
+        or not pairs
+        or any(
+            q["error"]
+            or q["missing"]
+            or not q["feedback"]
+            or any(j["status_code"] != 0 for j in q["feedback"])
+            for q in axes
+        )
+        or any(len(q["feedback"]) != 7 for q in (axes[0], axes[-1]))
+    ):
+        raise ValueError("No confirmed independent disabled return read")
+    names = (
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_yaw",
+        "wrist_roll",
+        "gripper",
+    )
+    full = {(k, i, 16 + i) for i, k in enumerate(names, 1)}
+    previous = 0
+    for i, b in enumerate(axes):
+        drive = {(j["name"], j["motor_id"], j["feedback_id"]) for j in b["feedback"]}
+        expected = full if i in (0, len(axes) - 1) else {("gripper", 7, 23)}
+        if (
+            drive != expected
+            or len(drive) != len(b["feedback"])
+            or b["started_ns"] < previous
+            or not all(
+                b["started_ns"] <= j["receive_timestamp_ns"] <= b["completed_ns"] for j in b["feedback"]
+            )
+        ):
+            raise ValueError("Unexpected disabled axis identity or timing")
+        previous = b["completed_ns"]
+    if (
+        len(pairs) < 380
+        or pairs[-1]["timestamp_ns"] - pairs[0]["timestamp_ns"] < 950_000_000
+        or not all(
+            axes[0]["started_ns"]
+            <= x["timestamp_ns"]
+            <= x["arrival_timestamp_ns"]
+            <= axes[-1]["completed_ns"] + 50_000_000
+            for x in pairs
+        )
+        or pairs[-1]["arrival_timestamp_ns"] < axes[-1]["started_ns"] - 50_000_000
+        or any(
+            b["sequence"] != a["sequence"] + 1
+            or a["timestamp_ns"] >= b["timestamp_ns"]
+            or a["arrival_timestamp_ns"] > b["arrival_timestamp_ns"]
+            for a, b in zip(pairs, pairs[1:], strict=False)
+        )
+    ):
+        raise ValueError("Insufficient distinct passive pairs or missing time coverage")
+    limits = RETURN_LIMITS
+    gripper = []
+    for q in axes:
+        (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
+        gripper.append(reading)
+    forces = []
+    for pair in pairs:
+        both = tuple(pair["values"][key + ".normal_force"] for key in ("left", "right"))
+        if not pair["is_valid"] or not all(
+            abs(x) < (limits["unloaded_n"] if ending else 14.709975) for x in both
+        ):
+            raise ValueError("Unconfirmed bilateral unload" if ending else "Unverified initial force")
+        forces.append(sum(both) / 2)
+    if ending:
+        if not all(abs(q - limits["goal_deg"]) <= limits["tolerance_deg"] for q in gripper):
+            raise ValueError("Final independent angle missed fixed position")
+    elif not all(
+        limits["tolerance_deg"] < q - limits["goal_deg"] <= limits["max_travel_deg"] for q in gripper
+    ):
+        raise ValueError("Return would not be an outward motion in its envelope")
+    return {
+        "deg": gripper[-1],
+        "pairs": len(forces),
+        "mean_N": sum(forces) / len(forces),
+        "max_abs_mean_N": max(map(abs, forces)),
+        "observed_seven_disabled": True,
+    }
+
+
+def opening_manifest(parent):
+    """Require the separate return receipt when consuming a reported unload in this protocol."""
+    dest = parent / "opening-01"
+    outcome = json.loads((dest / "closed.json").read_bytes())
+    user = read_bound(dest, outcome, "request.json", "request")
+    pre = read_bound(dest, outcome, "unload-before.json", "before")
+    post = read_bound(dest, outcome, "unload-after.json", "after")
+    motion = read_bound(dest, outcome, "return.json", "motion")
+    previous = read_bound(parent, user, "closed.json", "grasp")
+    owner = json.loads((dest / "owner-claimed.json").read_bytes())
+    limits = motion["limits"]
+    state = check_return_read(post, user["settings_sha256"], ending=True)
+    start = check_return_read(pre, user["settings_sha256"])
+    if (
+        owner["request"] != outcome["request"]
+        or owner["id"] != user["id"]
+        or not previous["reviewed"]
+        or previous["operator_stop"]
+        or user["item"] != previous["item"]
+        or not user["explicit_one_return"]
+        or limits != {**RETURN_LIMITS, "measured_deg": start["deg"]}
+        or motion["physical"] is not True
+        or motion["valid"] is not True
+        or not motion["reached"]
+        or not motion["released"]
+        or not motion["shutdown"]["fault_disposition"]["disabled_feedback_observed"]
+        or motion["shutdown"]["fault_disposition"].get("error")
+        or not motion["shutdown"]["transport_closed"]
+        or motion["code"] != previous["version"]
+        or motion["interruption"] is not None
+        or outcome["state"] != state
+        or outcome["item"] != previous["item"]
+        or not user["when"]
+        < pre["angle_batches"][0]["started_ns"]
+        < pre["raw_force"][-1]["arrival_timestamp_ns"]
+        < owner["when"]
+        < motion["shutdown"]["completed_ns"]
+        < post["angle_batches"][0]["started_ns"]
+    ):
+        raise ValueError("Unverified one-click position return")
+    return hashlib.sha256((dest / "closed.json").read_bytes()).hexdigest()
+
+
+def claim_opening(config, limits, live):
+    """Consume one foreground outward request after the scored action's independent disabled readback."""
+    trace = Path(config.trace_root).resolve()
+    dest = trace.parent
+    parent = dest.parent
+    base = parent.parent
+    batch = json.loads((base / "onsite.json").read_bytes())
+    lock = read_bound(base, batch, "lock.json", "lock")
+    token = json.loads((dest / "bound.json").read_bytes())
+    user = read_bound(dest, token, "request.json", "request")
+    before = read_bound(dest, token, "unload-before.json", "before")
+    profile = read_bound(dest, token, "profile.json", "profile")
+    closed = read_bound(parent, user, "closed.json", "grasp")
+    hold = read_bound(parent, closed, "physical-01/execution.json", "receipt")
+    stop = read_bound(parent, closed, "post-stop.json", "post")
+    row = closed["item"]
+    ctrl = hold["controller"]
+    owner = json.loads((parent / "owner-claimed.json").read_bytes())
+    grip = json.loads((parent / "approval.json").read_bytes())
+    state = check_return_read(before, ctrl["settings_sha256"])
+    now = time.perf_counter_ns()
+    if (
+        trace.name != "trace"
+        or dest.name != "opening-01"
+        or trace.exists()
+        or (dest / "return.json").exists()
+        or (parent / "observed.json").exists()
+        or (parent / "STOP").exists()
+        or (base / "STOP").exists()
+        or live.stopfile.resolve() != parent / "STOP"
+        or live.batch_stop.resolve() != base / "STOP"
+        or live.stop.is_set()
+        or (parent / "opening-01").resolve() != dest
+        or parent.name != row["station"]
+        or user["site"] != base.resolve().as_posix()
+        or user["site"] != batch["path"]
+        or user["batch"] != batch["authority_id"]
+        or user["batch"] != grip["batch"]
+        or not batch["authorization_source"].strip()
+        or not batch["opening_authorization"].strip()
+        or batch["purpose"] != "two_bottle_development"
+        or lock["purpose"] != batch["purpose"]
+        or batch["through"] not in (32, 48)
+        or not 1 <= row["number"] <= batch["through"]
+        or lock["order"][row["number"] - 1] != row
+        or user["item"] != row
+        or user["explicit_one_return"] is not True
+        or uuid.UUID(user["id"]).hex != user["id"]
+        or lock["code"] != batch["code"]
+        or lock["code"] != profile["code"]
+        or lock["code"] != hold["code"]
+        or lock["return_limits"] != RETURN_LIMITS
+        or user["limits"] != RETURN_LIMITS
+        or batch["opening_rehearsal"] != user["rehearsal"]
+        or user["settings_sha256"] != ctrl["settings_sha256"]
+        or profile["settings_sha256"] != ctrl["settings_sha256"]
+        or profile["calibration_sha256"] != ctrl["calibration_sha256"]
+        or not all(closed[k] is True for k in ("disabled", "resources_released", "closed", "reviewed"))
+        or closed["operator_stop"]
+        or not hold["physical"]
+        or not hold["window_pass"]
+        or hold["score"]["intervention"]
+        or hold["score"]["evidence_errors"]
+        or not hold["shutdown"]["fault_disposition"]["disabled_feedback_observed"]
+        or not hold["shutdown"]["transport_closed"]
+        or not stop["final_disabled_observed"]
+        or owner["authority_id"] != grip["authority_id"]
+        or hold["code"] != closed["version"]
+        or not 0 < now - user["when"] < 30_000_000_000
+        or not stop["raw_force"][-1]["arrival_timestamp_ns"]
+        < user["when"]
+        < before["angle_batches"][0]["started_ns"]
+        < before["raw_force"][-1]["arrival_timestamp_ns"]
+        < now
+        or abs(state["deg"] - closed["after_deg"]) > RETURN_LIMITS["tolerance_deg"]
+        or asdict(limits) != {**RETURN_LIMITS, "measured_deg": state["deg"]}
+        or config.dry_run
+        or not config.allow_motion
+        or config.teacher.force_target_N != 0
+        or config.b601.startup_mode != "prepare_disabled_gripper"
+        or config.b601.control.fault_action != "disable_gripper"
+        or asdict(config.safety) != ctrl["safety"]
+        or asdict(config.teacher) != profile["teacher"]
+        or config.runtime.object_id != "fv04_attended_unload"
+        or digest(asdict(config.runtime)) != digest(profile["runtime"])
+    ):
+        raise ValueError("No matching attended opening authority, unloaded gripper or stopped prior trial")
+    with (dest / "owner-claimed.json").open("x", encoding="utf8") as f:
+        json.dump({"id": user["id"], "request": token["request"], "when": now}, f)
