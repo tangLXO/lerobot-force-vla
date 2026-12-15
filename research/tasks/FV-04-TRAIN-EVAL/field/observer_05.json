@@ -1,0 +1,12 @@
+{
+  "attempt": "20261215-bottle-body-05/physical-01",
+  "source": "现场操作者停后观察与处置反馈",
+  "statement": "未见明显异常或干预，已按规程卸载",
+  "reported_obvious_anomaly": false,
+  "reported_intervention": false,
+  "unloaded_per_operator": true,
+  "independent_after_unload_force_N": null,
+  "mechanical_contact_continuity": null,
+  "unsupported_hold": null,
+  "additional_attempts": 0
+}
