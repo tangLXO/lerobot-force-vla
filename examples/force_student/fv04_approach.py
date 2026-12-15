@@ -189,10 +189,58 @@ class StopChannel:
         self.stopfile = stopfile
         self.shutdown = None
         self.latest = None
+        self.observed_stop_ns = None
+        self.observed_reason = None
+        self._closing = threading.Event()
+        self._once = threading.Lock()
+        self._monitor = None
+        self._signal = None
+
+    def check_site_stop(self):
+        """The site stop file is sticky. Do not run filesystem calls on the feedback thread."""
+        with self._once:
+            if self.observed_stop_ns is not None:
+                return True
+            reason = "operator_stop_file"
+            try:
+                self.stopfile.lstat()
+            except FileNotFoundError:
+                if self.stopfile.parent.is_dir():
+                    return self.stop.is_set()
+                reason = "operator_channel_lost"
+            except OSError:
+                reason = "operator_channel_error"
+            self.observed_stop_ns = time.perf_counter_ns()
+            self.observed_reason = reason
+            if self._signal is not None:
+                self._signal(reason)
+            self.stop.set()
+            return True
+
+    def start_site_monitor(self, request_stop):
+        """Relay only to the Owner's existing priority stop path, starting before connection."""
+        if self._monitor is not None:
+            raise ValueError("Stop channel is single-use")
+        self._signal = request_stop
+        self.check_site_stop()
+
+        def watch():
+            while not self._closing.wait(0.002):
+                if self.check_site_stop():
+                    break
+
+        self._monitor = threading.Thread(target=watch, name="fv04-stop-file", daemon=True)
+        self._monitor.start()
+
+    def close_site_monitor(self):
+        self._closing.set()
+        if self._monitor is not None and self._monitor.ident is not None:
+            self._monitor.join(timeout=1.0)
+            if self._monitor.is_alive():
+                raise RuntimeError("Unconfirmed stop monitor shutdown")
 
     def take(self):
-        if self.stopfile.exists():
-            self.stop.set()
+        self.check_site_stop()
         return None
 
 

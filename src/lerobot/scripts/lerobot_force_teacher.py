@@ -626,6 +626,10 @@ def _validate_fv04_comparison(config, policy, context, permission, live):
         or policy.adaptive.slope is not None
     ):
         raise ValueError("A fresh adaptive comparison cannot inherit any contact state")
+    if config.backend == "b601":
+        from lerobot.force_student.fv04_station import claim_comparison
+
+        claim_comparison(config, policy, context, live)
 
 
 def run(
@@ -778,7 +782,15 @@ def run(
 
     errors, started, complete = [], False, False
     owner_start_attempted = False
+    monitor = live if supported and callable(getattr(live, "start_site_monitor", None)) else None
+
+    def check_site_stop(stage):
+        if monitor is not None and monitor.check_site_stop():
+            raise RuntimeError(f"user_stop_before_{stage}")
+
     try:
+        if monitor is not None:
+            monitor.start_site_monitor(runtime.request_stop)
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_connect")
         if fv04_comparison is not None:
@@ -844,6 +856,7 @@ def run(
                 if time.monotonic() >= deadline or not leader.has_resources:
                     raise TimeoutError(f"102 has no valid snapshot: {leader.latest().error}")
                 time.sleep(min(0.005, max(0, deadline - time.monotonic())))
+        check_site_stop("sensor_connect")
         sensor.connect()
         trace.start()
         started = True
@@ -891,12 +904,15 @@ def run(
             }
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_owner_start")
+        check_site_stop("owner_connect")
         owner_start_attempted = True
         service.start(timeout_s=config.startup_timeout_s)
         if config.explicit_arm:
             publish_leader()
+            check_site_stop("arm")
             wait_command(service.post("arm"))
             publish_leader()
+            check_site_stop("start")
             wait_command(
                 service.post(
                     "start",
@@ -914,6 +930,8 @@ def run(
         capture_finish_requested = False
         release_quiesced = False
         while finish_deadline is not None or until is None or time.monotonic() < until:
+            if monitor is not None and monitor.check_site_stop():
+                break
             if supported and time.perf_counter_ns() >= window_controller.end_ns:
                 runtime.request_stop("fv04_supported_window_end")
                 break
@@ -1114,6 +1132,19 @@ def run(
             if not any(exc is existing for existing in errors):
                 errors.append(exc)
             complete = False
+        if monitor is not None:
+            try:
+                monitor.close_site_monitor()
+                if monitor.observed_stop_ns is not None:
+                    trace.metadata["fv04_operator_stop"] = {
+                        "observed_ns": monitor.observed_stop_ns,
+                        "reason": monitor.observed_reason,
+                    }
+                    errors.append(RuntimeError(monitor.observed_reason))
+                    complete = False
+            except BaseException as exc:
+                errors.append(exc)
+                complete = False
         shutdown = runtime.shutdown_evidence
         if not service.has_resources:
             try:

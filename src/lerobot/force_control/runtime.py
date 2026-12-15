@@ -526,6 +526,8 @@ class ForceRuntime:
         # Independent of recording and short history; overflow must stop control.
         self._close_force_subscription()
         self._force_subscription = self.sensor.subscribe(capacity=128)
+        if self._fv04 is not None and self._fv04.context.supported is not None:
+            self._fv04.bridge_subscription(self, self._force_subscription.start_sequence)
 
     def _check_force_peaks(self):
         """Check every published valid sample, without replacing the tick's observation."""

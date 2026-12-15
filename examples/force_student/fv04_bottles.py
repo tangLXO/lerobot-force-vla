@@ -62,6 +62,8 @@ def build(desktop, root, folder, method, slot, target, cycle, *, physical=False,
         or cycle not in START
     ):
         raise ValueError("Unknown attempt, target or model")
+    if physical and method != CALIBRATE:
+        raise ValueError("No physical comparison without its own locked protocol")
     if method == CALIBRATE and target != 3.0:
         raise ValueError("Initial calibration is separate and restricted to the low target")
     # Inherit the stationary setup only after matching the original Teacher's file fingerprints.
@@ -256,11 +258,17 @@ def one_calibration(desktop, root, site, slot):
     d = site / "physical-01"
     if (site / "STOP").exists() or (site / "physical-consumed.json").exists() or d.exists():
         raise ValueError("Attempt already started, stopped, or consumed")
-    approval = read(site / "approval.json")
-    mock = read(site / "isolated-mock/execution.json")
+    site = site.resolve()
+    approval_bytes = (site / "approval.json").read_bytes()
+    approval = json.loads(approval_bytes)
+    if approval["station_path"] != site.as_posix():
+        raise ValueError("The grant is only valid in its original directory")
+    mock_bytes = (site / "isolated-mock/execution.json").read_bytes()
+    mock = json.loads(mock_bytes)
     cfg, agent, w, g, info = build(desktop, root, d, CALIBRATE, slot, 3.0, 1, physical=True)
     scope(approval, info, mock, slot, site.name)
-    pre = read(site / "open-passive.json")
+    passive_bytes = (site / "open-passive.json").read_bytes()
+    pre = json.loads(passive_bytes)
     problems = inspect_open(pre, info)
     if (
         problems
@@ -273,9 +281,11 @@ def one_calibration(desktop, root, site, slot):
     with (site / "physical-consumed.json").open("x", encoding="utf8") as stream:
         json.dump(
             {
-                "approval": sha256_file(site / "approval.json"),
-                "passive": sha256_file(site / "open-passive.json"),
-                "mock": sha256_file(site / "isolated-mock/execution.json"),
+                "authority_id": approval["authority_id"],
+                "approval": hashlib.sha256(approval_bytes).hexdigest(),
+                "passive": hashlib.sha256(passive_bytes).hexdigest(),
+                "mock": hashlib.sha256(mock_bytes).hexdigest(),
+                "contract": sha256_file(d / "preflight.json"),
                 "target": w.target_n,
                 "session": d.name,
                 "purpose": "independent_response_check",

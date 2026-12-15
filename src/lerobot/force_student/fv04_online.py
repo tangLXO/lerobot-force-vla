@@ -393,6 +393,7 @@ class SingleTarget:
         self.granted = None
         self.end_ns = None
         self.native_fault = None
+        self.native_next = None
         self.accepted_feedback = 0
         self.approach_deadline_ns = None
         self.terminal_watch = None
@@ -497,12 +498,19 @@ class SingleTarget:
         ):
             raise ValueError("Teacher and supported timing profiles differ")
         self.guard_live(now)
-        self.guard_native(sample, owner)
         low = getattr(owner.trace, "start_sequence", 0)
         history = owner.sensor.read_window(now - int(owner.sensor.config.history_duration_s * 1e9), now)
         available = [s for s in history if s.sequence >= low and s.arrival_timestamp_ns <= now]
-        if not available or available[0].sequence != low:
+        if (
+            not available
+            or available[0].sequence != low
+            or not any(
+                s.sequence == sample.sequence and s.arrival_timestamp_ns == sample.arrival_timestamp_ns
+                for s in available
+            )
+        ):
             raise ValueError("No initial native evidence from this subscription")
+        self.native_next = low
         for s in available:
             self.guard_native(s, owner)
         first = available[0]
@@ -532,6 +540,26 @@ class SingleTarget:
             "first_observed_ns": arrival,
             "contact_onset_left_censored": w.approach_ns is None,
             "contract": asdict(w),
+        }
+
+    def bridge_subscription(self, owner, first_queued):
+        """Cover the exact interval between preflight history and the Owner subscription barrier."""
+        begin = self.native_next
+        if begin is None or first_queued < begin:
+            raise ValueError("Missing or reversed force subscription boundary")
+        if first_queued > begin:
+            now = owner.clock()
+            history = owner.sensor.read_window(now - int(owner.sensor.config.history_duration_s * 1e9), now)
+            for item in history:
+                if begin <= item.sequence < first_queued:
+                    self.guard_native(item, owner)
+            if self.native_next != first_queued:
+                self.ended = True
+                raise ValueError("Unobserved native data before Owner startup")
+        owner.trace.metadata["fv04_supported"]["startup_bridge"] = {
+            "from_sequence": begin,
+            "to_exclusive": first_queued,
+            "checked": first_queued - begin,
         }
 
     def terminal_boundary(self, planned_ns, now_ns):
@@ -568,7 +596,11 @@ class SingleTarget:
         if self.context is None or self.context.supported is None or self.ended:
             return
         try:
+            if self.native_next is not None and sample.sequence != self.native_next:
+                raise ValueError("Missing or repeated native force during a supported trial")
             self._check_native(sample, owner)
+            if self.native_next is not None:
+                self.native_next += 1
         except (ValueError, TypeError, KeyError) as error:
             self.ended = True
             clock = getattr(owner, "clock", time.perf_counter_ns)
@@ -628,6 +660,12 @@ class SingleTarget:
                 or right >= safety.hard_force_limit_right_N
             ):
                 raise ValueError("Unsupported native force")
+            if (
+                self.native_next is not None
+                and owner.controller.phase in ("DISABLED", "ARMED")
+                and max(abs(left), abs(right)) >= w.minimum_contact_n
+            ):
+                raise ValueError("Not unloaded before starting approach")
             if self.first_touch is None:
                 if (left + right) * 0.5 >= w.minimum_contact_n:
                     if self.end_ns is None or sample.arrival_timestamp_ns >= self.end_ns:
@@ -848,6 +886,8 @@ class SingleTarget:
                     and (lft + rgt) * 0.5 >= threshold
                 ]
                 if touches:
+                    if c.supported:
+                        raise ValueError("Unwitnessed supported contact outside the native guard")
                     self.first_touch = min(touches)
             if self.first_touch:
                 arrival, edge, seq = self.first_touch
