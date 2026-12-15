@@ -1,0 +1,37 @@
+{
+  "time": "2026-12-15",
+  "evidence": "现场操作者陈述，非独立的载荷或位移测量",
+  "instances": {
+    "A": {
+      "description": "原瓶，瓶身原抓点，独立承托",
+      "attempt": "cal-A-03",
+      "reports": [
+        "a正常",
+        "已经卸载，两个瓶子宽度有点区别"
+      ],
+      "reported_obvious_anomaly": false,
+      "reported_intervention": null,
+      "operator_confirmed_unload": true,
+      "after_unload_measurement": null
+    },
+    "B": {
+      "description": "装水扁瓶，瓶身相对宽面，独立承托",
+      "attempt": "cal-B-03",
+      "reports": [
+        "b比a应该是硬一些，b是扁的瓶子并且里面有水",
+        "B 正常、无人干预并已按规程卸载。"
+      ],
+      "reported_obvious_anomaly": false,
+      "reported_intervention": false,
+      "operator_confirmed_unload": true,
+      "after_unload_measurement": null
+    }
+  },
+  "next": {
+    "user_statement": "两瓶适用 2 N 和 3 N，能配合逐次重摆",
+    "width_mm": null,
+    "direct_material_measurement": null,
+    "fill_volume_ml": null,
+    "field_authorization": false
+  }
+}
