@@ -113,3 +113,37 @@ def test_strict_denominators_and_interrupted_scoring(sim):
     tape["valid"][4, 1100] = True
     with pytest.raises(ValueError, match="cutoff"):
         sim.score(t, tape, ["out"] * n, 8, 2_600_000)
+
+
+def test_placement_first_load_balance(sim):
+    module = importlib.import_module("fv04_reposition_plan")
+    draft = module.schedule()
+    assert draft.independent_placement.nunique() == 48
+    assert draft.status.eq("DRAFT_ONLY").all()
+    assert draft[draft.first_B3].groupby(["wave", "arm"]).size().eq(1).all()
+    assert (
+        draft.groupby(["object_family", "target_N", "arm"]).size().groupby(level=[0, 1]).nunique().eq(1).all()
+    )
+
+
+def test_counterfactual_table_keeps_all_starts(sim):
+    stats = importlib.import_module("fv04_branch_tables")
+    branches = importlib.import_module("fv04_branches")
+    z = stats.changes(branches.compare(branches.situations([2])[:16], "T", 0))
+    t = stats.totals(z, [])
+    assert len(t) == 2 * len(branches.RULES)
+    assert t.offered.eq(16).all()
+    assert (t.reached == t.changed).all()
+    assert (t.net == t.gain - t.harm).all()
+    assert t.groupby("rule").reached.nunique().eq(1).all()
+
+
+def test_untriggered_threshold_is_retained(sim):
+    items = tuple(replace(item, threshold=100) for item in sim.scenes([0])[:4])
+    t, tape = sim.run(items, "T", 0)
+    scores = sim.score(
+        t, tape, [s.event for s in items], [s.ramp for s in items], np.array([s.write_ns for s in items])
+    )
+    assert not scores.triggered.any()
+    assert len(scores) == 4 and not scores.reload.any() and scores.reload_ms.isna().all()
+    np.testing.assert_array_equal(tape["raw"][0], tape["raw"][3])

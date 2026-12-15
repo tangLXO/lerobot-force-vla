@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Force-VLA 04 · 七个闭环实例</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4%;max-width:1420px;color:#132c41;font:14px/1.55 "Microsoft YaHei",sans-serif;background:#f6f8fa}
+header,.toolbar,.flex{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #cdd9df;font-weight:700;color:#00796c;letter-spacing:1px}
+h1{font-size:30px;letter-spacing:-.6px;line-height:1.25;margin:22px 0 14px}p{margin:8px 0;color:#43586b}
+select,button{background:white;border:1px solid #b8c8d1;color:#132c41;border-radius:5px;font:inherit;padding:7px 10px;cursor:pointer}
+select{max-width:100%}select:focus,button:focus{outline:2px solid #00a699}button:hover{background:#ecf3f3}
+section{background:white;border:1px solid #dbe3e7;padding:18px 22px;margin:17px 0;border-radius:8px}
+#summary{display:flex;gap:30px;align-items:center;flex-wrap:wrap;margin:16px 0 12px}
+#summary b{display:block;font-size:20px;line-height:1.4;font-weight:650}small,label{color:#4a6174}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scope{font-size:13px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px "Microsoft YaHei",sans-serif;fill:#415669}
+input[type=range]{width:100%;accent-color:#00796c}.cursor{stroke:#758a9d;stroke-width:1;stroke-dasharray:3 3}
+#inspect{font-variant-numeric:tabular-nums;margin-top:8px;color:#193954;font-size:14px}
+#note{background:#e9f4f1;padding:10px 14px;border-left:3px solid #00796c}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:7px;border-bottom:1px solid #e4eaed}th:first-child,td:first-child{text-align:left}th{color:#597083}
+tr.active{background:#e9f4f1;font-weight:700}td button{border:0;background:none;padding:0}
+#legend span{margin-right:14px}#legend{font-size:13px}#legend b{color:#087b6e}
+@media(max-width:750px){section{padding:10px}h1{font-size:24px}#summary{gap:10px}#summary b{font-size:17px}.chart{overflow:auto}svg{min-width:780px}body{padding:16px 3%}}
+</style></head><body>
+<header><span>FORCE-VLA　/　04　 离线闭环</span><span>400 Hz 双指力　 ·　 50 Hz 反馈　 ·　 3 s</span></header>
+<h1>同一条件，不同反馈动作</h1>
+<div class="toolbar"><select id="case" aria-label="实例"></select><div class="controls"><button id="back">上一例</button><button id="forward">下一例</button></div></div>
+<p id="note"></p>
+<section>
+<div class="toolbar"><div class="controls">当前方法<select id="arm" aria-label="当前方法"></select>对照<select id="base" aria-label="对照方法"></select></div><label><input type="checkbox" id="fingers"> 分开看当前方法的左右指</label></div>
+<div id="summary"></div>
+<div id="legend"><span><b>━ 当前</b></span><span style="color:#214d87">┅ 对照</span><span style="color:#b44832">┊ 当前突变</span><span>浅绿为目标 ±0.25 N，灰色为当前方法中断后的诊断时段</span></div>
+<div class="chart"><svg id="plot" viewBox="0 0 1130 468" role="img" aria-label="力、提交增量与角度的三秒曲线"></svg></div>
+<input id="slide" type="range" min="0" max="1199" value="180" aria-label="原生双指力采样点">
+<div id="inspect"></div><p id="scope"></p>
+</section>
+<section style="overflow:auto"><strong>同条件的八种方法</strong><p>点击方法名可切换当前曲线。学习模型固定种子 42。加载越阈时间由各自的闭环轨迹决定。</p>
+<table><thead><tr><th>方法</th><th>力窗</th><th>带内时间</th><th>带内比例</th><th>观测 MAE</th><th>突变时刻</th><th>累计参考行程</th></tr></thead><tbody id="scores"></tbody></table></section>
+<p>首触可用时刻为横轴原点。双指力按源时绘制，角度为模拟执行器真值。提交动作和参考按模拟写完时刻绘制，均只计可提交拍。命令轨迹延续不代表中断后仍获评分。实例为事后选取，不能用来估计发生率。页面不读取设备、文件或网络。</p>
+<script>
+"use strict";
+const bank=/*DATA*/null, $=id=>document.getElementById(id),ns="http://www.w3.org/2000/svg";
+const desc=[
+[18602,"慢响应 · 建力中表面偏移","Teacher 进入力带后保持。五个学生都在回升段超调，末段虽稳定，整窗仍未通过。"],
+[1474,"快响应 · 建力中表面偏移","本例只有仿真 History 通过。请比较越阈后的动作与持续达标所需时间。"],
+[2150,"向外位移 · 恢复与整窗判据","D-Summary 在撤扰后 480 ms 确认恢复。三秒内累计带内 2,397.5 ms，仍未达到 2,400 ms。"],
+[204,"稳后换斜率 · 通过边界","D-Summary 以 2,402.5 ms 通过。与同源 Teacher 的差值不宜外推至其他接触。"],
+[4,"稳后换斜率 · 评分中断","D-Summary 的低值先于扰动后新动作生效。中断后的回带只保留作诊断。"],
+[5360,"无外扰 · 早期低值","固定 0.5/18 通过。本例即使没有注入扰动，强响应下的早期回落仍能使部分方法失去完整窗。"],
+[221,"D20 尺度 · 位移假设","合成的 3 N 越阈偏移。仅用 D20 的观测范围设定量级，不是实录重放，不能判定真实掉力机理。"]];
+const names={T:"示范 I-P 2/25",F:"固定 I-P 0.5/18",A:"自适应 I-P 0.5/12",SimS:"仿真 Summary",SimH:"仿真 History",DS:"D Summary",DH:"D History",DD:"D Delta"};
+const num=(v,n=2)=>v==null?"—":v.toFixed(n),status=d=>d.pass?"通过":d.complete?"未通过":"中断";
+for(const [id,caption] of desc)$("case").add(new Option((id===221?"实录尺度 ":"主批 ")+id+"　"+caption,id));
+for(const id of ["arm","base"])for(const k of Object.keys(names))$(id).add(new Option(names[k],k));
+$("arm").value="DS";$("base").value="T";
+const plot=$("plot"),X=t=>73+t*1031/3000;
+function el(tag,attrs,text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;plot.append(e);return e}
+function line(x,y,x2,y2,color,extra={}){return el("line",{x1:x,y1:y,x2,y2,stroke:color,...extra})}
+function vals(d){return d.l.map((f,i)=>(f+d.r[i])/2)}
+function now(){return bank[$("case").value][$("arm").value]}
+function note(){
+ const d=now(),i=+$("slide").value,t=2.3+i*2.5;
+ $("cursor").setAttribute("x1",X(t));$("cursor").setAttribute("x2",X(t));
+ const j=d.w.findLastIndex(x=>x<=t), k=d.x.findLastIndex(x=>x<=t);
+ $("inspect").textContent=num(t,1)+" ms　左 "+num(d.l[i],3)+" N　右 "+num(d.r[i],3)+" N　均值 "+num((d.l[i]+d.r[i])/2,3)+" N　"+(i>=d.valid?"已中断，读数不再计分":i===d.valid-1&&!d.complete?"低值截断点":"计分时段");
+ $("scope").textContent=(j<0?"尚未提交反馈":("最近提交 "+num(d.w[j],2)+" ms　提议 "+num(d.p[j],4)+"°　实发增量 "+num(d.u[j],4)+"°　参考 "+num(d.ref[j],3)+"°"))+(k<0?"":"　最近仿真角 "+num(d.q[k],3)+"°（"+num(d.x[k],1)+" ms）");
+}
+function draw(){
+ const samples=bank[$("case").value],a=now(),b=samples[$("base").value],time=a.l.map((_,i)=>2.3+2.5*i);
+ $("note").textContent=desc[$("case").selectedIndex][2];
+ plot.replaceChildren();
+ const meta=[[status(a),"现场力窗口径"],[a.goal+" N","目标"],[num(a.time,1)+" ms","带内时间"],[num(a.mae,3)+" N","观测 MAE"],[a.contact,"接触编号"],[num(a.tau,1)+" ms","伺服时间常数"],[num(a.age,2)+" ms","位置年龄"]];
+ $("summary").innerHTML=meta.map(([v,n])=>"<div><small>"+n+"</small><b>"+v+"</b></div>").join("");
+ function axis(top,h,lo,hi,title,force=false){
+  const Y=v=>top+h*(hi-v)/(hi-lo);
+  if(force)el("rect",{x:73,width:1031,y:Y(a.goal+.25),height:Y(a.goal-.25)-Y(a.goal+.25),fill:"#dff0e9"});
+  if(!a.complete)el("rect",{x:X(time[a.valid-1]),y:top,width:1104-X(time[a.valid-1]),height:h,fill:"#e2e7eb",opacity:.64});
+  for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;line(73,Y(v),1104,Y(v),"#dde5eb");el("text",{x:63,y:Y(v)+4,"text-anchor":"end"},num(v,1))}
+  el("text",{x:73,y:top-9,"font-weight":700},title);
+  if(a.on!=null)line(X(a.on),top,X(a.on),top+h,"#c34d38",{"stroke-dasharray":"5 4"});
+  return (x,y,color,dash="",step=false,w=1.7)=>{
+    let pts=x.map((t,i)=>(i===0?"M":step?"H":"L")+num(X(t))+(i&&step?"V":" ")+num(Y(y[i]))).join("");
+    el("path",{d:pts,stroke:color,"stroke-width":w,fill:"none","stroke-dasharray":dash});
+  };
+ }
+ const blue="#214d87",teal="#008373";
+ const f=axis(25,155,-.1,Math.ceil(Math.max(...a.l,...a.r,...b.l,...b.r,a.goal+.25)+.1),"双指均力（N）",true);
+ if($("fingers").checked){f(time,a.l,"#d98414","",false,1);f(time,a.r,"#85559b","",false,1);el("text",{x:280,y:16},"橙色为左指，紫色为右指")}
+ f(time,vals(a),teal);f(time,vals(b),blue,"5 3");
+ const m=Math.max(1,Math.ceil(Math.max(...[...a.u,...b.u].map(Math.abs))));
+ const u=axis(217,90,-m,m,"成功提交增量（°/拍）");u(a.w,a.u,teal,"",true);u(b.w,b.u,blue,"5 3",true);
+ const qv=[...a.ref,...b.ref,...a.q,...b.q],q=axis(347,90,Math.floor(Math.min(...qv)),Math.ceil(Math.max(...qv)),"仿真角度（°）　细线为成功参考，粗线为模拟执行器");
+ q(a.w,a.ref,teal,"",true,.75);q(b.w,b.ref,blue,"3 3",true,.75);q(a.x,a.q,teal);q(b.x,b.q,blue,"5 3");
+ for(let i=0;i<=6;i++)el("text",{x:X(i*500),y:460,"text-anchor":"middle"},i*500+" ms");
+ line(0,25,0,437,"#768995",{class:"cursor",id:"cursor"});
+ $("scores").replaceChildren();
+ for(const [k,title] of Object.entries(names)){
+  const d=samples[k],tr=document.createElement("tr"),btn=document.createElement("button");
+  btn.textContent=title;btn.onclick=()=>{$("arm").value=k;draw()};tr.insertCell().append(btn);
+  if(k===$("arm").value)tr.className="active";
+  for(const v of [status(d),num(d.time,1)+" ms",num(d.time/30,2)+"%",num(d.mae,3)+" N",d.on==null?"—":num(d.on,1)+" ms",num(d.u.reduce((s,u)=>s+Math.abs(u),0))+"°"])tr.insertCell().textContent=v;
+  $("scores").append(tr);
+ }
+ note();
+}
+for(const id of ["arm","base","case","fingers"])$(id).onchange=draw;
+for(const [id,d] of [["back",-1],["forward",1]])$(id).onclick=()=>{$("case").selectedIndex=($("case").selectedIndex+desc.length+d)%desc.length;draw()};
+$("slide").oninput=note;
+plot.onpointermove=e=>{const r=plot.getBoundingClientRect();$("slide").value=Math.round(((e.clientX-r.left)*1130/r.width-73)*1200/1031);note()};
+draw();
+</script></body></html>
