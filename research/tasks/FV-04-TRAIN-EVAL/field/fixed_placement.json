@@ -51,7 +51,8 @@
     "悬空持物与抓放结局"
   ],
   "machine_checks": {
-    "independent_sensor_read_after_open": 46,
+    "independent_sensor_read_after_open": 47,
+    "qualified_independent_sensor_read_after_open": 46,
     "opening_executions": 47,
     "qualified_force_windows": 38,
     "qualified_force_and_opening": 37,
