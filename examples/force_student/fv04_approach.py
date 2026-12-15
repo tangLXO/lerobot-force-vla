@@ -12,20 +12,19 @@ from pathlib import Path
 
 import torch
 from fv04_bench import ROOT, revision, save_json
-from fv04_evaluate import checkpoint
-from fv04_supported import METHOD, NS, read, session
+from fv04_station_model import PILOT, SYNTHETIC, station_model
+from fv04_supported import NS, read, session
 
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.fv04_online import SupportedWindow, TeacherApproachWindow
 from lerobot.force_student.fv04_scoring import Window
-from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibration
 from lerobot.scripts.lerobot_force_teacher import StudentDeploymentConfig
 
 
-def profile(source, root, destination, *, teacher_limits=False):
+def profile(source, root, destination, *, teacher_limits=False, model=PILOT):
     """Bind the verified Teacher profile or reproduce the earlier restricted runs, without editing settings."""
     verified = source / "outputs/student_closed_loop_20261117/05_comparison_force/protocol.json"
     doc = read(verified)
@@ -52,10 +51,9 @@ def profile(source, root, destination, *, teacher_limits=False):
         or cfg.sensors[cfg.runtime.force_instance].sample_rate_hz != 400
     ):
         raise ValueError("Not the reviewed stationary 5 N controller and sensor mapping")
-    weights, sha = checkpoint(root / "main/pilot", METHOD + "_s42", "best")
-    net = load_inference(weights, history_contract=CONTRACT)
-    if net.identity["method"] != METHOD or net.origin["source"] != "pilot" or net.origin["epoch"] != 40:
-        raise ValueError("Wrong frozen Summary or source")
+    if model == SYNTHETIC and not teacher_limits:
+        raise ValueError("Open-start checkpoint requires the matching Teacher profile")
+    weights, sha, net = station_model(root, model)
     if teacher_limits:
         if sha256_file(verified) != "e40f91d8484d8a2f60aa458c5c9e358551cf8837dbed113ba0fdee4998f21e3e":
             raise ValueError("Unpinned Teacher protocol")
@@ -215,6 +213,18 @@ def verify_scope(approval, contract, *, monitor_tail, teacher_limits):
         or (contract["profile"] == "bottle_body_supported_5N_original_teacher") != teacher_limits
     ):
         raise ValueError("Approval does not cover this trial version")
+    key = contract.get("policy", {}).get("training_source")
+    if key == SYNTHETIC and (
+        not teacher_limits
+        or approval.get("training_source") != key
+        or approval.get("authorize_synthetic_summary") is not True
+        or approval.get("sha256") != contract["policy"]["sha256"]
+    ):
+        raise ValueError("Explicit site approval required for the simulation-trained Summary")
+    if key != SYNTHETIC and (
+        approval.get("training_source", PILOT) != PILOT or approval.get("authorize_synthetic_summary")
+    ):
+        raise ValueError("Site scope names a different station model")
     if teacher_limits and (
         not monitor_tail
         or approval.get("settings_sha256") != contract["settings_sha256"]
@@ -245,10 +255,13 @@ def main():
         action="store_true",
         help="Use the matched Teacher Safety profile and entry threshold. Separate site scope for live use.",
     )
+    p.add_argument(
+        "--model", choices=(PILOT, SYNTHETIC), default=PILOT, help="Bind exactly one predeclared Summary"
+    )
     args = p.parse_args()
     torch.set_num_threads(1)
     cfg, net, window, protection, contract = profile(
-        args.source, args.root, args.output, teacher_limits=args.teacher_limits
+        args.source, args.root, args.output, teacher_limits=args.teacher_limits, model=args.model
     )
     if args.monitor_tail:
         protection, contract = monitored_profile(protection, contract)

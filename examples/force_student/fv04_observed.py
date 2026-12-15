@@ -8,14 +8,12 @@ from pathlib import Path
 
 import torch
 from fv04_bench import ROOT, revision, save_json
-from fv04_evaluate import checkpoint
 from fv04_owner import audit_inputs
+from fv04_station_model import SYNTHETIC, station_model
 from fv04_transfer import events
 
 from lerobot.force_control.trace import validate_trace
-from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.fv04_scoring import Window, native_limits, score_attempt
-from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
 
@@ -56,8 +54,12 @@ def audit(root, directory):
     pre = read(directory / "open-passive.json")
     post = read(directory / "post-stop.json")
     v = read(session / "execution.json")
-    model, digest = checkpoint(root / "main/pilot", "MLP-Summary_s42", "best")
-    net = load_inference(model, history_contract=CONTRACT)
+    key = v["controller"]["policy"]["training_source"]
+    _, digest, net = station_model(root, key)
+    if key == SYNTHETIC and (
+        approval.get("training_source") != key or approval.get("authorize_synthetic_summary") is not True
+    ):
+        raise ValueError("Station scope mismatch")
     mock = read(directory / approval["mock_receipt"])
     rows, raw, manifest = events(trace)
     full = [json.loads(line) for line in (trace / "raw_force.jsonl").read_bytes().splitlines()]

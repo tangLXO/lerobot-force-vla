@@ -119,3 +119,43 @@ def test_prior_single_attempt_scope_never_covers_teacher_limits(monkeypatch):
     with pytest.raises(ValueError):
         verify(fields, doc, teacher_limits=True, monitor_tail=False)
     verify({}, {"profile": "bottle_body_supported_5N_single_v1"}, teacher_limits=False, monitor_tail=False)
+
+
+def test_two_sources_must_not_share_site_scope(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    entry = importlib.import_module("fv04_approach")
+    selector = importlib.import_module("fv04_station_model")
+    doc = {
+        "profile": "bottle_body_supported_5N_original_teacher",
+        "safety": {"hard_force_limit_left_N": 11.2, "hard_force_limit_right_N": 11.2},
+        "settings_sha256": "c" * 64,
+        "policy": {"training_source": "open_fixed", "sha256": "1" * 64},
+    }
+    approval = {
+        "teacher_limits": True,
+        "monitor_tail": True,
+        "onsite_clear_after_unload": True,
+        "single_finger_limit_N": 11.2,
+        "teacher_contact_entry": True,
+        "settings_sha256": "c" * 64,
+        "approved_profile": doc["profile"],
+        "sha256": "1" * 64,
+        "training_source": "open_fixed",
+        "authorize_synthetic_summary": True,
+    }
+    entry.verify_scope(approval, doc, teacher_limits=True, monitor_tail=True)
+    for k in ("authorize_synthetic_summary", "training_source", "sha256"):
+        with pytest.raises(ValueError):
+            entry.verify_scope(
+                {i: v for i, v in approval.items() if i != k}, doc, teacher_limits=True, monitor_tail=True
+            )
+    with pytest.raises(ValueError):
+        entry.verify_scope(
+            approval, {**doc, "policy": {"training_source": "pilot"}}, teacher_limits=True, monitor_tail=True
+        )
+    with pytest.raises(ValueError):
+        selector.station_model(None, "unknown")
+    monkeypatch.setattr(selector, "checkpoint", lambda *a: (None, "unexpected"))
+    for name in ("pilot", "open_fixed"):
+        with pytest.raises(ValueError, match="Different model"):
+            selector.station_model(Path("not_used"), name)
