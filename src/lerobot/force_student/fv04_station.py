@@ -116,6 +116,7 @@ def check_development(site, approval, info, config, policy, observed_at):
     lock = read_bound(base, batch, "lock.json", "lock")
     local = read_bound(site, approval, "local-ready.json", "operator_sha256")
     number = approval["number"]
+    cycles = batch.get("mode") == FIXED_PLACEMENT
     if (
         batch["purpose"] != "two_bottle_development"
         or lock["purpose"] != batch["purpose"]
@@ -129,7 +130,7 @@ def check_development(site, approval, info, config, policy, observed_at):
         or batch["code"] != info["revision"]
         or lock["code"] != info["revision"]
         or local["safety_confirmed"] is not True
-        or local["decision"] != "explicit_local_click"
+        or local["decision"] != (FIXED_PLACEMENT if cycles else "explicit_local_click")
         or local["id"] != approval["authority_id"]
         or local["site"] != batch["path"]
         or not 0 <= observed_at - local["when"] < 30_000_000_000
@@ -151,12 +152,14 @@ def check_development(site, approval, info, config, policy, observed_at):
         or row["target_N"] != info["target_N"]
         or config.runtime.object_id != "development_bottle_" + row["slot"]
         or row["number"] != number
-        or (number > 32 and not (base / "interim.json").is_file())
+        or (not cycles and number > 32 and not (base / "interim.json").is_file())
     ):
         raise ValueError("Unknown, skipped or mismatched row")
-    if number > 32:
+    if cycles:
+        check_cycle_decision(base, batch, lock, local, row)
+    elif number > 32:
         verify_stage(base, 32)
-    if number > 1:
+    if not cycles and number > 1:
         prev = base / f"V{number - 1:02}"
         obs = json.loads((prev / "observed.json").read_bytes())
         record = read_bound(prev, obs, "closed.json", "closed_sha256")
@@ -463,6 +466,7 @@ def claim_opening(config, limits, live):
     ctrl = hold["controller"]
     owner = json.loads((parent / "owner-claimed.json").read_bytes())
     grip = json.loads((parent / "approval.json").read_bytes())
+    check_cycle_return(base, batch, lock, user, row)
     state = check_return_read(before, ctrl["settings_sha256"])
     now = time.perf_counter_ns()
     if (
@@ -533,3 +537,119 @@ def claim_opening(config, limits, live):
         raise ValueError("No matching attended opening authority, unloaded gripper or stopped prior trial")
     with (dest / "owner-claimed.json").open("x", encoding="utf8") as f:
         json.dump({"id": user["id"], "request": token["request"], "when": now}, f)
+
+
+FIXED_PLACEMENT = "fixed_placement_attended"
+INITIAL_CODE = "a90b41cf503161e99110d76d3c3518078ddfd154"
+
+
+def cycle_order(lock, slot):
+    """The first B row was already completed in the separately approved single-click session."""
+    if slot not in ("A", "B") or lock["return_limits"] != RETURN_LIMITS or len(lock["order"]) != 48:
+        raise ValueError("Invalid fixed-placement plan")
+    sequence = [x for x in lock["order"] if x["slot"] == slot and x["number"] != 1]
+    if len(sequence) != (23 if slot == "B" else 24) or any(
+        x["number"] != i or x["station"] != f"V{i:02}" for i, x in enumerate(lock["order"], 1)
+    ):
+        raise ValueError("Invalid attempt order")
+    return sequence
+
+
+def cycle_index(base, batch, lock, item):
+    """Check instance, grant, one-use launch, completion, and previous independent opening checks."""
+    slot = batch["fixed_slot"]
+    sequence = cycle_order(lock, slot)
+    launch = read_bound(base, {"sha": batch["run_sha256"]}, "start.json", "sha")
+    if (
+        batch["mode"] != FIXED_PLACEMENT
+        or batch["path"] != base.resolve().as_posix()
+        or not batch["authorization_source"].strip()
+        or not batch["opening_authorization"].strip()
+        or batch["through"] != 48
+        or batch["max_cycles"] != len(sequence)
+        or batch["order"] != sequence
+        or batch["code"] != lock["code"]
+        or lock.get("series_allowed") != FIXED_PLACEMENT
+        or batch["safety_scope"]
+        != {
+            "fixed_supported": True,
+            "hands_clear": True,
+            "emergency_stop_staffed": True,
+            "operator_present": True,
+            "stationary": True,
+            "automatic_return_on_normal": True,
+        }
+        or launch["batch"] != batch["authority_id"]
+        or launch["slot"] != slot
+        or launch["lock"] != batch["lock"]
+        or (base / "STOP").exists()
+        or (base / "completed.json").exists()
+        or (base / "fault.json").exists()
+        or not (base / "running.json").is_file()
+        or item not in sequence
+    ):
+        raise ValueError("Missing or stopped fixed-placement authorization")
+    run = json.loads((base / "running.json").read_bytes())
+    if run["scope"] != digest(batch) or run["launch"] != batch["run_sha256"]:
+        raise ValueError("Approval changed after launch")
+    i = sequence.index(item)
+    if any((base / x["station"]).exists() for x in sequence[i + 1 :]):
+        raise ValueError("Non-monotone physical ledger")
+    if i:
+        prev = base / sequence[i - 1]["station"]
+        hand = json.loads((prev / "reviewed.json").read_bytes())
+        closed = read_bound(prev, hand, "closed.json", "closed_sha256")
+        if (
+            (prev / "STOP").exists()
+            or closed["item"] != sequence[i - 1]
+            or not closed["reviewed"]
+            or not hand["machine_verified"]
+            or hand["batch"] != batch["authority_id"]
+            or hand["next"] != item
+            or hand["opening_sha256"] != opening_manifest(prev)
+        ):
+            raise ValueError("Previous position return or session was not confirmed")
+    if slot == "A" and i >= 8:
+        audit = json.loads((base / "interim.json").read_bytes())
+        if (
+            audit["total"] != 32
+            or audit["scope"] != digest(batch)
+            or audit["receipts"]
+            != [
+                hashlib.sha256((base / r["station"] / "reviewed.json").read_bytes()).hexdigest()
+                for r in sequence[:8]
+            ]
+            or audit["prior_24"] != batch["prior_sha256"]
+        ):
+            raise ValueError("No verified cumulative 32-cycle review")
+    return i
+
+
+def check_cycle_decision(base, batch, lock, doc, item):
+    """Never convert a scheduler decision to a manual click or reuse the original single-shot permission."""
+    index = cycle_index(base, batch, lock, item)
+    if (
+        doc.get("decision") != FIXED_PLACEMENT
+        or doc["item"] != item
+        or doc["ordinal"] != index + 1
+        or doc["batch_sha256"] != digest(batch)
+        or doc["site"] != batch["path"]
+        or doc.get("independent_reposition") is not False
+        or not doc["safety_confirmed"]
+        or not doc.get("id")
+    ):
+        raise ValueError("Unbound automatic cycle")
+
+
+def check_cycle_return(base, batch, lock, user, row):
+    """A cycle may authorize exactly one return only from its own just-closed hold."""
+    if batch.get("mode") == FIXED_PLACEMENT:
+        i = cycle_index(base, batch, lock, row)
+        if (
+            user.get("trigger") != FIXED_PLACEMENT
+            or user.get("scope") != digest(batch)
+            or user.get("ordinal") != i + 1
+        ):
+            raise ValueError("Wrong fixed-placement return")
+    elif user.get("trigger", "explicit_local_click") != "explicit_local_click":
+        raise ValueError("A per-click session may not return automatically")

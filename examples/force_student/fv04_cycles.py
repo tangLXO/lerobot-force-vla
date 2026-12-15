@@ -1,0 +1,446 @@
+"""A bounded fixed-placement session per object. No device is accessed on import or during audit."""
+
+from __future__ import annotations
+
+import queue
+import threading
+import time
+import traceback
+import uuid
+
+from fv04_approach import StopChannel
+from fv04_bottles_audit import window_checks
+from fv04_observed import read
+from fv04_regrasp import exclusive, handoff, one_attended, plan, readiness, verify_ready
+from fv04_unload import local_return_request, return_after_grasp, review_opening
+
+from lerobot.force_student.fv04_station import (
+    FIXED_PLACEMENT,
+    INITIAL_CODE,
+    cycle_index,
+    cycle_order,
+    digest,
+    opening_manifest,
+)
+from lerobot.force_student.pilot_data import sha256_file
+
+
+def prior(root, slot):
+    d = root / "bottles"
+    return d / "onsite-return-01" if slot == "B" else d / "fixed-B"
+
+
+def first_receipt(root):
+    """Independent evidence for the single manually started B cycle before the change in scope."""
+    site = prior(root, "B")
+    d = site / "V01"
+    if (
+        not (site / "STOP").exists()
+        or len(list(site.glob("V??"))) != 1
+        or not (
+            (d / "opening-01/closed.json").stat().st_mtime_ns
+            < (d / "observed.json").stat().st_mtime_ns
+            < (site / "STOP").stat().st_mtime_ns
+        )
+        or (
+            (d / "STOP").exists()
+            and (d / "STOP").stat().st_mtime_ns <= (d / "observed.json").stat().st_mtime_ns
+        )
+    ):
+        raise ValueError("Earlier interface is not retired at one attempt")
+    batch = read(site / "onsite.json")
+    if batch["code"] != INITIAL_CODE or batch.get("mode") == FIXED_PLACEMENT:
+        raise ValueError("Wrong single cycle")
+    return inspect(root, site, plan()[0], batch)
+
+
+def inspect(root, site, item, batch):
+    d = site / item["station"]
+    if (d / "STOP").exists() and site != prior(root, "B"):
+        raise ValueError("Cycle interrupted")
+    fields = window_checks(
+        root,
+        d / "physical-01",
+        item["slot"],
+        item["target_N"],
+        item["method"],
+        item["cycle"],
+        physical=True,
+        development=True,
+    )
+    fields.update(handoff(d, item, batch))
+    fields.update(review_opening(d))
+    if (
+        not fields["complete"]
+        or fields["accepted"] <= 0
+        or fields["version"] != batch["code"]
+        or fields["accepted"] != fields["ip_verified"] + fields["student_verified"]
+    ):
+        raise ValueError("Incomplete or unverified cycle")
+    return {**fields, **item}
+
+
+def completed_cycle_files(root, slot):
+    site = root / "bottles" / ("fixed-" + slot)
+    batch = read(site / "onsite.json")
+    if (site / "STOP").exists() or (site / "fault.json").exists():
+        raise ValueError("Prior series stopped")
+    rows = cycle_order(read(site / "lock.json"), slot)
+    if batch["order"] != rows:
+        raise ValueError("Wrong row list")
+    return [inspect(root, site, r, batch) for r in rows]
+
+
+def checkpoint(root, base, batch, count):
+    """Re-read each source stream. Do not select methods or gains by performance."""
+    slot = batch["fixed_slot"]
+    if (slot, count) not in (("B", 24), ("A", 32), ("A", 48)):
+        raise ValueError("Wrong cumulative total")
+    checked = [first_receipt(root)]
+    if slot == "A":
+        checked.extend(completed_cycle_files(root, "B"))
+    local = batch["order"][: count - len(checked)]
+    checked.extend(inspect(root, base, r, batch) for r in local)
+    if (
+        len(checked) != count
+        or any(
+            len({x[k] for x in checked}) != count
+            for k in ("station", "run_uid", "grasp_id", "local_id", "opening_sha256")
+        )
+        or len({x["safety_digest"] for x in checked}) != 1
+        or any(a["observed_ns"] >= b["ready_ns"] for a, b in zip(checked, checked[1:], strict=False))
+        or any(x["slot"] != "B" for x in checked[:24])
+    ):
+        raise ValueError("Incomplete review, duplicated attempt or out-of-order evidence")
+    result = {
+        "total": count,
+        "scope": digest(batch),
+        "receipts": [sha256_file(base / q["station"] / "reviewed.json") for q in local],
+        "prior_24": batch["prior_sha256"] if slot == "A" else None,
+        "control": [x["receipt"] for x in checked],
+        "opening": [x["opening_sha256"] for x in checked],
+        "changes": sum(int(x.get("changed_after_limits", 0)) for x in checked),
+        "submissions": sum(int(x["accepted"]) for x in checked),
+        "independent_repositions": False,
+    }
+    exclusive(base / ("interim.json" if count == 32 else "completed.json"), result)
+    return result
+
+
+def verify_launch(desktop, root, frozen, base):
+    """Check exactly one supported bottle and a single immutable authority before allowing the clock to run."""
+    batch = readiness(base, frozen / "lock.json", True)
+    lock = read(frozen / "lock.json")
+    slot = batch["fixed_slot"]
+    if (
+        base != root / "bottles" / ("fixed-" + slot)
+        or batch.get("mode") != FIXED_PLACEMENT
+        or batch["order"] != cycle_order(lock, slot)
+        or list(base.glob("V??"))
+        or (base / "running.json").exists()
+        or batch["run_sha256"] != sha256_file(base / "start.json")
+        or (base / "STOP").exists()
+    ):
+        raise ValueError("Invalid, stopped or consumed supervised series")
+    verify_ready(desktop, root, frozen, base)
+    older = prior(root, slot)
+    if slot == "B":
+        first_receipt(root)
+        linked = older / "V01/observed.json"
+    else:
+        linked = older / "completed.json"
+        if (
+            not read(linked)["total"] == 24
+            or (older / "STOP").exists()
+            or len(completed_cycle_files(root, "B")) != 23
+        ):
+            raise ValueError("Missing B audit or swap")
+    if batch["prior_sha256"] != sha256_file(linked):
+        raise ValueError("Previous scope differs")
+    exclusive(
+        base / "running.json",
+        {"scope": digest(batch), "launch": batch["run_sha256"], "started_ns": time.perf_counter_ns()},
+    )
+    if cycle_index(base, batch, lock, batch["order"][0]) != 0:
+        raise ValueError("First row mismatch")
+    return batch
+
+
+class Supervisor:
+    """Owner is the only writer. The foreground panel can stop the worker but can never add a command."""
+
+    def __init__(self, desktop, root, frozen, base, batch):
+        self.desktop = desktop
+        self.root = root
+        self.frozen = frozen
+        self.base = base
+        self.batch = batch
+        self.events = queue.Queue()
+        self.abort = threading.Event()
+        self.live = None
+        self.row = None
+        self.state = "idle"
+
+    def notify(self, kind, text):
+        self.events.put((kind, text))
+        print("series", self.row["station"] if self.row else "-", kind, text, flush=True)
+
+    def stop(self):
+        self.abort.set()
+        if self.live is not None:
+            self.live.request_local_stop()
+        (self.base / "STOP").touch()
+
+    def guard(self):
+        if (
+            self.abort.is_set()
+            or (self.base / "STOP").exists()
+            or (self.row and (self.base / self.row["station"] / "STOP").exists())
+        ):
+            raise RuntimeError("operator_stop_fixed_placement")
+
+    def channel(self):
+        self.guard()
+        self.live = StopChannel(self.base / self.row["station"] / "STOP", batch_stop=self.base / "STOP")
+        self.guard()
+        return self.live
+
+    def decision(self, row, index):
+        self.guard()
+        if self.batch["order"][index] != row:
+            raise ValueError("Unregistered order")
+        return {
+            "id": uuid.uuid4().hex,
+            "item": row,
+            "site": self.base.resolve().as_posix(),
+            "decision": FIXED_PLACEMENT,
+            "batch_sha256": digest(self.batch),
+            "ordinal": index + 1,
+            "safety_confirmed": True,
+            "independent_reposition": False,
+            "when": time.perf_counter_ns(),
+        }
+
+    def run(self):
+        batch = self.batch
+        sequence = batch["order"]
+        slot = batch["fixed_slot"]
+        base = self.base
+        try:
+            for i, row in enumerate(sequence):
+                self.row = row
+                self.guard()
+                self.state = "hold"
+                self.notify("index", (i + 1, len(sequence), row["target_N"]))
+                d = base / row["station"]
+                if d.exists():
+                    raise ValueError("No retries")
+                hold = one_attended(
+                    self.desktop,
+                    self.root,
+                    self.frozen,
+                    base,
+                    row,
+                    self.decision(row, i),
+                    self.notify,
+                    self.channel(),
+                )
+                self.guard()
+                if not hold["reviewed"] or not hold["disabled"] or not hold["closed"]:
+                    raise RuntimeError("Hold ended without a normal verified stop")
+                self.state = "opening"
+                self.notify("phase", "抓取已失能，接下来自动回开位，请勿触碰")
+                req = local_return_request(base, row, batch, ordinal=i + 1)
+                ended = return_after_grasp(
+                    self.desktop, self.root, self.frozen, base, row, req, self.notify, self.channel()
+                )
+                self.guard()
+                self.state = "checking"
+                record = {
+                    "item": row,
+                    "batch": batch["authority_id"],
+                    "machine_verified": True,
+                    "closed_sha256": sha256_file(d / "closed.json"),
+                    "opening_sha256": opening_manifest(d),
+                    "next": sequence[i + 1] if i + 1 < len(sequence) else None,
+                    "independent_reposition": False,
+                    "operator_observation": None,
+                    "checked_ns": time.perf_counter_ns(),
+                }
+                exclusive(d / "reviewed.json", record)
+                inspect(self.root, base, row, batch)
+                self.guard()
+                self.notify("verified", {"elapsed": i + 1, "deg": ended["deg"], "force": ended["mean_N"]})
+                self.live = None
+                if slot == "A" and i == 7:
+                    self.notify("phase", "累计 32 次，等待原始记录核验。请勿触碰。")
+                    checkpoint(self.root, base, batch, 32)
+                    self.guard()
+                if i + 1 < len(sequence) and self.abort.wait(1.0):
+                    self.guard()
+            self.guard()
+            self.state = "audit"
+            self.notify("phase", "正在复核本瓶全部原始记录，等待结束提示")
+            summary = checkpoint(self.root, base, batch, 24 if slot == "B" else 48)
+            self.guard()
+            self.notify("done", summary["total"])
+        except BaseException as err:
+            traceback.print_exc()
+            try:
+                self.stop()
+                exclusive(
+                    base / "fault.json",
+                    {
+                        "row": self.row,
+                        "stage": self.state,
+                        "error": repr(err),
+                        "when": time.perf_counter_ns(),
+                    },
+                )
+            finally:
+                self.notify("error", repr(err)[:200])
+
+
+def display(desktop, root, frozen, base, *, preview=False):
+    """Run only the separately authorized object. Closing or Esc latches a stop, never a continuation."""
+    import tkinter as tk
+
+    if preview:
+        batch = {"fixed_slot": "B", "order": [i for i in plan() if i["slot"] == "B" and i["number"] > 1]}
+    else:
+        batch = verify_launch(desktop, root, frozen, base)
+    control = Supervisor(desktop, root, frozen, base, batch)
+    slot = batch["fixed_slot"]
+    total = len(batch["order"])
+    win = tk.Tk()
+    win.title("Force-VLA 04    |    驻场连续核验    ·    " + slot + ("    ·    离线预览" if preview else ""))
+    win.geometry("720x485")
+    win.minsize(680, 465)
+    win.configure(bg="#f1f5f6")
+    active = False
+    finished = False
+
+    def label(text, size, color):
+        box = tk.Label(
+            win,
+            text=text,
+            font=("Microsoft YaHei UI", -size, "bold"),
+            fg=color,
+            bg="#f1f5f6",
+            wraplength=613,
+            justify="left",
+            anchor="w",
+        )
+        box.pack(fill="x", padx=30, pady=9)
+        return box
+
+    label(
+        "FORCE-VLA    /    04        ·        同一固定摆位重复循环" + ("   |   仅预览" if preview else ""),
+        16,
+        "#436073",
+    )
+    title = label(
+        ("B    装水扁瓶    ·    两宽面" if slot == "B" else "A    原瓶    ·    瓶身")
+        + f"     |     共 {total} 次",
+        24,
+        "#142d40",
+    )
+    note = label("自动抓取与回开位   ·   全程禁止接近夹爪", 21, "#a2251c")
+    progress = label("固定瓶身，保持独立承托、撤手、急停值守", 18, "#00695d")
+    label(
+        "请勿把短暂停顿当作结束。换瓶必须等待本批结束提示。\n如有异常，请立即使用现场急停。软件停止不能代替现场急停。",
+        16,
+        "#95352b",
+    )
+
+    def finish(text, success):
+        nonlocal finished
+        finished = True
+        progress.config(text=text, fg="#00695d" if success else "#9f261c")
+        note.config(text="七轴失能及空载均已复核" if success else "已中止，请立即核实现场状态")
+        cancel.config(text="关闭窗口", command=win.destroy, bg="#425d71")
+        win.bell()
+
+    def stop():
+        if finished:
+            return
+        if not preview:
+            control.stop()
+        progress.config(text="已请求停止，等待设备状态核验。异常立即急停。", fg="#9f261c")
+        if not active:
+            finish("启动前已取消，未接入设备。", False)
+
+    def close():
+        if finished:
+            win.destroy()
+        else:
+            stop()
+
+    cancel = tk.Button(
+        win,
+        text="停止本批    ·    Esc",
+        fg="#fff",
+        bg="#a7281e",
+        font=("Microsoft YaHei UI", -22, "bold"),
+        command=stop,
+        takefocus=False,
+        pady=17,
+        relief="flat",
+    )
+    cancel.pack(side="bottom", padx=30, pady=25, fill="x")
+    win.bind("<Escape>", lambda _: stop())
+    win.protocol("WM_DELETE_WINDOW", close)
+
+    def process():
+        if finished:
+            return
+        if not preview and not control.abort.is_set() and (base / "STOP").exists():
+            stop()
+        while not control.events.empty():
+            k, v = control.events.get()
+            if k == "error":
+                finish("中断后不补抓。按现场规程处置。" + v[:95], False)
+            elif k == "done":
+                finish(f"{slot} 瓶已结束，累计 {v} 次。不会自动重启。", True)
+            elif not control.abort.is_set():
+                if k == "index":
+                    title.config(
+                        text=f"{slot}   ·   固定摆位     |     {v[0]} / {v[1]}     |     目标 {v[2]:.0f} N"
+                    )
+                elif k == "verified":
+                    progress.config(
+                        text=f"已核验 {v['elapsed']} 次，实角 {v['deg']:.2f}°。继续运行中，请勿触碰。"
+                    )
+                else:
+                    progress.config(text=str(v))
+        if not finished:
+            win.after(60, process)
+
+    def countdown(seconds):
+        nonlocal active
+        if finished or control.abort.is_set():
+            return
+        if preview:
+            progress.config(text="仅离线预览，不接入设备。")
+        elif seconds:
+            progress.config(text=f"{seconds} 秒后启动。若条件已变化请停止本批。")
+            win.after(1000, countdown, seconds - 1)
+        else:
+            active = True
+            threading.Thread(target=control.run, daemon=False, name="fixed-placement").start()
+
+    def failure(*args):
+        stop()
+        traceback.print_exception(*args)
+
+    win.report_callback_exception = failure
+    win.update_idletasks()
+    win.lift()
+    print("supervisor_ready", slot, total, "preview" if preview else "20s countdown", flush=True)
+    win.after(60, process)
+    countdown(20)
+    try:
+        win.mainloop()
+    finally:
+        if not preview and not finished:
+            control.stop()

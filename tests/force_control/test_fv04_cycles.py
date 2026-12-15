@@ -1,0 +1,152 @@
+"""Test bounded fixed-placement sequencing without loading transports or creating a physical session."""
+
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+
+import pytest
+
+from lerobot.force_student import fv04_station as station
+
+
+@pytest.fixture
+def prog(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    return importlib.import_module("fv04_cycles")
+
+
+def fixture(prog, base, slot):
+    lock = {
+        "order": prog.plan(),
+        "series_allowed": station.FIXED_PLACEMENT,
+        "code": "test",
+        "return_limits": station.RETURN_LIMITS,
+    }
+    rows = station.cycle_order(lock, slot)
+    start = {"batch": "only-unit", "slot": slot, "lock": "abc"}
+    prog.exclusive(base / "start.json", start)
+    batch = {
+        "mode": station.FIXED_PLACEMENT,
+        "code": "test",
+        "fixed_slot": slot,
+        "order": rows,
+        "max_cycles": len(rows),
+        "path": base.resolve().as_posix(),
+        "authorization_source": "unit test only",
+        "opening_authorization": "unit test only",
+        "through": 48,
+        "authority_id": "only-unit",
+        "lock": "abc",
+        "run_sha256": prog.sha256_file(base / "start.json"),
+        "safety_scope": {
+            "fixed_supported": True,
+            "hands_clear": True,
+            "emergency_stop_staffed": True,
+            "operator_present": True,
+            "stationary": True,
+            "automatic_return_on_normal": True,
+        },
+        "prior_sha256": "fixture",
+    }
+    prog.exclusive(base / "running.json", {"scope": station.digest(batch), "launch": batch["run_sha256"]})
+    return lock, batch
+
+
+@pytest.mark.parametrize("slot,n,first", [("B", 23, "V02"), ("A", 24, "V05")])
+def test_order_is_only_one_bottle(prog, tmp_path, slot, n, first):
+    lock, batch = fixture(prog, tmp_path, slot)
+    rows = batch["order"]
+    assert len(rows) == n and rows[0]["station"] == first and all(x["slot"] == slot for x in rows)
+    assert len({x["station"] for x in rows}) == n
+    assert [r["number"] for r in rows] == sorted(r["number"] for r in rows)
+    assert station.cycle_index(tmp_path, batch, lock, rows[0]) == 0
+    with pytest.raises(ValueError):
+        station.cycle_index(tmp_path, batch, lock, prog.plan()[0])
+    with pytest.raises((ValueError, FileNotFoundError)):
+        station.cycle_index(tmp_path, batch, lock, rows[1])
+    with pytest.raises(ValueError):
+        station.cycle_index(tmp_path, {**batch, "max_cycles": 24 + n}, lock, rows[0])
+    s = prog.Supervisor(None, None, None, tmp_path, batch)
+    doc = s.decision(rows[0], 0)
+    station.check_cycle_decision(tmp_path, batch, lock, doc, rows[0])
+    assert doc["independent_reposition"] is False
+    with pytest.raises(ValueError):
+        station.check_cycle_decision(
+            tmp_path, batch, lock, {**doc, "decision": "explicit_local_click"}, rows[0]
+        )
+    with pytest.raises(ValueError):
+        station.check_cycle_return(tmp_path, batch, lock, {"trigger": "explicit_local_click"}, rows[0])
+    s.stop()
+    with pytest.raises(ValueError):
+        station.cycle_index(tmp_path, batch, lock, rows[0])
+    with pytest.raises(RuntimeError):
+        s.decision(rows[0], 0)
+
+
+@pytest.mark.parametrize(
+    "slot,fault", [("B", None), ("A", None), ("B", "hold"), ("B", "opening"), ("B", "stop"), ("A", "review")]
+)
+def test_worker_aborts_without_automatic_retry(prog, tmp_path, monkeypatch, slot, fault):
+    lock, batch = fixture(prog, tmp_path, slot)
+    s = prog.Supervisor(None, None, None, tmp_path, batch)
+    calls = []
+    monkeypatch.setattr(s.abort, "wait", lambda dt: False)
+
+    def hold(desktop, root, frozen, base, item, event, notify, live):
+        d = base / item["station"]
+        assert station.cycle_index(base, batch, lock, item) == event["ordinal"] - 1
+        d.mkdir()
+        calls.append(("hold", item["station"]))
+        c = {"disabled": True, "reviewed": fault != "hold", "closed": True, "item": item}
+        prog.exclusive(d / "closed.json", c)
+        if fault == "stop":
+            s.stop()
+        return c
+
+    def release(desktop, root, frozen, base, item, event, notify, live):
+        calls.append(("open", item["station"]))
+        if fault == "opening":
+            raise RuntimeError("stop on fixture")
+        return {"deg": -252, "mean_N": 0.0}
+
+    def audit(root, base, batch, count):
+        calls.append(("audit", count))
+        if fault == "review":
+            raise ValueError("incomplete")
+        if count == 32:
+            prog.exclusive(
+                base / "interim.json",
+                {
+                    "total": 32,
+                    "scope": station.digest(batch),
+                    "prior_24": "fixture",
+                    "receipts": [
+                        prog.sha256_file(base / r["station"] / "reviewed.json") for r in batch["order"][:8]
+                    ],
+                },
+            )
+        return {"total": count}
+
+    monkeypatch.setattr(station, "opening_manifest", lambda p: "receipt")
+    monkeypatch.setattr(prog, "opening_manifest", lambda p: "receipt")
+    monkeypatch.setattr(prog, "local_return_request", lambda *a, **kw: {"trigger": station.FIXED_PLACEMENT})
+    monkeypatch.setattr(prog, "one_attended", hold)
+    monkeypatch.setattr(prog, "return_after_grasp", release)
+    monkeypatch.setattr(prog, "inspect", lambda *a: None)
+    monkeypatch.setattr(prog, "checkpoint", audit)
+    s.run()
+    assert (tmp_path / "STOP").is_file() == bool(fault)
+    if fault in ("hold", "stop"):
+        assert calls == [("hold", "V02")]
+    elif fault == "opening":
+        assert calls == [("hold", "V02"), ("open", "V02")]
+    elif fault == "review":
+        assert len(calls) == 17 and calls[-1] == ("audit", 32)
+    else:
+        assert [q for q in calls if q[0] == "audit"] == (
+            [("audit", 24)] if slot == "B" else [("audit", 32), ("audit", 48)]
+        )
+        assert [q for q in calls if q[0] != "audit"] == [
+            (role, r["station"]) for r in batch["order"] for role in ("hold", "open")
+        ]

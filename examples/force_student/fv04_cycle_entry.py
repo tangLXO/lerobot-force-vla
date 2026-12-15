@@ -1,0 +1,39 @@
+"""Foreground supervision of one currently authorized fixed-placement object only."""
+
+
+def main():
+    import argparse
+    from pathlib import Path
+
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=["check-prior", "preview", "supervise"])
+    p.add_argument("--desktop", required=True, type=Path)
+    p.add_argument("--frozen", required=True, type=Path)
+    p.add_argument("--site", required=True, type=Path)
+    args = p.parse_args()
+    import torch
+    from fv04_bench import ROOT
+    from fv04_cycles import display, first_receipt
+
+    torch.set_num_threads(1)
+    root = ROOT / "outputs/fv04"
+    if args.mode == "check-prior":
+        v = first_receipt(root)
+        print(
+            "One prior independent grip and unload verified",
+            v["station"],
+            v["accepted"],
+            v["opening_submitted"],
+        )
+        return
+    display(
+        args.desktop.resolve(),
+        root,
+        args.frozen.resolve(),
+        args.site.resolve(),
+        preview=args.mode == "preview",
+    )
+
+
+if __name__ == "__main__":
+    main()

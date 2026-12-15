@@ -19,7 +19,13 @@ from fv04_station_model import MODERATE
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.opening import OpeningGuard, OpeningPosition
 from lerobot.force_control.trace import validate_trace
-from lerobot.force_student.fv04_station import RETURN_LIMITS, check_return_read
+from lerobot.force_student.fv04_station import (
+    FIXED_PLACEMENT,
+    RETURN_LIMITS,
+    check_cycle_return,
+    check_return_read,
+    digest,
+)
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.scripts import lerobot_force_teacher as runner
 
@@ -351,8 +357,11 @@ def verify_fixtures(frozen):
     return sha256_file(frozen / "opening.json")
 
 
-def local_return_request(site, item, auth):
-    """Invoked only by a single deliberate operator click after the disabled readback."""
+def local_return_request(site, item, auth, *, ordinal=None):
+    """Issue one distinct return record and distinguish a click from a supervised sequence."""
+    scheduled = auth.get("mode") == FIXED_PLACEMENT
+    if scheduled != (ordinal is not None):
+        raise ValueError("Incorrect return mode")
     d = site / item["station"]
     return {
         "id": uuid.uuid4().hex,
@@ -364,6 +373,9 @@ def local_return_request(site, item, auth):
         "limits": RETURN_LIMITS,
         "settings_sha256": read(d / "physical-01/preflight.json")["settings_sha256"],
         "explicit_one_return": True,
+        "trigger": FIXED_PLACEMENT if scheduled else "explicit_local_click",
+        "ordinal": ordinal,
+        "scope": digest(auth),
         "rehearsal": auth["opening_rehearsal"],
     }
 
@@ -374,6 +386,7 @@ def return_after_grasp(desktop, root, frozen, site, item, request, notify, live)
 
     auth = readiness(site, frozen / "lock.json", request)
     unchanged(auth["code"])
+    check_cycle_return(site, auth, read(frozen / "lock.json"), request, item)
     d = site / item["station"]
     result = read(d / "closed.json")
     dest = d / "opening-01"
@@ -451,12 +464,13 @@ def review_opening(parent):
     from lerobot.force_student.fv04_station import opening_manifest
 
     dest = parent / "opening-01"
-    event = read(parent / "observed.json")
+    cycles = (parent / "reviewed.json").is_file()
+    event = read(parent / ("reviewed.json" if cycles else "observed.json"))
     end = read(dest / "closed.json")
     outcome = read(dest / "return.json")
     if (
         opening_manifest(parent) != event["opening_sha256"]
-        or event["operator_confirmed_ns"]
+        or event["checked_ns" if cycles else "operator_confirmed_ns"]
         <= read(dest / "unload-after.json")["raw_force"][-1]["arrival_timestamp_ns"]
     ):
         raise ValueError("Unverified unload observation")

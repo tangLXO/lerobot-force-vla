@@ -28,7 +28,10 @@ from lerobot.force_rl.adaptive_ip import AdaptiveIP
 from lerobot.force_student.fv04 import CONTRACT, RELATIVE
 from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import (
+    FIXED_PLACEMENT,
     RETURN_LIMITS,
+    check_cycle_decision,
+    check_return_read,
     digest,
     opening_manifest,
     read_bound,
@@ -93,6 +96,8 @@ def unchanged(code):
         "fv04_regrasp.py",
         "fv04_regrasp_ui.py",
         "fv04_unload.py",
+        "fv04_cycles.py",
+        "fv04_cycle_entry.py",
         "fv04_bottles_audit.py",
         "fv04_supported.py",
     )
@@ -226,6 +231,7 @@ def prepare(desktop, root, folder):
         "physical": False,
         "automatic_regrasp": False,
         "return_limits": RETURN_LIMITS,
+        "series_allowed": FIXED_PLACEMENT,
         "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
     }
     save_json(folder / "lock.json", doc)
@@ -395,9 +401,12 @@ def local_read(probe, desktop, path):
 
 
 def verify_operator(doc, item, site):
+    if doc.get("decision") == FIXED_PLACEMENT:
+        batch = read(site / "onsite.json")
+        check_cycle_decision(site, batch, read_bound(site, batch, "lock.json", "lock"), doc, item)
     if (
         doc["item"] != item
-        or doc.get("decision") != "explicit_local_click"
+        or doc.get("decision") not in ("explicit_local_click", FIXED_PLACEMENT)
         or not doc.get("id")
         or doc.get("site") != site.resolve().as_posix()
         or doc.get("safety_confirmed") is not True
@@ -460,11 +469,13 @@ def stop_pending(site, d, live: StopChannel):
 
 
 def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
-    """Exactly one foreground operator decision and one physical attempt. No release or automatic loop."""
+    """Exactly one currently scoped hold. No release, retry or internal loop."""
     verify_operator(clicked, item, site)
     auth = readiness(site, frozen / "lock.json", clicked)
     unchanged(auth["code"])
-    if next_row(site, auth["through"]) != item:
+    if auth.get("mode") == FIXED_PLACEMENT:
+        check_cycle_decision(site, auth, read(frozen / "lock.json"), clicked, item)
+    elif next_row(site, auth["through"]) != item:
         raise ValueError("Wrong station or unresolved previous row")
     probe, _ = pin_sources(desktop, root)
     d = site / item["station"]
@@ -490,6 +501,8 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     stop_pending(site, d, live)
     pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
+    if auth.get("mode") == FIXED_PLACEMENT:
+        check_return_read(pre, info["settings_sha256"], ending=True)
     if errors or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS:
         raise ValueError("Precheck did not confirm an unloaded and disabled start: " + str(errors))
     verify_operator(clicked, item, site)
@@ -613,7 +626,9 @@ def handoff(parent, item, batch):
     before = read_bound(parent, token, "open-passive.json", "passive")
     mock = read_bound(parent, token, "isolated-mock/execution.json", "mock")
     info = read_bound(parent, token, "physical-01/preflight.json", "contract")
-    obs = read(parent / "observed.json")
+    cycles = batch.get("mode") == FIXED_PLACEMENT
+    obs = read(parent / ("reviewed.json" if cycles else "observed.json"))
+    observed = obs["checked_ns" if cycles else "operator_confirmed_ns"]
     closed = read_bound(parent, obs, "closed.json", "closed_sha256")
     after = read_bound(parent, closed, "post-stop.json", "post")
     v = read_bound(parent, closed, "physical-01/execution.json", "receipt")
@@ -647,11 +662,20 @@ def handoff(parent, item, batch):
         or not closed["reviewed"]
         or closed["window"] != v["window_pass"]
         or closed["force"] != v["force_pass"]
-        or obs["intervention"] is not False
-        or obs["normal"] is not True
-        or obs["unloaded"] is not True
+        or (
+            not cycles
+            and (obs["intervention"] is not False or obs["normal"] is not True or obs["unloaded"] is not True)
+        )
+        or (
+            cycles
+            and (
+                not obs["machine_verified"]
+                or obs["batch"] != batch["authority_id"]
+                or click["batch_sha256"] != digest(batch)
+            )
+        )
         or not click["safety_confirmed"]
-        or click["decision"] != "explicit_local_click"
+        or click["decision"] != (FIXED_PLACEMENT if cycles else "explicit_local_click")
         or click["item"] != item
         or click["site"] != batch["path"]
         or click["id"] != claim["authority_id"]
@@ -690,7 +714,7 @@ def handoff(parent, item, batch):
         or not v["score"]["primary"]["end_ns"]
         <= ended["completed_ns"]
         < after["angle_batches"][0]["started_ns"]
-        < obs["operator_confirmed_ns"]
+        < observed
     ):
         raise ValueError("Unmatched operator, claim, timing, policy or physical evidence")
     return {
@@ -698,7 +722,7 @@ def handoff(parent, item, batch):
         "grasp_id": stamp["attempt"]["grasp"],
         "local_id": click["id"],
         "ready_ns": click["when"],
-        "observed_ns": obs["operator_confirmed_ns"],
+        "observed_ns": observed,
     }
 
 
@@ -850,6 +874,8 @@ def verify_ready(desktop, root, frozen, site):
         links.append({"station": item["station"], "first": sha256_file(first), "ready": sha256_file(ready)})
     if read(frozen / "reviewed.json") != {"code": code, "rows": links, "physical": False}:
         raise ValueError("Rehearsal associations changed")
+    if approved.get("mode") == FIXED_PLACEMENT:
+        return None
     return next_row(site, approved["through"])
 
 
