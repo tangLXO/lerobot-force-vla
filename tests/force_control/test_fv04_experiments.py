@@ -1,0 +1,120 @@
+"""Test the offline split, diagnostics and deterministic resume without accessing any real recording."""
+
+import importlib
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+
+from lerobot.force_student.fv04 import WIDTH
+
+
+@pytest.fixture
+def code(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    return importlib.import_module
+
+
+def test_manifest_never_crosses_grasps(code):
+    m = code("fv04_recordings")
+    base = {
+        "instance": "train_1",
+        "session": "s",
+        "object_id": "bottle",
+        "gain_source": "pilot",
+        "grasp_point": "center",
+        "purpose": "teacher_demonstration",
+        "intervention": False,
+        "dropped": False,
+        "held": True,
+        "lift_tick": 11,
+        "transport_tick": 12,
+        "supported_tick": 31,
+        "release_tick": 43,
+        "target_N": 2.0,
+        "band_N": 0.1,
+        "dwell_s": 0.5,
+        "width_mm": 30.0,
+    }
+    a, b = (
+        dict(
+            base,
+            split=split,
+            run_uid=split,
+            episode_uid=split,
+            control_sha256=str(i) * 64,
+            grasp_uid="g" + split,
+        )
+        for i, split in enumerate(("train", "dev"))
+    )
+    doc = {"schema": m.SCHEMA, "episodes": [a, b], "excluded_instances": ["test_1"]}
+    assert m.validate_plan(doc) == [a, b]
+    for mod in (
+        {"grasp_uid": a["grasp_uid"]},
+        {"instance": "test_1"},
+        {"dropped": True},
+        {"session": ""},
+        {"purpose": "calibration"},
+        {"run_uid": next(iter(m.historical_ids()))},
+        {"transport_tick": 31},
+        {"width_mm": 0.0},
+        {"intervention": True},
+    ):
+        with pytest.raises(ValueError):
+            m.validate_plan({**doc, "episodes": [a, {**b, **mod}]})
+
+
+def test_query_after_stop_is_never_counted(code):
+    diagnostic = code("fv04_interventions").Intervention("remove_lead", (-1, 1))
+    diagnostic.changes = np.ones((2, 2), dtype=bool)
+    diagnostic.differences = np.array([[1.0, 2.0], [10.0, 0.0]])
+    reported = diagnostic.stats(pd.DataFrame({"accepted_steps": [1, 2]}))
+    assert reported == {
+        "actual_decisions": 3,
+        "interventions": 3,
+        "changed_outputs": 2,
+        "action_abs_change_deg": 1.0,
+    }
+
+
+def test_pause_same_state_and_future_shuffle(code, tmp_path, monkeypatch):
+    m = code("fv04_train")
+    data = code("fv04_data")
+    for module in (m, data):
+        monkeypatch.setattr(module, "revision", lambda: "unit-test")
+    root = tmp_path / "data"
+    rng = np.random.default_rng(902)
+    features = rng.normal(size=(96, WIDTH)).astype("f4")
+    meta = pd.DataFrame(
+        {
+            "split": ["train"] * 72 + ["dev"] * 24,
+            "run_uid": np.arange(96) // 24,
+            "tick_id": np.arange(96),
+            "phase": "loading",
+            "delta_deg": rng.normal(size=96),
+        }
+    )
+    with pytest.raises(ValueError, match="disjoint"):
+        data.checked_cache(root, features, meta.assign(run_uid=1), {"source": "fixture"})
+    data.checked_cache(root, features, meta, {"source": "fixture"})
+    config = m.Schedule("MLP-Summary", 42, batch=17, minimum=4, validation=2, patience=2)
+    a, b = tmp_path / "full", tmp_path / "resumed"
+    m.fit(root, a, config, until=6)
+    assert m.fit(root, b, config, until=2) is None
+    with pytest.raises(ValueError, match="Resume"):
+        m.fit(root, b, m.Schedule("MLP-Summary", 43), resume=True, until=6)
+    m.fit(root, b, config, resume=True, until=6)
+    x, y = (torch.load(p / "last.pt", map_location="cpu", weights_only=True) for p in (a, b))
+    assert x["updates"] == y["updates"] == 30
+    assert x["track"] == y["track"]
+    for i, j in zip(x["curve"], y["curve"], strict=True):
+        assert {k: v for k, v in i.items() if k != "seconds"} == {
+            k: v for k, v in j.items() if k != "seconds"
+        }
+    assert torch.equal(x["shuffle_rng"], y["shuffle_rng"])
+    assert all(torch.equal(v, y["model"][k]) for k, v in x["model"].items())
+    assert torch.equal(x["before_reload"], y["before_reload"])
+    for i, params in x["optimizer"]["state"].items():
+        assert all(torch.equal(v, y["optimizer"]["state"][i][k]) for k, v in params.items())

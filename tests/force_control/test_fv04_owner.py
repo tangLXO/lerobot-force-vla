@@ -57,6 +57,8 @@ def fixture(tmp_path_factory):
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.syspath_prepend(str(ROOT / "examples/force_student"))
     entry = importlib.import_module("fv04_owner")
+    # The unit fixture uses synthetic weights and must run from a source archive without Git.
+    monkeypatch.setattr(entry, "revision", lambda: "unit-test")
     spec = json.loads((ROOT / "research/tasks/FV-04-TRAIN-EVAL/classics/classics.json").read_bytes())
     entry.save_json(base / "classics.json", spec)
     method = "MLP-Summary"
