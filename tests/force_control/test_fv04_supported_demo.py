@@ -139,3 +139,53 @@ def test_first_pose_only_on_first_read(prog, tmp_path, name):
     x["raw_force"][0]["values"]["left.normal_force"] = 0.11
     with pytest.raises(ValueError):
         s.check_start_read(x, "fixture", batch, rows[0])
+
+
+def test_after_d14_only_unused_row_and_return_pose(prog, tmp_path):
+    lock, batch = fixture(prog, tmp_path, "train-A")
+    batch.update(
+        continuation_after=s.D14_OBSERVATION,
+        previous_sha256=s.D14_OBSERVATION,
+        new_physical_setup=False,
+        initial_range=[-253.0, -251.0],
+    )
+    batch["order"] = s.demo_group(batch, lock)
+    assert [x["station"] for x in batch["order"]] == ["D16"]
+    for change in (
+        {"continuation_after": None},
+        {"previous_sha256": "bad"},
+        {"new_physical_setup": True},
+        {"initial_range": list(s.DEMO_START["A"])},
+        {"demo_group": "train-B"},
+        {"demo_group": "dev-A"},
+    ):
+        with pytest.raises(ValueError):
+            s.demo_group({**batch, **change}, lock)
+    row = batch["order"][0]
+    data = extended_read()
+    s.check_start_read(data, "fixture", batch, row)
+    with pytest.raises(ValueError):
+        s.check_start_read(data, "fixture", batch, s.demo_order()[13])
+    for a in data["angle_batches"]:
+        for x in a["feedback"]:
+            if x["name"] == "gripper":
+                x["position_deg"] = -246.0
+    with pytest.raises(ValueError):
+        s.check_start_read(data, "fixture", batch, row)
+
+
+def test_no_training_modules_in_teacher_spawn():
+    import subprocess
+    import sys
+
+    program = Path(__file__).resolve().parents[2] / "examples/force_student/fv04_teacher_entry.py"
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import runpy,sys;runpy.run_path(sys.argv[1],run_name='__mp_main__');"
+            "assert not set(sys.modules).intersection({'torch','fv04_teacher_station','fv04_regrasp','tkinter'})",
+            str(program),
+        ],
+        check=True,
+    )

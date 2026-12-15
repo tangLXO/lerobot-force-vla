@@ -25,6 +25,7 @@ from fv04_regrasp import (
 from fv04_unload import rehearse_returns, verify_fixtures
 
 from lerobot.force_student.fv04_station import (
+    D14_OBSERVATION,
     DEMO_BLOCKS,
     DEMO_LAW,
     DEMO_PROFILE,
@@ -32,6 +33,7 @@ from lerobot.force_student.fv04_station import (
     DEMO_START,
     FIXED_PLACEMENT,
     RETURN_LIMITS,
+    check_return_read,
     cycle_index,
     demo_group,
     demo_order,
@@ -147,10 +149,77 @@ def validate_fixtures(desktop, root, frozen):
     print("verified 4 sources, 24 planned attempts; not connected", flush=True)
 
 
+def interrupted_a(root):
+    """Authenticate the sealed first six rows and the no-start event, without clearing the stop."""
+    from fv04_cycles import inspect
+
+    site = root / "teacher25/train-A"
+    observation = site / "observation-stopped.json"
+    if sha256_file(observation) != D14_OBSERVATION:
+        raise ValueError("Different observed stop")
+    note = read(observation)
+    old = read(site / "onsite.json")
+    rows = demo_group(old, read(site / "lock.json"))
+    unused = rows[-1]
+    if (
+        any(sha256_file(site / name) != h for name, h in note["evidence"].items())
+        or not (site / "STOP").is_file()
+        or (site / "completed.json").exists()
+        or note["closed"] != [r["station"] for r in rows[:6]]
+        or note["unattempted"] != [unused["station"]]
+        or old["order"] != rows
+        or note["placement_id"] != old["placement_id"]
+        or not note["normal"]
+        or not note["unloaded"]
+        or note["intervention"] is not False
+        or any((site / q).exists() for q in ("D16", "D14/reviewed.json", "D14/opening-01"))
+        or read(site / "fault.json")["row"] != rows[-2]
+        or rows[-2]["station"] != "D14"
+        or read(site / "running.json")["scope"] != digest(old)
+        or old["previous_sha256"] != LAST_48
+        or sha256_file(root / "bottles/fixed-A-02/completed.json") != LAST_48
+    ):
+        raise ValueError("Unsealed or already attempted continuation")
+    folder = site / "D14"
+    decision = read(folder / "physical-01/execution.json")
+    end = decision["shutdown"]
+    if (
+        decision["outcome"] != "not_started"
+        or decision["failure"] != "ValueError('Grant shorter than approach and hold')"
+        or decision["rows"]
+        or decision["native"] != 1
+        or end["owner_start_attempted"] is not False
+        or not end["transport_closed"]
+        or decision["score"]["accepted"]
+        or any(
+            sha256_file(folder / "physical-01/trace" / k) != v for k, v in decision["stream_sha256"].items()
+        )
+    ):
+        raise ValueError("D14 was not a no-command startup rejection")
+    for file in ("open-passive.json", "post-stop.json"):
+        check_return_read(read(folder / file), decision["controller"]["settings_sha256"], ending=True)
+    verified = [inspect(root, site, r, old) for r in rows[:6]]
+    if len({r["run_uid"] for r in verified}) != 6 or any(
+        r["ip_verified"] != r["accepted"] or r["student_verified"] for r in verified
+    ):
+        raise ValueError("Different interrupted series")
+    return observation, old, verified
+
+
 def previous_batch(root, base, batch):
     """A completed and separately observed placement is needed before changing bottle or split."""
     group = batch["demo_group"]
     i = DEMO_BLOCKS.index(group)
+    if not i and base.parent == root / "teacher25r":
+        p, old, _ = interrupted_a(root)
+        if (
+            batch.get("continuation_after") != D14_OBSERVATION
+            or old["placement_id"] != batch["placement_id"]
+            or old["authority_id"] == batch["authority_id"]
+            or batch["new_physical_setup"] is not False
+        ):
+            raise ValueError("D16 requires the same placement and its own permission")
+        return p
     if not i:
         p = root / "bottles/fixed-A-02/completed.json"
         if sha256_file(p) != LAST_48 or read(p)["total"] != 48 or (p.parent / "STOP").exists():
@@ -185,8 +254,8 @@ def verify_demo(desktop, root, frozen, base):
     lock = read(frozen / "lock.json")
     rows = demo_group(batch, lock)
     if (
-        base != root / "teacher25" / batch["demo_group"]
-        or frozen != root / "teacher25" / "frozen"
+        base != root / "teacher25r" / batch["demo_group"]
+        or frozen != root / "teacher25r" / "frozen"
         or batch["order"] != rows
         or batch["code"] != lock["code"]
         or lock != frozen_table()
@@ -266,10 +335,13 @@ def main():
     p.add_argument("--group", choices=DEMO_BLOCKS)
     args = p.parse_args()
     root = ROOT / "outputs/fv04"
-    frozen = root / "teacher25/frozen"
+    if args.mode == "supervise" and __name__ == "__main__":
+        p.error("Start with fv04_teacher_entry.py to isolate Windows acquisition imports")
+    frozen = root / "teacher25r/frozen"
     desktop = args.desktop.resolve()
     torch.set_num_threads(1)
     if args.mode == "prepare":
+        interrupted_a(root)
         prepare(desktop, root, frozen)
     elif args.mode == "check":
         validate_fixtures(desktop, root, frozen)

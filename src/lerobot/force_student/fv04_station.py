@@ -139,6 +139,7 @@ DEMO_TARGETS = (
     "A2",
 )
 DEMO_BLOCKS = ("train-A", "train-B", "dev-A", "dev-B")
+D14_OBSERVATION = "ab062abd8021fdd18ccf374d0c6f2b571b993212c00599371a7e528463fba2b8"
 DEMO_START = {"A": (-253.0, -245.608), "B": (-253.0, -249.914)}
 
 
@@ -165,6 +166,13 @@ def demo_group(batch, lock):
     if name not in DEMO_BLOCKS or batch.get("purpose") != DEMO_PURPOSE or batch.get("through") != 24:
         raise ValueError("Unrecognized demonstration group")
     split, slot = name.split("-")
+    after_stop = "continuation_after" in batch
+    if after_stop and (
+        name != "train-A"
+        or batch["continuation_after"] != D14_OBSERVATION
+        or batch.get("previous_sha256") != D14_OBSERVATION
+    ):
+        raise ValueError("No unattempted row in this interrupted placement")
     if (
         lock.get("purpose") != DEMO_PURPOSE
         or lock.get("order") != demo_order()
@@ -174,9 +182,9 @@ def demo_group(batch, lock):
         or lock["profile"] != DEMO_PROFILE
         or lock.get("preceding_stop")
         or batch["fixed_slot"] != slot
-        or batch.get("initial_range") != list(DEMO_START[slot])
+        or batch.get("initial_range") != ([-253.0, -251.0] if after_stop else list(DEMO_START[slot]))
         or not batch.get("placement_id")
-        or batch.get("new_physical_setup") is not True
+        or batch.get("new_physical_setup") is not (not after_stop)
         or batch.get("mode") != FIXED_PLACEMENT
         or not batch.get("previous_sha256")
     ):
@@ -184,6 +192,10 @@ def demo_group(batch, lock):
     rows = [r for r in lock["order"] if (r["split"], r["slot"]) == (split, slot)]
     if len(rows) != (8 if split == "train" else 4):
         raise ValueError("Unexpected size")
+    if after_stop:
+        if rows[-2]["station"] != "D14" or rows[-1]["station"] != "D16":
+            raise ValueError("Different order after D14")
+        return rows[-1:]
     return rows
 
 
@@ -438,6 +450,16 @@ V15_READS = {
 
 def check_start_read(raw, settings, batch, row):
     """Only a named, authorized manual placement can depart from the post-return interval."""
+    if _is_demo(batch) and "continuation_after" in batch:
+        if (
+            batch["continuation_after"] != D14_OBSERVATION
+            or row != demo_order()[15]
+            or batch["order"] != [row]
+            or batch["new_physical_setup"] is not False
+            or batch["initial_range"] != [-253.0, -251.0]
+        ):
+            raise ValueError("No second placement or retry after D14")
+        return check_return_read(raw, settings, ending=True)
     if _is_demo(batch) and row == batch["order"][0]:
         slot = batch["fixed_slot"]
         if (

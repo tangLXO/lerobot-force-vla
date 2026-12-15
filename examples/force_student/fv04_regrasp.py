@@ -100,6 +100,7 @@ def unchanged(code):
     files = (
         "fv04_attended.py",
         "fv04_teacher_station.py",
+        "fv04_teacher_entry.py",
         "fv04_approach.py",
         "fv04_regrasp.py",
         "fv04_regrasp_ui.py",
