@@ -73,6 +73,7 @@ class Condition:
     initial: float
     age: int
     opening: float
+    cold: bool | None = None
 
 
 def cases(part):
@@ -123,6 +124,12 @@ class Workcell(ContactBatch):
             + self.noise_sd[:, None, None] * self.innovations[self.seed_index, warm]
         )
         self.age = np.array([q.age for q in conditions])
+        self.cold = np.array(
+            [
+                j % 2 != 0 if x.cold is None else x.cold
+                for j, x in zip(self.seed_index, conditions, strict=True)
+            ]
+        )
 
     def observation(self, back_ticks=0):
         b = super().observation(back_ticks)
@@ -132,7 +139,7 @@ class Workcell(ContactBatch):
         times = self.clock_offset_ns + ix * RAW_NS
         # A pure prior alignment succeeded one decision before the first learned proposal.
         # Alternate between cold and fully populated histories without padding.
-        warm = self.seed_index % 2 == 0
+        warm = ~self.cold
         boundary = self.clock_offset_ns + (WARM_TICKS - 1) * CONTROL_NS
 
         def allow(clk):
@@ -168,7 +175,7 @@ def run(cases_, predict, *, collect=False, trace=False):
     native = []
     angle = []
     control = []
-    count = np.zeros((n, 3), dtype=np.int32)
+    count = np.zeros((n, 4), dtype=np.int32)
     for _ in range(CONFIG.ticks):
         b = env.observation()
         history.append(features(b) if collect else None)
@@ -181,7 +188,20 @@ def run(cases_, predict, *, collect=False, trace=False):
         # Limit motion only from what is known before this decision. Same cap for every arm.
         prev = b.prev_command_close_deg
         box = np.clip(prev + np.clip(pred, -RATE, RATE), b.measured_close_deg - 1, b.measured_close_deg + 1)
+        was_active = env.active.copy()
         result = env.advance(box - prev)
+        if isinstance(predict, benchmark.AdaptiveIP):
+            # Hold past observations and state fixed. Measure actual actuator opportunity at this tick.
+            plain = np.clip(
+                prev + np.clip(pred / factor, -RATE, RATE), b.measured_close_deg - 1, b.measured_close_deg + 1
+            )
+            plain = (
+                np.clip(
+                    prev + np.clip(plain - prev, -RATE, RATE), CONFIG.lower_angle_deg, CONFIG.upper_angle_deg
+                )
+                - prev
+            )
+            count[:, 3] += was_active & (abs(plain - result["delta"]) > 1e-10)
         y.append(result["delta"])
         proposal.append(pred)
         control.append(result["reference"])
@@ -219,7 +239,7 @@ def run(cases_, predict, *, collect=False, trace=False):
             "noise_seed": [s.trial.seed for s in cases_],
             "opening": [s.opening for s in cases_],
             "position_age_ms": 0.5 + env.age * 2.5,
-            "cold": env.seed_index % 2 != 0,
+            "cold": env.cold,
             "stops": hit.any(1),
             "built": built,
             "confirm_s": confirm,
@@ -228,6 +248,7 @@ def run(cases_, predict, *, collect=False, trace=False):
             "hold_N": penalty[:, ~early].mean(1),
             "early_N": penalty[:, early].mean(1),
             "tail_N": penalty[:, last].mean(1),
+            "signed_tail_N": np.where(hit.any(1), np.nan, avg[:, last].mean(1) - goal),
             "coverage": valid.mean(1),
             "band": inside.mean(1),
             "tight_band": ((err <= 0.04) & valid).mean(1),
@@ -238,6 +259,7 @@ def run(cases_, predict, *, collect=False, trace=False):
             "new_estimates": count[:, 0],
             "usable": count[:, 1],
             "changes": count[:, 2],
+            "changed_after_limits": count[:, 3],
             "active_decisions": act.sum(0),
         }
     )
