@@ -77,6 +77,70 @@ class Release:
     received_ns: int
 
 
+def valid_observation(row):
+    """Match flattened Owner fields to the joint receipt and recompute the two-finger mean."""
+    try:
+        snapshot = row["joint_snapshot"]
+        (grip,) = (j for j in snapshot["joints"] if j["name"] == "gripper")
+        t = row["decision_anchor_ns"]
+        sample = row["force_timestamp_ns"]
+        receive = grip["receive_timestamp_ns"]
+        return bool(
+            row["force_valid"] is True
+            and row["feedback_valid"] is True
+            and grip["is_valid"] is True
+            and not grip.get("error")
+            and not snapshot.get("error")
+            and type(receive) is int
+            and type(grip["receive_sequence"]) is int
+            and grip["receive_sequence"] == row["feedback_sequence"]
+            and receive == row["feedback_received_ns"]
+            and np.isfinite(grip["position_deg"])
+            and grip["position_deg"] == row["q_measured_deg"]
+            and 0 <= t - receive <= row["joint_feedback_max_age_ms"] * 1e6
+            and sample <= row["force_arrival_timestamp_ns"] <= t
+            and 0 <= t - sample <= row["force_max_age_ms"] * 1e6
+            and np.isfinite(row["force_mean_N"])
+            and abs((row["force_left_N"] + row["force_right_N"]) * 0.5 - row["force_mean_N"]) < 1e-6
+        )
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def _current_receipt(row, results, deadline):
+    """Require the current FV04 transport evidence without reinterpreting archived receipts."""
+    times = [
+        row.get(key)
+        for key in (
+            "decision_anchor_ns",
+            "send_start_ns",
+            "send_end_ns",
+            "adapter_return_ns",
+            "commit_check_ns",
+        )
+    ]
+    expires = row["fv04"].get("expires_ns")
+    if (
+        not all(type(t) is int for t in (*times, deadline, expires))
+        or times != sorted(times)
+        or not times[-1] < deadline <= expires
+    ):
+        return False
+    for item in results:
+        seq = [
+            item.get(key)
+            for key in ("send_start_ns", "write_entered_ns", "write_completed_ns", "send_end_ns")
+        ]
+        limit = item.get("write_deadline_ns")
+        if (
+            not all(type(t) is int for t in (*seq, limit))
+            or seq != sorted(seq)
+            or not (times[1] <= seq[0] <= seq[-1] <= times[2] and seq[2] < limit <= deadline)
+        ):
+            return False
+    return True
+
+
 def successful_write(row):
     """Return the original write timestamp only for an acknowledged software submission."""
     if (
@@ -93,6 +157,8 @@ def successful_write(row):
     grip = [r for r in results if r.get("name") == "gripper"]
     required = set((row.get("fv04") or {}).get("axes", ()))
     deadline = row.get("effective_send_deadline_ns")
+    if row.get("fv04") and not _current_receipt(row, results, deadline):
+        return None
     if (
         len(grip) != 1
         or (required and (len(required) != len(results) or required != {r["name"] for r in results}))
@@ -169,6 +235,8 @@ class History:
             or not 0 <= anchor - rx <= 50_000_000
         ):
             raise ValueError("Missing or stale gripper readback")
+        if not valid_observation(row):
+            raise ValueError("Joint, freshness or force receipt disagrees with current observation")
         position = (rx, seq, row["q_measured_deg"])
         if self.positions and self.positions[-1][1] == seq:
             if self.positions[-1] != position:
@@ -313,8 +381,21 @@ class SingleTarget:
 
     def offer_release(self, evidence: Release):
         """Supply a separately observed support event and an explicit release request."""
-        if self.ended or self.aligned is None or self.opening or evidence.received_ns <= self.aligned:
+        if self.ended or self.aligned is None or evidence.received_ns <= self.aligned:
             raise ValueError("Release request outside this hold")
+        attempt = self.context.stamp.attempt
+        negative = (
+            (evidence.permission.stamp.attempt == attempt and not evidence.permission.allowed)
+            or (evidence.support.stamp.attempt == attempt and evidence.support.state != "supported")
+            or (evidence.intent.attempt == attempt and not evidence.intent.is_valid)
+        )
+        if self.release is not None and negative:
+            # An observed withdrawal must not leave an older permission usable on the next tick.
+            self.ended = True
+            self.release = None
+            raise ValueError("FV04 release withdrawn or no longer supported")
+        if self.opening:
+            raise ValueError("Release is already active")
         if self.release and evidence.intent.sequence <= self.release.intent.sequence:
             raise ValueError("A release request cannot be replayed")
         self.release = evidence
@@ -448,6 +529,15 @@ class SingleTarget:
             or self.permission.allowed is not True
         ):
             raise ValueError("Invalid FV04 state or expired target")
+        if len(owner.config.joint_names) > 1:
+            arm = row.get("arm_intent_metadata") or {}
+            if (
+                arm.get("source") != "policy"
+                or arm.get("attempt") != asdict(c.stamp.attempt)
+                or arm.get("object_id") != c.stamp.attempt.object_id
+                or arm.get("target_N") != c.target.target_force_N
+            ):
+                raise ValueError("FV04 arm intent does not match grasp, object and target")
         self.deadline_ns = c.stamp.valid_until_ns
         row["fv04"] = {
             "method": self.identity["method"],
@@ -536,6 +626,7 @@ class SingleTarget:
             if row["gripper_action_source"] != "transition" or row.get("teacher_active"):
                 raise ValueError("Reset was not pure")
             self.aligned = row["send_end_ns"]
+            self.deadline_ns = self.context.stamp.valid_until_ns
             row["fv04"]["reset_submitted_ns"] = self.aligned
 
     def reset(self, reason):

@@ -198,3 +198,72 @@ def test_shared_scale_ignores_the_number_of_packets_in_the_last_bin():
     std = Scales.fit(x, np.ones(len(x)), normalization=SHARED).std
     assert std[75] == std[68] and std[75] > 0.5
     assert std[77] == std[70] and std[77] > 0.5
+
+
+def test_expiring_grant_and_multitick_release(fixture):
+    _, _, items = fixture
+    assert items["consumed_grant"]["score"]["complete"]
+    assert items["consumed_grant"]["score"]["events"]["release_submitted_ns"]
+    assert items["wrong_arm_scope"]["score"]["failures"]
+    assert "release_submitted_ns" not in items["wrong_arm_scope"]["score"]["events"]
+    for case in ("withdraw_release", "loss_of_support"):
+        score = items[case]["score"]
+        events = score["events"]
+        assert score["failures"] and score["complete"] and not score["within_window_fault"]
+        assert events["release_submitted_ns"] and events["withdrawal_status"] != "submitted"
+        assert events["before_withdrawal_deg"] == events["after_withdrawal_deg"]
+
+
+def test_unselected_native_swaps_and_changed_clock(fixture):
+    entry, directory, results = fixture
+    original, raw = read_run(directory, "normal")
+    ident = results["normal"]["identity"]
+    used = {r.get("force_sequence") for r in original}
+    unused = [(seq, t, a, left if seq in used or seq < 90 else 5.0, right) for seq, t, a, left, right in raw]
+    assert not score_attempt(original, unused, entry.WINDOW, ident)["complete"]
+    assert not score_attempt(
+        original, raw, entry.WINDOW, {"method": ident["method"], "sha256": ident["sha256"]}
+    )["complete"]
+
+    def rescore(rows):
+        # Even if corruption happened at acquisition, cross-check independent clocks and sources.
+        current = {**ident, "evidence": entry.bind_evidence(rows, raw, entry.WINDOW)}
+        return score_attempt(rows, raw, entry.WINDOW, current)
+
+    for tick, key, value in [
+        (3, "delta_i_deg", 0.2),
+        (8, "send_status", "unknown"),
+        (10, "effective_send_deadline_ns", None),
+        (10, "adapter_return_ns", 1_240_000_001),
+        (11, "q_measured_deg", -99.0),
+        (11, "feedback_received_ns", 1_239_999_999),
+        (10, "force_mean_N", 3.0),
+    ]:
+        rows = copy.deepcopy(original)
+        rows[tick][key] = value
+        assert not rescore(rows)["complete"], key
+    rows = copy.deepcopy(original)
+    rows[11]["joint_snapshot"]["joints"][0]["is_valid"] = False
+    assert not rescore(rows)["complete"]
+    for tick, key, value in [
+        (10, "control_granted_ns", None),
+        (3, "grant_until_ns", 0),
+        (9, "expires_ns", 1_199_999_991),
+    ]:
+        rows = copy.deepcopy(original)
+        rows[tick]["fv04"][key] = value
+        assert not rescore(rows)["complete"]
+    rows = copy.deepcopy(original)
+    edge = raw[79]
+    rows[9]["fv04"].update(
+        contact_sequence=edge[0],
+        contact_source_ns=edge[1],
+        contact_arrival_ns=edge[2],
+        joint_start_ns=edge[2],
+    )
+    assert not rescore(rows)["complete"]
+    rows = copy.deepcopy(original)
+    rows[41]["teacher_active"] = True
+    changed = rescore(rows)
+    assert changed["intervention"] and not changed["complete"]
+    assert changed["diagnostic"]["coverage"] < 0.4

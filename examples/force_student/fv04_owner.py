@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import time
+import uuid
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -25,7 +26,7 @@ from lerobot.force_control.teacher import ForceTeacher
 from lerobot.force_rl.adaptive_ip import AdaptiveIP, AdaptiveIPConfig
 from lerobot.force_student.fv04 import CONTRACT, features
 from lerobot.force_student.fv04_online import ClassicalFeedback, Grasp, History, Permission, Release, digest
-from lerobot.force_student.fv04_scoring import Window, score_attempt
+from lerobot.force_student.fv04_scoring import Window, bind_evidence, score_attempt
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.force_student.portable_feedback import (
@@ -34,6 +35,7 @@ from lerobot.force_student.portable_feedback import (
     SourceStamp,
     SupportEvidence,
 )
+from lerobot.scripts.lerobot_force_teacher import StudentDeploymentConfig
 
 MS = 1_000_000
 WINDOW = Window(5.0, 2000 * MS, 200 * MS, 0.35, 8 * MS, 0.005, 40 * MS)
@@ -61,6 +63,10 @@ CASES = (
     "circular_support",
     "driver_reverses_release",
     "partial_arm",
+    "wrong_arm_scope",
+    "consumed_grant",
+    "withdraw_release",
+    "loss_of_support",
 )
 
 
@@ -182,6 +188,10 @@ def startup(method, path, root, case):
         "missing_release_permission",
         "circular_support",
         "driver_reverses_release",
+        "wrong_arm_scope",
+        "consumed_grant",
+        "withdraw_release",
+        "loss_of_support",
     }
     config = RuntimeConfig(
         object_id="synthetic_supported",
@@ -216,7 +226,7 @@ def startup(method, path, root, case):
         joint_feedback_max_age_ms=50.0,
     )
     policy = build_policy(path, method, teacher, root)
-    attempt = Attempt("oracle_force", 1, f"soft-{method}-{case}", 0, config.object_id)
+    attempt = Attempt("oracle_force", 1, f"soft-{method}-{case}-{uuid.uuid4().hex}", 0, config.object_id)
     stamp = SourceStamp(attempt, 1, clock(), clock() + 5000 * MS, "oracle")
     ctx = Grasp(
         PortableCondition("C0", "external_correct_goal", WINDOW.target_n, FORCE_DEFINITION),
@@ -237,16 +247,36 @@ def startup(method, path, root, case):
         clock=clock,
         student_mode=mode,
     )
-    if policy.learned:
-        runtime.set_student(policy, observation_context=ctx)
-    else:
-        runtime.set_fv04_comparison(policy, context=ctx)
-    if case != "no_authorization":
-        policy.authorize(
-            Permission(
-                replace(stamp, valid_until_ns=clock() + 500 * MS, producer="test_permission"), clock(), True
-            )
+    grant = Permission(
+        replace(
+            stamp,
+            valid_until_ns=clock() + (205 if case == "consumed_grant" else 500) * MS,
+            producer="test_permission",
+        ),
+        clock(),
+        True,
+    )
+    if policy.learned and case != "no_authorization":
+        deployment = StudentDeploymentConfig(
+            path, mode, CONTRACT, ctx.coordinate_token, 60, False, ctx.checkpoint_sha256
         )
+        deployment.attach(runtime, fv04_context=ctx, fv04_permission=grant)
+        policy = runtime.student
+    else:
+        if policy.learned:
+            runtime.set_student(policy, observation_context=ctx)
+        else:
+            runtime.set_fv04_comparison(policy, context=ctx)
+        if case != "no_authorization":
+            policy.authorize(grant)
+    if case == "consumed_grant":
+        snapshot = device.read_joint_snapshot
+
+        def guarded(*args, **kwargs):
+            runtime._startup_guard()
+            return snapshot(*args, **kwargs)
+
+        device.read_joint_snapshot = guarded
     if case == "expired_start":
         # Startup checks run before simulated enable or ordinary motion.
         def budget(snapshot, guard):
@@ -356,7 +386,29 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                 service.post("start", {"mode": "hybrid" if seven else "approach", "position_deg": None})
             if seven:
                 opening = reset is not None and clock() >= reset + WINDOW.duration_ns
-                if opening:
+                if opening and events.get("release_submitted_ns"):
+                    old = policy.release
+
+                    def renewed(s, sequence=k):
+                        return replace(
+                            s, source_ns=clock(), sequence=sequence, valid_until_ns=clock() + 100 * MS
+                        )
+
+                    change = Release(
+                        renewed(old.intent),
+                        Permission(renewed(old.permission.stamp), clock(), case != "withdraw_release"),
+                        SupportEvidence(
+                            renewed(old.support.stamp),
+                            "unknown" if case == "loss_of_support" else "supported",
+                        ),
+                        clock(),
+                    )
+                    try:
+                        policy.offer_release(change)
+                    except ValueError as error:
+                        events["withdrawal"] = str(error)
+                    events["before_withdrawal_deg"] = rt.last_sent
+                elif opening:
                     stamp = SourceStamp(
                         policy.context.stamp.attempt, k, clock(), clock() + 100 * MS, "script"
                     )
@@ -397,6 +449,9 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                         "source": "policy",
                         "policy_sequence": k,
                         "policy_checkpoint": "fixed_script_no_pi0",
+                        "attempt": asdict(policy.context.stamp.attempt),
+                        "object_id": policy.context.stamp.attempt.object_id,
+                        "target_N": 1.0 if case == "wrong_arm_scope" and opening else WINDOW.target_n,
                     },
                 )
             injected = reset is not None and first_attempt is None
@@ -424,6 +479,9 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                     "receipt": row.get("per_joint_results"),
                 }
             if row["phase"] == "FAULT":
+                if "withdrawal" in events:
+                    events["after_withdrawal_deg"] = rt.last_sent
+                    events["withdrawal_status"] = row["send_status"]
                 break
             if row.get("feedback_stage") == "reset":
                 reset = row["fv04"]["joint_start_ns"]
@@ -432,12 +490,15 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
             if reset is not None and clock() >= reset + WINDOW.duration_ns:
                 if row["phase"] == "FOLLOW_WAIT_CLEAR" and row["send_status"] == "submitted":
                     events["release_submitted_ns"] = row["send_end_ns"]
+                    if case in ("withdraw_release", "loss_of_support") and "withdrawal" not in events:
+                        continue
                 break
     finally:
         rt.request_stop("end_of_software_fixture")
         rt.close()
     audited = audit_inputs(rows, samples, policy)
-    score = score_attempt(rows, samples, WINDOW, policy.identity, events=events)
+    identity = {**policy.identity, "evidence": bind_evidence(rows, samples, WINDOW)}
+    score = score_attempt(rows, samples, WINDOW, identity, events=events)
     run = directory / method / case
     run.mkdir(parents=True, exist_ok=True)
     with (run / "control.jsonl").open("w", encoding="utf-8") as f:
@@ -450,7 +511,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
     result = {
         "revision": revision(),
         "case": case,
-        "identity": policy.identity,
+        "identity": identity,
         "score": score,
         "injection": hazard,
         "control_sha256": sha256_file(run / "control.jsonl"),

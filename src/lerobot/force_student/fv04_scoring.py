@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from dataclasses import asdict, dataclass
 
 from .fv04 import CONTRACT, INPUT, NORMALIZATION, SHARED, UNIT
-from .fv04_online import successful_write
+from .fv04_online import successful_write, valid_observation
 
 
 @dataclass(frozen=True)
@@ -34,11 +36,46 @@ class Window:
             raise ValueError("Invalid scoring contract")
 
 
+def bind_evidence(rows, samples, window):
+    """Bind clocks, decisions and all native readings at collection, before any downstream rescore."""
+
+    def encode(obj):
+        return hashlib.sha256(
+            json.dumps(
+                obj, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")
+            ).encode("utf8")
+        ).hexdigest()
+
+    return {
+        "run_uid": rows[0]["run_uid"] if rows else None,
+        "control": encode(rows),
+        "samples": encode(
+            [[int(i), int(t), int(a), float(left), float(right)] for i, t, a, left, right in samples]
+        ),
+        "scoring": encode(asdict(window)),
+    }
+
+
+def _arm_matches(row, g):
+    if len(g.get("axes", ())) == 1:
+        return g["axes"] == ["gripper"]
+    m = row.get("arm_intent_metadata") or {}
+    return (
+        len(g.get("axes", ())) == 7
+        and m.get("source") == "policy"
+        and m.get("attempt") == g.get("attempt")
+        and m.get("target_N") == g.get("target_N")
+        and m.get("object_id") == row["object_id"]
+    )
+
+
 def _eligible(row, method, sha, target):
     g = row.get("fv04") or {}
     decision = row["decision_anchor_ns"]
     return (
-        g.get("method") == method
+        valid_observation(row)
+        and _arm_matches(row, g)
+        and g.get("method") == method
         and g.get("sha256") == sha
         and g.get("target_N")
         == target
@@ -46,7 +83,7 @@ def _eligible(row, method, sha, target):
         == row.get("force_target_requested_N")
         and row.get("epoch") == g["attempt"]["owner_epoch"]
         and row.get("object_id") == g["attempt"]["object_id"]
-        and g["target_effective_ns"] <= decision < g["target_expiry_ns"]
+        and g["target_source_ns"] <= g["target_effective_ns"] <= decision < g["target_expiry_ns"]
         and g["grant_source_ns"] <= g["grant_ns"] <= decision
         and row.get("force_valid") is True
         and row.get("feedback_valid") is True
@@ -65,6 +102,7 @@ def qualified(row, method, sha, window, alignment):
         or row.get("feedback_stage") != "force_feedback"
         or row["fv04"]["shadow"]
         or not alignment
+        or not alignment < (row["fv04"].get("control_granted_ns") or 0) <= row["decision_anchor_ns"]
         or row["fv04"].get("alignment_ns") != alignment
         or row["decision_anchor_ns"] <= alignment
         or row.get("teacher_active")
@@ -201,11 +239,32 @@ def _matches_raw(row, index):
     )
 
 
+def _pure_approach(row):
+    g = row["fv04"]
+    source = "policy" if len(g["axes"]) == 7 else "teacher"
+    return (
+        row.get("feedback_stage") == "pre_contact"
+        and row.get("phase") in ("FOLLOW", "APPROACH")
+        and row.get("gripper_action_source") == source
+        and row["action_sources"].get("gripper.pos") == source
+        and not row.get("teacher_active")
+        and row.get("student_prediction") is None
+        and not row.get("rl")
+        and row["decision_anchor_ns"] < g["grant_until_ns"]
+        and all(
+            row[k] == 0 for k in ("delta_i_deg", "delta_p_deg", "delta_setpoint_deg", "delta_student_deg")
+        )
+        and successful_write(row) is not None
+    )
+
+
 def _pure_reset(row):
     return (
         successful_write(row) is not None
         and row.get("phase") == "FORCE_TRACK"
         and row["gripper_action_source"] == "transition"
+        and row["action_sources"].get("gripper.pos") == "transition"
+        and row["send_end_ns"] < row["fv04"]["grant_until_ns"]
         and not row.get("teacher_active")
         and row.get("student_prediction") is None
         and all(
@@ -220,9 +279,11 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     """Keep both clock windows, rejected actions, missing data, interruptions and outcome evidence separate."""
     method, sha = identity["method"], identity["sha256"]
     events = events or {}
+    raw = list(raw)
+    evidence_matches = identity.get("evidence") == bind_evidence(rows, raw, window)
     raw = sorted(raw, key=lambda x: (x[1], x[0]))
     index = {s[0]: s for s in raw}
-    issues = []
+    issues = [] if evidence_matches else ["unverified control, raw or scoring provenance"]
     if len(index) != len(raw):
         issues.append("duplicate raw sequence")
     if rows and any(r["run_uid"] != rows[0]["run_uid"] for r in rows):
@@ -230,6 +291,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     initial = align = first = q_after = until = start = granted = None
     failures = []
     timeline = []
+    early_intervention = False
     for row in rows:
         t = row["decision_anchor_ns"]
         if row["phase"] == "FAULT":
@@ -239,7 +301,20 @@ def score_attempt(rows, raw, window, identity, *, events=None):
             continue
         if row.get("force_valid") and not _matches_raw(row, index):
             issues.append("raw/selected sample mismatch")
+        if not g and row["phase"] != "FAULT" and (row["send_status"] == "submitted" or timeline):
+            issues.append("unattributed control")
         if g:
+            if row["phase"] != "FAULT":
+                if initial is None and g.get("reset_decision_ns") != t and not _pure_approach(row):
+                    early_intervention |= bool(
+                        row.get("teacher_active")
+                        or row.get("delta_i_deg")
+                        or row.get("delta_p_deg")
+                        or row.get("delta_setpoint_deg")
+                    )
+                    issues.append("invalid startup or hidden intervention")
+                if successful_write(row) is None:
+                    issues.append("bad Owner receipt")
             if g.get("normalization") != identity.get("normalization") or not _eligible(
                 row, method, sha, window.target_n
             ):
@@ -249,6 +324,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                 if (
                     row["tick_id"] != prev["tick_id"] + 1
                     or not 0 < t - prev["decision_anchor_ns"] <= window.max_control_gap_ns
+                    or (prev.get("commit_check_ns") or 0) > t
                 ):
                     issues.append("non-contiguous Owner decisions")
                 if (
@@ -275,8 +351,21 @@ def score_attempt(rows, raw, window, identity, *, events=None):
             timeline.append(row)
         if initial is None and g.get("reset_decision_ns") == t:
             valid_edge = index.get(g.get("contact_sequence"))
+            first_touch = min(
+                (
+                    (a, s, i)
+                    for i, s, a, left, right in raw
+                    if g["target_source_ns"] <= a <= t
+                    and 0 <= a - s <= row["force_max_age_ms"] * 1e6
+                    and s > timeline[0]["decision_anchor_ns"] - 200_000_000
+                    and (left + right) * 0.5 >= row["contact_force_threshold_N"]
+                ),
+                default=None,
+            )
             if (
                 not valid_edge
+                or first_touch
+                != (g.get("contact_arrival_ns"), g.get("contact_source_ns"), g.get("contact_sequence"))
                 or g["grant_ns"] >= g["contact_source_ns"]
                 or not g["contact_source_ns"] <= g["contact_arrival_ns"] <= t < g["grant_until_ns"]
                 or tuple(valid_edge[1:3]) != (g["contact_source_ns"], g["contact_arrival_ns"])
@@ -301,6 +390,16 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                 for k in ("grant_ns", "grant_sequence", "grant_until_ns", "grant_producer")
             ):
                 issues.append("changed consumed permission")
+            if (
+                align
+                and not g.get("shadow")
+                and row.get("feedback_stage") == "force_feedback"
+                and (
+                    g.get("control_granted_ns") is None
+                    or (granted is not None and g.get("control_granted_ns") != granted)
+                )
+            ):
+                issues.append("missing or inconsistent controller grant")
             if granted is None and g.get("control_granted_ns") is not None and align:
                 granted = g["control_granted_ns"]
                 if not align < granted == t:
@@ -325,23 +424,24 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     stop = cutoff if cutoff is not None else max((s[2] for s in raw), default=0)
     later = [r for r in rows if initial and initial["decision_anchor_ns"] < r["decision_anchor_ns"] < until]
     accepted = [r for r in later if qualified(r, method, sha, window, align) and r["send_end_ns"] < until]
-    intervention = bool(
-        events.get("intervention")
-        or any(
-            r.get("teacher_active")
-            or (
-                r.get("send_status") == "submitted"
-                and r.get("gripper_action_source") != initial["fv04"]["source"]
-            )
-            for r in later
+    intrusions = [
+        r["decision_anchor_ns"]
+        for r in later
+        if r.get("teacher_active")
+        or (
+            r.get("send_status") == "submitted"
+            and r.get("gripper_action_source") != initial["fv04"]["source"]
         )
-    )
+    ]
+    if events.get("intervention") and start is not None:
+        intrusions.append(events.get("intervention_ns") or start)
+    intervention = bool(intrusions or early_intervention or events.get("intervention"))
     if issues:
         first = q_after = None
         accepted = []
     origin = first["send_end_ns"] if first else None
     primary = _integrate(raw, start, until, stop, window)
-    diagnostic = _integrate(raw, origin, until, stop, window)
+    diagnostic = _integrate(raw, origin, until, min([stop, *intrusions]), window)
     # A teacher-only window never earns successful learner tracking time.
     if first is None or intervention:
         primary["in_band"] = 0.0
