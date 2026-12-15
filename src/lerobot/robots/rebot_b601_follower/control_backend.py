@@ -10,7 +10,13 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from lerobot.force_control.hardware_types import JointFeedback, JointSendResult, JointSnapshot, SendReceipt
+from lerobot.force_control.hardware_types import (
+    JointFeedback,
+    JointSendResult,
+    JointSnapshot,
+    SendReceipt,
+    SubmissionExpiredError,
+)
 
 from .calibration import B601GripperCalibration
 from .control_protocol import (
@@ -1541,7 +1547,9 @@ class B601ControlBackend(ReadonlyB601Transport):
         if not self.mapping_ready or len(self._modes) != len(self.joint_specs):
             raise RuntimeError("B601 session mapping/mode verification is incomplete")
 
-    def _write_once(self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False) -> int:
+    def _write_once(
+        self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False, timing: dict | None = None
+    ) -> int:
         """Bound one write and reject late/partial returns; never flush or retry."""
         if len(packet) != 30 or packet[:4] != b"\x55\xaa\x1e\x03":
             raise ValueError("B601 bridge writes require exactly one 30-byte frame")
@@ -1606,6 +1614,9 @@ class B601ControlBackend(ReadonlyB601Transport):
         if self._full_validation_session is not None and not fault_attempt and not query:
             self._full_validation_session.before_write(packet)
             self._remaining(deadline_ns)
+            timing = self._full_validation_session.pending_write(packet)
+        if timing is not None:
+            timing["write_deadline_ns"] = deadline_ns
         try:
             self._audit_io("command_attempt", packet, time.perf_counter_ns())
         except RuntimeError:
@@ -1614,13 +1625,22 @@ class B601ControlBackend(ReadonlyB601Transport):
             # the run is already incomplete and cannot become training evidence.
             if not fault_attempt or not self._io_overflow:
                 raise
-        if self._full_validation_session is not None and not fault_attempt and not query:
-            self._full_validation_session.command_write_entered(packet)
-        if self._serial.write(packet) != len(packet):
+        # Guard after audit and packet ownership checks. An expired reservation
+        # must not look like entry into the transport or an outstanding response.
+        write = self._serial.write
+        entered = time.perf_counter_ns()
+        if not fault_attempt and entered >= deadline_ns:
+            self._io_events[-1]["kind"] = "command_expired"
+            raise TimeoutError("B601 deadline expired before transport write")
+        if timing is not None:
+            timing["write_entered_ns"] = entered
+            timing["submission"] = "entered_unknown"
+        if write(packet) != len(packet):
             raise OSError("B601 command write was partial; execution unknown")
         write_completed_ns = time.perf_counter_ns()
-        if self._full_validation_session is not None and not fault_attempt and not query:
-            self._full_validation_session.command_write_submitted(packet)
+        if timing is not None:
+            timing["write_completed_ns"] = write_completed_ns
+            timing["submission"] = "complete"
         self._remaining(deadline_ns)
         return write_completed_ns
 
@@ -1635,7 +1655,6 @@ class B601ControlBackend(ReadonlyB601Transport):
         if self._full_validation_session is not None:
             self._check_owner()
             try:
-                self._require_motion()
                 return self._full_validation_session.send(
                     dict(goals_deg), feedback_snapshot, deadline_ns=deadline_ns
                 )
@@ -1654,6 +1673,8 @@ class B601ControlBackend(ReadonlyB601Transport):
             raise ValueError("Use the latest valid snapshot from this same session")
         encoded = {}
         now = time.perf_counter_ns()
+        if deadline_ns is not None and now >= deadline_ns:
+            raise SubmissionExpiredError("B601 submission deadline expired before encoding")
         for name, candidate in goals.items():
             feedback = feedback_snapshot.get(name)
             if (
@@ -1672,30 +1693,30 @@ class B601ControlBackend(ReadonlyB601Transport):
         results, failed, interrupted = [], False, None
         for name, candidate in goals.items():
             target = encoded[name]
-            begin = end = write_completed_ns = None
+            begin = end = None
+            timing = {}
+            joint_deadline = min(
+                deadline,
+                feedback_snapshot.get(name).receive_timestamp_ns + int(self.config.feedback_max_age_s * 1e9),
+            )
             status, error = "not_attempted", "prior_submission_failed" if failed else None
             if not failed:
                 try:
                     # Earlier sequential writes may consume this joint's freshness.
                     now = time.perf_counter_ns()
-                    if (
-                        now >= deadline
-                        or not 0
-                        <= now - feedback_snapshot.get(name).receive_timestamp_ns
-                        <= self.config.feedback_max_age_s * 1e9
-                    ):
+                    if now >= joint_deadline or now < feedback_snapshot.get(name).receive_timestamp_ns:
                         raise TimeoutError("B601 deadline/feedback expired before joint submission")
                     begin = time.perf_counter_ns()
-                    status = "unknown"
-                    write_completed_ns = self._write_once(target.packet, deadline)
+                    self._write_once(target.packet, joint_deadline, timing=timing)
                     if self.gripper_only:
                         self._receive_gripper_feedback(
-                            min(deadline, time.perf_counter_ns() + int(self.config.feedback_max_age_s * 1e9)),
+                            joint_deadline,
                             1,
                             packet_hex=target.packet.hex(),
                         )
                     status = "success"
                 except BaseException as exc:
+                    status = "unknown" if "write_entered_ns" in timing else "not_attempted"
                     failed = True
                     self._failure = error = f"{name}: {type(exc).__name__}: {exc}"
                     if not isinstance(exc, Exception):
@@ -1712,7 +1733,9 @@ class B601ControlBackend(ReadonlyB601Transport):
                     begin,
                     end,
                     error=error,
-                    write_completed_ns=write_completed_ns,
+                    write_completed_ns=timing.get("write_completed_ns"),
+                    write_entered_ns=timing.get("write_entered_ns"),
+                    write_deadline_ns=joint_deadline,
                 )
             )
         receipt = SendReceipt(tuple(results), started, time.perf_counter_ns())

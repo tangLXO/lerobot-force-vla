@@ -79,6 +79,32 @@ def test_full_frame_receipts_report_actual_clipping_and_wire_positions(scope):
         assert result.hardware_ack == "unknown"
 
 
+def test_guard_failure_after_first_reply_keeps_write_evidence(scope, monkeypatch):
+    snapshot = start(scope)
+    session = scope.device._full_validation_session
+    guard = session.wait_guard
+    before = len(motion_packets(scope.serial))
+
+    def after_reply():
+        if (
+            not session.cleaning
+            and session.pending_response is None
+            and len(motion_packets(scope.serial)) > before
+        ):
+            raise RuntimeError("stop after reply")
+        guard()
+
+    monkeypatch.setattr(session, "wait_guard", after_reply)
+    receipt = scope.device.send_joint_positions_partial(
+        dict.fromkeys(JOINT_NAMES, 0.0), feedback_snapshot=snapshot
+    )
+    first, *rest = receipt.results
+    assert first.status == "unknown" and "stop after reply" in first.error
+    assert first.write_entered_ns <= first.write_completed_ns <= first.send_end_ns
+    assert all(item.status == "not_attempted" and item.write_entered_ns is None for item in rest)
+    assert motion_packets(scope.serial)[before + 1 :] == [encode_disable(i) for i in range(1, 8)]
+
+
 def test_normal_stop_attempts_all_seven_before_first_receive_and_closes(scope):
     start(scope)
     serial, device = scope.serial, scope.device

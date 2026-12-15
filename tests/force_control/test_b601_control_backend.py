@@ -11,6 +11,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from lerobot.force_control.config import SafetyConfig, TeacherConfig
+from lerobot.force_control.fake_hardware import FakePlant
+from lerobot.force_control.runtime import ForceRuntime
+from lerobot.force_control.safety import SafetySupervisor
+from lerobot.force_control.teacher import ForceTeacher
 from lerobot.robots.rebot_b601_follower import control_backend as backend, readonly_transport as readonly
 from lerobot.robots.rebot_b601_follower.control_io import B601BusLease
 from lerobot.robots.rebot_b601_follower.control_protocol import (
@@ -23,6 +28,8 @@ from lerobot.robots.rebot_b601_follower.control_protocol import (
 from tests.force_control.hardware_helpers import (
     Clock,
     ControlSerial,
+    ManualSensor,
+    MemoryTrace,
     bridge_packet,
     commands,
     profile,
@@ -453,6 +460,124 @@ def test_legacy_gripper_honors_caller_deadline_before_transport_write(setup_back
     assert receipt.get("gripper").write_completed_ns is None
     assert not commands(fake)
     device.disconnect()
+
+
+@pytest.mark.parametrize(
+    "delay", ["normal", "entry", "encoding", "audit", "partial", "write", "feedback", "owner"]
+)
+def test_owner_deadline_through_sequential_serial(setup_backend, monkeypatch, tmp_path, delay):
+    template, fake, clock, factory = setup_backend
+    device = backend.B601ControlBackend(
+        "FAKE_CONTROL",
+        readonly.DEFAULT_B601_JOINTS[-1:],
+        replace(template.config, send_budget_s=0.02, feedback_max_age_s=0.05),
+        lock_root=tmp_path,
+    )
+    sensor = ManualSensor(FakePlant())
+    runtime = ForceRuntime(
+        device,
+        sensor,
+        ForceTeacher(TeacherConfig.fake(), close_sign=1),
+        SafetySupervisor(
+            SafetyConfig.fake(decision_max_age_ms=20, force_max_age_ms=50, joint_feedback_max_age_ms=50),
+            close_sign=1,
+        ),
+        MemoryTrace(),
+        clock=clock.perf_counter_ns,
+    )
+
+    def tick():
+        clock.now += 20_000_000
+        sensor._publish_sample(
+            {"left.normal_force": 1.0, "right.normal_force": 1.0}, clock.now, arrival_timestamp_ns=clock.now
+        )
+        return runtime.tick()
+
+    monkeypatch.setattr(backend, "require_b601_control_acceptance", lambda: None)
+    runtime.open()
+    try:
+        assert factory.call_count == 1
+        for version, command in enumerate(("arm", "start")):
+            runtime.post(command, version=version, epoch=runtime.epoch)
+            tick()
+        assert tick()["send_status"] == "submitted"
+        previous = runtime.last_sent
+        fake.writes.clear()
+        encode, audit, write = backend.encode_position, device._audit_io, fake.write
+        send, receive = device.send_gripper_position, device._receive_gripper_feedback
+
+        def delayed_encode(*args, **kwargs):
+            target = encode(*args, **kwargs)
+            if delay == "encoding":
+                clock.now += 45_000_000
+            return target
+
+        def delayed_audit(kind, packet, timestamp):
+            result = audit(kind, packet, timestamp)
+            if delay == "audit" and kind == "command_attempt" and packet != encode_disable(7):
+                clock.now += 20_000_000
+            return result
+
+        def delayed_write(packet):
+            sent = write(packet)
+            if int.from_bytes(packet[13:17], "little") == 0x307:
+                if delay == "partial":
+                    return sent - 1
+                if delay == "write":
+                    clock.now += 38_000_000
+            return sent
+
+        def delayed_feedback(*args, **kwargs):
+            if delay == "feedback" and args[1] == 1:
+                clock.now += 21_000_000
+            return receive(*args, **kwargs)
+
+        def delayed_return(*args, **kwargs):
+            if delay == "entry":
+                clock.now += 55_000_000
+            receipt = send(*args, **kwargs)
+            if delay == "owner":
+                clock.now += 21_000_000
+            return receipt
+
+        monkeypatch.setattr(backend, "encode_position", delayed_encode)
+        monkeypatch.setattr(device, "_audit_io", delayed_audit)
+        monkeypatch.setattr(fake, "write", delayed_write)
+        monkeypatch.setattr(device, "_receive_gripper_feedback", delayed_feedback)
+        monkeypatch.setattr(device, "send_gripper_position", delayed_return)
+        row = tick()
+        deadline = row["effective_send_deadline_ns"]
+        assert deadline == row["decision_anchor_ns"] + 20_000_000
+        assert row["submission_deadline_miss"] == (delay not in ("normal", "partial"))
+        if delay == "entry":
+            assert row["send_status"] == "not_attempted" and row["phase"] == "FAULT"
+            assert runtime.last_sent == previous and not row["label_valid"]
+            assert commands(fake) == [encode_disable(7)]
+            return
+        (result,) = row["per_joint_results"]
+        assert result["write_deadline_ns"] == deadline
+        entered, completed = result["write_entered_ns"], result["write_completed_ns"]
+        positions = [packet for packet in commands(fake) if packet != encode_disable(7)]
+        if delay in ("encoding", "audit"):
+            assert not positions and entered is completed is None
+            assert result["status"] == row["send_status"] == "not_attempted"
+        else:
+            assert len(positions) == 1 and entered < deadline
+            if delay == "partial":
+                assert completed is None
+            elif delay == "write":
+                assert completed >= deadline
+            else:
+                assert entered <= completed < deadline
+            assert row["send_status"] == ("submitted" if delay in ("normal", "owner") else "unknown")
+        if delay == "normal":
+            assert row["phase"] == "FORCE_TRACK" and runtime.last_success_tick == row["tick_id"]
+        else:
+            assert row["phase"] == "FAULT" and not row["label_valid"]
+            assert runtime.last_sent == previous and runtime.last_success_tick is None
+            assert commands(fake).count(encode_disable(7)) == 1
+    finally:
+        runtime.close()
 
 
 def test_integer_speed_is_reported_and_submitted_without_degree_round_trip(setup_backend, tmp_path):

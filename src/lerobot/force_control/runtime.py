@@ -24,6 +24,7 @@ from .config import (
     validate_motion_request,
     validate_profile,
 )
+from .hardware_types import JointSendResult, SendReceipt, SubmissionExpiredError, valid_write_timing
 from .types import (
     HANDOFF_CONTRACT,
     ControlInputs,
@@ -559,7 +560,44 @@ class ForceRuntime:
             raise RuntimeError("right_force_hard_limit")
         return sample
 
-    def _apply_event(self, now, measured, force=None):
+    def _apply_parameters(self, bundle, now):
+        """Validate the whole live update before committing either configuration."""
+        if not isinstance(bundle, dict) or set(bundle) != {"teacher", "safety"}:
+            raise ValueError("parameters requires a complete teacher/safety bundle")
+        teacher, safety = bundle["teacher"], bundle["safety"]
+        self._check_validation_target(teacher=teacher, safety=safety)
+        validate_profile(teacher, safety, self.controller.close_sign)
+        live_teacher = {
+            "force_target_N",
+            "kp_deg_per_N",
+            "ki_deg_per_N_s",
+            "setpoint_gain_deg_per_N",
+            "p_force_filter_tau_s",
+            "integral_deadband_N",
+            "gripper_follow_speed_deg_s",
+            "contact_force_threshold_N",
+        }
+        live_safety = {"max_close_speed_deg_s", "max_open_speed_deg_s", "acceleration_limit_deg_s2"}
+        teacher_values, safety_values = asdict(teacher), asdict(safety)
+        if any(
+            teacher_values[key] != value
+            for key, value in asdict(self.controller.config).items()
+            if key not in live_teacher
+        ) or any(
+            safety_values[key] != value
+            for key, value in asdict(self.safety.config).items()
+            if key not in live_safety
+        ):
+            raise ValueError("device and protection settings require a stopped session")
+        self.controller.update_config(teacher)
+        self.safety.config = safety
+        self._parameter_update = {
+            "timestamp_ns": now,
+            "teacher": teacher_values,
+            "safety": safety_values,
+        }
+
+    def _apply_event(self, now, measured, force=None, *, row=None):
         command = self.mailbox.take()
         if command is None:
             return False
@@ -713,39 +751,7 @@ class ForceRuntime:
             self.last_success_tick = None
             self.last_tick_start = self.clock()
         elif command.kind == "parameters":
-            if not isinstance(command.value, dict) or set(command.value) != {"teacher", "safety"}:
-                raise ValueError("parameters requires a complete teacher/safety bundle")
-            teacher, safety = command.value["teacher"], command.value["safety"]
-            self._check_validation_target(teacher=teacher, safety=safety)
-            validate_profile(teacher, safety, self.controller.close_sign)
-            live_teacher = {
-                "force_target_N",
-                "kp_deg_per_N",
-                "ki_deg_per_N_s",
-                "setpoint_gain_deg_per_N",
-                "p_force_filter_tau_s",
-                "integral_deadband_N",
-                "gripper_follow_speed_deg_s",
-                "contact_force_threshold_N",
-            }
-            live_safety = {"max_close_speed_deg_s", "max_open_speed_deg_s", "acceleration_limit_deg_s2"}
-            if any(
-                asdict(teacher)[key] != value
-                for key, value in asdict(self.controller.config).items()
-                if key not in live_teacher
-            ) or any(
-                asdict(safety)[key] != value
-                for key, value in asdict(self.safety.config).items()
-                if key not in live_safety
-            ):
-                raise ValueError("device and protection settings require a stopped session")
-            self.controller.update_config(teacher)
-            self.safety.config = safety
-            self._parameter_update = {
-                "timestamp_ns": now,
-                "teacher": asdict(teacher),
-                "safety": asdict(safety),
-            }
+            self._apply_parameters(command.value, now)
         elif command.kind == "release":
             self.controller.release(now_ns=now, q_measured_deg=measured)
             self.last_success_tick = None
@@ -758,7 +764,7 @@ class ForceRuntime:
         elif command.kind == "rl_command":
             if self.rl_control is None:
                 raise ValueError("RL Teacher session is unavailable")
-            result = self.rl_control.request(command.value)
+            result = self.rl_control.request(command.value, row=row)
             if result is None and command.value == "mark_disturbance":
                 self.event = "contact_change_recovery"
         elif command.kind == "student_mode":
@@ -1030,7 +1036,7 @@ class ForceRuntime:
                     else anchor - feedback.receive_timestamp_ns,
                     joint_time_source=feedback.time_source,
                     joint_error=feedback.error,
-                    joint_snapshot=asdict(snapshot),
+                    joint_snapshot=snapshot.as_dict(),
                 )
                 if not snapshot.is_valid or feedback.position_deg is None:
                     raise RuntimeError("invalid_joint_feedback")
@@ -1125,7 +1131,7 @@ class ForceRuntime:
                 self._check_force_peaks()
                 if self.contact_probe is not None:
                     self.contact_probe.guard_unloading_angle(feedback.position_deg, self.safety.config)
-                changed = self._apply_event(anchor, feedback.position_deg, force)
+                changed = self._apply_event(anchor, feedback.position_deg, force, row=row)
                 row["phase_before"] = str(self.controller.phase)
                 if changed and self.event == "start" and self._startup_performed:
                     # Startup may outlast a leader publication. Its later cache entry
@@ -1281,224 +1287,17 @@ class ForceRuntime:
                     # Keep the final observation for Replay without submitting another action.
                     row["teacher_active"] = False
                 elif proposal.command_enabled:
-                    if self._stop.is_set():
-                        self._fault(self._priority_stop_reason or "user_stop_before_send")
-                    elif self.clock() >= (
-                        start + 2 * self._period_ns
-                        if self._cached_feedback
-                        else start + self.config.tick_deadline_ms * 1e6
-                    ):
-                        self._fault("tick_deadline_before_send")
-                    else:
-                        self.trace.check_health()
-                        self._check_validation_target()
-                        self._check_force_peaks()
-                        # Check visibility again immediately before submitting the command.
-                        age_check = self.safety.check_inputs(inputs, now_ns=self.clock())
-                        if age_check is not None:
-                            self._fault(age_check.fault_reason)
-                        elif self._stop.is_set():
-                            self._fault(self._priority_stop_reason or "user_stop_before_send")
-                        elif self.clock() >= (
-                            start + 2 * self._period_ns
-                            if self._cached_feedback
-                            else start + self.config.tick_deadline_ms * 1e6
-                        ):
-                            self._fault("stop_or_tick_deadline_at_submission")
-                        else:
-                            # An exception after entering an adapter may have followed a real send.
-                            # Until its receipt returns, execution is unknown and last-sent cannot advance.
-                            # Every scheduled arm submission uses this tick's fresh snapshot.
-                            # No unspecified joint is filled with zero or silently commanded.
-                            goals = (
-                                {}
-                                if intent is None
-                                else {
-                                    name.removesuffix(".pos"): value
-                                    for name, value in intent.goals
-                                    if name != "gripper.pos"
-                                }
-                            )
-                            goals["gripper"] = decision.q_after_safety_deg
-                            if (
-                                intent is not None
-                                and not 0 <= self.clock() - intent.captured_ns <= intent.ttl_ns
-                            ):
-                                raise RuntimeError("arm_intent_expired_before_send")
-                            submission_ns = self.clock()
-                            probe_deadline = row["probe"]["send_by_ns"] if probing else None
-                            if probe_deadline is not None and submission_ns >= probe_deadline:
-                                raise RuntimeError("probe_registered_deadline_before_send")
-                            if (
-                                not 0
-                                <= submission_ns - inputs.now_ns
-                                <= self.safety.config.decision_max_age_ms * 1e6
-                            ):
-                                raise RuntimeError("decision_expired")
-                            if (
-                                not 0
-                                <= submission_ns - inputs.force.timestamp_ns
-                                <= self.safety.config.force_max_age_ms * 1e6
-                            ):
-                                raise RuntimeError("stale_force")
-                            if any(
-                                not 0
-                                <= submission_ns - item.receive_timestamp_ns
-                                <= self.safety.config.joint_feedback_max_age_ms * 1e6
-                                for item in snapshot.joints
-                            ):
-                                raise RuntimeError("joint_feedback_expired_before_send")
-                            row.update(send_status="unknown", send_start_ns=self.clock())
-                            send_deadline_ns = (
-                                min(
-                                    start + 2 * self._period_ns,
-                                    inputs.now_ns + int(self.safety.config.decision_max_age_ms * 1e6),
-                                    inputs.force.timestamp_ns
-                                    + int(self.safety.config.force_max_age_ms * 1e6),
-                                    min(j.receive_timestamp_ns for j in snapshot.joints)
-                                    + int(self.safety.config.joint_feedback_max_age_ms * 1e6),
-                                    intent.captured_ns + intent.ttl_ns
-                                    if intent is not None
-                                    else start + 2 * self._period_ns,
-                                )
-                                if self._cached_feedback
-                                else None
-                            )
-                            if probe_deadline is not None and not self._cached_feedback:
-                                send_deadline_ns = min(
-                                    probe_deadline,
-                                    start + int(self.config.tick_deadline_ms * 1e6),
-                                    inputs.now_ns + int(self.safety.config.decision_max_age_ms * 1e6),
-                                    inputs.force.timestamp_ns + int(self.safety.config.force_max_age_ms * 1e6),
-                                    feedback.receive_timestamp_ns + int(self.safety.config.joint_feedback_max_age_ms * 1e6),
-                                )
-                            row["effective_send_deadline_ns"] = send_deadline_ns
-                            self._active_decision_deadline_ns = send_deadline_ns
-                            if tuple(self.config.joint_names) == ("gripper",):
-                                receipt = self.device.send_gripper_position(
-                                    decision.q_after_safety_deg,
-                                    feedback_snapshot=snapshot,
-                                    **({"deadline_ns": send_deadline_ns} if probe_deadline is not None else {}),
-                                )
-                            else:
-                                receipt = self.device.send_joint_positions_partial(
-                                    goals,
-                                    feedback_snapshot=snapshot,
-                                    **({"deadline_ns": send_deadline_ns} if self._cached_feedback else {}),
-                                )
-                            row.update(
-                                send_start_ns=receipt.send_start_ns,
-                                send_end_ns=receipt.send_end_ns,
-                                per_joint_results=[asdict(item) for item in receipt.results],
-                            )
-                            if {item.name for item in receipt.results} != set(goals) or len(
-                                receipt.results
-                            ) != len(goals):
-                                raise RuntimeError("partial_receipt_names_mismatch")
-                            for item in receipt.results:
-                                finite_number("candidate_deg", item.candidate_deg)
-                                finite_number("clipped_deg", item.clipped_deg)
-                                if item.candidate_deg != goals[item.name]:
-                                    raise RuntimeError("partial_receipt_candidate_mismatch")
-                                if item.status == "success":
-                                    finite_number("submitted_deg", item.submitted_deg)
-                                    row["submitted_action"][f"{item.name}.pos"] = item.submitted_deg
-                                    self.last_submitted[item.name] = item.submitted_deg
-                                    if item.name != "gripper" and item.clipped_deg != item.candidate_deg:
-                                        row["clip_flags"].append(f"driver_clip:{item.name}")
-                            result = receipt.get("gripper")
-                            success = receipt.all_submitted and result.submitted_deg is not None
-                            control_success = success and getattr(self.device, "failure", None) is None
-                            if self._cached_feedback:
-                                control_success = control_success and self.clock() < send_deadline_ns
-                            control_success = control_success and dt <= self.safety.config.max_dt_s
-                            late_stop = (
-                                self._cached_feedback
-                                and success
-                                and self._late_tick_streak >= 2
-                                and self.clock() > start + self._period_ns
-                            )
-                            if success:
-                                finite_number("submitted_deg", result.submitted_deg)
-                            row.update(
-                                send_start_ns=receipt.send_start_ns,
-                                send_end_ns=receipt.send_end_ns,
-                                send_status="submitted" if success else "unknown",
-                                per_joint_results=[asdict(item) for item in receipt.results],
-                                q_sent_deg=result.submitted_deg if success else None,
-                                delta_final_deg=None
-                                if not success
-                                else self.controller.close_sign * (result.submitted_deg - q_prev),
-                                command_lead_deg=None
-                                if not success
-                                else self.controller.close_sign
-                                * (result.submitted_deg - feedback.position_deg),
-                                dt_send_s=None
-                                if self.last_send_start is None
-                                else (receipt.send_start_ns - self.last_send_start) / 1e9,
-                            )
-                            if probing and success:
-                                self.contact_probe.check_receipt(row, result)
-                            if control_success and not late_stop:
-                                row["u_label_deg_s"] = (
-                                    self.controller.close_sign * (result.submitted_deg - q_prev) / dt
-                                )
-                                row["label_valid"] = (
-                                    self.last_success_tick is not None
-                                    and not changed
-                                    and not decision.safety_override
-                                    and proposal.phase == ControlPhase.FORCE_TRACK
-                                    and proposal.next_phase == ControlPhase.FORCE_TRACK
-                                    and proposal.delta_contact_deg == 0
-                                    and self.mode != "TELEOP"
-                                    and row["gripper_action_source"] not in ("student", "force_rl")
-                                )
-                                if result.clipped_deg != decision.q_after_safety_deg:
-                                    row["clip_flags"].append("driver_clip")
-                                self.last_sent, self.last_success_tick = result.submitted_deg, self.tick_id
-                                self.last_send_start = receipt.send_start_ns
-                            if self.mode != "TELEOP" and control_success and not late_stop:
-                                self.controller.commit(
-                                    proposal,
-                                    q_sent_deg=result.submitted_deg,
-                                    software_success=success,
-                                    safety_override=decision.safety_override,
-                                    q_accepted_deg=result.clipped_deg,
-                                    i_blocked=decision.i_blocked,
-                                )
-                                if (
-                                    success
-                                    and self.controller.hybrid_active
-                                    and proposal.transition is not None
-                                ):
-                                    row["mode_transition"] = True
-                                    row["label_valid"] = False
-                                    row["hybrid_transition"] = proposal.transition
-                            self.safety.commit(
-                                q_prev,
-                                result.submitted_deg,
-                                dt,
-                                software_success=control_success and not late_stop,
-                            )
-                            if late_stop:
-                                row["soft_deadline_miss"] = True
-                                row["soft_deadline_streak"] = self._late_tick_streak + 1
-                                self._fault("consecutive_soft_deadline_misses")
-                            if getattr(self.device, "failure", None) is not None:
-                                self._fault(self.device.failure)
-                            if not success:
-                                reason = getattr(self.device, "failure", None) or "send_failed_or_unknown"
-                                row["failure_reason"] = reason
-                                self._fault(reason)
-                            elif not control_success:
-                                self._fault(
-                                    getattr(self.device, "failure", None) or "tick_deadline_after_send"
-                                )
+                    self._submit_proposal(
+                        row, inputs, proposal, decision, snapshot, intent, probing=probing, changed=changed
+                    )
                 else:
                     self.controller.commit(proposal, software_success=False)
         except Exception as exc:
             if row["send_status"] == "unknown" and row["send_end_ns"] is None:
                 row["send_end_ns"] = self.clock()
+                row["adapter_return_ns"] = row["send_end_ns"]
+                if isinstance(exc, SubmissionExpiredError):
+                    row.update(send_status="not_attempted", submission_deadline_miss=True)
             if isinstance(exc, _NativeForceLimitError):
                 self._rl_fault_sample = exc.sample
             row["failure_reason"] = repr(exc)
@@ -1506,6 +1305,194 @@ class ForceRuntime:
         finally:
             self._active_decision_deadline_ns = None
         return self._finish_tick(row, start, dt)
+
+    def _submit_proposal(self, row, inputs, proposal, decision, snapshot, intent, *, probing, changed):
+        """Guard the frozen inputs and record actual submission before changing any reference."""
+        dt, q_prev = inputs.dt_control_s, inputs.q_prev_sent_deg
+        tick_deadline = row["tick_start_ns"] + (
+            2 * self._period_ns if self._cached_feedback else int(self.config.tick_deadline_ms * 1e6)
+        )
+        if self._stop.is_set():
+            return self._fault(self._priority_stop_reason or "user_stop_before_send")
+        if self.clock() >= tick_deadline:
+            return self._fault("tick_deadline_before_send")
+        self.trace.check_health()
+        self._check_validation_target()
+        self._check_force_peaks()
+        age_check = self.safety.check_inputs(inputs, now_ns=self.clock())
+        if age_check is not None:
+            return self._fault(age_check.fault_reason)
+        if self._stop.is_set():
+            return self._fault(self._priority_stop_reason or "user_stop_before_send")
+        if self.clock() >= tick_deadline:
+            return self._fault("stop_or_tick_deadline_at_submission")
+
+        # An exception after entering an adapter may have followed a real send.
+        # Until its receipt returns, execution is unknown and last-sent cannot advance.
+        goals = (
+            {}
+            if intent is None
+            else {name.removesuffix(".pos"): value for name, value in intent.goals if name != "gripper.pos"}
+        )
+        goals["gripper"] = decision.q_after_safety_deg
+        if intent is not None and not 0 <= self.clock() - intent.captured_ns <= intent.ttl_ns:
+            raise RuntimeError("arm_intent_expired_before_send")
+        submission_ns = self.clock()
+        probe_deadline = row["probe"]["send_by_ns"] if probing else None
+        if probe_deadline is not None and submission_ns >= probe_deadline:
+            raise RuntimeError("probe_registered_deadline_before_send")
+        if not 0 <= submission_ns - inputs.now_ns <= self.safety.config.decision_max_age_ms * 1e6:
+            raise RuntimeError("decision_expired")
+        if not 0 <= submission_ns - inputs.force.timestamp_ns <= self.safety.config.force_max_age_ms * 1e6:
+            raise RuntimeError("stale_force")
+        if any(
+            not 0
+            <= submission_ns - item.receive_timestamp_ns
+            <= self.safety.config.joint_feedback_max_age_ms * 1e6
+            for item in snapshot.joints
+        ):
+            raise RuntimeError("joint_feedback_expired_before_send")
+        send_deadline_ns = self._submission_deadline(tick_deadline, inputs, snapshot, intent, probe_deadline)
+        row["effective_send_deadline_ns"] = send_deadline_ns
+        self._active_decision_deadline_ns = send_deadline_ns
+        call_ns = self.clock()
+        if call_ns >= send_deadline_ns:
+            row["send_status"] = "not_attempted"
+            row["submission_deadline_miss"] = True
+            if intent is not None and call_ns >= intent.captured_ns + intent.ttl_ns:
+                raise TimeoutError("arm_intent_ttl_expired")
+            raise TimeoutError("submission_deadline_before_adapter")
+        row.update(send_status="unknown", send_start_ns=call_ns, adapter_call_ns=call_ns)
+        if tuple(self.config.joint_names) == ("gripper",):
+            receipt = self.device.send_gripper_position(
+                decision.q_after_safety_deg,
+                feedback_snapshot=snapshot,
+                deadline_ns=send_deadline_ns,
+            )
+        else:
+            receipt = self.device.send_joint_positions_partial(
+                goals, feedback_snapshot=snapshot, deadline_ns=send_deadline_ns
+            )
+        row["adapter_return_ns"] = self.clock()
+        result = self._record_send_receipt(row, goals, receipt)
+        success = receipt.all_submitted and result.submitted_deg is not None
+        if success:
+            finite_number("submitted_deg", result.submitted_deg)
+        row.update(
+            send_status="submitted" if success else row["send_status"],
+            q_sent_deg=result.submitted_deg if success else None,
+            delta_final_deg=None
+            if not success
+            else self.controller.close_sign * (result.submitted_deg - q_prev),
+            command_lead_deg=None
+            if not success
+            else self.controller.close_sign * (result.submitted_deg - inputs.q_measured_deg),
+            dt_send_s=None
+            if self.last_send_start is None
+            else (receipt.send_start_ns - self.last_send_start) / 1e9,
+        )
+        if probing and success:
+            self.contact_probe.check_receipt(row, result)
+        fault = self._submission_fault(row, success, dt)
+        if fault is not None:
+            return self._fault(fault)
+
+        row["u_label_deg_s"] = self.controller.close_sign * (result.submitted_deg - q_prev) / dt
+        row["label_valid"] = (
+            self.last_success_tick is not None
+            and not changed
+            and not decision.safety_override
+            and proposal.phase == ControlPhase.FORCE_TRACK
+            and proposal.next_phase == ControlPhase.FORCE_TRACK
+            and proposal.delta_contact_deg == 0
+            and self.mode != "TELEOP"
+            and row["gripper_action_source"] not in ("student", "force_rl")
+        )
+        if result.clipped_deg != decision.q_after_safety_deg:
+            row["clip_flags"].append("driver_clip")
+        self.last_sent, self.last_success_tick = result.submitted_deg, self.tick_id
+        self.last_send_start = receipt.send_start_ns
+        if self.mode != "TELEOP":
+            self.controller.commit(
+                proposal,
+                q_sent_deg=result.submitted_deg,
+                software_success=True,
+                safety_override=decision.safety_override,
+                q_accepted_deg=result.clipped_deg,
+                i_blocked=decision.i_blocked,
+            )
+            if self.controller.hybrid_active and proposal.transition is not None:
+                row["mode_transition"] = True
+                row["label_valid"] = False
+                row["hybrid_transition"] = proposal.transition
+        self.safety.commit(q_prev, result.submitted_deg, dt, software_success=True)
+
+    def _submission_deadline(self, tick_deadline, inputs, snapshot, intent, probe_deadline):
+        """Carry the earliest frozen input expiry through every motion adapter."""
+        limits = self.safety.config
+        deadline = min(
+            tick_deadline,
+            inputs.now_ns + int(limits.decision_max_age_ms * 1e6),
+            inputs.force.timestamp_ns + int(limits.force_max_age_ms * 1e6),
+            min(joint.receive_timestamp_ns for joint in snapshot.joints)
+            + int(limits.joint_feedback_max_age_ms * 1e6),
+        )
+        if intent is not None:
+            deadline = min(deadline, intent.captured_ns + intent.ttl_ns)
+        return deadline if probe_deadline is None else min(deadline, probe_deadline)
+
+    def _submission_fault(self, row, success, dt):
+        """A position write can be real evidence but too late to advance the next reference."""
+        deadline = row["effective_send_deadline_ns"]
+        timing_ok = all(valid_write_timing(item, deadline, fault=False) for item in row["per_joint_results"])
+        now = row["commit_check_ns"] = self.clock()
+        expired = row["submission_deadline_miss"] = max(row["send_end_ns"], now) >= deadline
+        if self._stop.is_set():
+            return self._priority_stop_reason or "user_stop"
+        if failure := getattr(self.device, "failure", None):
+            return failure
+        if not success:
+            if expired and row["send_status"] == "not_attempted":
+                return "submission_deadline_before_write"
+            return "send_failed_or_unknown"
+        if expired:
+            return "submission_deadline_after_send"
+        if not timing_ok:
+            return "write_deadline_or_timing"
+        if not 0 < dt <= self.safety.config.max_dt_s:
+            return "dt_out_of_budget"
+        if (
+            self._cached_feedback
+            and self._late_tick_streak >= 2
+            and now > row["tick_start_ns"] + self._period_ns
+        ):
+            row.update(soft_deadline_miss=True, soft_deadline_streak=self._late_tick_streak + 1)
+            return "consecutive_soft_deadline_misses"
+        return None
+
+    def _record_send_receipt(self, row, goals, receipt: SendReceipt) -> JointSendResult:
+        """Keep the complete receipt even when a later check rejects a joint."""
+        row.update(
+            send_start_ns=receipt.send_start_ns,
+            send_end_ns=receipt.send_end_ns,
+            per_joint_results=[vars(item).copy() for item in receipt.results],
+        )
+        if {item.name for item in receipt.results} != set(goals) or len(receipt.results) != len(goals):
+            raise RuntimeError("partial_receipt_names_mismatch")
+        if all(item.status == "not_attempted" for item in receipt.results):
+            row["send_status"] = "not_attempted"
+        for item in receipt.results:
+            finite_number("candidate_deg", item.candidate_deg)
+            finite_number("clipped_deg", item.clipped_deg)
+            if item.candidate_deg != goals[item.name]:
+                raise RuntimeError("partial_receipt_candidate_mismatch")
+            if item.status == "success":
+                finite_number("submitted_deg", item.submitted_deg)
+                row["submitted_action"][f"{item.name}.pos"] = item.submitted_deg
+                self.last_submitted[item.name] = item.submitted_deg
+                if item.name != "gripper" and item.clipped_deg != item.candidate_deg:
+                    row["clip_flags"].append(f"driver_clip:{item.name}")
+        return receipt.get("gripper")
 
     def _select_gripper_candidate(self, row, proposal):
         """Observe contact entry and let Student act only on a force feedback decision."""

@@ -2,7 +2,7 @@
 
 import threading
 import time
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 
@@ -13,7 +13,7 @@ from lerobot.force_control.fake_hardware import (
     FakeGripper,
     FakePlant,
 )
-from lerobot.force_control.owner import CachedRobotProxy, OwnerService
+from lerobot.force_control.owner import CachedRobotProxy, OwnerService, OwnerSnapshot
 from lerobot.force_control.runtime import ArmIntent, ArmMailbox, ForceRuntime, RuntimeConfig
 from lerobot.force_control.safety import SafetySupervisor
 from lerobot.force_control.teacher import ForceTeacher
@@ -106,6 +106,70 @@ def activate(rig):
     return tick(rig)
 
 
+@pytest.mark.parametrize("wait", [False, True])
+def test_slow_snapshot_reader_does_not_block_new_publications(rig, monkeypatch, wait):
+    service = OwnerService(rig[0])
+    original = activate(rig)
+    service._publish(original)
+    next_row = tick(rig)
+    copying, release, published = threading.Event(), threading.Event(), threading.Event()
+    captured = []
+    detach = OwnerSnapshot.detached
+
+    def paused(value):
+        if threading.current_thread() is reader:
+            copying.set()
+            assert release.wait(5)
+        return detach(value)
+
+    def read():
+        captured.append(service._wait(lambda _: True, 1) if wait else service.snapshot())
+
+    def publish():
+        service._publish(next_row)
+        published.set()
+
+    monkeypatch.setattr(OwnerSnapshot, "detached", paused)
+    reader = threading.Thread(target=read)
+    writer = threading.Thread(target=publish)
+    reader.start()
+    try:
+        assert copying.wait(2)
+        writer.start()
+        assert published.wait(2)
+    finally:
+        release.set()
+        reader.join(5)
+        if writer.ident is not None:
+            writer.join(5)
+    assert captured[0].tick_id == original["tick_id"]
+    assert service.snapshot().tick_id == next_row["tick_id"]
+    snapshot = service.snapshot()
+    snapshot.row["clip_flags"].append("local only")
+    assert "local only" not in service.snapshot().row["clip_flags"]
+
+
+def test_subscriber_copy_on_read_isolated_for_blocking_and_nowait_consumers(rig, monkeypatch):
+    service = OwnerService(rig[0])
+    left, right = service.subscribe(1), service.subscribe(1)
+    original = activate(rig)
+    copies = []
+    detach = OwnerSnapshot.detached
+
+    def count(value):
+        copies.append(value.tick_id)
+        return detach(value)
+
+    monkeypatch.setattr(OwnerSnapshot, "detached", count)
+    service._publish(original)
+    assert not copies
+    left.get().row["clip_flags"].append("subscriber")
+    original["clip_flags"].append("producer")
+    assert "subscriber" not in right.queue.get_nowait().row["clip_flags"]
+    assert copies == [original["tick_id"]] * 2
+    assert not {"producer", "subscriber"}.intersection(service.snapshot().row["clip_flags"])
+
+
 def test_intertick_rx_failure_is_published_before_next_control_deadline(rig, monkeypatch):
     runtime, device, _, trace, clock = rig
     activate(rig)
@@ -195,6 +259,32 @@ def test_partial_command_never_fills_missing_wrist_yaw(rig):
     assert "wrist_yaw" not in {result["name"] for result in row["per_joint_results"]}
 
 
+@pytest.mark.parametrize("source", ["force", "joint", "intent"])
+def test_seven_axis_adapter_gets_the_earliest_input_expiry(rig, monkeypatch, source):
+    activate(rig)
+    runtime, device, _, _, clock = rig
+    limits = runtime.safety.config
+    if source == "force":
+        runtime.safety.config = replace(limits, force_max_age_ms=6)
+    if source == "joint":
+        runtime.safety.config = replace(limits, joint_feedback_max_age_ms=6)
+    put(rig, 1, ttl_ns=26_000_000 if source == "intent" else 200_000_000)
+    send = device.send_joint_positions_partial
+    count = len(device.submitted_goals)
+
+    def paused(*args, **kwargs):
+        assert kwargs["deadline_ns"] == clock() + 6_000_000
+        clock.now = kwargs["deadline_ns"]
+        return send(*args, **kwargs)
+
+    monkeypatch.setattr(device, "send_joint_positions_partial", paused)
+    row = tick(rig)
+    assert row["phase"] == "FAULT" and row["send_status"] == "not_attempted"
+    assert row["submission_deadline_miss"] and not row["deadline_miss"]
+    assert len(device.submitted_goals) == count
+    assert all(r["write_entered_ns"] is None for r in row["per_joint_results"])
+
+
 def test_fresh_mailbox_arrival_does_not_extend_old_capture_ttl(rig):
     activate(rig)
     runtime, device, _, _, clock = rig
@@ -229,6 +319,31 @@ def test_partial_failure_keeps_success_evidence_without_advancing_gripper_refere
     before = len(device.calls)
     tick(rig)
     assert not any(operation == "send_partial" for operation, _ in device.calls[before:])
+
+
+@pytest.mark.parametrize("mismatch", ["names", "candidate"])
+def test_invalid_receipt_keeps_original_joint_evidence(rig, monkeypatch, mismatch):
+    activate(rig)
+    runtime, device, *_ = rig
+    previous = runtime.last_sent
+    send = device.send_joint_positions_partial
+    receipts = []
+
+    def corrupt(*args, **kwargs):
+        receipt = send(*args, **kwargs)
+        first, *rest = receipt.results
+        wrong = replace(first, name="unexpected") if mismatch == "names" else replace(first, candidate_deg=9)
+        receipts.append(replace(receipt, results=(wrong, *rest)))
+        return receipts[-1]
+
+    monkeypatch.setattr(device, "send_joint_positions_partial", corrupt)
+    row = tick(rig)
+    (receipt,) = receipts
+    assert row["phase"] == "FAULT" and row["send_status"] == "unknown"
+    assert f"partial_receipt_{mismatch}_mismatch" in row["failure_reason"]
+    assert row["per_joint_results"] == [asdict(item) for item in receipt.results]
+    assert (row["send_start_ns"], row["send_end_ns"]) == (receipt.send_start_ns, receipt.send_end_ns)
+    assert not row["submitted_action"] and runtime.last_sent == previous
 
 
 def test_frozen_arm_joint_faults_even_with_fresh_gripper(rig):

@@ -204,16 +204,13 @@ def test_training_disturbance_annotation_preserves_the_current_actor():
     assert control.stage == "train" and control._policy() is actor
 
 
-def test_frozen_pilot_waits_for_settled_preload_again_after_shadow(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
+@pytest.fixture
+def pilot(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
     import stage10_cerebellum as bench
     from stage9b_probe import mock_setup
 
     _, profile = mock_setup(tmp_path)
-    sent = []
-    live = SimpleNamespace(post=sent.append)
     base = {
         "phase": "FORCE_TRACK",
         "force_valid": True,
@@ -225,22 +222,148 @@ def test_frozen_pilot_waits_for_settled_preload_again_after_shadow(tmp_path, mon
         "force_left_N": 1.0,
         "force_right_N": 1.0,
         "force_mean_N": 1.0,
+        "epoch": 1,
+        "tick_id": 0,
         "decision_anchor_ns": 1,
+        "q_prev_sent_deg": 2.0,
     }
 
+    def row(tick, **changes):
+        return {**base, "tick_id": tick, "decision_anchor_ns": 1 + tick * 20 * _MS, **changes}
+
+    return bench, bench.PilotPreload(profile, 0.04), row
+
+
+def test_frozen_pilot_waits_for_settled_preload_again_after_shadow(pilot, monkeypatch):
+    bench, preload, row = pilot
+    sent = []
+    live = SimpleNamespace(post=sent.append, preload_waits=[], latest={"command_version": 0})
+    current = 0
+
     def advance(operator, predicate, timeout_s=8):
+        nonlocal current
         if timeout_s == 8:
             assert not predicate({"rl": {}})
-            assert predicate({"rl": {"shadow_bc_verified": True}})
+            state = {
+                "requested_stage": "shadow" if len(sent) == 1 else "evaluate_bc",
+                "shadow_bc_verified": True,
+            }
+            assert not predicate({**live.latest, "rl": state})
+            live.latest = {"command_version": len(sent), "tick_id": current, "rl": state}
+            assert predicate(live.latest)
             return
-        assert not predicate({**base, "clip_flags": ["soft_q_limit"]})
-        assert not predicate({**base, "force_left_N": 0.5})
-        assert not predicate(base)
-        assert predicate({**base, "decision_anchor_ns": 1 + round(profile.settle_ms * 1_000_000)})
+        assert timeout_s == 12
+        assert not predicate(row(current))
+        for offset in range(12):
+            item = row(current)
+            item["rl"] = {"preload_since_ns": preload.observe(item)}
+            assert predicate(item) == (offset == 11)
+            current += 1
+
+    monkeypatch.setattr(
+        bench, "time", SimpleNamespace(perf_counter_ns=lambda: row(current)["decision_anchor_ns"])
+    )
+    monkeypatch.setattr(bench, "wait_for", advance)
+    bench.pilot_takeover(live, "bc", preload.profile)
+    assert sent == ["shadow_bc", "evaluate_bc"]
+    assert [wait["settled"] for wait in live.preload_waits] == [True, True]
+    assert [wait["observed_command_version"] for wait in live.preload_waits] == [1, 2]
+
+
+def test_frozen_pilot_reports_rejected_takeover_without_retry(pilot, monkeypatch):
+    bench, preload, _ = pilot
+    sent = []
+    live = SimpleNamespace(post=sent.append, preload_waits=[], latest={"command_version": 1})
+
+    def advance(operator, predicate, timeout_s=8):
+        if timeout_s == 12:
+            return
+        predicate({"command_version": 2, "rl": {"request_error": "lost preload"}})
 
     monkeypatch.setattr(bench, "wait_for", advance)
-    bench.pilot_takeover(live, "bc", profile)
-    assert sent == ["shadow_bc", "evaluate_bc"]
+    with pytest.raises(RuntimeError, match="lost preload"):
+        bench.pilot_takeover(live, "ip", preload.profile)
+    assert sent == ["evaluate_ip"]
+    assert live.preload_waits[-1]["rejected"] == "lost preload"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"clip_flags": ["soft_q_limit"]},
+        {"force_left_N": 0.5},
+        {"force_mean_N": 1.01},
+        {"safety_override": True},
+        {"feedback_valid": False},
+        {"force_valid": False},
+        {"contact_alignment_pending": True},
+        {"send_status": "unknown"},
+        {"phase": "FAULT"},
+        {"tick_id": None},
+        {"epoch": 2},
+        {"decision_anchor_ns": 0},
+        {"decision_anchor_ns": 500_000_000},
+    ],
+)
+def test_frozen_pilot_requires_continuous_owner_evidence(pilot, change):
+    _, preload, row = pilot
+    for tick in range(11):
+        preload.observe(row(tick))
+    assert not preload.permits(row(11))
+    preload.observe(row(11, **change))
+    assert not preload.permits(row(12))
+    assert preload.observe(row(12)) == row(12)["decision_anchor_ns"]
+    assert preload.observe(row(12)) == row(12)["decision_anchor_ns"]
+    preload.observe(row(44))
+    assert preload.observe(row(57)) == row(57)["decision_anchor_ns"]
+    assert not preload.permits(row(58))
+
+
+def test_frozen_owner_rechecks_live_measurement_and_resets_on_shadow(pilot):
+    _, preload, row = pilot
+    control, _ = _stage10()
+    control.stage = "ip"
+    control.settings = replace(control.settings, frozen_only=True)
+    control.pilot_preload = preload
+    control.contact_since = 1
+    control.pending = control.observation = None
+    for tick in range(12):
+        item = row(tick)
+        control.finish_tick(item, item["decision_anchor_ns"], None, None)
+        assert item["rl"]["preload_since_ns"] == 1
+    assert control.request("evaluate_ip", row=row(12, force_mean_N=1.1))
+    assert control.request("evaluate_ip", row=row(12, q_measured_deg=3.0))
+    assert control.request("evaluate_ip", row=row(13))
+    assert control.stage == "ip"
+    assert control.request("shadow_bc", row=row(12)) is None
+    assert preload.since_ns is None
+    control.shadow_verified.add(control.bc.version)
+    assert control.request("evaluate_bc", row=row(13))
+    for tick in range(13, 25):
+        preload.observe(row(tick))
+    assert control.request("evaluate_bc", row=row(25)) is None
+    assert control.stage == "evaluate_bc"
+
+
+def test_pilot_shadow_input_error_breaks_preload_and_verification(pilot, monkeypatch):
+    _, preload, row = pilot
+    control, _ = _stage10()
+    control.stage, control.shadow_policy = "shadow", control.bc
+    control.shadow_verified.add(control.bc.version)
+    control.pilot_preload = preload
+    control.pending = control.observation = None
+    preload.observe(row(0))
+
+    def missing_window(state):
+        raise ValueError("missing window")
+
+    monkeypatch.setattr(control.builder, "build", missing_window)
+    item = row(1, joint_feedback_max_age_ms=100, force_max_age_ms=100)
+    proposal = tracking_teacher().propose(inputs(1.0))
+    assert control.propose(item, proposal, True) is proposal
+    control.finish_tick(item, item["decision_anchor_ns"], None, None)
+    assert not item["rl"]["shadow_bc_verified"]
+    assert preload.since_ns is None
 
 
 def test_first_round_regrasps_and_frozen_start_match(tmp_path, monkeypatch):

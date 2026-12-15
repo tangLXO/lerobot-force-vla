@@ -23,8 +23,6 @@ import numpy as np
 from lerobot.utils.import_utils import _av_available, _datasets_available, require_package
 
 if TYPE_CHECKING or (_datasets_available and _av_available):
-    import pyarrow.parquet as pq
-
     from lerobot.datasets.sensor_transaction import SensorTransaction, _episode_rows
     from lerobot.datasets.sensor_verification import check_no_live_writer, resolve_artifact
     from lerobot.datasets.sensor_window import SensorStreamReader
@@ -295,26 +293,11 @@ def _verify_episode(
     ):
         raise ValueError("Teacher demonstration requires the ordered Sidecar v2 two-force profile")
     instance = sources[0]["instance"]
-    metadata = json.loads(
-        resolve_artifact(
-            root, reader.manifest["storage_layout"]["episode_metadata_path_template"].format(episode_uid=uid)
-        ).read_text(encoding="utf-8")
-    )
-    max_age_ms = metadata["streams"][instance]["resolved_max_age_ms"]
+    max_age_ms = reader.recorded_max_age_ms(uid, instance)
     sync_rows = reader.read_sync(episode_uid=uid)
-    raw_path = resolve_artifact(
-        root,
-        reader.manifest["storage_layout"]["raw_path_template"].format(instance=instance, episode_uid=uid),
+    raw_samples = reader.read_raw_references(
+        (frame["force_sequence"] for frame in frames), instance=instance, check_cancel=check_cancel
     )
-    required = {frame["force_sequence"] for frame in frames}
-    raw_samples = {}
-    with raw_path.open("rb") as handle, pq.ParquetFile(handle) as parquet:
-        for batch in parquet.iter_batches(batch_size=4096):
-            if check_cancel is not None:
-                check_cancel()
-            for row in batch.to_pylist():
-                if row["sequence"] in required:
-                    raw_samples[row["sequence"]] = row
     info = json.loads((root / "meta/info.json").read_text(encoding="utf-8"))
     if capture_version:
         from .capture_contract import capture_contract

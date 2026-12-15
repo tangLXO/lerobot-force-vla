@@ -15,6 +15,7 @@ from lerobot.datasets.sensor_window_selection import (
     candidate_row_groups,
     dense_grid,
     empty_window,
+    native_windows,
     reduce_candidates,
 )
 
@@ -62,6 +63,61 @@ def test_blocked_selection_matches_independent_oracle(case):
         reduce_candidates(result, batch, ["left", "right"], age, boundary, candidate_block=7, grid_block=11)
     for field, value in result.as_dict().items():
         np.testing.assert_array_equal(value, expected[field], err_msg=f"case {case}: {field}")
+
+
+@pytest.mark.parametrize("ordered", [True, False])
+def test_native_windows_match_scalar_selection_across_batches(ordered):
+    times = [0, 1, 2, 3, 4, 5, 6] if ordered else [0, 2, 1, 5, 4, 3, 6]
+    rows = [
+        {
+            "timestamp_ns": t,
+            "arrival_timestamp_ns": i + 1,
+            "sequence": i,
+            "is_valid": i != 3,
+            "values": {"left": float(i), "right": -float(i)},
+        }
+        for i, t in enumerate(times)
+    ]
+    rows[2]["values"] = None
+    rows[4]["values"]["right"] = None
+    anchors = [6, 2, 0, 4, 7, 5, 8, 20, 4]
+    batches = pa.Table.from_pylist(rows, schema=SCHEMA).to_batches(max_chunksize=2)
+    windows = native_windows(batches, [(t - 4, t) for t in anchors], ["left", "right"], 1)
+    for end, window in zip(anchors, windows, strict=True):
+        selected = [
+            r
+            for r in rows
+            if end - 5 < r["timestamp_ns"] <= end and r["arrival_timestamp_ns"] <= end and r["sequence"] >= 1
+        ]
+        seq = [r["sequence"] for r in selected]
+        expected = [r["timestamp_ns"] for r in selected]
+        assert window.sequence.tolist() == seq
+        assert window.target_timestamp_ns.tolist() == window.source_timestamp_ns.tolist() == expected
+        assert window.age_ns.tolist() == [0] * len(seq)
+        assert window.valid_mask.tolist() == [i not in (2, 3, 4) for i in seq]
+        assert window.values.tolist() == [[0, 0] if i in (2, 4) else [i, -i] for i in seq]
+        assert window.values.shape == (len(seq), 2)
+
+
+def test_late_ties_and_expiration_across_int64_range():
+    low, high = np.iinfo(np.int64).min, np.iinfo(np.int64).max
+    rows = [
+        {
+            "timestamp_ns": t,
+            "arrival_timestamp_ns": a,
+            "sequence": i,
+            "is_valid": True,
+            "values": {"left": float(i), "right": -float(i)},
+        }
+        for i, (t, a) in enumerate([(low, low), (high - 1, high - 1), (high - 1, high), (high - 2, high)])
+    ]
+    targets = np.array([high, low, high - 3, high - 1, low + 3, low + 4, high], dtype=np.int64)
+    result = empty_window(targets, 2)
+    batch = pa.RecordBatch.from_pylist(rows, schema=SCHEMA)
+    reduce_candidates(result, batch, ["left", "right"], 3, 0)
+    np.testing.assert_array_equal(result.sequence, [2, 0, -1, 1, 0, -1, 2])
+    windows = native_windows([batch], [(low - 2, low), (high - 1, high + 1)], ["left", "right"], 0)
+    assert [w.sequence.tolist() for w in windows] == [[0], [1, 2]]
 
 
 def test_expired_newer_measurement_does_not_hide_still_valid_candidate():
@@ -136,7 +192,7 @@ def test_range_union_visits_each_footer_group_once(tmp_path, statistics):
     pq.write_table(
         pa.Table.from_pylist(rows, schema=SCHEMA), path, row_group_size=2, write_statistics=statistics
     )
-    ranges = [(0, 15), (101, 108), (129, 135), (101, 108)]
+    ranges = [(101, 108), (129, 135), (0, 15), (101, 108), (5, 6)]
     with pq.ParquetFile(path) as parquet:
         expected = sorted({g for lo, hi in ranges for g in candidate_row_groups(parquet, lo, hi, 2)})
         visits = []

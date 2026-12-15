@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 from collections import OrderedDict
+from collections.abc import Iterable
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ from .sensor_verification import (
     check_no_live_writer,
     file_stamp,
     main_artifact_paths,
+    matches_episode_uid,
     resolve_artifact,
     verify_main_readonly,
     verify_sidecar,
@@ -40,6 +42,7 @@ from .sensor_window_selection import (
     dense_grid,
     empty_window,
     finite_number,
+    native_windows,
     reduce_candidates,
 )
 
@@ -248,25 +251,31 @@ class SensorStreamReader:
         except (KeyError, TypeError, ValueError) as exc:
             raise SensorTransactionError("Missing episode sequence boundary.") from exc
 
+    def recorded_max_age_ms(self, uid, instance):
+        """Return the recorded limit, which can be unset for native samples."""
+        return self._episode_metadata[uid]["streams"][instance]["resolved_max_age_ms"]
+
     def resolve_max_age(self, uid, instance, requested):
-        age = (
-            self._episode_metadata[uid]["streams"][instance]["resolved_max_age_ms"]
-            if requested is None
-            else requested
-        )
+        age = self.recorded_max_age_ms(uid, instance) if requested is None else requested
         finite_number("Dense sensor window max_age_ms", age, allow_zero=True)
         return int(age * 1_000_000)
 
-    def _iter_raw_batches(self, instance, uid, lower, upper, *, valid_only, ranges=None):
+    def _iter_raw_batches(self, instance, uid, *, valid_only, ranges=None):
         check_no_live_writer(self.root)
         path = self._paths[uid]["raw"][instance]
         with path.open("rb") as handle, pq.ParquetFile(handle) as parquet:
+            limits = np.iinfo(np.int64)
             groups = candidate_row_groups(
-                parquet, lower, upper, self._boundary(uid, instance), valid_only=valid_only, ranges=ranges
+                parquet,
+                limits.min,
+                limits.max,
+                self._boundary(uid, instance),
+                valid_only=valid_only,
+                ranges=ranges,
             )
             for group in groups:
                 for batch in self._row_group_cache.batches(parquet, uid, instance, group):
-                    if any(value != uid for value in batch.column("episode_uid").to_pylist()):
+                    if not matches_episode_uid(batch, uid):
                         raise SensorTransactionError("Raw row belongs to a different episode UID.")
                     yield batch
         self._check_episode_state(uid)
@@ -274,12 +283,34 @@ class SensorStreamReader:
     def read_raw(self, *, instance=None, episode_uid=None, episode_index=None):
         name, uid = self._selection(instance, episode_uid, episode_index)
         return [
-            row
-            for batch in self._iter_raw_batches(
-                name, uid, np.iinfo(np.int64).min, np.iinfo(np.int64).max, valid_only=False
-            )
-            for row in batch.to_pylist()
+            row for batch in self._iter_raw_batches(name, uid, valid_only=False) for row in batch.to_pylist()
         ]
+
+    def read_raw_references(
+        self,
+        sequences: Iterable[int],
+        *,
+        instance=None,
+        episode_uid=None,
+        episode_index=None,
+        check_cancel=None,
+    ) -> dict[int, dict]:
+        """Look up recorded sequences for auditing, retaining invalid samples and their timing."""
+        name, uid = self._selection(instance, episode_uid, episode_index)
+        required = set(sequences)
+        columns = ["episode_uid", "sequence", "timestamp_ns", "arrival_timestamp_ns", "is_valid", "values"]
+        samples = {}
+        with self._paths[uid]["raw"][name].open("rb") as handle, pq.ParquetFile(handle) as parquet:
+            for batch in parquet.iter_batches(batch_size=4096, columns=columns):
+                if check_cancel is not None:
+                    check_cancel()
+                if not matches_episode_uid(batch, uid):
+                    raise SensorTransactionError("Raw row belongs to a different episode UID.")
+                keep = [seq in required for seq in batch.column("sequence").to_pylist()]
+                for row in batch.filter(keep).to_pylist():
+                    samples[row["sequence"]] = row
+        self._check_episode_state(uid)
+        return samples
 
     def read_sync(self, *, episode_uid=None, episode_index=None):
         check_no_live_writer(self.root)
@@ -293,6 +324,10 @@ class SensorStreamReader:
         return result
 
     def frame_anchor(self, episode_index, frame_index):
+        return self._frame_anchors(episode_index, [frame_index])[0]
+
+    def _frame_anchors(self, episode_index, frame_indices):
+        """Check the episode once per request batch, including on Sync cache hits."""
         check_no_live_writer(self.root)
         uid = self._resolve_episode_uid(None, episode_index)
         self._check_episode_state(uid)
@@ -303,9 +338,9 @@ class SensorStreamReader:
                 for batch in parquet.iter_batches(
                     batch_size=4096, columns=["episode_uid", "frame_index", "frame_anchor_ns"]
                 ):
-                    if any(value != uid for value in batch.column("episode_uid").to_pylist()) or batch.column(
-                        "frame_index"
-                    ).to_pylist() != list(range(count, count + batch.num_rows)):
+                    if not matches_episode_uid(batch, uid) or batch.column("frame_index").to_pylist() != list(
+                        range(count, count + batch.num_rows)
+                    ):
                         raise SensorTransactionError("Sync frame anchor identity mismatch.")
                     chunks.append(batch.column("frame_anchor_ns").to_numpy(zero_copy_only=False))
                     count += batch.num_rows
@@ -313,9 +348,13 @@ class SensorStreamReader:
             if len(self._anchor_cache) > 4:
                 self._anchor_cache.popitem(last=False)
         self._anchor_cache.move_to_end(uid)
-        if not 0 <= frame_index < len(self._anchor_cache[uid]):
-            raise ValueError(f"No sensor Sync for episode {episode_index}, frame {frame_index}.")
-        return int(self._anchor_cache[uid][frame_index])
+        anchors = self._anchor_cache[uid]
+        result = []
+        for frame in frame_indices:
+            if not 0 <= frame < len(anchors):
+                raise ValueError(f"No sensor Sync for episode {episode_index}, frame {frame}.")
+            result.append(int(anchors[frame]))
+        return result
 
     def get_window(
         self,
@@ -327,56 +366,58 @@ class SensorStreamReader:
         instance=None,
         episode_uid=None,
         episode_index=None,
-    ):
+    ) -> SensorWindow:
+        """Read a single window ending at the given timestamp."""
+        return self.get_windows(
+            [end_timestamp_ns],
+            duration_ms,
+            target_hz,
+            max_age_ms,
+            instance=instance,
+            episode_uid=episode_uid,
+            episode_index=episode_index,
+        )[0]
+
+    def get_windows(
+        self,
+        end_timestamps_ns: Iterable[int],
+        duration_ms: float,
+        target_hz: float | None = None,
+        max_age_ms: float | None = None,
+        *,
+        instance=None,
+        episode_uid=None,
+        episode_index=None,
+    ) -> list[SensorWindow]:
+        """Read one episode's native or dense windows together, preserving order and duplicates."""
         finite_number("duration_ms", duration_ms)
         if max_age_ms is not None:
             finite_number("max_age_ms", max_age_ms, allow_zero=True)
         name, uid = self._selection(instance, episode_uid, episode_index)
+        anchors = [int(end) for end in end_timestamps_ns]
+        if target_hz is not None:
+            return self._dense_windows(anchors, duration_ms, target_hz, max_age_ms, name, uid)
+        if not anchors:
+            return []
+        duration_ns = int(duration_ms * 1_000_000)
+        ranges = [(end - duration_ns + 1, end) for end in anchors]
         features = [feature["name"] for feature in self.manifest["streams"][name]["semantic_features"]]
-        if target_hz is None:
-            start = int(end_timestamp_ns) - int(duration_ms * 1_000_000)
-            rows = [
-                row
-                for batch in self._iter_raw_batches(
-                    name, uid, start + 1, int(end_timestamp_ns), valid_only=False
-                )
-                for row in batch.to_pylist()
-                if start < row["timestamp_ns"] <= end_timestamp_ns
-                and row["arrival_timestamp_ns"] <= end_timestamp_ns
-                and row["sequence"] >= self._boundary(uid, name)
-            ]
-            targets = np.asarray([row["timestamp_ns"] for row in rows], dtype=np.int64)
-            window = empty_window(targets, len(features))
-            for index, row in enumerate(rows):
-                semantic = row["values"] or {}
-                complete = all(semantic.get(feature) is not None for feature in features)
-                if complete:
-                    window.values[index] = [semantic[feature] for feature in features]
-                window.valid_mask[index] = bool(row["is_valid"] and complete)
-                window.source_timestamp_ns[index], window.sequence[index], window.age_ns[index] = (
-                    row["timestamp_ns"],
-                    row["sequence"],
-                    0,
-                )
-            return window
-        return self._dense_windows([end_timestamp_ns], duration_ms, target_hz, max_age_ms, name, uid)[0]
+        with closing(self._iter_raw_batches(name, uid, valid_only=False, ranges=ranges)) as batches:
+            return native_windows(batches, ranges, features, self._boundary(uid, name))
 
     def _dense_windows(self, anchors, duration_ms, target_hz, max_age_ms, name, uid):
         """Reduce a row-group union against packed grids, preserving request order."""
         self._check_episode_state(uid)
         if not anchors:
             return []
-        grids = [dense_grid(int(anchor), duration_ms, target_hz) for anchor in anchors]
+        # Round offsets once. Using the earliest anchor also checks the lowest timestamp fits int64.
+        grid = dense_grid(min(anchors), duration_ms, target_hz)
+        grids = np.asarray(anchors, dtype=np.int64)[:, None] + (grid - grid[-1])
         age = self.resolve_max_age(uid, name, max_age_ms)
         features = [feature["name"] for feature in self.manifest["streams"][name]["semantic_features"]]
-        window = empty_window(np.concatenate(grids), len(features))
-        ranges = []
-        for lower, upper in sorted((int(grid[0]) - age, int(grid[-1])) for grid in grids):
-            if ranges and lower <= ranges[-1][1]:
-                ranges[-1] = (ranges[-1][0], max(ranges[-1][1], upper))
-            else:
-                ranges.append((lower, upper))
-        with closing(self._iter_raw_batches(name, uid, 0, 0, valid_only=True, ranges=ranges)) as batches:
+        window = empty_window(grids.ravel(), len(features))
+        ranges = [(int(grid[0]) - age, int(grid[-1])) for grid in grids]
+        with closing(self._iter_raw_batches(name, uid, valid_only=True, ranges=ranges)) as batches:
             for batch in batches:
                 reduce_candidates(window, batch, features, age, self._boundary(uid, name))
         result, start = [], 0
@@ -447,13 +488,13 @@ class SensorWindowDataset:
         grouped = {}
         for position, item in enumerate(items):
             episode, frame = int(_scalar(item["episode_index"])), int(_scalar(item["frame_index"]))
-            anchor = self.reader.frame_anchor(episode, frame)
-            grouped.setdefault(episode, []).append((position, anchor))
+            grouped.setdefault(episode, []).append((position, frame))
         for episode, requests in grouped.items():
+            anchors = self.reader._frame_anchors(episode, (frame for _, frame in requests))
             uid = self.reader._resolve_episode_uid(None, episode)
             for instance, config in self.sensor_windows.items():
                 windows = self.reader._dense_windows(
-                    [anchor for _, anchor in requests],
+                    anchors,
                     config.duration_ms,
                     config.target_hz,
                     config.max_age_ms,

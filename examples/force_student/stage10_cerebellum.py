@@ -11,12 +11,14 @@ import json
 import math
 import queue
 import threading
+import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from stage7_contact import local_slope
 from stage9b_probe import mock_setup, wait_for
 
+from lerobot.force_control.contact_probe import PilotPreload
 from lerobot.force_control.source_binding import require_source_tree
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_rl.config import RLConfig
@@ -203,6 +205,7 @@ class Operator:
         self.latest = self.result = self.error = self.shutdown = None
         self.last_request = None
         self.operator_aborted = False
+        self.preload_waits = []
 
     def abort(self):
         self.operator_aborted = True
@@ -246,52 +249,46 @@ def ready(row):
 def pilot_takeover(live, method, profile):
     """Use the common measured preload and the normal frozen shadow and takeover commands."""
 
-    def wait_preload():
-        stable_since = None
+    def request_after_preload(command, *, shadow_key=None):
+        requested = time.perf_counter_ns()
+        wait = {"command": command, "requested_ns": requested, "settled": False}
+        live.preload_waits.append(wait)
 
         def settled(row):
-            nonlocal stable_since
-            if not ready(row) or not row.get("force_valid") or not row.get("feedback_valid"):
-                stable_since = None
-                return False
-            angle = row.get("q_measured_deg")
-            reference = row.get("q_sent_deg")
-            if reference is None or angle is None or row.get("send_status") != "submitted":
-                stable_since = None
-                return False
-            sign = row["close_sign"]
-            measured = {
-                "left_N": row["force_left_N"],
-                "right_N": row["force_right_N"],
-                "measured_close_deg": sign * angle,
-                "lead_deg": sign * (reference - angle),
-            }
-            in_band = all(
-                profile.start_limits[k][0] <= v <= profile.start_limits[k][1] for k, v in measured.items()
+            since = (row.get("rl") or {}).get("preload_since_ns")
+            return since is not None and (
+                row["decision_anchor_ns"] - max(since, requested) >= profile.settle_ms * 1_000_000
             )
-            margin = min(profile.match_max_span[k] for k in ("left_N", "right_N")) / 3
-            if (
-                not in_band
-                or abs(row["force_mean_N"] - profile.preload_N) > margin
-                or row.get("clip_flags")
-                or row.get("safety_override")
-            ):
-                stable_since = None
+
+        try:
+            wait_for(live, settled, timeout_s=12)
+            wait["settled"] = True
+        finally:
+            wait["ended_ns"] = time.perf_counter_ns()
+
+        version = live.latest["command_version"]
+        live.post(command)
+
+        def acknowledged(row):
+            if row.get("command_version") is None or row["command_version"] <= version:
                 return False
-            at = row["decision_anchor_ns"]
-            if stable_since is None:
-                stable_since = at
-            return at - stable_since >= profile.settle_ms * 1_000_000
+            status = row.get("rl") or {}
+            if error := status.get("request_error"):
+                wait["rejected"] = error
+                raise RuntimeError(f"{command} rejected by Owner: {error}")
+            expected = "shadow" if shadow_key else command
+            if status.get("requested_stage") != expected or (shadow_key and not status.get(shadow_key)):
+                return False
+            wait["observed_command_version"] = row["command_version"]
+            wait["observed_tick_id"] = row["tick_id"]
+            return True
 
-        wait_for(live, settled, timeout_s=12)
+        wait_for(live, acknowledged)
 
-    wait_preload()
     if method in {"bc", "sac"}:
-        live.post("shadow_bc" if method == "bc" else "shadow")
         key = "shadow_bc_verified" if method == "bc" else "shadow_deployment_verified"
-        wait_for(live, lambda row: (row.get("rl") or {}).get(key))
-        wait_preload()
-    live.post(EVALUATIONS[method])
+        request_after_preload("shadow_bc" if method == "bc" else "shadow", shadow_key=key)
+    request_after_preload(EVALUATIONS[method])
 
 
 def console(live, worker, method, pilot_profile=None):
@@ -326,7 +323,7 @@ def console(live, worker, method, pilot_profile=None):
         except queue.Empty:
             continue
         row = live.latest or {}
-        if command == "pilot-start" and pilot_profile is not None and not training:
+        if command in {"start", "pilot-start"} and pilot_profile is not None and not training:
             pilot_takeover(live, method, pilot_profile)
         elif command == "status":
             keys = (
@@ -426,7 +423,7 @@ def main():
         parser.error("Use a new output directory for each attempted grasp or training segment")
     try:
         if args.mock:
-            base, _ = mock_setup(args.output)
+            base, mock_profile = mock_setup(args.output)
             base = replace(base, trace_root=args.output / "trace", startup_timeout_s=6, shutdown_timeout_s=6)
             trial = Trial(
                 "mock",
@@ -465,11 +462,14 @@ def main():
             if args.hardware and site.get("source") != "onsite":
                 raise ValueError("Hardware needs an on-site disturbance plan")
             check_disturbances(site, asdict(trial))
-            if args.hardware or site.get("disturbance_mode") == "target_steps_only":
+            if args.mock:
+                pilot_profile = mock_profile
+            elif args.hardware or site.get("disturbance_mode") == "target_steps_only":
                 _, pilot_profile = hardware_setup(
                     args.settings, field_file(site, args.pilot_site.parent, "probe_profile"), args.output
                 )
             pilot_evidence = {
+                "preload_profile_source": pilot_profile.source if pilot_profile else None,
                 "pilot_site_sha256": hashlib.sha256(source_bytes).hexdigest(),
                 "pilot_slot": args.output.name,
                 "disturbance_plan": site["disturbance_plan"],
@@ -556,15 +556,19 @@ def main():
 
     def execute():
         try:
-            live.result = run(profile, live=live, adaptive_estimator=local_slope)
+            preload = PilotPreload(pilot_profile, profile.safety.max_dt_s) if pilot_profile else None
+            live.result = run(profile, live=live, adaptive_estimator=local_slope, pilot_preload=preload)
         except Exception as error:
             live.error = error
 
     worker = threading.Thread(target=execute, name="cerebellum-supervisor")
+    supervisor_start_ns = time.perf_counter_ns()
     worker.start()
     operator_error = None
     try:
-        if args.mock:
+        if args.mock and pilot_profile is not None:
+            pilot_takeover(live, args.method, pilot_profile)
+        elif args.mock:
             exercise_mock(live, args.method)
         else:
             console(live, worker, args.method, pilot_profile)
@@ -588,6 +592,11 @@ def main():
             "error": None if live.error is None else repr(live.error),
             "operator_error": operator_error,
             "shutdown": live.shutdown,
+            **(
+                {"supervisor_start_ns": supervisor_start_ns, "preload_waits": live.preload_waits}
+                if pilot_profile
+                else {}
+            ),
         },
     )
     if (profile.trace_root / "manifest.json").is_file():

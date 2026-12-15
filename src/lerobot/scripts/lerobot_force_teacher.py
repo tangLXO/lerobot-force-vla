@@ -557,7 +557,7 @@ def _publish_leader(config, worker, service, previous):
     return key
 
 
-def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None) -> dict:
+def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pilot_preload=None) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
     contact_probe = getattr(live, "contact_probe", None)
@@ -691,6 +691,10 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None) ->
                 if config.rl.adaptive_settings is not None else RLSession(config)
             )
             runtime.rl_control = rl_session.start(lambda: live is not None and live.stop.is_set())
+            if pilot_preload is not None:
+                if not rl_session.frozen or not rl_session.config.stage10:
+                    raise ValueError("Pilot preload requires a frozen Stage 10 session")
+                runtime.rl_control.pilot_preload = pilot_preload
             trace.metadata["rl_config"] = rl_session.config.document()
             trace.metadata["rl_checkpoint"] = {
                 "bc": None if rl_session.bc is None else rl_session.bc.version,

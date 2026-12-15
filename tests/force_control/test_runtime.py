@@ -165,6 +165,28 @@ def test_cached_soft_overrun_streak_resets_and_third_does_not_commit(cached_benc
     assert len(commits) == before and runtime.last_sent == previous
 
 
+@pytest.mark.parametrize("fault", ["stop", "local_deadline"])
+def test_receipt_during_stop_or_after_local_deadline_cannot_commit(bench, monkeypatch, fault):
+    track(bench)
+    runtime, device, *_ = bench
+    previous = runtime.last_sent
+    original = device.send_gripper_position
+
+    def interrupted(*args, **kwargs):
+        receipt = original(*args, **kwargs)
+        if fault == "stop":
+            runtime.request_stop()
+            return receipt
+        (result,) = receipt.results
+        return replace(receipt, results=(replace(result, write_deadline_ns=result.write_completed_ns),))
+
+    monkeypatch.setattr(device, "send_gripper_position", interrupted)
+    row = step(bench, 0.65, 0.65)
+    assert row["phase"] == "FAULT" and row["send_status"] == "submitted"
+    assert not row["label_valid"] and row["u_label_deg_s"] is None
+    assert runtime.last_sent == previous
+
+
 def test_cached_hard_overrun_keeps_actual_write_without_advancing_controller(cached_bench, monkeypatch):
     track(cached_bench)
     runtime, device, _, _, clock = cached_bench
@@ -582,11 +604,13 @@ def test_endpoint_wire_rounding_is_the_next_tick_reference_without_rewriting_acc
     original_send, original_commit = device.send_gripper_position, runtime.controller.commit
     commits = []
 
-    def wire_send(position, *, feedback_snapshot):
+    def wire_send(position, *, feedback_snapshot, deadline_ns):
         encoded = encode_position(
             7, position, feedback_snapshot.get("gripper").position_deg, configured, (12.5, 30, 10)
         )
-        receipt = original_send(encoded.wire_position_deg, feedback_snapshot=feedback_snapshot)
+        receipt = original_send(
+            encoded.wire_position_deg, feedback_snapshot=feedback_snapshot, deadline_ns=deadline_ns
+        )
         result = replace(receipt.get("gripper"), candidate_deg=position, clipped_deg=encoded.clipped_deg)
         return replace(receipt, results=(result,))
 

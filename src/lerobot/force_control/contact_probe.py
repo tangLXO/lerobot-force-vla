@@ -116,6 +116,76 @@ class ContactProbeProfile:
             raise ValueError("Probe force ceilings must fit under existing per-finger protection")
 
 
+class PilotPreload:
+    """Track consecutive completed Owner ticks, independent of display refreshes."""
+
+    def __init__(self, profile: ContactProbeProfile, max_gap_s: float):
+        """Use the registered dwell and the Owner's existing maximum control interval."""
+        self.profile = profile
+        self.max_gap_ns = round(max_gap_s * 1e9)
+        self.settle_ns = round(profile.settle_ms * NS_PER_MS)
+        self.margin = min(profile.match_max_span[k] for k in ("left_N", "right_N")) / 3
+        self.reset()
+
+    def reset(self):
+        """Discard prior contact evidence on reset or a change of control stage."""
+        self.last = self.since_ns = None
+
+    def _in_band(self, row, reference):
+        angle = row.get("q_measured_deg")
+        if not row.get("force_valid") or not row.get("feedback_valid") or angle is None or reference is None:
+            return False
+        sign = row["close_sign"]
+        measured = {
+            "left_N": row["force_left_N"],
+            "right_N": row["force_right_N"],
+            "measured_close_deg": sign * angle,
+            "lead_deg": sign * (reference - angle),
+        }
+        return abs(row["force_mean_N"] - self.profile.preload_N) <= self.margin and all(
+            self.profile.start_limits[k][0] <= v <= self.profile.start_limits[k][1]
+            for k, v in measured.items()
+        )
+
+    def _next(self, row):
+        if self.last is None:
+            return False
+        epoch, tick, at = self.last
+        return (
+            row["epoch"] == epoch
+            and row["tick_id"] == tick + 1
+            and 0 < row["decision_anchor_ns"] - at <= self.max_gap_ns
+        )
+
+    def observe(self, row):
+        """Return the start of this uninterrupted span, or None outside it."""
+        identity = row.get("epoch"), row.get("tick_id"), row.get("decision_anchor_ns")
+        if (
+            not all(type(v) is int for v in identity)
+            or row.get("phase") != "FORCE_TRACK"
+            or row.get("contact_alignment_pending")
+            or row.get("send_status") != "submitted"
+            or row.get("clip_flags")
+            or row.get("safety_override")
+            or not self._in_band(row, row.get("q_sent_deg"))
+        ):
+            self.reset()
+        elif identity != self.last:
+            if not self._next(row):
+                self.since_ns = row["decision_anchor_ns"]
+            self.last = identity
+        return self.since_ns
+
+    def permits(self, row):
+        """Recheck the next measurement against the last submitted reference before switching."""
+        return (
+            row is not None
+            and self._next(row)
+            and self.last[2] - self.since_ns >= self.settle_ns
+            and self._in_band(row, row.get("q_prev_sent_deg"))
+        )
+
+
 @dataclass(frozen=True)
 class ProbeRequest:
     """One absolute reference plan preregistered on the host monotonic clock."""

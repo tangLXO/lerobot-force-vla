@@ -166,6 +166,7 @@ class OnlineControl:
         self.disturbance_active = False
         self.last_decision_ns = None
         self.decision_period_s = None
+        self.pilot_preload = None
 
     def observe_raw(self, sample):
         """Consume one native sample from the Owner's peak-check subscription."""
@@ -179,6 +180,8 @@ class OnlineControl:
 
     def reset_reference(self, now, reason):
         """Drop rollout state at a physical reference reset."""
+        if self.pilot_preload is not None:
+            self.pilot_preload.reset()
         self.builder.reset(now, reason)
         self.raw.clear()
         self.target = self.reward_target = self.contact_since = self.loss_since = None
@@ -210,11 +213,16 @@ class OnlineControl:
             raise RuntimeError("rl_decision_period_out_of_budget")
         return min(inputs.dt_control_s, NOMINAL_PERIOD_S)
 
-    def request(self, command):
+    def request(self, command, *, row=None):
         """Reject inadmissible requests without altering the current motion source."""
         self.request_error = None
         if command not in COMMANDS:
             self.request_error = "Unknown RL action"
+        elif self.pilot_preload is not None and (
+            command in {"bc", "deploy"}
+            or (command in EVAL | {"shadow", "shadow_bc"} and not self.pilot_preload.permits(row))
+        ):
+            self.request_error = "Pilot requires uninterrupted measured preload before takeover"
         elif self.config.stage10 and command in EVAL and not self.settings.frozen_only:
             self.request_error = "Start a separate frozen session and a fresh grasp for evaluation"
         elif self.settings.frozen_only and command in {"train", "enable_actor", "pause"}:
@@ -286,6 +294,8 @@ class OnlineControl:
                 self.disturbance_active = not self.disturbance_active
         else:
             self.eval_resume = False
+            if self.pilot_preload is not None:
+                self.pilot_preload.reset()
             if command in EVAL:
                 self._start_eval(command)
             elif command == "finish" or command == "pause" and self.config.stage10:
@@ -486,6 +496,8 @@ class OnlineControl:
             )
         except ValueError as exc:
             row["rl_input_error"] = str(exc)
+            if self.pilot_preload is not None and self.stage == "shadow":
+                self.shadow_verified.discard(self.shadow_policy.version)
             if aligned and self._policy() is not None:
                 raise RuntimeError(f"rl_input_invalid: {exc}") from exc
             return proposal
@@ -833,4 +845,9 @@ class OnlineControl:
             "frozen_only": self.settings.frozen_only,
             "reward_version": self.config.reward.version,
         }
+        if self.pilot_preload is not None:
+            if self.stage == "ip" or (self.stage == "shadow" and row["rl"]["shadow_verified"]):
+                row["rl"]["preload_since_ns"] = self.pilot_preload.observe(row)
+            else:
+                self.pilot_preload.reset()
         return outgoing

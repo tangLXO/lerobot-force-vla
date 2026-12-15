@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from .sensor_stream import SensorRecorderError, _process_is_alive
@@ -51,6 +52,12 @@ def file_stamp(path: Path):
     return stat.st_size, stat.st_mtime_ns
 
 
+def matches_episode_uid(batch, uid: str) -> bool:
+    """Require every row to have the expected episode identity, including nullable columns."""
+    matches = pc.equal(batch.column("episode_uid"), uid)
+    return not batch.num_rows or pc.all(matches, skip_nulls=False).as_py() is True
+
+
 def verify_sidecar(path: Path, record: dict, uid: str, *, full: bool, frame_count: int):
     before = file_stamp(path)
     if before[0] != record["size"]:
@@ -67,7 +74,7 @@ def verify_sidecar(path: Path, record: dict, uid: str, *, full: bool, frame_coun
             if full:
                 count = 0
                 for batch in parquet.iter_batches(batch_size=4096):
-                    if any(value != uid for value in batch.column("episode_uid").to_pylist()):
+                    if not matches_episode_uid(batch, uid):
                         raise SensorTransactionError(f"Sensor artifact UID mismatch: {path}.")
                     if "frame_index" in batch.schema.names and batch.column(
                         "frame_index"

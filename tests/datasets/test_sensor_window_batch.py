@@ -117,10 +117,30 @@ def test_batch_matches_single_with_duplicates_out_of_order_and_cross_episode(
     assert wrapper.reader._row_group_cache.decoded_bytes <= int(cache_mb * 1024 * 1024)
 
 
-def test_batch_decodes_row_group_union_once_even_without_cache(tmp_path, monkeypatch):
-    create_episode(tmp_path)
-    reader = SensorStreamReader(tmp_path, cache_mb=0)
-    uid = reader._resolve_episode_uid(None, 0)
+def test_batch_reuses_episode_checks_across_frames(recorded_dataset, monkeypatch):
+    wrapper = wrap(recorded_dataset)
+    check = wrapper.reader._check_episode_state
+    checked = []
+
+    def record(uid):
+        checked.append(uid)
+        check(uid)
+
+    monkeypatch.setattr(wrapper.reader, "_check_episode_state", record)
+    wrapper[0]
+    single = checked.copy()
+    checked.clear()
+    wrapper.__getitems__([3, 0, 1, 2, 0])
+    assert checked == single and checked
+
+
+@pytest.mark.parametrize(
+    ("rate", "expected"),
+    [(10, [[10], [0], [10]]), (None, [[10, 11], [0, 1], [10, 11]])],
+)
+def test_batch_decodes_row_group_union_once_even_without_cache(tmp_path, monkeypatch, rate, expected):
+    uid = create_episode(tmp_path)
+    reader = SensorStreamReader(tmp_path, cache_mb=0, instance="gripper_force", episode_uid=uid)
     original = pq.ParquetFile
     groups = []
 
@@ -131,11 +151,13 @@ def test_batch_decodes_row_group_union_once_even_without_cache(tmp_path, monkeyp
 
     monkeypatch.setattr(pq, "ParquetFile", Spy)
     # Nonadjacent ranges must not decode groups lying between them.
-    windows = reader._dense_windows(
-        [350_000_000, 950_000_000, 350_000_000], 100, 10, 60, "gripper_force", uid
-    )
+    assert reader.get_windows([], 100, rate) == []
+    windows = reader.get_windows([350_000_000, 950_000_000, 350_000_000], 100, rate, 60)
     assert groups == [0, 5]
-    assert [window.sequence.tolist() for window in windows] == [[10], [0], [10]]
+    assert [window.sequence.tolist() for window in windows] == expected
+    for key, column in windows[0].as_dict().items():
+        assert not np.shares_memory(column, windows[2].as_dict()[key])
+    assert not np.shares_memory(windows[0].target_timestamp_ns, windows[0].source_timestamp_ns)
     assert reader._row_group_cache.decoded_bytes == 0
 
 

@@ -14,6 +14,7 @@ from test_sensor_stream import FakeDataset, FakeSensor, capture, initialize_main
 from lerobot.configs.default import SensorWindowConfig
 from lerobot.datasets.sensor_stream import SensorDatasetWriterLock, SensorRecorderError, SensorStreamRecorder
 from lerobot.datasets.sensor_transaction import JOURNAL_VERSION, SensorTransactionError, sha256_file
+from lerobot.datasets.sensor_verification import matches_episode_uid
 from lerobot.datasets.sensor_window import SensorStreamReader, SensorWindowDataset
 
 
@@ -75,11 +76,17 @@ def test_read_operations_preserve_tree_mtime_count_and_journals(tmp_path, verify
     )
     before = tree(tmp_path)
     reader = SensorStreamReader(tmp_path, instance="gripper_force", episode_index=0, verify=verify)
-    reader.read_raw()
+    rows = reader.read_raw()
+    selected = reader.read_raw_references([10, 0, 10, 999])
+    assert set(selected) == {0, 10}
+    for index, row in selected.items():
+        assert row == {key: rows[index][key] for key in row}
+    assert reader.read_raw_references([]) == {}
     reader.read_sync()
     reader.frame_anchor(0, 0)
     result = reader.get_window(350_000_000, 100, 10, 60)
     assert result.sequence.tolist() == [10]
+    assert reader.get_windows([350_000_000], 100)[0].sequence.tolist() == [10, 11]
     assert reader.episode_uid == uid
     assert tree(tmp_path) == before
 
@@ -143,9 +150,11 @@ def test_each_read_entry_refuses_a_new_live_writer(tmp_path):
         before = tree(tmp_path)
         for operation in (
             reader.read_raw,
+            lambda: reader.read_raw_references([0]),
             reader.read_sync,
             lambda: reader.frame_anchor(0, 0),
             lambda: reader.get_window(350_000_000, 100, 10, 60),
+            lambda: reader.get_windows([350_000_000], 100),
         ):
             with pytest.raises(SensorRecorderError, match="live writer"):
                 operation()
@@ -246,7 +255,38 @@ def test_sequence_boundary_is_always_applied(tmp_path):
     before = tree(tmp_path)
     reader = SensorStreamReader(tmp_path, instance="gripper_force", episode_index=0)
     assert reader.get_window(350_000_000, 100, 10, 60).sequence.tolist() == [11]
+    assert reader.get_window(350_000_000, 100).sequence.tolist() == [11]
     assert tree(tmp_path) == before
+
+
+@pytest.mark.parametrize("uids", [[], ["episode"], ["episode", "other"], ["episode", None], [None]])
+def test_batch_uid_check_requires_every_row_to_match(uids):
+    batch = pa.record_batch({"episode_uid": pa.array(uids, type=pa.string())})
+    assert matches_episode_uid(batch, "episode") == all(value == "episode" for value in uids)
+
+
+def test_reference_lookup_projects_audit_columns_and_keeps_cancellation(tmp_path, monkeypatch):
+    create_episode(tmp_path)
+    reader = SensorStreamReader(tmp_path, instance="gripper_force", episode_index=0, verify="full")
+    original = pq.ParquetFile
+    calls = []
+
+    class Spy(original):
+        def iter_batches(self, *args, **kwargs):
+            calls.append(kwargs)
+            yield from super().iter_batches(*args, **kwargs)
+
+    monkeypatch.setattr(pq, "ParquetFile", Spy)
+    selected = reader.read_raw_references([2])
+    fields = {"episode_uid", "sequence", "timestamp_ns", "arrival_timestamp_ns", "is_valid", "values"}
+    assert set(selected[2]) == set(calls[0]["columns"]) == fields
+    assert calls[0]["batch_size"] == 4096
+
+    def cancel():
+        raise InterruptedError("cancelled")
+
+    with pytest.raises(InterruptedError, match="cancelled"):
+        reader.read_raw_references([2], check_cancel=cancel)
 
 
 def test_missing_sequence_boundary_is_rejected(tmp_path):
@@ -293,6 +333,8 @@ def test_existing_reader_rejects_changed_file_instead_of_serving_cached_anchor(t
     os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns + 1_000_000))
     with pytest.raises(SensorTransactionError, match="changed since"):
         reader.frame_anchor(0, 0)
+    with pytest.raises(SensorTransactionError, match="changed since"):
+        reader.read_raw_references([0], instance="gripper_force", episode_index=0)
 
 
 @pytest.mark.parametrize("verify", ["fast", "full"])

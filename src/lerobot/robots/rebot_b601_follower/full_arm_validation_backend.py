@@ -6,7 +6,13 @@ import os
 import time
 from dataclasses import asdict, replace
 
-from lerobot.force_control.hardware_types import JointFeedback, JointSendResult, JointSnapshot, SendReceipt
+from lerobot.force_control.hardware_types import (
+    JointFeedback,
+    JointSendResult,
+    JointSnapshot,
+    SendReceipt,
+    SubmissionExpiredError,
+)
 
 from .calibration_reader import _CalibrationReader
 from .control_protocol import (
@@ -382,25 +388,14 @@ class FullArmValidationSession:
         if not evidence["complete"]:
             raise RuntimeError("Full-arm validation startup I/O audit is incomplete")
 
-    def command_write_entered(self, packet):
-        """Distinguish pre-write guard refusal from a native write with unknown outcome."""
+    def pending_write(self, packet):
+        """Bind the write to its pending response before the final deadline check."""
         pending = (
             self.pending_response if self.pending_parameter_write is None else self.pending_parameter_write
         )
         if pending is None or pending["packet_hex"] != packet.hex():
             raise RuntimeError("Full-arm validation command response ownership is ambiguous")
-        pending["submission"] = "entered_unknown"
-        pending["write_entered_ns"] = time.perf_counter_ns()
-
-    def command_write_submitted(self, packet):
-        """Pin a full host submission even if the subsequent deadline check fails."""
-        pending = (
-            self.pending_response if self.pending_parameter_write is None else self.pending_parameter_write
-        )
-        if pending is None or pending["packet_hex"] != packet.hex():
-            raise RuntimeError("Full-arm validation submitted command differs from its pending owner")
-        pending["submission"] = "complete"
-        pending["write_completed_ns"] = time.perf_counter_ns()
+        return pending
 
     def uses_reference_envelope(self, name: str) -> bool:
         """Keep operator gripper travel in its own working/calibrated bounds.
@@ -434,7 +429,7 @@ class FullArmValidationSession:
             maximum_deg=min(profile.maximum_deg, reference + self.configuration.reference_envelope_deg),
         )
 
-    def exchange(self, stage, name, packet, expected_status, deadline_ns):
+    def exchange(self, stage, name, packet, expected_status, deadline_ns, *, command=None):
         """Submit only a staged packet and consume exactly its addressed feedback."""
         self.device._prepare_query(deadline_ns)
         self.wait_guard()
@@ -447,13 +442,15 @@ class FullArmValidationSession:
             "hardware_ack": "unknown",
         }
         self.allowed_packet = packet
-        self.pending_response = {
-            "name": name,
-            "packet_hex": packet.hex(),
-            "expected_status": expected_status,
-            "submission": "planned",
-            "session_signature": self.device._rx_session_signature(),
-        }
+        # Keep the caller's write evidence even when a guard fails after the reply was consumed.
+        self.pending_response = {} if command is None else command
+        self.pending_response.update(
+            name=name,
+            packet_hex=packet.hex(),
+            expected_status=expected_status,
+            submission="planned",
+            session_signature=self.device._rx_session_signature(),
+        )
         try:
             self.device._write_once(
                 packet, min(deadline_ns, item["send_start_ns"] + int(self.device.config.send_budget_s * 1e9))
@@ -461,6 +458,7 @@ class FullArmValidationSession:
             self.pending_response["submission"] = "complete"
             item["write_entered_ns"] = self.pending_response["write_entered_ns"]
             item["write_completed_ns"] = self.pending_response["write_completed_ns"]
+            item["write_deadline_ns"] = self.pending_response["write_deadline_ns"]
             item["status"] = "submitted"
             self.last_command_ns[name] = time.perf_counter_ns()
         except BaseException:
@@ -754,16 +752,18 @@ class FullArmValidationSession:
         finally:
             self.starting = False
 
-    def send(self, goals, snapshot, *, deadline_ns=None):
-        """Preserve seven sequential receipts and clipped wire targets behind the bounded capability."""
+    def _prepare_frame(self, goals, snapshot, deadline_ns):
+        """Isolate validation and pending RX from any new position write."""
+        self.device._require_motion()
         if not self.ready or not self.device._motion_session:
             raise RuntimeError("Full-arm validation has not completed explicit startup")
         if set(goals) != set(JOINT_NAMES) or len(goals) != 7:
             raise ValueError("Full-arm validation requires a complete seven-joint target frame")
         if snapshot is not self.device._latest_snapshot or not snapshot.is_valid:
             raise ValueError("Full-arm validation requires this owner's latest complete snapshot")
-        self.wait_guard()
         now = time.perf_counter_ns()
+        if deadline_ns is not None and now >= deadline_ns:
+            raise SubmissionExpiredError("Full-arm deadline expired before encoding")
         encoded = {}
         for name in JOINT_NAMES:
             feedback = snapshot.get(name)
@@ -777,26 +777,37 @@ class FullArmValidationSession:
                 self.device._mapping_values(name),
             )
         started = time.perf_counter_ns()
-        deadline = (
-            (started + int(self.device.config.send_budget_s * 1e9)) if deadline_ns is None else deadline_ns
+        feedback_deadline = min(row.receive_timestamp_ns for row in snapshot.joints) + int(
+            self.pinned_control.feedback_max_age_s * 1e9
         )
         if self.device.config.command_feedback_mode == "cached":
             if type(deadline_ns) is not int:
                 raise ValueError("Cached control requires the tick's absolute deadline_ns")
-            deadline = min(
-                deadline,
-                min(row.receive_timestamp_ns for row in snapshot.joints)
-                + int(self.pinned_control.feedback_max_age_s * 1e9),
-            )
+            deadline = min(deadline_ns, feedback_deadline)
             self.control_snapshot, self.control_deadline_ns = snapshot, deadline
+        else:
+            deadline = min(started + int(self.device.config.send_budget_s * 1e9), feedback_deadline)
+            if deadline_ns is not None:
+                deadline = min(deadline, deadline_ns)
         pipelined = self.device.config.command_feedback_mode in ("pipelined", "cached")
         if pipelined:
             self.pipeline.begin(started, deadline)
+        return encoded, started, deadline, pipelined
+
+    def send(self, goals, snapshot, *, deadline_ns=None):
+        """Preserve seven sequential receipts and clipped wire targets behind the bounded capability."""
+        try:
+            encoded, started, deadline, pipelined = self._prepare_frame(goals, snapshot, deadline_ns)
+        except (TimeoutError, RuntimeError) as exc:
+            if deadline_ns is not None and time.perf_counter_ns() >= deadline_ns:
+                raise SubmissionExpiredError(f"Full-arm deadline expired before submission: {exc}") from exc
+            raise
         results, failure = [], None
         exchanges = []
         for name in JOINT_NAMES:
             target = encoded[name]
             begin = end = None
+            command = {}
             status = "not_attempted" if failure is not None else "unknown"
             error = "prior_submission_failed" if failure is not None else None
             if failure is None:
@@ -809,6 +820,7 @@ class FullArmValidationSession:
                     begin = time.perf_counter_ns()
                     if pipelined:
                         self.pipeline.submit(name, target.packet)
+                        command = self.pipeline.cycle["commands"][name]
                     else:
                         exchanges.append(
                             self.exchange(
@@ -817,6 +829,7 @@ class FullArmValidationSession:
                                 target.packet,
                                 1,
                                 deadline,
+                                command=command,
                             )
                         )
                     status = "success"
@@ -827,6 +840,8 @@ class FullArmValidationSession:
                         status = {"complete": "success", "entered_unknown": "unknown"}.get(
                             command.get("submission"), "not_attempted"
                         )
+                    elif "write_entered_ns" not in command:
+                        status = "not_attempted"
                 finally:
                     end = time.perf_counter_ns()
             results.append(
@@ -839,6 +854,9 @@ class FullArmValidationSession:
                     begin,
                     end,
                     error=error,
+                    write_entered_ns=command.get("write_entered_ns"),
+                    write_completed_ns=command.get("write_completed_ns"),
+                    write_deadline_ns=command.get("write_deadline_ns", deadline),
                 )
             )
         receipt = SendReceipt(tuple(results), started, time.perf_counter_ns())
