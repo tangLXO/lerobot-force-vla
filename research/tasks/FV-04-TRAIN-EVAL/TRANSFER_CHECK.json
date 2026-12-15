@@ -1,0 +1,736 @@
+{
+  "code": "345806f3ef6c2f7c596b3466946a5684f17df5ca",
+  "spec": {
+    "mode": "followup",
+    "settings": {
+      "ticks": 150,
+      "pulse_start_s": 1.8,
+      "pulse_end_s": 2.25,
+      "surface_displacement_deg": 0.45,
+      "initial_force_n": 0.22,
+      "lower_angle_deg": -270.0,
+      "upper_angle_deg": 0.0,
+      "max_increment_deg": 60.0,
+      "finger_limit_n": 14.709975,
+      "band_n": 0.25,
+      "sustain_ticks": 10
+    },
+    "cases": 864,
+    "cases_sha256": "874d6243d62d497ec19bc601795c03b2659a8704a5effba3ce6ff60881f910d7",
+    "controller_config": "95d6f93d1db58f710046ece4c5141b00f0f29c90190dc25369b2d0211fdae360",
+    "profiles": [
+      [
+        0.39,
+        0.11,
+        0.14,
+        0.58,
+        0.074,
+        4,
+        42,
+        0.008
+      ],
+      [
+        0.46,
+        0.08,
+        0.11,
+        0.76,
+        0.156,
+        5,
+        60,
+        0.012
+      ],
+      [
+        0.525,
+        0.18,
+        0.06,
+        0.43,
+        0.209,
+        4,
+        48,
+        0.006
+      ],
+      [
+        0.59,
+        0.24,
+        0.16,
+        0.48,
+        0.107,
+        7,
+        50,
+        0.004
+      ],
+      [
+        0.64,
+        0.12,
+        0.08,
+        0.82,
+        0.176,
+        6,
+        57,
+        0.009
+      ],
+      [
+        0.7,
+        0.05,
+        0.19,
+        0.85,
+        0.229,
+        4,
+        47,
+        0.018
+      ],
+      [
+        0.76,
+        0.21,
+        0.14,
+        0.32,
+        0.134,
+        7,
+        62,
+        0.012
+      ],
+      [
+        0.825,
+        0.17,
+        0.12,
+        0.52,
+        0.067,
+        4,
+        50,
+        0.014
+      ],
+      [
+        0.9,
+        0.13,
+        0.05,
+        0.63,
+        0.185,
+        6,
+        56,
+        0.009
+      ],
+      [
+        0.98,
+        0.22,
+        0.08,
+        0.41,
+        0.115,
+        3,
+        59,
+        0.005
+      ],
+      [
+        1.07,
+        0.08,
+        0.11,
+        0.74,
+        0.221,
+        8,
+        51,
+        0.008
+      ],
+      [
+        1.16,
+        0.19,
+        0.18,
+        0.57,
+        0.086,
+        6,
+        45,
+        0.015
+      ]
+    ],
+    "implementations": {
+      "examples/force_student/fv04_transfer_check.py": "7fb60242aea79186c8c16de53d0db8700cd85a9c938d706bb3fb30d31b3315fa",
+      "examples/force_student/fv04_fast.py": "7257c363cf0def8c166b31326d4ce0f6b84db2c8b2b24529376b0c33820b8d76",
+      "examples/force_student/fv04_fast_eval.py": "c4133fe9d9b3d52b91e68c9791f4399b23f6e7f8829029310ae807c853f3db32",
+      "examples/force_student/fv04_workspace.py": "d169048d3328bc6ec00862773fe4139ff67783b1872d80595c521cd5cc6a7fb0",
+      "examples/force_student/fv04_bench.py": "77b70dc0f297e472ac3c58ff96884920f82ecc230e1ede44ab01575be472c13f",
+      "examples/force_student/stage8_feedback_protocol.py": "79989c00b1905b49f3ae2904ec0a351310cca0aaab86e061c6621037c1e1ee9c",
+      "examples/force_student/stage8_feedback.py": "2116b4a881fb79ccf91db5cf580881341347e71fa88ee3144d18cace1ef7473c",
+      "examples/force_student/fv04_stress.py": "0db19e4cb093f484df7773d0e90bc29b7c251999c5e001af4d34033d766b2875",
+      "examples/force_student/fv04_evaluate.py": "03a789f057628af6cadbf50662b16858bfaf37f252c6d3ecd71eba425933eb31",
+      "examples/force_student/stage9a_benchmark.py": "4a3f58eb4bbead30ada41a6027c6800ef253d0e81edb93508450f4a41f04db0c",
+      "examples/force_student/stage7_contact.py": "bd96d81ef82fbcd6cb59756192750a691858a72c7079856275ac3f2db5dac7f3",
+      "src/lerobot/force_student/contact_simulation.py": "9ea7ded1f9e83899bf20026c45074614e503c19b325096e69c8a7a0e4dd9c8a3",
+      "src/lerobot/force_student/fv04.py": "9a16823ad359ed98c6be3a1a70601cbd88943e0a5d4b27c642d170fe3ec9d633",
+      "src/lerobot/force_student/multiscale_feedback.py": "a4f8e2555cd2e66a03ba4745485d75b56b121d174b08ebc3abfb95a5045e4511",
+      "src/lerobot/force_student/portable_feedback.py": "5df6c2827aabd2fb6cf620e932da12d5b72cb84f7f5a6c6a96bff7cfc85d3982",
+      "src/lerobot/force_student/model.py": "d9d7b24ec8a40571c3bb2563c2158af9bd8fff27f527864f09df0830d900b9d0"
+    },
+    "policies": [
+      {
+        "group": "classic",
+        "method": "original_A",
+        "seed": 0,
+        "sha256": "fb78dc1ad1ee077c91655d6e56eb124c0c70633092507420e60c0a82a0768a28",
+        "gains": [
+          2.5,
+          12.0
+        ]
+      },
+      {
+        "group": "classic",
+        "method": "original_B",
+        "seed": 0,
+        "sha256": "cbc61b4f38a24cbfdaed6dc59057b31814917fc5939d5d5d71ffb931d67e7eb6",
+        "gains": [
+          2.0,
+          25.0
+        ]
+      },
+      {
+        "group": "classic",
+        "method": "fixed",
+        "seed": 0,
+        "sha256": "474978011e0250b6eac4ec11c7d7772a774b798e9b5ab3f86fcec96b83a531a8",
+        "gains": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "group": "classic",
+        "method": "adaptive",
+        "seed": 0,
+        "sha256": "632e623808b50dc377e41994fb3655e22db777e3287e5718dde509d0b0616ef8",
+        "gains": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "group": "pilot",
+        "method": "MLP-Summary",
+        "seed": 42,
+        "sha256": "2b41e64b79bdcdff3b2d2b9d05ce4b88eb051c90797ca56afb5db94bf4442b1c",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Current",
+        "seed": 42,
+        "sha256": "3fbada09f5fa76cb85ff2468d232ca7dfa3af80b36d254ec028268b92e246dcc",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Current",
+        "seed": 43,
+        "sha256": "38b382ba118b372bd3e5d1bd270e27d4fd572593e0dbeaadedc9215ac3e8e254",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Current",
+        "seed": 44,
+        "sha256": "a88dd41c7409ac3fa24b2569a53f6a1d1b3ddf8553e9e6ff8e41f1256a66d6b4",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Current",
+        "seed": 45,
+        "sha256": "53ffddefc7aee9a0ef5630f5fd8d4796c5c279e06d5dfddcfaf2adc609c5ed01",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Current",
+        "seed": 46,
+        "sha256": "07b04f9fa0322dfa852f0668d8a8b27bc74cff02e28cee79d10cfeaa1e810859",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Summary",
+        "seed": 42,
+        "sha256": "1c83a740934861e29867a9b661061249e2a358358c774b321512a56407766575",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Summary",
+        "seed": 43,
+        "sha256": "8664540107e5d2ad244d75236a7a13f514a2f1e518e20ed3315c56a065b773a5",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Summary",
+        "seed": 44,
+        "sha256": "4536507c34a942db5d6bf57f1d71d23271c8c791cedb1126706977a6e9da5841",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Summary",
+        "seed": 45,
+        "sha256": "a3fcf0b9c9fc5314dce219818b0e6f8ef4dafe151ea8412fc36eeb12c69c01a6",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-Summary",
+        "seed": 46,
+        "sha256": "7ae57f42ab0aca967365d59c1396f207f0e11e8f4b6c69b6c23667e299025e91",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-History",
+        "seed": 42,
+        "sha256": "7c14541317f854c94e0d8887b6075991e7d16e7906bf7d30185244b4535f7b53",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-History",
+        "seed": 43,
+        "sha256": "1fafa835361e73f07d473489d54b6dde7548e4094f2042cd31730d6552a9a207",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-History",
+        "seed": 44,
+        "sha256": "56afbef25d3425bcb6add11de4f943e5e9d36be07604217aab1e3a0e25494a12",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-History",
+        "seed": 45,
+        "sha256": "11168865f64e22f623dcb9fbe4a96e853e7123569dd3e0936c56a15426262794",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "MLP-History",
+        "seed": 46,
+        "sha256": "cb3a56cd0d51e07ae869e9b3ab50a608ec1bc3b6ec15d1022d4b3258f1bbc3c0",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Late",
+        "seed": 42,
+        "sha256": "53795568d606e9e2b89256f0e341cd8cb3e74a5053b953b757abff474c983c02",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Late",
+        "seed": 43,
+        "sha256": "a1986a035caee957e56c3d3187cd4e0ee37e7e4c3c82bc7ef73d951e9fbb575c",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Late",
+        "seed": 44,
+        "sha256": "1899e84a283488075f3de2e463c730008413e401a13b43ebcce4dea298a603fb",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Late",
+        "seed": 45,
+        "sha256": "2dd5e8cd8a92b79fe54fc1bcb828665032b72404bc10ed9d9ed8aa78f4a14ff8",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Late",
+        "seed": 46,
+        "sha256": "ae3167210ed21b1ec9f4d20bc3697716848a2aea59c11f29bb3e57aa527e8205",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Early",
+        "seed": 42,
+        "sha256": "12947377e7b1cee8dfbb9d24c4c436b6030c5a14cb70ca53f26a480347b821e1",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Early",
+        "seed": 43,
+        "sha256": "46b45bedd502ffb821cb3989d0c23665bd123a6c06f779e181a2eef779d728a6",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Early",
+        "seed": 44,
+        "sha256": "e18f072e5376b9d895e3bcc4ff97bc9e24f4a9f50c17fd591ac0a364b932994a",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Early",
+        "seed": 45,
+        "sha256": "c4cb4b743a2313fc2db0de5a7e231e37b378fba7ed5bcf7938a2b8a9d527a854",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_fixed",
+        "method": "GRU-Early",
+        "seed": 46,
+        "sha256": "c978c32642dd94a79a934da325a31a4e782bb949e06f8ffe2571229789b1d1e3",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Current",
+        "seed": 42,
+        "sha256": "e1fff30bba3a8462449d754d127b9295221798c37b2afa001370314b7b65146f",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Current",
+        "seed": 43,
+        "sha256": "b6eaaec82b86513828eea3626a1318330fa39a707178f442b1e0324c51609b7f",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Current",
+        "seed": 44,
+        "sha256": "877e7b931250359cf982ee0f36a34221abf8e4b8943593a6baaa976863acf616",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Current",
+        "seed": 45,
+        "sha256": "491862f181375fbf732977b370a48e1b9a8006204c5b2c9c928cb3181c250038",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Current",
+        "seed": 46,
+        "sha256": "86d0b0d26ea404a07422eaa38a320934ea2c8eb203dd0423f09ba7d6cfccb3fd",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Summary",
+        "seed": 42,
+        "sha256": "2c48a7ca90fcafb409498c2d32d3d8d9bee6a1ef4d0c3bb6ba8aea1c88ecda8d",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Summary",
+        "seed": 43,
+        "sha256": "17c3fdb0c546c6253d1a69c698d6b714e08191e49b49053635f7ffda1453f881",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Summary",
+        "seed": 44,
+        "sha256": "ff11380008f0880da21feeb1a0b762dc17dc97f54717f3d341591e3dd946d65f",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Summary",
+        "seed": 45,
+        "sha256": "127e9491af3da6818f103f5cae03d3b080a7fb7a8159315258c8c5deb3346c25",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-Summary",
+        "seed": 46,
+        "sha256": "e3149e3b9e01d812b7e86ba955cfea0b80d745dbbcfa3418c5cf3009016487c9",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-History",
+        "seed": 42,
+        "sha256": "3f61f5eb9df6bc718b525c4c8212e203bc4b14bc21b953f7668c59159da098df",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-History",
+        "seed": 43,
+        "sha256": "4331d1271b1f7ecf559584257476d041548de2a985e593c6618b33fc63f0d90d",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-History",
+        "seed": 44,
+        "sha256": "04d233cdcb249394e66b9f572511ecfff3db8aac06c0a1bff621fda47ca0dbfc",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-History",
+        "seed": 45,
+        "sha256": "414690bae56b5e15cd344787e147c2b254d1150dbf764526fafaf5e41402cb4b",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "MLP-History",
+        "seed": 46,
+        "sha256": "ae34f06d783cc4f251eafe18c5ca6ff6014ffdb3ca6ca9c51d77a2a0be2bf0e1",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Late",
+        "seed": 42,
+        "sha256": "9a3bbf51f516ce982a7fa87632d95046e2816661d1dfcce0704dde07414f22dd",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Late",
+        "seed": 43,
+        "sha256": "abcc661930a2998a689e5f6ea54a5ba45631e115ecd85f14cd907411983f0315",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Late",
+        "seed": 44,
+        "sha256": "4ae8ee41e51deb1bdddf583d5ddb11866f7970969d9ced38d0c1ed3f68e74743",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Late",
+        "seed": 45,
+        "sha256": "0f26f273bdb8aeb4e284bed3012093315024988825cb77ba6e2022c1166cf031",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Late",
+        "seed": 46,
+        "sha256": "3e7186e6e2c77647a86985a26698f917011fe5d10faaddecfc2712d578e7b9ef",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Early",
+        "seed": 42,
+        "sha256": "045984e99b442cf648055a7856e3b99f5e0bac909bad8c496d475d1751292bd2",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Early",
+        "seed": 43,
+        "sha256": "98310a430713c860c09a31e0e6c5af7b7c781b919980cdf3194946847242223e",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Early",
+        "seed": 44,
+        "sha256": "b15b995802647b1befd5d2733cc43c2e2a00d87ef8d809fdc4988159e5fd7cfb",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Early",
+        "seed": 45,
+        "sha256": "019b5eacdfcf8e869f437616451c14bce5e9feea0f392c9d81c43629a76b5176",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_adaptive",
+        "method": "GRU-Early",
+        "seed": 46,
+        "sha256": "b809143038457f1a8d9d976b4967840b5e350089b7b2a2064e44a80b3bca7738",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Current",
+        "seed": 42,
+        "sha256": "eb7aa023aa22f72847dbd0b9cb7463905f55757706bcdefb444162888c0d98e8",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Current",
+        "seed": 43,
+        "sha256": "652bf711afa4720c372092f3440fdb8455d00c89b0abf97aafe531695935c03f",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Current",
+        "seed": 44,
+        "sha256": "068e2eef26e28e5e2869bb1bdb5f3922d16f937d6c28246e09ff0092bc8a18ae",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Current",
+        "seed": 45,
+        "sha256": "b3b72032b17dd180cd6db442c3933a793c58fe28ffff920dc433f4fc41d6347c",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Current",
+        "seed": 46,
+        "sha256": "a3a22c31a3718155062947ff1084331a197079a0e62fae3257c4b177b8855820",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 42,
+        "sha256": "15e52611dd6aa8d5e80dcb0d3e45fd4ce39da1df28a7aaca6271c4fd49e7eee8",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 43,
+        "sha256": "263b9cfd3e358fe3a82b978286d08926c02e65850c4c30110e86ad863dba64c6",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 44,
+        "sha256": "2774106684e6bae5690cb7aaebfa5591875255a7ebb5ade597b001f905b3ac5e",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 45,
+        "sha256": "536ea197935e4460c3975c3813618a0856f05cd1f1c8a5d260e99c74a2c76457",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 46,
+        "sha256": "c77c6015cd266b3a7455c652012b2f9fa665f9550dad535c78721708f8ce3c74",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 42,
+        "sha256": "c94d52470c587ada0a1ff71a182daa9ad64dd0f9ae58c4e63c42e8cc54fd0e2f",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 43,
+        "sha256": "e122f5d0b5a9604b70386aeffa55219e3aa770f2a140a48bd854ea2fec76e160",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 44,
+        "sha256": "ac556b4a45e14b4106fa5ad1f0a64d3d1b6b08288d0e1d68d6dfca25449ab14b",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 45,
+        "sha256": "fa2b83e7c1dca99e5b159183c32e4e58d59d57200e0ee971085f3024bf07bd90",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 46,
+        "sha256": "fbd292405daf9c5dc5d11ab846257ab4f32984c06af782666a76aba9181c54aa",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Late",
+        "seed": 42,
+        "sha256": "44f977c7e8efa93cfc1b99e6b1a13efef34ab0164b7d9ca2dbe42148430bc427",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Late",
+        "seed": 43,
+        "sha256": "62cd36085a3211cfde20220eed207958ce6b291841d39a99bf311462b8bca0c0",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Late",
+        "seed": 44,
+        "sha256": "2a146622de1fee13f6a3b5df6a4056fe124c195f3552758e081aaf2713e80486",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Late",
+        "seed": 45,
+        "sha256": "b0161727be3789b8218118ab92e777bd861263d3c5aed81b8bdb68680882bf91",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Late",
+        "seed": 46,
+        "sha256": "6282e443c22ad3b09d00b0b46f8fc39307574efbd7c9b99cb4c7d0e3546a613d",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Early",
+        "seed": 42,
+        "sha256": "015b74e9e3929e40abba1ebbaedf2aabd5b7196d566196015a43a3d76acaede4",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Early",
+        "seed": 43,
+        "sha256": "ccd9df85e4dd0e0bcfef69a258931d6d46a0a0e1e2bdbb23fd21c3fc9f4d8b55",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Early",
+        "seed": 44,
+        "sha256": "80719a4a31d20a86d393df682888b97a9caf85ac1cc0b0917864d618ea6fbfdf",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Early",
+        "seed": 45,
+        "sha256": "668f40826ad96d67dda550287249e559c98c2d688ad7c34280af518d931bb4f0",
+        "gains": null
+      },
+      {
+        "group": "aligned/open_b",
+        "method": "GRU-Early",
+        "seed": 46,
+        "sha256": "0257a44eff85e1df3a0c4cd6dfe7472af796652f0ce498c21876d40f2af46358",
+        "gains": null
+      }
+    ]
+  }
+}
