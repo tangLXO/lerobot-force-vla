@@ -56,6 +56,8 @@ def situations(indices):
 class OneShot:
     def __init__(self, n):
         self.tick = 0
+        self.prefix_gap_deg = 0.0
+        self.shared_indices = np.repeat(np.arange(n) * len(VARIANTS), len(VARIANTS))
         self.rule = np.tile([v[0] for v in VARIANTS], n)
         self.step = np.tile([v[1] for v in VARIANTS], n)
         self.when = np.full(len(self.rule), -1)
@@ -69,6 +71,15 @@ class OneShot:
     def wrap(self, policy):
         def decide(obs):
             normal = policy(obs).astype(float)
+            # Each group represents one run up to the intervention. Use exactly one proposal
+            # for this prefix, even when vector kernels round identical inputs differently.
+            # Every branch recomputes its OWN feedback immediately after the intervention.
+            shared = self.when < 0
+            source = self.shared_indices[shared]
+            gap = float(abs(normal[shared] - normal[source]).max())
+            self.prefix_gap_deg = max(self.prefix_gap_deg, gap)
+            check(gap <= 1e-6, f"unmatched pre-intervention proposals {gap} at tick {self.tick}")
+            normal[shared] = normal[source]
             f = obs.force_now.astype(float).mean(1)
             d = f - self.previous if self.previous is not None else np.zeros_like(f)
             prior = f - d
@@ -128,7 +139,12 @@ def compare(items, m, seed):
     reached &= (tape["valid"].sum(1) > j + 1) | ((j == 1199) & a.complete.to_numpy())
     end = np.where(tick < 0, 1200, j + 1)
     before = np.arange(1200) < end[:, None]
-    check(np.array_equal(tape["raw"][before], tape["raw"][base][before]), "state prefix")
+    mismatch = (tape["raw"] != tape["raw"][base]).any(2) & before
+    if mismatch.any():
+        i, j = np.argwhere(mismatch)[0]
+        raise ValueError(
+            f"state prefix {m} {seed} {c[i]} {i} sample {j}: {tape['raw'][i, j]} vs {tape['raw'][base[i], j]}"
+        )
     earlier = np.arange(150)[:, None] < np.where(tick < 0, 150, tick)
     for name in ("proposed", "delta"):
         check(np.array_equal(tape[name][earlier], tape[name][:, base][earlier]), "action prefix")
@@ -198,6 +214,7 @@ def compare(items, m, seed):
     for name in ("tick", "reached"):
         z = details[name].to_numpy().reshape(-1, n)[:, 1:]
         check(np.array_equal(z[:, ::2], z[:, 1::2]), "missing counterfactual pair")
+    details.attrs["prefix_gap_deg"] = intervention.prefix_gap_deg
     return details
 
 
@@ -221,17 +238,35 @@ def work(task):
         "sha256": sim_sha(file),
         "rows": len(df),
         "reached": int(df.reached.sum()),
+        "max_duplicate_proposal_gap_deg": df.attrs["prefix_gap_deg"],
         "seconds": time.perf_counter() - start,
     }
     save_json(meta, r)
     return r
 
 
-def main(out, jobs, resume):
+def main(out, jobs, resume, continue_prefix):
     start = time.perf_counter()
     protocol = out / "protocol.json"
-    if resume:
-        check(read(protocol)["code"] == revision(), "changed branch protocol")
+    continuation = out / "continuation.json"
+    if continue_prefix:
+        prev = read(protocol)
+        check(
+            prev["code"] == "9471a4992dc32673270a3a29e36ab298dfff696d"
+            and not continuation.exists()
+            and prev["variants"] == [list(v) for v in VARIANTS]
+            and prev["arms"] == [list(v) for v in ARMS_CF],
+            "unexpected starting point",
+        )
+        verified = sorted(p.name for p in out.glob("q*.json"))
+        save_json(
+            continuation, {"code": revision(), "original": prev["code"], "verified_prefix_files": verified}
+        )
+    elif resume:
+        check(
+            read(continuation if continuation.exists() else protocol)["code"] == revision(),
+            "changed branch protocol",
+        )
     else:
         out.mkdir(parents=True, exist_ok=False)
         save_json(
@@ -250,6 +285,7 @@ def main(out, jobs, resume):
         {
             "code": read(protocol)["code"],
             "records": records,
+            "continuation": read(continuation) if continuation.exists() else None,
             "seconds": time.perf_counter() - start,
             "protocol": sim_sha(protocol),
         },
@@ -261,4 +297,5 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--jobs", type=int, default=8)
     cli.add_argument("--resume", action="store_true")
+    cli.add_argument("--continue-prefix", action="store_true")
     main(**vars(cli.parse_args()))

@@ -93,7 +93,7 @@ def totals(z, extra):
             g[COUNTS].sum(),
             g[DIFF].sum(),
             g.contact.nunique().rename("profiles"),
-            g.at_ms.median().rename("at_ms"),
+            z[z.reached].groupby(keys, observed=True).at_ms.median().rename("at_ms"),
         ],
         axis=1,
     )
@@ -104,6 +104,63 @@ def totals(z, extra):
     t[DIFF] = t[DIFF].div(t.reached.replace(0, np.nan), axis=0)
     t["ms_per_hit"] = t.d_band * 3000
     return t.reset_index()
+
+
+def targeted(z):
+    """Resample the 24 independent contact clusters for the conditional, reached-state contrasts."""
+    masks = {
+        "all": z.reached,
+        "both_complete": z.reached & z.complete & z.b_complete,
+        "first_mid": z.rule.eq("first") & z.error.gt(0.25) & z.error.le(1.5),
+        "first_large": z.rule.eq("first") & z.error.gt(1.5),
+        "approach_le4": z.rule.eq("approach") & z.lead.le(4),
+        "approach_gt4": z.rule.eq("approach") & z.lead.gt(4),
+        "held_high_small_lead": z.rule.eq("held_high") & z.lead.gt(0) & z.lead.le(1.5),
+        "rebound_large_lead": z.rule.eq("held_rebound") & z.lead.gt(4),
+        "rebound_small_lead": z.rule.eq("held_rebound") & z.lead.le(1.5),
+        "fall_nonpositive": z.rule.eq("fall") & z.lead.le(0),
+        "fall_positive": z.rule.eq("fall") & z.lead.gt(0),
+    }
+    rows = []
+    draw = np.random.default_rng(2026121629).multinomial(24, np.full(24, 1 / 24), size=5000)
+    for key, mask in masks.items():
+        data = z[mask & z.reached]
+        for (split, rule, step), sub in data.groupby(["split", "rule", "step"]):
+            net = sub.groupby("contact").d_window_pass.sum()
+            counts = sub.groupby("contact").size()
+            delta = np.pad(net.to_numpy(), (0, 24 - len(net)))
+            denominator = np.pad(counts.to_numpy(), (0, 24 - len(counts)))
+            sums = draw @ denominator
+            ci = np.quantile((draw @ delta)[sums > 0] / sums[sums > 0], [0.025, 0.975])
+            by_fit = sub.groupby("fit").d_window_pass.sum()
+            rows.append(
+                {
+                    "scope": key,
+                    "split": split,
+                    "rule": rule,
+                    "step": step,
+                    "n": len(sub),
+                    "gain": sub.gain.sum(),
+                    "harm": sub.harm.sum(),
+                    "d_rate": sub.d_window_pass.mean(),
+                    "p025": ci[0],
+                    "p975": ci[1],
+                    "active_contacts": len(net),
+                    "won": int((net > 0).sum()),
+                    "lost": int((net < 0).sum()),
+                    "seeds_positive": (by_fit > 0).sum(),
+                    "seeds_negative": (by_fit < 0).sum(),
+                    "min_leave_one_out_net": delta.sum() - delta.max(),
+                    "saved_cut": sub.saved_cut.sum(),
+                    "new_cut": sub.new_cut.sum(),
+                    "d_band_ms": sub.d_band.mean() * 3000,
+                    "d_overshoot_N": sub.d_overshoot_N.mean(),
+                    "d_mae_N": sub.d_mae_N.mean(),
+                    "d_travel_deg": sub.d_travel_deg.mean(),
+                    "d_reversal": sub.d_reversals.mean(),
+                }
+            )
+    return pd.DataFrame(rows)
 
 
 def report(root, out):
@@ -132,6 +189,8 @@ def report(root, out):
                 check(sha256_file(p) == r["sha256"] and r["rows"] == 96 * len(VARIANTS), str(p))
                 frames.append(pd.read_parquet(p))
         z = changes(pd.concat(frames, ignore_index=True))
+        if m == "DS":
+            emit(targeted(z), out / "targeted.csv")
         tables["all"].append(totals(z, []))
         tables["seeds"].append(totals(z, ["fit"]))
         tables["profiles"].append(totals(z, ["contact"]))
@@ -143,7 +202,11 @@ def report(root, out):
             tables["state"].append(rows.assign(variable=key))
         print(m, len(z), flush=True)
     for key, frames in tables.items():
-        emit(pd.concat(frames, ignore_index=True), out / f"{key}.csv")
+        merged = pd.concat(frames, ignore_index=True)
+        if key == "profiles":
+            merged.to_parquet(out / "profiles.parquet", index=False, compression="zstd")
+        else:
+            emit(merged, out / f"{key}.csv")
 
 
 if __name__ == "__main__":
