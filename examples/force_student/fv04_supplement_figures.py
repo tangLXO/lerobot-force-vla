@@ -267,6 +267,65 @@ def speed_plot(folder, out):
     finish(fig, out, "speed")
 
 
+def actions(folder, out):
+    df = pd.read_csv(folder / "branches/targeted.csv")
+    df = df[df.scope == "all"]
+    options = [
+        ("first", 0.4, "重置首拍　+0.4°"),
+        ("approach", 0.4, "接近目标　+0.4°"),
+        ("fall", 0.4, "首次掉力　+0.4°"),
+        ("held_high", -0.4, "稳后超上界　−0.4°"),
+        ("held_rebound", -0.4, "稳后回升　−0.4°"),
+        ("quiet", 0.05, "平静保持　+0.05°"),
+    ]
+    fig = page(
+        "06   /   单拍反事实",
+        "改善取决于何时改动作",
+        "D-Summary 五种子。每次仅改一拍，随后恢复原策略。左图按触发子集计算整窗净通过率变化，右图保留正反两种翻转。",
+        7.3,
+    )
+    left, right = fig.subplots(1, 2)
+    fig.subplots_adjust(left=0.214, right=0.937, top=0.681, bottom=0.17, wspace=0.24)
+    for i, (rule, step, _) in enumerate(options):
+        for dy, key, color in ((-0.14, "explore", BLUE), (0.14, "repeat", TEAL)):
+            r = df[(df.split == key) & (df.rule == rule) & (df.step == step)].iloc[0]
+            left.hlines(i + dy, 100 * r.p025, 100 * r.p975, lw=2, color=color)
+            left.scatter(100 * r.d_rate, i + dy, s=42, color=color, zorder=3)
+            if key == "repeat":
+                right.barh(i, r.gain, height=0.52, color=TEAL)
+                right.barh(i, -r.harm, height=0.52, color=CORAL)
+                right.text(r.gain + 9, i, str(r.gain), va="center", ha="left", fontsize=10)
+                right.text(-r.harm - 9, i, str(r.harm), va="center", ha="right", fontsize=10)
+    for ax in (left, right):
+        ax.set_ylim(5.6, -0.6)
+        ax.grid(axis="x")
+        ax.axvline(0, color=INK, lw=1)
+    left.set_yticks(range(6), [r[2] for r in options], fontsize=10)
+    left.set_xlim(-2.6, 7.0)
+    left.set_xlabel("通过率差（百分点）")
+    right.set_yticks([])
+    right.set_xlim(-230, 330)
+    right.set_xticks([-200, -100, 0, 100, 200, 300], ["200", "100", "0", "100", "200", "300"])
+    right.set_xlabel("复核组   ·   通过变失败   /   失败变通过（次）")
+    left.legend(
+        handles=[Line2D([], [], marker="o", color=c, label=n) for c, n in [(BLUE, "探索"), (TEAL, "复核")]],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.02),
+        ncols=2,
+    )
+    right.legend(
+        handles=[Line2D([], [], lw=6, color=c, label=n) for c, n in [(CORAL, "恶化"), (TEAL, "改善")]],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.02),
+        ncols=2,
+    )
+    foot(
+        fig,
+        "每半 24 组独立接触，线段为按接触重采样的 95% 区间。触发分母随状态而变。附加量为闭向参考增量的相对变化，只用于仿真诊断。",
+    )
+    finish(fig, out, "actions")
+
+
 def main(folder, out):
     theme()
     phases(folder, out, "in_band")
@@ -274,6 +333,7 @@ def main(folder, out):
     failures(folder, out)
     losses(folder, out)
     speed_plot(folder, out)
+    actions(folder, out)
 
 
 if __name__ == "__main__":

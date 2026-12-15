@@ -163,6 +163,44 @@ def targeted(z):
     return pd.DataFrame(rows)
 
 
+def boundary(z):
+    rows = []
+    for (split, rule, step), group in z[z.reached].groupby(["split", "rule", "step"]):
+        win = group[group.gain]
+        hurt = group[group.harm]
+        cuts = group[group.new_cut]
+        rows.append(
+            {
+                "split": split,
+                "rule": rule,
+                "step": step,
+                "reached": len(group),
+                "gain": len(win),
+                "harm": len(hurt),
+                "won_before_band": win.b_band.median(),
+                "won_after_band": win.band.median(),
+                "won_complete_before": int(win.b_complete.sum()),
+                "won_changed_recovery": int((win.recovered != win.b_recovered).sum()),
+                "won_changed_end": int((win.steady_end != win.b_steady_end).sum()),
+                "lost_before_band": hurt.b_band.median(),
+                "lost_after_band": hurt.band.median(),
+                "net_recovered": int(group.recovered.sum() - group.b_recovered.sum()),
+                "net_end": int(group.steady_end.sum() - group.b_steady_end.sum()),
+                "extra_cut": len(cuts),
+                "cut_profiles": cuts.contact.nunique(),
+                "cut_starts": cuts.noise.nunique(),
+                "max_d_peak_N": group.d_overshoot_N.max(),
+                "min_action": group.proposal.min(),
+                "max_action": group.proposal.max(),
+                "first_ms": group.at_ms.min(),
+                "last_ms": group.at_ms.max(),
+                "big_win": int((group.d_band >= 0.05 - 1e-8).sum()),
+                "big_harm": int((group.d_band <= -0.05 + 1e-8).sum()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def report(root, out):
     out.mkdir(parents=True, exist_ok=False)
     index = read(root / "index.json")
@@ -191,6 +229,7 @@ def report(root, out):
         z = changes(pd.concat(frames, ignore_index=True))
         if m == "DS":
             emit(targeted(z), out / "targeted.csv")
+            emit(boundary(z), out / "boundary.csv")
         tables["all"].append(totals(z, []))
         tables["seeds"].append(totals(z, ["fit"]))
         tables["profiles"].append(totals(z, ["contact"]))
