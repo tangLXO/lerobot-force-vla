@@ -169,8 +169,7 @@ def collect(root, table, teacher):
     if teacher:
         entries = read_csv(teacher)
         planned = {f"D{x:02}" for x in range(1, 25)}
-        if len(entries) == 22:
-            planned -= {"D21", "D22"}
+        planned -= {"D21", "D22"}
         if (
             len(entries) != len(planned)
             or {r["station"] for r in entries} != planned
@@ -187,8 +186,6 @@ def collect(root, table, teacher):
                 if r["placement"] == "train-A"
                 else "teacher25b"
             )
-            if r["station"] in ("D21", "D22"):
-                series = "teacher25d"
             folder = Path(series) / r["placement"]
             if folder.as_posix() != r["directory"]:
                 raise ValueError("Wrong D source")

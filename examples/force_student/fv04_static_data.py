@@ -21,6 +21,7 @@ from fv04_unload import review_opening
 from lerobot.force_student.fv04 import features
 from lerobot.force_student.fv04_online import History, successful_write
 from lerobot.force_student.fv04_station import (
+    D20_OBSERVATION,
     DEMO_BLOCKS,
     DEMO_LAW,
     DEMO_PROFILE,
@@ -33,7 +34,6 @@ from lerobot.force_student.fv04_station import (
 from lerobot.force_student.pilot_data import sha256_file
 
 SOURCE = "supported_teacher_25"
-FINAL_DEV_VERSION = None
 
 
 def encode(rows, raw, item, uid):
@@ -353,7 +353,49 @@ def rejected_contact(root, site, batch, item):
     }
 
 
-def authorized_series(root, *, training_and_partial_dev=False):
+def loaded_recheck(root):
+    """Refuse to interpret the old field note as proof of unloading after the read-only contradiction."""
+    base = root / "teacher25c/dev-B"
+    path = base / "D21"
+    file = path / "open-passive.json"
+    observed = read(file)
+    prior = read(base / "onsite.json")
+    if (
+        not (base / "STOP").is_file()
+        or (base / "completed.json").exists()
+        or {f.name for f in base.glob("D??")} != {"D21"}
+        or {f.name for f in path.iterdir()}
+        != {"approval.json", "local-ready.json", "isolated-mock", "open-passive.json"}
+        or sha256_file(file) != "32bafb7dd570eefa1df08bfdd3b18ccac22f2c10f69148f438dfed7fb9b77141"
+        or sha256_file(base / "fault.json")
+        != "0f9cda6d0f94ed9a27ba74abd7b64aee78f8bbe78032efae46e9b230ee0dd49e"
+        or sha256_file(base / "onsite.json")
+        != "79e9b99ce8e0eae7e6eafb4975a22155cbc08c2508c81e006b9d33907da8c9c1"
+        or prior["previous_sha256"] != D20_OBSERVATION
+        or read(base / "running.json")["scope"] != digest(prior)
+        or observed["motor_commands"]
+        or not observed["final_disabled_observed"]
+        or not observed["angle_resources_released"]
+        or not observed["force_resources_released"]
+        or len(observed["raw_force"]) != 603
+        or min(sum(x["values"].values()) / 2 for x in observed["raw_force"]) < 2.05
+    ):
+        raise ValueError("Different read-only rejection after D20")
+    correction = read(base / "operator-correction.json")
+    if (
+        sha256_file(base / "operator-correction.json")
+        != "318cb2558ed2212000041c7678fe093d7d9faaf1f1e5ad2105f20f9a86336d9e"
+        or correction["operator_unloaded"] is not False
+        or correction["motion_permitted"] is not False
+        or correction["prior_observation_sha256"] != D20_OBSERVATION
+        or correction["D21_read_only"] != sha256_file(file)
+        or correction["prior_D20_post"] != sha256_file(root / "teacher25b/dev-B/D20/post-stop.json")
+    ):
+        raise ValueError("Missing corrected operator observation")
+    return correction
+
+
+def authorized_series(root):
     """The resumption changes the launch only. Preserve the interrupted ledger and the original placement."""
     note, old, first = interrupted_a(root)
     origin = note.parent
@@ -364,23 +406,23 @@ def authorized_series(root, *, training_and_partial_dev=False):
     yield origin, old["order"][6], old
     for group in DEMO_BLOCKS:
         if group == "dev-B":
+            # D19 had its own verified opening. D20 never opened. The later observation supersedes
+            # the old unload claim. No motion or training row is attributed to the D21 read.
+            loaded_recheck(root)
             note, old_b, _ = stopped_dev_b(root)
             for r in old_b["order"][:2]:
                 yield note.parent, r, old_b
-            if training_and_partial_dev:
-                break
+            break
         series = {
             "train-A": "teacher25r",
             "train-B": "teacher25b",
             "dev-A": "teacher25b",
-            "dev-B": "teacher25d",
         }[group]
         rows, scope = audit_placement(root, group, series)
         site = root / series / group
         expected = {
             "teacher25r": "b95261e392967bc14f88109aeccb41b9236a7fa6",
             "teacher25b": "6ed8ad64ec0de4110b541478aab84566d2654c98",
-            "teacher25d": FINAL_DEV_VERSION,
         }[series]
         if scope["code"] != expected:
             raise ValueError("Unregistered launch revision")
@@ -388,10 +430,6 @@ def authorized_series(root, *, training_and_partial_dev=False):
             scope["placement_id"] != old["placement_id"] or [r["station"] for r in rows] != ["D16"]
         ):
             raise ValueError("Changed setup or retried D14")
-        if group == "dev-B" and (
-            scope["placement_id"] != old_b["placement_id"] or [r["station"] for r in rows] != ["D21", "D22"]
-        ):
-            raise ValueError("Changed setup or retried D20")
         for r in rows:
             yield site, r, scope
 
@@ -401,12 +439,12 @@ def contract_hash(path):
     return digest({k: v for k, v in info.items() if k != "revision"})
 
 
-def build(root, out, *, partial=False):
+def build(root, out):
     """Combine only verified D placements. Never train on V comparison, test fixtures or calibration runs."""
     samples = []
     labels = []
     provenance = []
-    for site, r, scope in authorized_series(root, training_and_partial_dev=partial):
+    for site, r, scope in authorized_series(root):
         folder = site / r["station"]
         if r["station"] == "D14":
             entry = rejected_start(root, site, scope)
@@ -423,14 +461,14 @@ def build(root, out, *, partial=False):
         print(r["station"], entry["outcome"], entry["labels"], "labels", flush=True)
     audit = pd.DataFrame(provenance)
     expected = {x["station"] for x in demo_order()}
-    unperformed = {"D21", "D22"} if partial else set()
+    unperformed = {"D21", "D22"}
     if (
         audit.run_uid.nunique() != len(audit)
         or audit.grasp_uid.nunique() != len(audit)
         or set(audit.station) != expected - unperformed
         or audit.session.nunique() != len(DEMO_BLOCKS)
         or not audit.groupby("session").split.nunique().eq(1).all()
-        or audit.version.nunique() != (3 if partial else 4)
+        or audit.version.nunique() != 3
         or len(audit) != len(expected) - len(unperformed)
         or not audit.groupby(["instance", "target_N"]).motion_contract.nunique().eq(1).all()
     ):
@@ -444,7 +482,7 @@ def build(root, out, *, partial=False):
             "code": revision(),
             "attempts": provenance,
             "excluded_from_snapshot": sorted(unperformed),
-            "partial_dev": partial,
+            "partial_dev": True,
         },
     )
     if not labels:
@@ -486,4 +524,4 @@ if __name__ == "__main__":
     )
     args = p.parse_args()
     torch.set_num_threads(1)
-    build(args.root.resolve(), args.out, partial=args.through_d20)
+    build(args.root.resolve(), args.out)

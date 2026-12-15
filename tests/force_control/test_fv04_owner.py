@@ -381,3 +381,20 @@ def test_protection_in_last_unselected_native_interval(fixture, kind):
     assert result["evidence_errors"] == []
     assert result["complete"] == (kind == "clean")
     assert result["within_window_fault"] == (kind != "clean")
+
+
+@pytest.mark.parametrize("target", [2.0, 3.0])
+def test_stationary_duration_in_owner_fixture(fixture, target):
+    entry, directory, _ = fixture
+    base = directory.parents[1]
+    window = entry.Window(target, 3000 * entry.MS, 400 * entry.MS, 0.25, 10 * entry.MS, 0.1, 40 * entry.MS)
+    run = entry.exercise(
+        base, base / f"test-{target}N", directory.name, base / "fixture.pt", "normal", window=window
+    )
+    result = run["score"]
+    assert result["window"]["target_n"] == target
+    assert result["complete"] and result["accepted"] == 149
+    assert run["input_agreement"] == 149
+    assert result["primary"]["end_ns"] - result["primary"]["start_ns"] == 3000 * entry.MS
+    assert result["first_submit_ns"] < result["first_angle_ns"] and run["software_only"]
+    assert entry.WINDOW.duration_ns == 2000 * entry.MS and entry.WINDOW.target_n == 5

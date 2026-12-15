@@ -132,7 +132,9 @@ def build(root, data, table, out):
     samples = pd.read_csv(data / "attempts.csv").set_index("station", drop=False)
     results = []
     partial = read(data / "audit.json")["partial_dev"]
-    for site, item, batch in authorized_series(root, training_and_partial_dev=partial):
+    if not partial:
+        raise ValueError("Expected the paused D study")
+    for site, item, batch in authorized_series(root):
         name = item["station"]
         r = samples.loc[name]
         folder = site / name
@@ -153,12 +155,7 @@ def build(root, data, table, out):
     v = pd.read_csv(table)
     v["raw_left_peak_N"] = v.peak_left
     v["raw_right_peak_N"] = v.peak_right
-    if (
-        len(v) != 48
-        or len(d) != (22 if partial else 24)
-        or set(d.run_uid) & set(v.run_uid)
-        or d.session.nunique() != 4
-    ):
+    if len(v) != 48 or len(d) != 22 or set(d.run_uid) & set(v.run_uid) or d.session.nunique() != 4:
         raise ValueError("Incomplete or overlapping records")
     out.mkdir(exist_ok=False, parents=True)
     emit(d, out / "teacher_windows.csv")

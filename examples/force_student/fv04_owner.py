@@ -175,7 +175,7 @@ def build_policy(path, method, config, root):
     return ClassicalFeedback(config, estimate)
 
 
-def startup(method, path, root, case):
+def startup(method, path, root, case, *, window=WINDOW):
     clock = Clock()
     plant = Plant(position_deg=-241.0, contact_position_deg=-240.0, stiffness_N_deg=0.52)
     sensor = Sensor(plant, sample_rate_hz=400)
@@ -202,7 +202,7 @@ def startup(method, path, root, case):
     classic = json.loads((root / "classics.json").read_bytes())
     kp, ki = classic["adaptive" if method == "adaptive_ip" else "fixed"]
     teacher = TeacherConfig.fake(
-        force_target_N=WINDOW.target_n,
+        force_target_N=window.target_n,
         target_max_N=8.0,
         kp_deg_per_N=kp,
         ki_deg_per_N_s=ki,
@@ -229,7 +229,7 @@ def startup(method, path, root, case):
     attempt = Attempt("oracle_force", 1, f"soft-{method}-{case}-{uuid.uuid4().hex}", 0, config.object_id)
     stamp = SourceStamp(attempt, 1, clock(), clock() + 5000 * MS, "oracle")
     ctx = Grasp(
-        PortableCondition("C0", "external_correct_goal", WINDOW.target_n, FORCE_DEFINITION),
+        PortableCondition("C0", "external_correct_goal", window.target_n, FORCE_DEFINITION),
         stamp,
         clock(),
         policy.identity["sha256"],
@@ -325,12 +325,12 @@ def audit_inputs(rows, raw, policy):
     return checked
 
 
-def exercise(root, directory, method, path, case, *, position_age_ms=None):
+def exercise(root, directory, method, path, case, *, position_age_ms=None, window=WINDOW):
     if position_age_ms is not None and position_age_ms not in [0.5 + 2.5 * i for i in range(8)]:
         raise ValueError("Use an actual simulated feedback substep")
     if case not in CASES:
         raise ValueError("Unknown no-motor case")
-    rt, policy, plant, clock, seven = startup(method, path, root, case)
+    rt, policy, plant, clock, seven = startup(method, path, root, case, window=window)
     service = OwnerService(rt)
     rows = rt.trace.rows
     samples = []
@@ -342,7 +342,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
     base = clock()
     rt.open()
     try:
-        for k in range(140):
+        for k in range(40 + math.ceil(window.duration_ns / (20 * MS))):
             clock.now = base + (k + 1) * 20 * MS
             for offset in range(7, -1, -1):
                 source = clock() - offset * 2_500_000 - 500_000
@@ -369,7 +369,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                     arrival_timestamp_ns=source + 150_000,
                 )
                 samples.append((sample.sequence, source, source + 150_000, left, r))
-            if reset is not None and clock() >= reset + WINDOW.duration_ns and not seven:
+            if reset is not None and clock() >= reset + window.duration_ns and not seven:
                 # Final native bracket only. No extra ordinary position command at or beyond the boundary.
                 rt._check_force_peaks()
                 break
@@ -385,7 +385,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
             if k == 1:
                 service.post("start", {"mode": "hybrid" if seven else "approach", "position_deg": None})
             if seven:
-                opening = reset is not None and clock() >= reset + WINDOW.duration_ns
+                opening = reset is not None and clock() >= reset + window.duration_ns
                 if opening and events.get("release_submitted_ns"):
                     old = policy.release
 
@@ -451,7 +451,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                         "policy_checkpoint": "fixed_script_no_pi0",
                         "attempt": asdict(policy.context.stamp.attempt),
                         "object_id": policy.context.stamp.attempt.object_id,
-                        "target_N": 1.0 if case == "wrong_arm_scope" and opening else WINDOW.target_n,
+                        "target_N": 1.0 if case == "wrong_arm_scope" and opening else window.target_n,
                     },
                 )
             injected = reset is not None and first_attempt is None
@@ -487,7 +487,7 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
                 reset = row["fv04"]["joint_start_ns"]
             if case == "no_contact" and k == 14:
                 break
-            if reset is not None and clock() >= reset + WINDOW.duration_ns:
+            if reset is not None and clock() >= reset + window.duration_ns:
                 if row["phase"] == "FOLLOW_WAIT_CLEAR" and row["send_status"] == "submitted":
                     events["release_submitted_ns"] = row["send_end_ns"]
                     if case in ("withdraw_release", "loss_of_support") and "withdrawal" not in events:
@@ -497,8 +497,8 @@ def exercise(root, directory, method, path, case, *, position_age_ms=None):
         rt.request_stop("end_of_software_fixture")
         rt.close()
     audited = audit_inputs(rows, samples, policy)
-    identity = {**policy.identity, "evidence": bind_evidence(rows, samples, WINDOW)}
-    score = score_attempt(rows, samples, WINDOW, identity, events=events)
+    identity = {**policy.identity, "evidence": bind_evidence(rows, samples, window)}
+    score = score_attempt(rows, samples, window, identity, events=events)
     run = directory / method / case
     run.mkdir(parents=True, exist_ok=True)
     with (run / "control.jsonl").open("w", encoding="utf-8") as f:

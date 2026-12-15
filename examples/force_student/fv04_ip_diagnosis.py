@@ -37,7 +37,7 @@ def terms(x):
 def ledger(root, include_dev):
     """Only records whose operator and electrical closure have both been checked are eligible."""
     if include_dev:
-        for site, r, _ in authorized_series(root, training_and_partial_dev=include_dev == "through-D20"):
+        for site, r, _ in authorized_series(root):
             if r["station"] != "D14":
                 yield site, r, False if r["station"] == "D20" else None
         return

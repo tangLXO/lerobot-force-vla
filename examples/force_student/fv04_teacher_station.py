@@ -264,9 +264,8 @@ def stopped_dev_b(root):
         or batch["previous_sha256"] != sha256_file(previous_batch(root, site, batch))
         or note["placement_id"] != batch["placement_id"]
         or not note["unchanged_fixture"]
-        or not note["manual_unload_after_stop"]
+        # The later passive check contradicts the initial unload report. Only the in-window observation applies.
         or not note["normal"]
-        or not note["unloaded"]
         or note["intervention"] is not False
         or {f.name for f in site.glob("D??")} != {"D19", "D20"}
         or any((site / f).exists() for f in ("completed.json", "D20/reviewed.json", "D20/opening-01"))
@@ -362,6 +361,8 @@ def previous_batch(root, base, batch):
 
 def verify_demo(desktop, root, frozen, base):
     """Before connecting check the one-shot operator scope, frozen controller and previous placement."""
+    if (base / "operator-correction.json").is_file():
+        raise ValueError("Operator paused the experiment under residual load")
     batch = readiness(base, frozen / "lock.json", True)
     unchanged(batch["code"])
     lock = read(frozen / "lock.json")
