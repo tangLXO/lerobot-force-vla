@@ -296,9 +296,20 @@ def test_bounded_approach_ends_at_first_contact_and_latches_loss():
     assert controller.end_ns == 3_000_000_201
     controller.guard_native(sample(300, 4.6), owner)
     assert controller.first_touch == (201, 200, 200) and controller.deadline_ns == 3_000_000_201
-    with pytest.raises(ValueError, match="Contact lost"):
+    with pytest.raises(ValueError, match="below supported"):
         controller.guard_native(sample(400, 0.01), owner)
-    with pytest.raises(ValueError, match="native force"):
-        controller.guard_native(sample(401, 6.0), owner)
-    with pytest.raises(ValueError, match="Invalid force"):
-        controller.guard_native(SimpleNamespace(is_valid=False), owner)
+    assert controller.ended and controller.native_fault["sequence"] == 400
+    assert controller.native_fault["physical_detachment"] is None
+    for value in (0.12, 0.01, 6.0):
+        with pytest.raises(ValueError, match="below supported"):
+            controller.guard_native(sample(401, value), owner)
+        assert controller.native_fault["sequence"] == 400
+    for later, reason in (
+        (sample(402, 6.0), "native force"),
+        (SimpleNamespace(is_valid=False), "Invalid force"),
+    ):
+        other = SingleTarget()
+        other.context = controller.context
+        with pytest.raises(ValueError, match=reason):
+            other.guard_native(later, owner)
+        assert other.ended and other.native_fault is not None

@@ -99,7 +99,9 @@ def readback(directory, out):
     faults = [q for q in controls if q["phase"] == "FAULT"]
     if (
         controller.first_touch[:2] != (onset, edge)
-        or reason not in faults[0]["failure_reason"]
+        or reason
+        not in ("Contact lost during supported feedback", "Native force below supported contact criterion")
+        or "Contact lost during supported feedback" not in faults[0]["failure_reason"]
         or not score["reset_ns"] < a <= faults[0]["decision_anchor_ns"]
     ):
         raise ValueError("Trigger order mismatch")

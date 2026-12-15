@@ -1779,6 +1779,8 @@ class ForceRuntime:
                     fault_disposition=self._fault_disposition,
                 )
             row["rl_cycle_ns"] = self.clock() - start
+        if self._fv04 is not None and self._fv04.native_fault is not None:
+            row["fv04_first_native_failure"] = self._fv04.native_fault.copy()
         if self._causal_student or self._fv04 is not None:
             active = self._fv04 if self._fv04 is not None else self.student
             try:

@@ -376,6 +376,9 @@ class SingleTarget:
         self.consumed = None
         self.granted = None
         self.end_ns = None
+        self.native_fault = None
+        self.accepted_feedback = 0
+        self.approach_deadline_ns = None
 
     def bind_context(self, context):
         """A context must name the already loaded policy by digest."""
@@ -484,6 +487,7 @@ class SingleTarget:
             if self.first_touch is not None:
                 raise ValueError("A bounded approach requires an initially unloaded gripper")
             self.end_ns = now + w.approach_ns
+            self.approach_deadline_ns = self.end_ns
             if self.end_ns + w.duration_ns > c.stamp.valid_until_ns:
                 raise ValueError("Grant shorter than approach and hold")
         else:
@@ -493,16 +497,68 @@ class SingleTarget:
             raise ValueError("Target grant does not cover the supported window")
         self.deadline_ns = self.end_ns
         owner.trace.metadata["fv04_supported"] = {
-            "end_ns": self.end_ns,
+            "approach_deadline_ns": self.approach_deadline_ns,
+            "hold_deadline_ns": self.end_ns if self.first_touch else None,
+            "contact_sequence": first.sequence if self.first_touch else None,
             "first_observed_ns": arrival,
             "contact_onset_left_censored": w.approach_ns is None,
             "contract": asdict(w),
         }
 
     def guard_native(self, sample, owner):
-        """Observe the existing independent peak queue, without consuming a second stream."""
+        """Latch the first failure before considering another sample. Do not use later recovery to undo it."""
+        if self.native_fault is not None:
+            raise ValueError(self.native_fault["reason"])
         if self.context is None or self.context.supported is None or self.ended:
             return
+        try:
+            self._check_native(sample, owner)
+        except (ValueError, TypeError, KeyError) as error:
+            self.ended = True
+            clock = getattr(owner, "clock", time.perf_counter_ns)
+            values = getattr(sample, "values", {}) or {}
+            left = values.get(owner.config.left_feature)
+            right = values.get(owner.config.right_feature)
+
+            def finite(x):
+                return float(x) if isinstance(x, (int, float)) and np.isfinite(x) else None
+
+            stage = (
+                "feedback"
+                if self.accepted_feedback
+                else "before_first_submission"
+                if self.granted
+                else "after_reset"
+                if self.aligned
+                else "first_contact"
+                if self.first_touch
+                else "approach"
+            )
+            self.native_fault = {
+                "reason": str(error),
+                "decision_ns": clock(),
+                "sequence": getattr(sample, "sequence", None),
+                "source_ns": getattr(sample, "timestamp_ns", None),
+                "arrival_ns": getattr(sample, "arrival_timestamp_ns", None),
+                "left_N": finite(left),
+                "right_N": finite(right),
+                "stage": stage,
+                "mean_N": (float(left) + float(right)) * 0.5
+                if finite(left) is not None and finite(right) is not None
+                else None,
+                "minimum_contact_N": self.context.supported.minimum_contact_n,
+                "physical_detachment": None,
+                "contact": self.first_touch,
+                "reset_submit_ns": self.aligned,
+                "grant_ns": self.granted,
+                "accepted_feedback": self.accepted_feedback,
+            }
+            if hasattr(owner, "trace") and hasattr(owner.trace, "metadata"):
+                owner.trace.metadata["fv04_first_native_failure"] = self.native_fault.copy()
+            raise
+
+    def _check_native(self, sample, owner):
+        """Apply the original instantaneous conditions, independent of the 50 Hz decision clock."""
         if not sample.is_valid or sample.timestamp_ns > sample.arrival_timestamp_ns:
             raise ValueError("Invalid force during supported trial")
         left = sample.values[owner.config.left_feature]
@@ -523,17 +579,30 @@ class SingleTarget:
                     self.first_touch = (sample.arrival_timestamp_ns, sample.timestamp_ns, sample.sequence)
                     self.end_ns = sample.arrival_timestamp_ns + w.duration_ns
                     self.deadline_ns = self.end_ns
+                    self._publish_contact(owner)
                 return
             if (left + right) * 0.5 < w.minimum_contact_n or (
                 self.aligned is not None and min(left, right) <= 0
             ):
-                raise ValueError("Contact lost during supported feedback")
+                raise ValueError("Native force below supported contact criterion")
             return
         if not (
             self.context.supported.minimum_contact_n <= left < safety.hard_force_limit_left_N
             and self.context.supported.minimum_contact_n <= right < safety.hard_force_limit_right_N
         ):
             raise ValueError("Supported contact lost or out of range")
+
+    def _publish_contact(self, owner):
+        if hasattr(owner, "trace") and hasattr(owner.trace, "metadata"):
+            witness = owner.trace.metadata.get("fv04_supported")
+            if witness is not None:
+                arrival, source, sequence = self.first_touch
+                witness.update(
+                    contact_sequence=sequence,
+                    contact_source_ns=source,
+                    contact_available_ns=arrival,
+                    hold_deadline_ns=self.end_ns,
+                )
 
     def guard_command(self, command, owner, now, measured=None):
         """Prohibit direct force entry, preloads, role switches, or changing the frozen target."""
@@ -759,9 +828,20 @@ class SingleTarget:
         if row.get("feedback_stage") == FeedbackStage.RESET:
             if row["gripper_action_source"] != "transition" or row.get("teacher_active"):
                 raise ValueError("Reset was not pure")
+            row["fv04"].update(
+                reset_requested_deg=row["q_candidate_deg"] - row["q_prev_sent_deg"],
+                reset_sent_deg=row["q_sent_deg"] - row["q_prev_sent_deg"],
+                reset_signed_lead_deg=row["close_sign"] * (row["q_sent_deg"] - row["q_measured_deg"]),
+                reset_clips=list(row["clip_flags"]),
+            )
             self.aligned = row["send_end_ns"]
             self.deadline_ns = self.end_ns if self.end_ns is not None else self.context.stamp.valid_until_ns
             row["fv04"]["reset_submitted_ns"] = self.aligned
+        elif (
+            row.get("feedback_stage") == FeedbackStage.FORCE_FEEDBACK
+            and row.get("gripper_action_source") == self.source
+        ):
+            self.accepted_feedback += 1
 
     def reset(self, reason):
         """This adapter is deliberately single-use across changes in physical context."""
