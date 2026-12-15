@@ -25,6 +25,7 @@ from fv04_regrasp import (
 from fv04_unload import rehearse_returns, verify_fixtures
 
 from lerobot.force_student.fv04_station import (
+    D02_READ,
     D14_OBSERVATION,
     DEMO_BLOCKS,
     DEMO_LAW,
@@ -206,6 +207,41 @@ def interrupted_a(root):
     return observation, old, verified
 
 
+def stopped_b_read(root):
+    """Keep the first B pre-check outside the grip count. A started command cannot qualify."""
+    site = root / "teacher25r/train-B"
+    row = site / "D02"
+    source = row / "open-passive.json"
+    prior = read(site / "onsite.json")
+    act = read(site / "fault.json")
+    if (
+        not (site / "STOP").is_file()
+        or (site / "completed.json").exists()
+        or [p.name for p in site.glob("D??")] != ["D02"]
+        or {f.name for f in row.iterdir()}
+        != {"approval.json", "local-ready.json", "open-passive.json", "isolated-mock"}
+        or sha256_file(site / "onsite.json")
+        != "613619805f8fc142437a02b75d9af4bd105c551aa6542f03311e2b705d0ad265"
+        or sha256_file(site / "fault.json")
+        != "abb81b8df76b29b6770004f9fc4be563fc2d1bf351d9144119b1bb830a78e653"
+        or sha256_file(source) != D02_READ
+        or act["row"] != demo_order()[1]
+        or prior["previous_sha256"] != sha256_file(site.parent / "train-A/observation.json")
+        or read(site / "running.json")["scope"] != digest(prior)
+    ):
+        raise ValueError("Missing D02 read-only stop")
+    measured = read(source)
+    if (
+        measured["motor_commands"]
+        or not measured["final_disabled_observed"]
+        or not measured["force_resources_released"]
+        or not measured["angle_resources_released"]
+        or not all(x["is_valid"] and max(map(abs, x["values"].values())) < 0.1 for x in measured["raw_force"])
+    ):
+        raise ValueError("Unexpected motor or contact in the first B pre-check")
+    return prior
+
+
 def previous_batch(root, base, batch):
     """A completed and separately observed placement is needed before changing bottle or split."""
     group = batch["demo_group"]
@@ -226,6 +262,15 @@ def previous_batch(root, base, batch):
             raise ValueError("V series closure is unverified")
         return p
     prev = base.parent / DEMO_BLOCKS[i - 1]
+    if group == "train-B" and base.parent == root / "teacher25b":
+        rejected = stopped_b_read(root)
+        if (
+            batch.get("first_read") != D02_READ
+            or batch["placement_id"] != rejected["placement_id"]
+            or batch["authority_id"] == rejected["authority_id"]
+        ):
+            raise ValueError("Require a distinct recheck for the observed B placement")
+        prev = root / "teacher25r/train-A"
     p = prev / "observation.json"
     status = read(p)
     old = read(prev / "onsite.json")
@@ -254,8 +299,9 @@ def verify_demo(desktop, root, frozen, base):
     lock = read(frozen / "lock.json")
     rows = demo_group(batch, lock)
     if (
-        base != root / "teacher25r" / batch["demo_group"]
-        or frozen != root / "teacher25r" / "frozen"
+        batch["demo_group"] == "train-A"
+        or base != root / "teacher25b" / batch["demo_group"]
+        or frozen != root / "teacher25b" / "frozen"
         or batch["order"] != rows
         or batch["code"] != lock["code"]
         or lock != frozen_table()
@@ -337,11 +383,11 @@ def main():
     root = ROOT / "outputs/fv04"
     if args.mode == "supervise" and __name__ == "__main__":
         p.error("Start with fv04_teacher_entry.py to isolate Windows acquisition imports")
-    frozen = root / "teacher25r/frozen"
+    frozen = root / "teacher25b/frozen"
     desktop = args.desktop.resolve()
     torch.set_num_threads(1)
     if args.mode == "prepare":
-        interrupted_a(root)
+        stopped_b_read(root)
         prepare(desktop, root, frozen)
     elif args.mode == "check":
         validate_fixtures(desktop, root, frozen)

@@ -189,3 +189,30 @@ def test_no_training_modules_in_teacher_spawn():
         ],
         check=True,
     )
+
+
+def test_approved_d02_start_applies_only_to_first_read(prog, tmp_path):
+    lock, batch = fixture(prog, tmp_path, "train-B")
+    batch.update(first_read=s.D02_READ, start_once=dict(s.D02_START))
+    rows = s.demo_group(batch, lock)
+    data = extended_read()
+    for a in data["angle_batches"]:
+        for x in a["feedback"]:
+            if x["name"] == "gripper":
+                x["position_deg"] = -248.04347
+    assert s.check_start_read(data, "fixture", batch, rows[0])["deg"] == -248.04347
+    for change in [
+        {"first_read": "unlinked"},
+        {"start_once": {"goal_deg": -247.0, "tolerance_deg": 2.0}},
+        {"demo_group": "dev-B"},
+    ]:
+        with pytest.raises(ValueError):
+            s.demo_group({**batch, **change}, lock)
+    for r in rows[1:]:
+        with pytest.raises(ValueError):
+            s.check_start_read(data, "fixture", batch, r)
+    with pytest.raises(ValueError):
+        s.check_return_read(data, "fixture", ending=True)
+    data["raw_force"][0]["values"]["right.normal_force"] = 0.11
+    with pytest.raises(ValueError):
+        s.check_start_read(data, "fixture", batch, rows[0])

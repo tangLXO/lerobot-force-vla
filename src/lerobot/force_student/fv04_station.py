@@ -140,6 +140,8 @@ DEMO_TARGETS = (
 )
 DEMO_BLOCKS = ("train-A", "train-B", "dev-A", "dev-B")
 D14_OBSERVATION = "ab062abd8021fdd18ccf374d0c6f2b571b993212c00599371a7e528463fba2b8"
+D02_READ = "a3741d8858130823def66783dfc1fa3b47b5c26c79cdb19f16aadb519f023327"
+D02_START = {"goal_deg": -248.043, "tolerance_deg": 0.25}
 DEMO_START = {"A": (-253.0, -245.608), "B": (-253.0, -249.914)}
 
 
@@ -167,6 +169,13 @@ def demo_group(batch, lock):
         raise ValueError("Unrecognized demonstration group")
     split, slot = name.split("-")
     after_stop = "continuation_after" in batch
+    b_entry = "first_read" in batch
+    if b_entry and (
+        name != "train-B" or batch["first_read"] != D02_READ or batch.get("start_once") != D02_START
+    ):
+        raise ValueError("No separate D02 input position")
+    if not b_entry and "start_once" in batch:
+        raise ValueError("Unlinked input position")
     if after_stop and (
         name != "train-A"
         or batch["continuation_after"] != D14_OBSERVATION
@@ -460,6 +469,17 @@ def check_start_read(raw, settings, batch, row):
         ):
             raise ValueError("No second placement or retry after D14")
         return check_return_read(raw, settings, ending=True)
+    if _is_demo(batch) and row == batch["order"][0] and "first_read" in batch:
+        if (
+            batch["first_read"] != D02_READ
+            or batch.get("start_once") != D02_START
+            or row != demo_order()[1]
+            or batch["demo_group"] != "train-B"
+            or batch["fixed_slot"] != "B"
+            or raw.get("phase_seconds") != [1.5]
+        ):
+            raise ValueError("Unexpected D02 recheck")
+        return _disabled_read(raw, settings, ending=True, initial=D02_START)
     if _is_demo(batch) and row == batch["order"][0]:
         slot = batch["fixed_slot"]
         if (
