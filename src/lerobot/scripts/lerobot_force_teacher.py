@@ -967,8 +967,10 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pi
                 live.stop.wait(1 / config.runtime.control_hz)
             else:
                 time.sleep(1 / config.runtime.control_hz)
+        # A supported FV04 bench has no release grant. Preserve the existing Owner stop disposition.
         if (
-            live is None
+            not fv04
+            and live is None
             and leader is None
             and controller.phase
             in (
