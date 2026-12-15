@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass
 
-from .fv04 import CONTRACT, INPUT, NORMALIZATION, UNIT
+from .fv04 import CONTRACT, INPUT, NORMALIZATION, SHARED, UNIT
 from .fv04_online import successful_write
 
 
@@ -82,7 +82,7 @@ def qualified(row, method, sha, window, alignment):
         and p.get("contract") == CONTRACT
         and p.get("unit") == UNIT
         and p.get("input") == INPUT
-        and p.get("normalization") == NORMALIZATION
+        and p.get("normalization") in (NORMALIZATION, SHARED)
         and p.get("target_N") == window.target_n
         and p.get("decision_ns") == row["decision_anchor_ns"]
         and p.get("candidate_deg") == row["q_candidate_deg"]

@@ -12,7 +12,7 @@ import torch
 from fv04_bench import ROOT, controller, revision, rollout, save_json
 from stage8_feedback_protocol import scenarios
 
-from lerobot.force_student.fv04 import METHODS, load_policy
+from lerobot.force_student.fv04 import ABLATIONS, METHODS, load_policy
 from lerobot.force_student.pilot_data import sha256_file
 
 
@@ -85,10 +85,12 @@ def record(
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
-    p.add_argument("--source", choices=["sim", "family", "pilot"], default="sim")
+    p.add_argument(
+        "--source", choices=["sim", "family", "pilot", "recovery", "adaptive", "new"], default="sim"
+    )
     p.add_argument("--experiment", default="main")
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
-    p.add_argument("--methods", choices=METHODS, nargs="+", default=METHODS)
+    p.add_argument("--methods", choices=METHODS + ABLATIONS, nargs="+", default=METHODS)
     p.add_argument("--variants", nargs="+", choices=["best", "budget", "last"], default=["best"])
     args = p.parse_args()
     torch.set_num_threads(1)

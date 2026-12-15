@@ -385,6 +385,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--experiment", default="main")
     parser.add_argument(
         "--methods", nargs="+", default=["MLP-Summary", "MLP-History", "GRU-Late", "fixed_ip", "adaptive_ip"]
     )
@@ -395,7 +396,7 @@ def main():
     results = []
     for m in args.methods:
         classic = m in ("fixed_ip", "adaptive_ip")
-        path = args.root / "main" / "pilot" / f"{m}_s42" / "best.pt"
+        path = args.root / args.experiment / "pilot" / f"{m}_s42" / "best.pt"
         if not classic:
             verified = json.loads((path.parent / "reload.json").read_bytes())["checkpoints"]["best"]
             if verified["sha256"] != sha256_file(path) or verified["max_abs_deg"] != 0:

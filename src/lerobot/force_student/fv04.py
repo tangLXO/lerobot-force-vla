@@ -15,6 +15,8 @@ from .portable_feedback import FeedbackContract
 CONTRACT = "b601.fv04.delta/1"
 INPUT = "fv04.native.200ms.8x25/1"
 NORMALIZATION = "fv04.masked_train_std/1"
+SHARED = "fv04.shared_angle_scale/2"
+ABLATIONS = ("MLP-Delta", "MLP-NoDiff", "MLP-HistoryNoDiff")
 UNIT = "delta_deg_per_decision"
 METHODS = ("MLP-Current", "MLP-Summary", "MLP-History", "GRU-Late", "GRU-Early")
 CURRENT = (
@@ -151,7 +153,7 @@ class Scales:
     scale: float
 
     @classmethod
-    def fit(cls, x, y):
+    def fit(cls, x, y, *, normalization=NORMALIZATION):
         """Estimate location and scale without using padding or validation rows."""
         values = np.asarray(x, dtype=float).copy()
         targets = np.asarray(y, dtype=float)
@@ -169,6 +171,18 @@ class Scales:
             supported = values[values[:, j] == 1, i]
             mean[i], sd[i] = (supported.mean(), supported.std()) if len(supported) else (0.0, 1.0)
             mean[j], sd[j] = 0, 1
+        if normalization == SHARED:
+            # The last 25 ms may contain one or two real packets. With one packet the centered
+            # displacement is exactly zero, irrespective of a motor's speed. Share a physical scale
+            # across bins so a different host phase does not amplify a second packet by 1000x.
+            for offset in (3, 5):
+                indices = np.arange(N_STATE + offset, WIDTH, len(BIN))
+                pooled = values[:, indices][values[:, indices + 1] == 1]
+                if not len(pooled) or pooled.std() < 1e-4:
+                    raise ValueError("Cannot estimate an observed motion scale")
+                sd[indices] = pooled.std()
+        elif normalization != NORMALIZATION:
+            raise ValueError("Unknown FV04 scales")
         return cls(
             torch.tensor(mean, dtype=torch.float32),
             torch.tensor(np.maximum(sd, 1e-4), dtype=torch.float32),
@@ -180,12 +194,13 @@ class Scales:
 class FeedbackNet(nn.Module):
     """Action-only version of the ContactFeedbackGRU encoder/readout, with matched MLP input slots."""
 
-    def __init__(self, method: str, scales: Scales):
+    def __init__(self, method: str, scales: Scales, *, normalization=NORMALIZATION):
         """Use identical widths and paired initializations within each ablation."""
         super().__init__()
-        if method not in METHODS:
+        if method not in METHODS + ABLATIONS or normalization not in (NORMALIZATION, SHARED):
             raise ValueError("Unknown FV04 feedback method")
         self.method = method
+        self.normalization = normalization
         self.register_buffer("mean", scales.mean.clone())
         self.register_buffer("std", scales.std.clone())
         self.register_buffer("offset", torch.tensor(scales.offset, dtype=torch.float32))
@@ -193,8 +208,13 @@ class FeedbackNet(nn.Module):
         gate = torch.ones(WIDTH)
         if method == "MLP-Current":
             gate[N_CURRENT:] = 0
-        elif method == "MLP-Summary":
+        elif method in ("MLP-Summary", "MLP-NoDiff"):
             gate[N_STATE:] = 0
+        elif method == "MLP-Delta":
+            gate[N_CURRENT:] = 0
+            gate[N_CURRENT + 3 : N_CURRENT + 6] = 1
+        if method in ("MLP-NoDiff", "MLP-HistoryNoDiff"):
+            gate[N_CURRENT + 3 : N_CURRENT + 6] = 0
         self.register_buffer("gate", gate, persistent=False)
         support = torch.arange(WIDTH)
         for i, j in GROUPS:
@@ -239,12 +259,12 @@ class FeedbackNet(nn.Module):
         return self.predict(features(b))
 
 
-def specification(method):
+def specification(method, normalization=NORMALIZATION):
     """Describe the required physical units and exact feature order."""
     return {
         "schema": CONTRACT,
         "input_version": INPUT,
-        "normalization": NORMALIZATION,
+        "normalization": normalization,
         "method": method,
         "unit": UNIT,
         "columns": list(COLUMNS),
@@ -260,7 +280,12 @@ def load_policy(path):
     saved = torch.load(path, map_location="cpu", weights_only=True)
     spec = saved["specification"]
     method = spec["method"]
-    if spec != specification(method) or method not in METHODS:
+    norm = spec.get("normalization")
+    if (
+        norm not in (NORMALIZATION, SHARED)
+        or spec != specification(method, norm)
+        or method not in METHODS + ABLATIONS
+    ):
         raise ValueError("Incompatible feedback, normalization or action contract")
     state = saved["model"]
     if (
@@ -270,6 +295,6 @@ def load_policy(path):
     ):
         raise ValueError("Invalid weights or normalization")
     scales = Scales(state["mean"], state["std"], float(state["offset"]), float(state["scale"]))
-    net = FeedbackNet(method, scales)
+    net = FeedbackNet(method, scales, normalization=norm)
     net.load_state_dict(state, strict=True)
     return net.eval(), FeedbackContract(CONTRACT, UNIT), saved["provenance"]

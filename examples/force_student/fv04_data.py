@@ -5,11 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fv04_bench import CFG, development, fixed_spec, phase, revision, save_json
+from fv04_bench import CFG, controller, development, fixed_spec, phase, revision, save_json
 from stage8_feedback import IncrementalIP
 from stage8_feedback_protocol import SETTINGS, scenarios
 from stage8_multiscale import real_batch
@@ -216,23 +217,47 @@ def recorded(source_root, directory):
     pd.DataFrame(checks).to_csv(directory / "grasps.csv", index=False)
 
 
-def synthetic(root, directory, *, family=False):
+def synthetic(root, directory, *, source="sim"):
     """Simulated feedback labels come from advance(), including real motion bounds."""
     started = time.perf_counter()
     fixed = fixed_spec(root)
     arrays, labels, runs = [], [], []
     by_family = None
+    family = source == "family"
+    if source not in ("family", "sim", "recovery", "adaptive"):
+        raise ValueError("Unknown demonstration source")
     if family:
         from fv04_bench import ROOT
 
         by_family = json.loads((ROOT / CFG["stage8_gain_file"]).read_bytes())["selected"]
     for split, cases in (("train", scenarios("demonstrations")), ("dev", development())):
+        if source == "recovery" and split == "train":
+            # Replace half the trajectories under the same contact laws. Slower servo travel
+            # creates examples of recovery from a large gap between reference and measured angle.
+            cases = [
+                replace(
+                    c,
+                    profile=replace(
+                        c.profile,
+                        max_speed_deg_s=0.72 * c.profile.max_speed_deg_s,
+                        name=c.profile.name + "_slow",
+                    ),
+                )
+                if c.seed in (313, 515, 717)
+                else c
+                for c in cases
+            ]
         plant = ContactBatch(cases, SETTINGS)
         n = plant.size
         gains = np.tile(fixed, (n, 1))
         if family:
             gains = np.asarray([[by_family[c.profile.family][k] for k in ("kp", "ki")] for c in cases])
         teacher = IncrementalIP(gains)
+        multiplier = []
+        if source == "adaptive":
+            spec = json.loads((root / "classics.json").read_bytes())
+            teacher = controller("adaptive", n, spec)
+            gains = np.tile(spec["adaptive"], (n, 1))
         history = []
         increments = []
         proposals = []
@@ -248,6 +273,8 @@ def synthetic(root, directory, *, family=False):
             x = features(b)
             history.append(x)
             proposal = teacher(b)
+            if source == "adaptive":
+                multiplier.append(teacher.ip.ki / teacher.base[1])
             before = b.prev_command_close_deg.copy()
             result = plant.advance(proposal)
             if not plant.active.all():
@@ -271,6 +298,10 @@ def synthetic(root, directory, *, family=False):
                     "accepted": len(y[i]),
                     "limited": int((abs(y[i] - proposed[i]) > 1e-9).sum()),
                     "gains": gains[i].tolist(),
+                    "max_speed_deg_s": c.profile.max_speed_deg_s,
+                    "gain_changes": int(np.count_nonzero(abs(np.asarray(multiplier)[:, i] - 1) > 1e-10))
+                    if multiplier
+                    else 0,
                 }
             )
             labels.append(
@@ -295,7 +326,7 @@ def synthetic(root, directory, *, family=False):
         np.vstack(arrays),
         pd.concat(labels),
         {
-            "source": "family" if family else "sim",
+            "source": source,
             "gains": fixed,
             "privileged_teacher": family,
             "runs": runs,

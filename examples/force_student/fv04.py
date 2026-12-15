@@ -14,6 +14,8 @@ from fv04_bench import ROOT, compare_classics, revision, tune_adaptive
 from fv04_data import recorded, synthetic
 from fv04_train import METHODS, Schedule, fit_check, replay, run_pair
 
+from lerobot.force_student.fv04 import ABLATIONS, NORMALIZATION, SHARED
+
 
 def names(methods, seeds):
     return [(method, seed, f"{method}_s{seed}") for seed in seeds for method in methods]
@@ -29,7 +31,9 @@ def training(args):
         raise ValueError("Duplicate model run")
     if args.jobs == 1 and len(jobs) == 1:
         method, seed, key = jobs[0]
-        cfg = Schedule(method, seed, args.lr, sampling=args.sampling, wd=args.wd)
+        cfg = Schedule(
+            method, seed, args.lr, sampling=args.sampling, wd=args.wd, normalization=args.normalization
+        )
         run_pair(directory, base / key, cfg, resume=args.resume, until=args.until)
         return
 
@@ -56,6 +60,8 @@ def training(args):
             str(args.lr),
             "--wd",
             str(args.wd),
+            "--normalization",
+            args.normalization,
             "--jobs",
             "1",
         ]
@@ -91,9 +97,12 @@ def main():
     p.add_argument("action", choices=["prepare", "fit-check", "train", "replay", "tune-adaptive", "classics"])
     p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     p.add_argument("--recordings", type=Path)
-    p.add_argument("--source", choices=["pilot", "sim", "family"], default="sim")
+    p.add_argument(
+        "--source", choices=["pilot", "sim", "family", "adaptive", "recovery", "new"], default="sim"
+    )
     p.add_argument("--experiment", default="main")
-    p.add_argument("--methods", choices=METHODS, nargs="+", default=METHODS)
+    p.add_argument("--normalization", choices=[NORMALIZATION, SHARED], default=NORMALIZATION)
+    p.add_argument("--methods", choices=METHODS + ABLATIONS, nargs="+", default=METHODS)
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--sampling", choices=["shuffle", "balanced"], default="shuffle")
@@ -116,10 +125,13 @@ def main():
             if args.recordings is None:
                 p.error("Specify --recordings for the immutable desktop dataset root")
             recorded(args.recordings, directory)
+        elif args.source == "new":
+            raise ValueError("Prepare the new-grasp manifest with fv04_recordings.py")
         else:
-            synthetic(args.root, directory, family=args.source == "family")
+            synthetic(args.root, directory, source=args.source)
     elif args.action == "fit-check":
-        fit_check(directory, args.root / "data" / f"{args.source}_fit.json")
+        key = args.source if args.normalization == NORMALIZATION else f"{args.source}_shared"
+        fit_check(directory, args.root / "data" / f"{key}_fit.json", normalization=args.normalization)
     elif args.action == "train":
         training(args)
     elif args.action == "replay":

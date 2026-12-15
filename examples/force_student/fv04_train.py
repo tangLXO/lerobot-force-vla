@@ -19,7 +19,15 @@ from fv04_bench import ROOT, development, revision, rollout, save_json, selectio
 from fv04_data import load_cache
 from torch.nn import functional
 
-from lerobot.force_student.fv04 import METHODS, FeedbackNet, Scales, load_policy, specification
+from lerobot.force_student.fv04 import (
+    ABLATIONS,
+    METHODS,
+    NORMALIZATION,
+    FeedbackNet,
+    Scales,
+    load_policy,
+    specification,
+)
 from lerobot.force_student.pilot_data import sha256_file
 
 
@@ -35,6 +43,7 @@ class Schedule:
     minimum: int = 100
     patience: int = 5
     lr_factor: float = 0.3
+    normalization: str = NORMALIZATION
 
 
 def init_seed(seed):
@@ -62,7 +71,7 @@ def train_step(model, opt, z, y):
     return loss.detach()
 
 
-def fit_check(directory, out):
+def fit_check(directory, out, *, normalization=NORMALIZATION):
     """A separate fit on nontrivial training cases; no optimization state enters the comparison."""
     x, y, table, info = load_cache(directory)
     good = (table.split == "train") & (abs(y) > 0.03)
@@ -74,11 +83,11 @@ def fit_check(directory, out):
     if not picked or min(y[picked]) >= 0 or max(y[picked]) <= 0:
         raise ValueError("Insufficient signed, nonzero examples to fit")
     valid = table.split.eq("train").to_numpy()
-    scales = Scales.fit(x[valid], y[valid])
+    scales = Scales.fit(x[valid], y[valid], normalization=normalization)
     results = []
     for method in METHODS:
         init_seed(42)
-        net = FeedbackNet(method, scales)
+        net = FeedbackNet(method, scales, normalization=normalization)
         opt = torch.optim.AdamW(net.parameters(), lr=0.001)
         before = flat(net)
         z = net.normalize(torch.from_numpy(x[picked]))
@@ -213,7 +222,7 @@ def fit(directory, out, cfg, *, resume=False, until=None):
     """Run full passes, resumable at validation boundaries. Every checkpoint includes its optimizer and RNG."""
     code = revision()
     if (
-        cfg.method not in METHODS
+        cfg.method not in METHODS + ABLATIONS
         or cfg.batch < 1
         or cfg.validation < 1
         or cfg.patience < 1
@@ -225,11 +234,11 @@ def fit(directory, out, cfg, *, resume=False, until=None):
     init_seed(cfg.seed)
     x, y, meta, data = load_cache(directory)
     train = meta.split.eq("train").to_numpy()
-    simulation = data["source"] in ("sim", "family", "recovery")
+    simulation = data["source"] in ("sim", "family", "recovery", "adaptive")
     train_meta = meta[train].reset_index(drop=True)
     dev_meta = meta[~train].reset_index(drop=True)
-    scales = Scales.fit(x[train], y[train])
-    net = FeedbackNet(cfg.method, scales)
+    scales = Scales.fit(x[train], y[train], normalization=cfg.normalization)
+    net = FeedbackNet(cfg.method, scales, normalization=cfg.normalization)
     z = net.normalize(torch.from_numpy(x[train]))
     label = (torch.from_numpy(y[train]) - net.offset) / net.scale
     opt = torch.optim.AdamW(net.parameters(), lr=cfg.lr, weight_decay=cfg.wd)
@@ -342,7 +351,7 @@ def fit(directory, out, cfg, *, resume=False, until=None):
             "seconds": seconds,
             "stop": status,
             "provenance": provenance,
-            "specification": specification(cfg.method),
+            "specification": specification(cfg.method, cfg.normalization),
             "before_reload": torch.from_numpy(pred.copy()),
         }
         if track["best_epoch"] == epoch:
@@ -435,7 +444,7 @@ def replay(directory, out):
     report = {}
     summary = json.loads((out / "summary.json").read_bytes())
     predictions = {}
-    if receipt["source"] not in ("sim", "family", "recovery"):
+    if receipt["source"] not in ("sim", "family", "recovery", "adaptive"):
         predictions.update(
             zero=np.zeros_like(y[dev]),
             median=np.full_like(y[dev], np.median(y[~dev])),

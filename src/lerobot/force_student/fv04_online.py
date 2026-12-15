@@ -12,7 +12,7 @@ import numpy as np
 
 from lerobot.force_control.types import FeedbackStage
 
-from .fv04 import CONTRACT, INPUT, NORMALIZATION, UNIT, WIDTH, features, load_policy
+from .fv04 import CONTRACT, INPUT, UNIT, WIDTH, features, load_policy
 from .multiscale_feedback import FeedbackBatch
 from .pilot_data import sha256_file
 from .portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp, SupportEvidence
@@ -484,7 +484,7 @@ class FrozenFeedback(SingleTarget):
             "contract": CONTRACT,
             "unit": UNIT,
             "input": INPUT,
-            "normalization": NORMALIZATION,
+            "normalization": self.net.normalization,
             "epoch": self.origin["epoch"],
             "seed": self.origin["seed"],
         }
