@@ -19,11 +19,15 @@ class Window:
     band_n: float
     max_gap_ns: int
     min_effect_n: float
+    max_control_gap_ns: int
 
     def __post_init__(self):
         """Reject nonpositive or unobservable time intervals."""
         if (
-            any(type(x) is not int or x <= 0 for x in (self.duration_ns, self.dwell_ns, self.max_gap_ns))
+            any(
+                type(x) is not int or x <= 0
+                for x in (self.duration_ns, self.dwell_ns, self.max_gap_ns, self.max_control_gap_ns)
+            )
             or self.dwell_ns > self.duration_ns
             or not all(math.isfinite(v) and v > 0 for v in (self.target_n, self.band_n, self.min_effect_n))
         ):
@@ -36,7 +40,10 @@ def _eligible(row, method, sha, target):
     return (
         g.get("method") == method
         and g.get("sha256") == sha
-        and g.get("target_N") == target == row.get("force_target_effective_N")
+        and g.get("target_N")
+        == target
+        == row.get("force_target_effective_N")
+        == row.get("force_target_requested_N")
         and row.get("epoch") == g["attempt"]["owner_epoch"]
         and row.get("object_id") == g["attempt"]["object_id"]
         and g["target_effective_ns"] <= decision < g["target_expiry_ns"]
@@ -61,6 +68,7 @@ def qualified(row, method, sha, window, alignment):
         or row["fv04"].get("alignment_ns") != alignment
         or row["decision_anchor_ns"] <= alignment
         or row.get("teacher_active")
+        or row.get("student_mode") != ("teacher" if method in ("fixed_ip", "adaptive_ip") else "student")
         or successful_write(row) is None
     ):
         return False
@@ -83,10 +91,13 @@ def qualified(row, method, sha, window, alignment):
         and p.get("unit") == UNIT
         and p.get("input") == INPUT
         and p.get("normalization") in (NORMALIZATION, SHARED)
+        and p.get("normalization") == row["fv04"].get("normalization")
         and p.get("target_N") == window.target_n
         and p.get("decision_ns") == row["decision_anchor_ns"]
         and p.get("candidate_deg") == row["q_candidate_deg"]
-        and p.get("delta_close_deg") == row["delta_student_deg"]
+        and p.get("delta_close_deg") == row["delta_student_deg"] == row["delta_raw_deg"]
+        and row["controller_algorithm"] == "student"
+        and row["candidate_source"] == "force_student"
         and all(row[k] == 0 for k in ("delta_i_deg", "delta_p_deg", "delta_setpoint_deg"))
         and math.isclose(
             row["q_prev_sent_deg"] + row["close_sign"] * p["delta_close_deg"],
@@ -177,79 +188,166 @@ def _integrate(samples, start, end, stop, window):
     return summary
 
 
+def _matches_raw(row, index):
+    """Join actual source identities. A similar force curve from a different trial is not admissible."""
+    sample = index.get(row.get("force_sequence"))
+    return bool(
+        sample
+        and sample[1] == row["force_timestamp_ns"]
+        and sample[2] == row["force_arrival_timestamp_ns"]
+        and math.isclose(sample[3], row["force_left_N"], abs_tol=1e-6, rel_tol=1e-7)
+        and math.isclose(sample[4], row["force_right_N"], abs_tol=1e-6, rel_tol=1e-7)
+        and math.isclose((sample[3] + sample[4]) / 2, row["force_mean_N"], abs_tol=1e-6, rel_tol=1e-7)
+    )
+
+
+def _pure_reset(row):
+    return (
+        successful_write(row) is not None
+        and row.get("phase") == "FORCE_TRACK"
+        and row["gripper_action_source"] == "transition"
+        and not row.get("teacher_active")
+        and row.get("student_prediction") is None
+        and all(
+            row[k] == 0 for k in ("delta_i_deg", "delta_p_deg", "delta_setpoint_deg", "delta_student_deg")
+        )
+        and row.get("delta_contact_deg") == row["delta_raw_deg"] <= 0
+        and row["fv04"].get("reset_submitted_ns") == row["send_end_ns"]
+    )
+
+
 def score_attempt(rows, raw, window, identity, *, events=None):
-    """Keep the whole attempt and the post-submission diagnosis on the same fixed deadline."""
+    """Keep both clock windows, rejected actions, missing data, interruptions and outcome evidence separate."""
     method, sha = identity["method"], identity["sha256"]
     events = events or {}
     raw = sorted(raw, key=lambda x: (x[1], x[0]))
-    if len({s[0] for s in raw}) != len(raw) or any(
-        b["tick_id"] <= a["tick_id"] for a, b in zip(rows, rows[1:], strict=False)
-    ):
-        raise ValueError("Mixed or duplicated evidence")
-    initial = align = first = q_after = until = None
+    index = {s[0]: s for s in raw}
+    issues = []
+    if len(index) != len(raw):
+        issues.append("duplicate raw sequence")
+    if rows and any(r["run_uid"] != rows[0]["run_uid"] for r in rows):
+        issues.append("mixed run identity")
+    initial = align = first = q_after = until = start = granted = None
     failures = []
+    timeline = []
     for row in rows:
         t = row["decision_anchor_ns"]
-        fault = row.get("phase") == "FAULT"
-        if fault:
-            failures.append(row.get("failure_reason") or "fault")
-        if (
-            initial is None
-            and (row.get("fv04") or {}).get("joint_start_ns") == t
-            and (
-                _eligible(row, method, sha, window.target_n)
-                and row["fv04"]["grant_ns"] < row["force_timestamp_ns"]
-                and t < row["fv04"]["grant_until_ns"]
-                and row["contact_estimate_valid"]
-                and row["contact_estimate"] == "contact"
-                and row.get("feedback_stage") == "reset"
-            )
-        ):
-            initial = row
-            until = t + window.duration_ns
-            if (
-                successful_write(row) is not None
-                and row["gripper_action_source"] == "transition"
-                and not row.get("teacher_active")
-                and row["fv04"].get("reset_submitted_ns") == row["send_end_ns"]
-            ):
-                align = row["send_end_ns"]
-        if initial is None or t > until:
+        if row["phase"] == "FAULT":
+            failures.append(row["failure_reason"] or "fault")
+        g = row.get("fv04") or {}
+        if until is not None and t >= until:
             continue
-        if row["run_uid"] != initial["run_uid"] or (
-            row.get("fv04") and row["fv04"]["attempt"] != initial["fv04"]["attempt"]
-        ):
-            raise ValueError("Multiple attempts in one scoring window")
-        if first is None and qualified(row, method, sha, window, align) and row["send_end_ns"] < until:
-            first = row
-        if (
-            first is not None
-            and q_after is None
-            and row.get("feedback_valid")
-            and row["feedback_sequence"] > first["feedback_sequence"]
-            and first["send_end_ns"] < row["feedback_received_ns"] <= t <= until
-            and math.isfinite(row["q_measured_deg"])
-        ):
-            q_after = row
-        if fault:
-            break
-    start = initial["decision_anchor_ns"] if initial else None
-    origin = first["send_end_ns"] if first else None
-    stop = next(
-        (r["decision_anchor_ns"] for r in rows if r["phase"] == "FAULT"),
-        rows[-1]["decision_anchor_ns"] if rows else 0,
-    )
-    primary = _integrate(raw, start, until, stop, window)
-    diagnostic = _integrate(raw, origin, until, stop, window)
-    later = [r for r in rows if start is not None and start < r["decision_anchor_ns"] < until]
-    accepted = [r for r in later if qualified(r, method, sha, window, align)]
+        if row.get("force_valid") and not _matches_raw(row, index):
+            issues.append("raw/selected sample mismatch")
+        if g:
+            if g.get("normalization") != identity.get("normalization") or not _eligible(
+                row, method, sha, window.target_n
+            ):
+                issues.append("wrong identity, observation or target")
+            if timeline:
+                prev = timeline[-1]
+                if (
+                    row["tick_id"] != prev["tick_id"] + 1
+                    or not 0 < t - prev["decision_anchor_ns"] <= window.max_control_gap_ns
+                ):
+                    issues.append("non-contiguous Owner decisions")
+                if (
+                    row["prev_successful_tick_id"] != prev["tick_id"]
+                    or row["q_prev_sent_deg"] != prev["q_sent_deg"]
+                ):
+                    issues.append("wrong reference predecessor")
+                if any(
+                    g[key] != prev["fv04"][key]
+                    for key in (
+                        "attempt",
+                        "target_origin",
+                        "target_effective_ns",
+                        "target_expiry_ns",
+                        "target_sequence",
+                        "target_source_ns",
+                        "target_producer",
+                        "axes",
+                        "coordinate_token",
+                        "shadow",
+                    )
+                ):
+                    issues.append("changed attempt, axes, or target")
+            timeline.append(row)
+        if initial is None and g.get("reset_decision_ns") == t:
+            valid_edge = index.get(g.get("contact_sequence"))
+            if (
+                not valid_edge
+                or g["grant_ns"] >= g["contact_source_ns"]
+                or not g["contact_source_ns"] <= g["contact_arrival_ns"] <= t < g["grant_until_ns"]
+                or tuple(valid_edge[1:3]) != (g["contact_source_ns"], g["contact_arrival_ns"])
+                or (valid_edge[3] + valid_edge[4]) * 0.5 < row["contact_force_threshold_N"]
+                or not row["contact_estimate_valid"]
+                or row["contact_estimate"] != "contact"
+                or row.get("feedback_stage") != "reset"
+                or not _eligible(row, method, sha, window.target_n)
+            ):
+                issues.append("invalid contact authorization")
+                continue
+            initial = row
+            start = max(g["contact_arrival_ns"], g["grant_ns"], g["target_effective_ns"])
+            if start != g["joint_start_ns"]:
+                issues.append("wrong joint origin")
+            until = start + window.duration_ns
+            if _pure_reset(row):
+                align = row["send_end_ns"]
+        elif initial is not None and g:
+            if any(
+                g[k] != initial["fv04"][k]
+                for k in ("grant_ns", "grant_sequence", "grant_until_ns", "grant_producer")
+            ):
+                issues.append("changed consumed permission")
+            if granted is None and g.get("control_granted_ns") is not None and align:
+                granted = g["control_granted_ns"]
+                if not align < granted == t:
+                    issues.append("invalid grant time")
+            if (
+                first is None
+                and granted
+                and qualified(row, method, sha, window, align)
+                and row["send_end_ns"] < until
+            ):
+                first = row
+            if (
+                first is not None
+                and q_after is None
+                and row.get("feedback_valid")
+                and row["feedback_sequence"] > first["feedback_sequence"]
+                and first["send_end_ns"] < row["feedback_received_ns"] <= t
+                and math.isfinite(row["q_measured_deg"])
+            ):
+                q_after = row
+    cutoff = min((r["decision_anchor_ns"] for r in rows if r["phase"] == "FAULT"), default=None)
+    stop = cutoff if cutoff is not None else max((s[2] for s in raw), default=0)
+    later = [r for r in rows if initial and initial["decision_anchor_ns"] < r["decision_anchor_ns"] < until]
+    accepted = [r for r in later if qualified(r, method, sha, window, align) and r["send_end_ns"] < until]
     intervention = bool(
         events.get("intervention")
         or any(
-            r.get("teacher_active") or (r.get("send_status") == "submitted" and r not in accepted)
+            r.get("teacher_active")
+            or (
+                r.get("send_status") == "submitted"
+                and r.get("gripper_action_source") != initial["fv04"]["source"]
+            )
             for r in later
         )
     )
+    if issues:
+        first = q_after = None
+        accepted = []
+    origin = first["send_end_ns"] if first else None
+    primary = _integrate(raw, start, until, stop, window)
+    diagnostic = _integrate(raw, origin, until, stop, window)
+    # A teacher-only window never earns successful learner tracking time.
+    if first is None or intervention:
+        primary["in_band"] = 0.0
+    if issues:
+        primary = _integrate([], start, until, stop, window)
+    within_fault = cutoff is not None and (until is None or cutoff < until)
     complete = bool(
         first
         and q_after
@@ -258,11 +356,16 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         and primary["longest_gap_ns"] <= window.max_gap_ns
         and diagnostic["longest_gap_ns"] <= window.max_gap_ns
         and not intervention
-        and not failures
+        and not within_fault
+        and not issues
         and len(accepted) == len(later)
+        and accepted
+        and until - accepted[-1]["decision_anchor_ns"] <= window.max_control_gap_ns
     )
     status = (
-        "not_started"
+        "invalid_evidence"
+        if issues
+        else "not_started"
         if not initial
         else "reset_failed"
         if not align
@@ -278,11 +381,15 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         "window": asdict(window),
         "status": status,
         "complete": complete,
-        "contact_ns": initial["force_timestamp_ns"] if initial else None,
+        "evidence_errors": sorted(set(issues)),
+        "within_window_fault": within_fault,
+        "contact_ns": initial["fv04"]["contact_source_ns"] if initial else None,
+        "contact_available_ns": initial["fv04"]["contact_arrival_ns"] if initial else None,
         "target_effective_ns": initial["fv04"]["target_effective_ns"] if initial else None,
         "authorized_ns": initial["fv04"]["grant_ns"] if initial else None,
+        "reset_decision_ns": initial["decision_anchor_ns"] if initial else None,
         "reset_ns": align,
-        "control_granted_ns": align if first else None,
+        "control_granted_ns": granted,
         "first_submit_ns": origin,
         "first_tick": first["tick_id"] if first else None,
         "first_angle_ns": q_after["feedback_received_ns"] if q_after else None,
@@ -295,7 +402,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         "diagnostic": diagnostic,
         "failures": failures,
         "intervention": intervention,
-        "build_ms": (primary["settled_ns"] - start) / 1e6 if primary["settled_ns"] else None,
+        "build_ms": (primary["settled_ns"] - start) / 1e6 if primary["settled_ns"] and first else None,
         "events": events,
         "dropped": events.get("dropped"),
         "task_success": None,

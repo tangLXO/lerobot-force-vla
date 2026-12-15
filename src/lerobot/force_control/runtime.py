@@ -553,6 +553,8 @@ class ForceRuntime:
 
     def _startup_guard(self):
         """Recheck force/stop throughout startup and active guarded transport I/O."""
+        if self._fv04 is not None:
+            self._fv04.guard_live(self.clock())
         if (
             self._active_decision_deadline_ns is not None
             and self.clock() >= self._active_decision_deadline_ns
@@ -1389,6 +1391,8 @@ class ForceRuntime:
             if intent is not None and call_ns >= intent.captured_ns + intent.ttl_ns:
                 raise TimeoutError("arm_intent_ttl_expired")
             raise TimeoutError("submission_deadline_before_adapter")
+        if self._fv04 is not None:
+            self._fv04.before_write(row, self.clock())
         row.update(send_status="unknown", send_start_ns=call_ns, adapter_call_ns=call_ns)
         if tuple(self.config.joint_names) == ("gripper",):
             receipt = self.device.send_gripper_position(
@@ -1424,6 +1428,8 @@ class ForceRuntime:
         if fault is not None:
             return self._fault(fault)
 
+        if self._fv04 is not None:
+            self._fv04.after_write(row)
         row["u_label_deg_s"] = self.controller.close_sign * (result.submitted_deg - q_prev) / dt
         row["label_valid"] = (
             self.last_success_tick is not None

@@ -1,0 +1,198 @@
+"""Receipt integrity and fault injections use only the pure CPU FV04 fixture."""
+
+import copy
+import importlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+
+from lerobot.force_control.async_plan import Attempt
+from lerobot.force_student.fv04 import SHARED, WIDTH, FeedbackNet, Scales, specification
+from lerobot.force_student.fv04_scoring import score_attempt
+from lerobot.force_student.portable_feedback import (
+    FORCE_DEFINITION,
+    FeedbackContract,
+    PortableCondition,
+    PortableTask,
+    SourceStamp,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("dt", [0.02, 0.014, 0.027])
+def test_rate_and_displacement_go_through_exactly_one_conversion(sign, dt):
+    attempt = Attempt("grasp", 1, "test", 1, "cup")
+    stamp = SourceStamp(attempt, 1, 10, 110, "oracle")
+    task = PortableTask(
+        stamp,
+        "lift",
+        "carry",
+        "force_feedback",
+        1.0,
+        0.0,
+        PortableCondition("C0", "external", 3.0, FORCE_DEFINITION),
+    )
+
+    def reference(unit, value):
+        return (
+            FeedbackContract("fixture", unit)
+            .propose(task, None, active=attempt, now_ns=45, dt_s=dt, predict=lambda *_: value)
+            .absolute_target(-214.0, sign)
+        )
+
+    assert reference("delta_deg_per_decision", 0.01) == pytest.approx(-214 + sign * 0.01)
+    assert reference("velocity_deg_s", 0.5) == pytest.approx(-214 + sign * 0.5 * dt)
+    assert reference("velocity_deg_s", 0.01 / dt) == reference("delta_deg_per_decision", 0.01)
+
+
+@pytest.fixture(scope="module")
+def fixture(tmp_path_factory):
+    base = tmp_path_factory.mktemp("fv04")
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.syspath_prepend(str(ROOT / "examples/force_student"))
+    entry = importlib.import_module("fv04_owner")
+    spec = json.loads((ROOT / "research/tasks/FV-04-TRAIN-EVAL/classics/classics.json").read_bytes())
+    entry.save_json(base / "classics.json", spec)
+    method = "MLP-Summary"
+    net = FeedbackNet(method, Scales(torch.zeros(WIDTH), torch.ones(WIDTH), 0.01, 1.0), normalization=SHARED)
+    for param in net.parameters():
+        param.data.zero_()
+    checkpoint = base / "fixture.pt"
+    torch.save(
+        {
+            "specification": specification(method, SHARED),
+            "model": net.state_dict(),
+            "provenance": {"source": "unit-test", "epoch": 1, "seed": 1},
+        },
+        checkpoint,
+    )
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        runs = {
+            case: entry.exercise(base, base / "results", method, checkpoint, case) for case in entry.CASES
+        }
+        yield entry, base / "results" / method, runs
+    finally:
+        torch.set_num_threads(threads)
+        monkeypatch.undo()
+
+
+def read_run(directory, case):
+    path = directory / case
+    return (
+        [json.loads(line) for line in (path / "control.jsonl").read_text().splitlines()],
+        list(pd.read_csv(path / "raw.csv", float_precision="round_trip").itertuples(index=False, name=None)),
+    )
+
+
+def test_permission_before_contact_and_before_commit(fixture):
+    _, directory, results = fixture
+    for case in ("no_authorization", "late_authorization", "invalid_contact", "expired_start", "no_contact"):
+        assert results[case]["score"]["status"] == "not_started"
+    assert "authorization expired" in str(results["expired_start"]["score"]["failures"])
+    assert results["reset_unknown"]["score"]["status"] == "reset_failed"
+    for case in ("revoked", "no_submit", "expired_before_write", "unknown", "late_write", "late_return"):
+        score = results[case]["score"]
+        assert score["control_granted_ns"] and score["first_submit_ns"] is None
+        assert score["diagnostic"]["observed_mae_N"] is None and not score["intervention"]
+        injection = results[case]["injection"]
+        assert injection["reference_before"] == injection["reference_after"]
+        assert injection["position_calls"] == int(case in ("unknown", "late_write", "late_return"))
+    for case in ("unknown", "late_write", "expired_before_write", "late_return"):
+        item = results[case]["injection"]
+        assert item["deadline"] == item["deadline_passed"]
+    assert results["unknown"]["injection"]["receipt"][0]["write_completed_ns"] is None
+    late = results["late_write"]["injection"]
+    assert late["receipt"][0]["write_completed_ns"] > late["deadline"]
+    assert results["shadow"]["score"]["first_submit_ns"] is None
+    assert results["shadow"]["score"]["intervention"]
+    assert results["peak_between"]["score"]["status"] == "incomplete"
+    assert results["interrupted"]["score"]["diagnostic"]["coverage"] < 0.4
+    assert all(s["shutdown"]["transport_closed"] for s in results.values())
+    rows, _ = read_run(directory, "normal")
+    score = results["normal"]["score"]
+    row = rows[score["first_tick"]]
+    assert score["complete"] and score["accepted"] == 99 and results["normal"]["input_agreement"] == 99
+    assert score["primary"]["end_ns"] == score["diagnostic"]["end_ns"]
+    assert (
+        score["contact_ns"] < score["contact_available_ns"] < score["reset_decision_ns"] <= score["reset_ns"]
+    )
+    assert (
+        score["reset_ns"]
+        < score["first_submit_ns"]
+        < min(score["first_angle_ns"], score["diagnostic"]["first_force_ns"])
+    )
+    assert row["q_sent_deg"] - row["q_prev_sent_deg"] == pytest.approx(0.01)
+    assert row["student_prediction"]["rate_deg_s"] == pytest.approx(0.5)
+    assert not any(r.get("teacher_active") for r in rows)
+
+
+def test_complete_arm_submission_and_release(fixture):
+    _, directory, results = fixture
+    for case in (
+        "missing_support",
+        "missing_intent",
+        "missing_release_permission",
+        "circular_support",
+        "driver_reverses_release",
+    ):
+        score = results[case]["score"]
+        assert score["complete"] and not score["within_window_fault"]
+        assert score["failures"] and not score["events"].get("release_submitted_ns")
+    assert not results["partial_arm"]["score"]["first_submit_ns"]
+    arm = results["seven_axes"]["score"]
+    assert arm["complete"] and arm["events"]["release_submitted_ns"] and arm["task_success"] is None
+    rows, _ = read_run(directory, "seven_axes")
+    assert all(len(row["per_joint_results"]) == 7 for row in rows if row["send_status"] == "submitted")
+    assert rows[-1]["q_sent_deg"] < rows[-1]["q_prev_sent_deg"]
+    assert rows[-1]["gripper_action_source"] == "policy"
+
+
+def test_falsified_or_incomplete_evidence_cannot_pass(fixture):
+    entry, directory, results = fixture
+    original, raw = read_run(directory, "seven_axes")
+    ident = results["seven_axes"]["identity"]
+    assert score_attempt(original, raw, entry.WINDOW, ident)["complete"]
+
+    def cannot_pass(rows, samples=raw):
+        assert not score_attempt(rows, samples, entry.WINDOW, ident)["complete"]
+
+    cannot_pass(original[:11] + original[-2:])
+    cannot_pass(original, raw[:360] + raw[412:])
+    cannot_pass(original, [(seq, t, a, lft + 1, rgt) for seq, t, a, lft, rgt in raw])
+    for tick, key, value in [
+        (10, "prev_successful_tick_id", 2),
+        (10, "student_mode", "shadow"),
+        (9, "delta_i_deg", 1),
+        (6, "force_target_effective_N", 1.8),
+        (10, "action_sources", {}),
+        (10, "per_joint_results", original[10]["per_joint_results"][-1:]),
+    ]:
+        rows = copy.deepcopy(original)
+        rows[tick][key] = value
+        cannot_pass(rows)
+    for key, value in [("write_entered_ns", 10**12), ("write_deadline_ns", 1)]:
+        rows = copy.deepcopy(original)
+        rows[10]["per_joint_results"][-1][key] = value
+        cannot_pass(rows)
+    rows = copy.deepcopy(original)
+    rows[10]["student_prediction"]["normalization"] = "fv04.masked_train_std/1"
+    cannot_pass(rows)
+
+
+def test_shared_scale_ignores_the_number_of_packets_in_the_last_bin():
+    x = np.zeros((128, WIDTH))
+    x[:, 23:] = np.random.default_rng(77).normal(size=x[:, 23:].shape)
+    for j in range(8):
+        x[:, 23 + 7 * j + np.array([2, 4, 6])] = 1
+    x[:, [75, 77]] = 0
+    std = Scales.fit(x, np.ones(len(x)), normalization=SHARED).std
+    assert std[75] == std[68] and std[75] > 0.5
+    assert std[77] == std[70] and std[77] > 0.5

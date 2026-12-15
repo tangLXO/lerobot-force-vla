@@ -36,11 +36,17 @@ from lerobot.force_student.portable_feedback import (
 )
 
 MS = 1_000_000
-WINDOW = Window(5.0, 2000 * MS, 200 * MS, 0.35, 8 * MS, 0.005)
+WINDOW = Window(5.0, 2000 * MS, 200 * MS, 0.35, 8 * MS, 0.005, 40 * MS)
 CASES = (
     "normal",
     "no_authorization",
     "invalid_contact",
+    "no_contact",
+    "late_authorization",
+    "revoked",
+    "expired_start",
+    "reset_unknown",
+    "peak_between",
     "shadow",
     "no_submit",
     "expired_before_write",
@@ -50,6 +56,10 @@ CASES = (
     "interrupted",
     "seven_axes",
     "missing_support",
+    "missing_intent",
+    "missing_release_permission",
+    "circular_support",
+    "driver_reverses_release",
     "partial_arm",
 )
 
@@ -83,6 +93,23 @@ class Device(FakeGripper):
     injection = None
     attempts = 0
     write_deadline = None
+    position_sample = None
+
+    def read_joint_snapshot(self, names, *, deadline_ns):
+        """Preserve the timestamp and position of the chosen simulated servo substep."""
+        snapshot = super().read_joint_snapshot(names, deadline_ns=deadline_ns)
+        if self.position_sample is None:
+            return snapshot
+        at, q = self.position_sample
+        return replace(
+            snapshot,
+            joints=tuple(
+                replace(j, receive_timestamp_ns=at, position_deg=q, age_ns=self.clock() - at)
+                if j.name == "gripper"
+                else j
+                for j in snapshot.joints
+            ),
+        )
 
     def _check(self, operation):
         super()._check(operation)
@@ -95,9 +122,7 @@ class Device(FakeGripper):
         self.write_deadline = deadline_ns
         if self.injection == "expired_before_write":
             self.clock.now = deadline_ns
-        if self.injection == "no_submit":
-            raise TimeoutError("injected adapter exception before a receipt")
-        self.send_failure = self.injection == "unknown"
+        self.send_failure = self.injection in ("unknown", "reset_unknown")
         result = super().send_gripper_position(
             position_deg, feedback_snapshot=feedback_snapshot, deadline_ns=deadline_ns
         )
@@ -149,7 +174,15 @@ def startup(method, path, root, case):
     plant = Plant(position_deg=-241.0, contact_position_deg=-240.0, stiffness_N_deg=0.52)
     sensor = Sensor(plant, sample_rate_hz=400)
     device = Device(plant, clock=clock)
-    seven = case in {"seven_axes", "missing_support", "partial_arm"}
+    seven = case in {
+        "seven_axes",
+        "missing_support",
+        "partial_arm",
+        "missing_intent",
+        "missing_release_permission",
+        "circular_support",
+        "driver_reverses_release",
+    }
     config = RuntimeConfig(
         object_id="synthetic_supported",
         joint_names=FAKE_B601_JOINT_NAMES if seven else ("gripper",),
@@ -214,6 +247,27 @@ def startup(method, path, root, case):
                 replace(stamp, valid_until_ns=clock() + 500 * MS, producer="test_permission"), clock(), True
             )
         )
+    if case == "expired_start":
+        # Startup checks run before simulated enable or ordinary motion.
+        def budget(snapshot, guard):
+            clock.now = policy.permission.stamp.valid_until_ns
+            guard()
+            raise AssertionError("Expired permission survived startup")
+
+        device.start_gripper = budget
+    if case in ("no_submit", "revoked"):
+        safety_filter = runtime.safety.apply
+
+        def after_proposal(inputs, proposal, *, now_ns):
+            decision = safety_filter(inputs, proposal, now_ns=now_ns)
+            if policy.granted is not None:
+                if case == "no_submit":
+                    runtime.request_stop("injected_stop_before_submission")
+                else:
+                    policy.authorize(Permission(replace(stamp, sequence=2, source_ns=now_ns), now_ns, False))
+            return decision
+
+        runtime.safety.apply = after_proposal
     return runtime, policy, plant, clock, seven
 
 
@@ -241,7 +295,9 @@ def audit_inputs(rows, raw, policy):
     return checked
 
 
-def exercise(root, directory, method, path, case):
+def exercise(root, directory, method, path, case, *, position_age_ms=None):
+    if position_age_ms is not None and position_age_ms not in [0.5 + 2.5 * i for i in range(8)]:
+        raise ValueError("Use an actual simulated feedback substep")
     if case not in CASES:
         raise ValueError("Unknown no-motor case")
     rt, policy, plant, clock, seven = startup(method, path, root, case)
@@ -261,33 +317,73 @@ def exercise(root, directory, method, path, case):
             for offset in range(7, -1, -1):
                 source = clock() - offset * 2_500_000 - 500_000
                 left, r = plant.substep()
-                if case == "invalid_contact":
+                if position_age_ms is not None and clock() - source == round(position_age_ms * MS):
+                    rt.device.position_sample = (source, plant.position_deg)
+                if case == "no_contact":
                     left = r = 0.0
+                if case == "invalid_contact" and k >= 4:
+                    rt.sensor._publish_sample(
+                        {},
+                        timestamp_ns=source,
+                        arrival_timestamp_ns=source + 150_000,
+                        is_valid=False,
+                        status="missing",
+                        error="injected missing force",
+                    )
+                    continue
+                if case == "peak_between" and k == 12 and offset == 4:
+                    left = 12.2
                 sample = rt.sensor._publish_sample(
                     {"left.normal_force": left, "right.normal_force": r},
                     timestamp_ns=source,
                     arrival_timestamp_ns=source + 150_000,
                 )
                 samples.append((sample.sequence, source, source + 150_000, left, r))
+            if reset is not None and clock() >= reset + WINDOW.duration_ns and not seven:
+                # Final native bracket only. No extra ordinary position command at or beyond the boundary.
+                rt._check_force_peaks()
+                break
             if k == 0:
                 service.post("arm")
+            if k == 9 and case == "late_authorization":
+                prev = policy.permission
+                policy.authorize(
+                    Permission(replace(prev.stamp, sequence=2, source_ns=clock() - MS), clock() - MS, True)
+                )
+            if k == 9 and case == "reset_unknown":
+                rt.device.injection = case
             if k == 1:
                 service.post("start", {"mode": "hybrid" if seven else "approach", "position_deg": None})
             if seven:
-                opening = reset is not None and clock() > reset + WINDOW.duration_ns
+                opening = reset is not None and clock() >= reset + WINDOW.duration_ns
                 if opening:
                     stamp = SourceStamp(
                         policy.context.stamp.attempt, k, clock(), clock() + 100 * MS, "script"
                     )
-                    if case != "missing_support":
-                        policy.offer_release(
-                            Release(
-                                stamp,
-                                Permission(replace(stamp, producer="release_permission"), clock(), True),
-                                SupportEvidence(replace(stamp, producer="support_fixture"), "supported"),
+                    if case == "driver_reverses_release":
+                        rt.device.driver_clip = (rt.last_sent + 0.2, rt.last_sent + 0.2)
+                    policy.offer_release(
+                        Release(
+                            replace(stamp, is_valid=case != "missing_intent"),
+                            Permission(
+                                replace(stamp, producer="release_permission"),
                                 clock(),
-                            )
+                                case != "missing_release_permission",
+                            ),
+                            SupportEvidence(
+                                replace(
+                                    stamp,
+                                    producer="script" if case == "circular_support" else "support_fixture",
+                                ),
+                                "unknown" if case == "missing_support" else "supported",
+                            ),
+                            clock(),
                         )
+                    )
+                    events["intent_valid"] = policy.release.intent.is_valid
+                    events["release_allowed"] = policy.release.permission.allowed
+                    events["support_state"] = policy.release.support.state
+                    events["support_source"] = policy.release.support.stamp.producer
                     events["release_requested_ns"] = clock()
                 action = {
                     f"{name}.pos": math.sin(k / 20.0) * (j + 1)
@@ -309,6 +405,7 @@ def exercise(root, directory, method, path, case):
                 rt.device.injection = case
                 if case == "partial_arm":
                     rt.device.send_failure_joint = "elbow_flex"
+                rt.device.write_deadline = None
                 before = rt.device.attempts
                 previous = rt.last_sent
             if case == "interrupted" and reset is not None and clock() >= reset + 640 * MS:
@@ -329,14 +426,15 @@ def exercise(root, directory, method, path, case):
             if row["phase"] == "FAULT":
                 break
             if row.get("feedback_stage") == "reset":
-                reset = row["decision_anchor_ns"]
-            if case == "invalid_contact" and k == 14:
+                reset = row["fv04"]["joint_start_ns"]
+            if case == "no_contact" and k == 14:
                 break
-            if reset is not None and clock() > reset + WINDOW.duration_ns:
+            if reset is not None and clock() >= reset + WINDOW.duration_ns:
                 if row["phase"] == "FOLLOW_WAIT_CLEAR" and row["send_status"] == "submitted":
                     events["release_submitted_ns"] = row["send_end_ns"]
                 break
     finally:
+        rt.request_stop("end_of_software_fixture")
         rt.close()
     audited = audit_inputs(rows, samples, policy)
     score = score_attempt(rows, samples, WINDOW, policy.identity, events=events)
@@ -359,6 +457,8 @@ def exercise(root, directory, method, path, case):
         "raw_sha256": sha256_file(raw),
         "runtime_ms_p50_p95_p99": (np.percentile(durations, [50, 95, 99]) / 1e6).tolist(),
         "software_only": True,
+        "position_age_ms": position_age_ms,
+        "shutdown": rt.shutdown_evidence,
         "seven_axes": seven,
         "input_agreement": len(audited),
         "ticks": len(rows),
@@ -387,6 +487,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--experiment", default="main")
     parser.add_argument(
+        "--sweep-ages",
+        action="store_true",
+        help="Test physical simulated substeps around the last-bin boundary",
+    )
+    parser.add_argument(
         "--methods", nargs="+", default=["MLP-Summary", "MLP-History", "GRU-Late", "fixed_ip", "adaptive_ip"]
     )
     parser.add_argument("--cases", choices=CASES, nargs="+", default=CASES)
@@ -396,7 +501,11 @@ def main():
     results = []
     for m in args.methods:
         classic = m in ("fixed_ip", "adaptive_ip")
-        path = args.root / args.experiment / "pilot" / f"{m}_s42" / "best.pt"
+        experiment = args.experiment
+        if experiment == "shared" and m in ("MLP-Current", "MLP-Summary"):
+            # These two masks omit all changed slots, so their pilot checkpoints are reused explicitly.
+            experiment = "main"
+        path = args.root / experiment / "pilot" / f"{m}_s42" / "best.pt"
         if not classic:
             verified = json.loads((path.parent / "reload.json").read_bytes())["checkpoints"]["best"]
             if verified["sha256"] != sha256_file(path) or verified["max_abs_deg"] != 0:
@@ -404,7 +513,13 @@ def main():
         for case in args.cases:
             if classic and case == "shadow":
                 continue
-            results.append(exercise(args.root, args.output, m, path, case))
+            if args.sweep_ages:
+                for age in (0.5, 3.0, 5.5, 13.0, 18.0):
+                    results.append(
+                        exercise(args.root, args.output / f"age_{age:g}", m, path, case, position_age_ms=age)
+                    )
+            else:
+                results.append(exercise(args.root, args.output, m, path, case))
     save_json(args.output / "all.json", results)
 
 

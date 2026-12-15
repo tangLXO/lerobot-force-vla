@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from lerobot.force_control.hardware_types import valid_write_timing
 from lerobot.force_control.types import FeedbackStage
 
 from .fv04 import CONTRACT, INPUT, UNIT, WIDTH, features, load_policy
@@ -61,7 +62,7 @@ class Permission:
         """Check local availability, identity, and independently expiring authorization."""
         return (
             self.allowed is True
-            and self.stamp.source_ns <= self.received_ns <= now
+            and self.stamp.source_ns <= self.received_ns <= now < self.stamp.valid_until_ns
             and self.stamp.valid_at(now, attempt)
         )
 
@@ -90,7 +91,20 @@ def successful_write(row):
         return None
     results = row.get("per_joint_results") or []
     grip = [r for r in results if r.get("name") == "gripper"]
-    if len(grip) != 1 or not all(r.get("status") == "success" for r in results):
+    required = set((row.get("fv04") or {}).get("axes", ()))
+    deadline = row.get("effective_send_deadline_ns")
+    if (
+        len(grip) != 1
+        or (required and (len(required) != len(results) or required != {r["name"] for r in results}))
+        or not all(
+            r.get("status") == "success"
+            and valid_write_timing(r, deadline, fault=False)
+            and row.get("submitted_action", {}).get(r["name"] + ".pos") == r.get("submitted_deg")
+            and r.get("submitted_deg") is not None
+            and (r.get("write_deadline_ns") is None or deadline is None or r["write_deadline_ns"] <= deadline)
+            for r in results
+        )
+    ):
         return None
     joint = grip[0]
     io = (
@@ -267,6 +281,9 @@ class SingleTarget:
         self.batch = None
         self.decision = None
         self.owner_identity = None
+        self.first_touch = None
+        self.consumed = None
+        self.granted = None
 
     def bind_context(self, context):
         """A context must name the already loaded policy by digest."""
@@ -288,8 +305,10 @@ class SingleTarget:
             or permission.received_ns < permission.stamp.source_ns
         ):
             raise ValueError("Wrong scope, reused or backdated permission")
+        if self.consumed is not None and permission.allowed:
+            raise ValueError("A consumed grasp grant cannot be renewed")
         self.permission = permission
-        if self.aligned is not None and not permission.allowed:
+        if not permission.allowed:
             self.ended = True
 
     def offer_release(self, evidence: Release):
@@ -338,6 +357,7 @@ class SingleTarget:
             not isinstance(command.value, dict)
             or command.value.get("mode") != expected
             or not self.context.stamp.valid_at(now, self.context.stamp.attempt)
+            or now >= self.context.stamp.valid_until_ns
             or now < self.context.received_ns
             or self.permission is None
             or not self.permission.active(self.context.stamp.attempt, now)
@@ -352,6 +372,7 @@ class SingleTarget:
             or self.aligned is None
             or not e.intent.valid_at(t, attempt)
             or not e.permission.active(attempt, t)
+            or e.support.stamp.producer in (e.intent.producer, e.permission.stamp.producer)
             or e.support.state != "supported"
             or not e.support.stamp.valid_at(t, attempt)
             or not self.aligned
@@ -371,6 +392,38 @@ class SingleTarget:
         row["fv04"]["release"] = asdict(e)
         self.opening = True
 
+    def guard_live(self, now):
+        """Revalidate after scheduling or inference without extending a consumed permission."""
+        c = self.context
+        if (
+            self.ended
+            or not c
+            or now < c.received_ns
+            or not c.stamp.valid_at(now, c.stamp.attempt)
+            or now >= c.stamp.valid_until_ns
+            or self.permission is None
+            or not self.permission.allowed
+            or (self.aligned is None and not self.permission.active(c.stamp.attempt, now))
+            or (self.consumed is not None and self.consumed != self.permission)
+            or (self.deadline_ns is not None and now >= self.deadline_ns)
+        ):
+            raise ValueError("FV04 authorization expired or revoked")
+
+    def before_write(self, row, now):
+        """Block a withdrawn authorization or non-opening protected command at the last Owner check."""
+        self.guard_live(now)
+        if self.decision != row["tick_id"]:
+            raise ValueError("Unmatched FV04 decision")
+        if self.opening and row["close_sign"] * (row["q_after_safety_deg"] - row["q_prev_sent_deg"]) >= 0:
+            raise ValueError("FV04 release blocked by protected direction")
+
+    def after_write(self, row):
+        """Keep evidence but reject a non-opening delivery before committing any new reference."""
+        if self.ended or (self.consumed is not None and self.consumed != self.permission):
+            raise ValueError("FV04 authority lost during submission")
+        if self.opening and row["close_sign"] * (row["q_sent_deg"] - row["q_prev_sent_deg"]) >= 0:
+            raise ValueError("FV04 release write did not open")
+
     def check(self, row, proposal, owner):
         """Authorize only the matching contact reset and subsequent timed feedback."""
         t = row["decision_anchor_ns"]
@@ -386,6 +439,7 @@ class SingleTarget:
             or row["epoch"] != c.stamp.attempt.owner_epoch
             or row["object_id"] != c.stamp.attempt.object_id
             or not c.stamp.valid_at(t, c.stamp.attempt)
+            or t >= c.stamp.valid_until_ns
             or not c.received_ns <= t
             or row["force_target_effective_N"] != c.target.target_force_N
             or not row["feedback_valid"]
@@ -410,22 +464,52 @@ class SingleTarget:
             "alignment_ns": self.aligned,
             "source": self.source,
             "shadow": owner.student_mode == "shadow",
+            "axes": list(owner.config.joint_names),
+            "coordinate_token": c.coordinate_token,
+            "normalization": self.identity.get("normalization"),
+            "grant_sequence": self.permission.stamp.sequence,
+            "target_source_ns": c.stamp.source_ns,
+            "target_sequence": c.stamp.sequence,
+            "target_producer": c.stamp.producer,
         }
         if stage in (FeedbackStage.PRE_CONTACT, FeedbackStage.RESET):
             if self.aligned is not None or not self.permission.active(c.stamp.attempt, t) or self.opening:
                 raise ValueError("Expired, consumed or missing FV04 grasp permission")
             self.deadline_ns = min(self.deadline_ns, self.permission.stamp.valid_until_ns)
+            if self.first_touch is None:
+                threshold = owner.controller.config.contact_force_threshold_N
+                # Distinguish the raw edge, its first availability and the selected 50 Hz reset decision.
+                touches = [
+                    (a, s, seq)
+                    for seq, s, a, lft, rgt in native_samples(owner, t)
+                    if max(self.history.last_anchor, c.stamp.source_ns - 1) < a <= t
+                    and 0 <= a - s <= owner.safety.config.force_max_age_ms * 1e6
+                    and (lft + rgt) * 0.5 >= threshold
+                ]
+                if touches:
+                    self.first_touch = min(touches)
+            if self.first_touch:
+                arrival, edge, seq = self.first_touch
+                row["fv04"].update(contact_source_ns=edge, contact_arrival_ns=arrival, contact_sequence=seq)
             if stage == FeedbackStage.RESET:
                 if (
-                    self.permission.received_ns >= row["force_timestamp_ns"]
+                    self.first_touch is None
+                    or self.permission.received_ns >= self.first_touch[1]
                     or row["force_mean_N"] < owner.controller.config.contact_force_threshold_N
                 ):
                     raise ValueError("Permission did not precede a valid contact edge")
-                row["fv04"]["contact_source_ns"] = row["force_timestamp_ns"]
-                row["fv04"]["joint_start_ns"] = t
+                self.consumed = self.permission
+                row["fv04"]["joint_start_ns"] = max(
+                    c.received_ns, self.permission.received_ns, self.first_touch[0]
+                )
+                row["fv04"]["reset_decision_ns"] = t
         elif stage == FeedbackStage.FORCE_FEEDBACK:
             if self.aligned is None or t <= self.aligned or self.opening:
                 raise ValueError("Feedback before successful reset or after release")
+            if owner.student_mode != "shadow":
+                if self.granted is None:
+                    self.granted = t
+                row["fv04"]["control_granted_ns"] = self.granted
         elif str(proposal.next_phase) == "FOLLOW_WAIT_CLEAR":
             self._opening(row, proposal, t)
         else:
