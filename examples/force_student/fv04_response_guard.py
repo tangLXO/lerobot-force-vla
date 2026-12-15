@@ -90,7 +90,7 @@ def run_grid(task):
             "peak": d.peak_N.max(),
             "changed": int(d.changed.sum()),
         }.items():
-            row[label + "_" + k] = v
+            row[label + "_" + k] = v.item() if isinstance(v, np.generic) else v
     return row
 
 

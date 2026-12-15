@@ -50,3 +50,12 @@ def test_joint_comparisons_retain_speed_variants(study):
         assert a.trial.target_n == b.trial.target_n and a.trial.seed != b.trial.seed
         assert a.trial.pulse_sign == b.trial.pulse_sign == 0
         assert a.trial.profile.name == b.trial.profile.name and a.surface == b.surface
+
+
+def test_guard_grid_roundtrips_native_scalars(study):
+    import json
+
+    panel = importlib.import_module("fv04_response_guard")
+    r = panel.run_grid(("fixed", 11, (0.5, 18.0), 0.5874566063284874))
+    assert json.loads(json.dumps(r, allow_nan=False)) == r
+    assert r["quick_n"] == 320 and r["loading_n"] == 72
