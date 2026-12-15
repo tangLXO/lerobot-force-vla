@@ -1,0 +1,11 @@
+case,latched,rejected_including_suffix,trigger_sequence,force_N,stage,reason,hold_minus_approach_deadline_ms
+observed,True,13,336.0,0.09904716499999999,after_reset,Native force below supported contact criterion,-2175.8125
+next_high,True,13,336.0,0.09904716499999999,after_reset,Native force below supported contact criterion,-2175.8125
+persistent_low,True,13,336.0,0.09904716499999999,after_reset,Native force below supported contact criterion,-2175.8125
+next_overload,True,13,336.0,0.09904716499999999,after_reset,Native force below supported contact criterion,-2175.8125
+early_low,True,17,332.0,0.095,first_contact,Native force below supported contact criterion,-2175.8125
+one_finger_zero,True,13,336.0,0.15,after_reset,Native force below supported contact criterion,-2175.8125
+invalid,True,13,336.0,0.09904716499999999,after_reset,Invalid force during supported trial,-2175.8125
+recovered_stable,False,0,,,,,-2175.8125
+high_left,True,13,336.0,3.1005042475,after_reset,Unsupported native force,-2175.8125
+high_right,True,13,336.0,3.0985429174999997,after_reset,Unsupported native force,-2175.8125

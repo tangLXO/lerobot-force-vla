@@ -1,0 +1,13 @@
+{
+  "sequence": 336,
+  "delay_from_source_ms": 0.16269999999999998,
+  "observed_step_N": -0.0009806649999999917,
+  "open_count": 399,
+  "open_diff_std_N": 0.00100476129997593,
+  "replay_arrival_clock": true,
+  "n_commands": 0,
+  "controls": 41,
+  "revision": "2fff44f3889969c940a4cd9192c38d315c50e37d",
+  "source_control_sha256": "a03be8d453a48c05ea8ac9a8169a75e229fa27c74b3766035459fa65f0e496f2",
+  "source_raw_sha256": "29c485133d66d93054f858f2d58217108aa3c5e9704d53bbaa166fe44ec77442"
+}

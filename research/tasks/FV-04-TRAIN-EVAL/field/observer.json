@@ -1,0 +1,14 @@
+{
+  "attempt": "20261215-bottle-body-01/physical-01",
+  "code_revision": "d4db81c471e1d5dc3aedccfdfa65e1bbab23fbb6",
+  "source": "现场操作者事后观察",
+  "statement": "未见滑移或明显脱离，承托未变，无人干预",
+  "visible_slip": false,
+  "obvious_detachment": false,
+  "support_changed": false,
+  "human_intervention": false,
+  "mechanical_contact_continuity": null,
+  "unsupported_hold": null,
+  "candidate_outcome": null,
+  "additional_attempts": 0
+}
