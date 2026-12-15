@@ -855,6 +855,169 @@ def full_field(root, out):
     finish(fig, out, "full_field")
 
 
+def field_profiles(root, tables, out):
+    """Keep each measured clock origin. Never extend beyond the last pair or align on the peak."""
+    data = pd.read_csv(tables / "field_scored.csv")
+    names = {"pilot": ("实录示范", BLUE), "open_fixed": ("2/50 示范", CORAL), "open_b": ("2/25 示范", TEAL)}
+    fig = sheet(
+        "11     静臂承托实测",
+        "同一目标力下，建力速度与触达后的回摆都影响得分",
+        "三秒从首次有效接触到达起算。每条曲线对应单次重新摆位，均为冻结的 MLP-Summary，未施加外部扰动。",
+        8.9,
+    )
+    axes = [fig.add_axes([x, 0.478, w, 0.292]) for x, w in [(0.079, 0.39), (0.539, 0.414)]]
+    text = []
+    handles = []
+    for row in data.itertuples():
+        name, col = names[row.active]
+        folder = root / "field" / row.attempt / "physical-01"
+        score = read(folder / "execution.json")["score"]["primary"]
+        raw = native_table(folder / "trace")
+        raw = raw[(raw.source > score["start_ns"]) & (raw.arrival <= score["end_ns"])].copy()
+        force = 0.5 * (raw.left + raw.right)
+        t = (raw.source - score["start_ns"]) * 1e-9
+        if len(raw) != row.observed_pairs or abs(force.max() - row.peak_mean_N) > 1e-6:
+            raise ValueError("Changed measured curve")
+        for ax in axes:
+            (ln,) = ax.plot(t, force, c=col, lw=1.7, label=f"{row.attempt[-2:]}  {name}")
+        handles.append(ln)
+        text.append(
+            [
+                f"{row.attempt[-2:]}    {name}",
+                f"{row.first_entry_ms:.0f} ms",
+                f"{row.settled_ms:.0f} ms",
+                f"{row.peak_mean_N:.3f} N",
+                f"{row.bracketed_mae_N:.3f} N",
+                f"{100 * row.band:.2f}%",
+                f"{row.inside_ms - 2400:+.1f} ms",
+                col,
+            ]
+        )
+    for i, ax in enumerate(axes):
+        ax.axhspan(4.75, 5.25, zorder=-2, color=BAND)
+        ax.axhline(5, ls="--", c=INK, alpha=0.6, lw=0.95, zorder=0)
+        ax.grid(axis="y")
+        ax.set_xlim((0, 1.0) if i == 0 else (0.15, 3))
+        ax.set_ylim(
+            (0, max(6.35, data.peak_mean_N.max() + 0.25))
+            if i == 0
+            else (4.25, max(6.12, data.peak_mean_N.max() + 0.18))
+        )
+        ax.set_xlabel("首触到达后（s）")
+        ax.set_ylabel("双指法向力均值（N）")
+        ax.set_title(["最初一秒", "目标带附近的实测细节"][i], loc="left", fontsize=12, weight="bold")
+    fig.legend(handles=handles, ncol=len(handles), loc="center right", bbox_to_anchor=(0.954, 0.82))
+    ticks = [0.05, 0.308, 0.448, 0.566, 0.697, 0.82, 0.95]
+    for j, line in enumerate(
+        [
+            [
+                "试次与训练来源",
+                "首次入带",
+                "连续达标",
+                "均力峰值",
+                "观测 MAE",
+                "带内时间",
+                "距 2,400 ms",
+                SLATE,
+            ],
+            *text,
+        ]
+    ):
+        y = 0.345 - j * 0.064
+        fig.add_artist(
+            Line2D([0.048, 0.953], [y - 0.018, y - 0.018], color=GRID, lw=0.9, transform=fig.transFigure)
+        )
+        for k, (left, label) in enumerate(zip(ticks, line[:-1], strict=True)):
+            fig.text(
+                left,
+                y,
+                label,
+                ha="left" if k == 0 else "right",
+                fontsize=10.8 if not j else 12,
+                color=SLATE if not j else (line[-1] if k in (0, 5) else INK),
+                weight="bold" if (j and k in (0, 5)) else "normal",
+            )
+    foot(
+        fig,
+        "绿带为 4.75–5.25 N。表中只列完整现场窗，未接管、超时与中断均在现场账本。各版本仅一抓，无法据此确定优劣。",
+    )
+    finish(fig, out, "station_comparison")
+
+
+def transfer_comparison(tables, out):
+    data = pd.read_csv(tables / "transfer_influence.csv")
+    sample = data[(data.seed == 42) & (data.panel == "followup") & (data.scope == "station_5N")].sort_values(
+        "contact"
+    )
+    if len(sample) != 12 or sample.n.sum() != 96:
+        raise ValueError("Missing paired profiles")
+    fig = sheet(
+        "12     较慢响应仿真",
+        "减小示范增益压低了过冲，新增通过集中在一种接触条件",
+        "每行固定一种接触假设，汇总两种接近距离与四个噪声种子。差值取 2/25 减 2/50，均用第 42 号 Summary、5 N、无外加扰动。",
+        8.9,
+    )
+    axes = fig.subplots(1, 4, sharey=True)
+    fig.subplots_adjust(left=0.112, right=0.949, bottom=0.193, top=0.764, wspace=0.21)
+    for i, (ax, (key, label, desire, unit)) in enumerate(
+        zip(
+            axes,
+            [
+                ("peak_over_N", "平均过冲", -1, "N"),
+                ("travel_deg", "参考总行程", -1, "°"),
+                ("band", "带内时间", 1, "百分点"),
+                ("net_pass", "通过数", 1, "次"),
+            ],
+            strict=True,
+        )
+    ):
+        values = sample[key].to_numpy() * (100 if key == "band" else 1)
+        y = np.arange(len(values))
+        colors = [
+            TEAL if value * desire > 1e-9 else CORAL if value * desire < -1e-9 else SLATE for value in values
+        ]
+        ax.axvline(0, color=INK, lw=1.05, zorder=0)
+        ax.barh(y, values, color=colors, height=0.46, zorder=2)
+        ax.set_title(label, loc="left", fontsize=12.2, weight="bold")
+        ax.set_xlabel(unit)
+        ax.set_yticks(y, [s.replace("held_", "条件 ") for s in sample.contact])
+        ax.grid(axis="y", lw=0.5)
+        ax.grid(axis="x", lw=0.4)
+        low = min(0, values.min())
+        high = max(0, values.max())
+        scale = max(high - low, 0.01)
+        ax.set_xlim(low - (0.36 if low < 0 else 0.10) * scale, high + (0.36 if high > 0 else 0.05) * scale)
+        for j, (v, c) in enumerate(zip(values, colors, strict=True)):
+            sign = -1 if v < 0 else 1
+            label = f"{v:+.2f}" if i == 0 else f"{v:+.1f}" if i < 3 else (f"{v:+.0f}" if v else "0")
+            ax.text(
+                v + sign * 0.035 * scale,
+                j,
+                label,
+                va="center",
+                ha="left" if sign > 0 else "right",
+                color=c,
+                fontsize=9.4,
+                weight="bold",
+            )
+    axes[0].invert_yaxis()
+    fig.text(0.112, 0.107, "绿色为 2/25 改善", color=TEAL, weight="bold", fontsize=10.6)
+    fig.text(0.305, 0.107, "红色为 2/25 变差", color=CORAL, weight="bold", fontsize=10.6)
+    fig.text(
+        0.945,
+        0.107,
+        "7 个新增通过均来自条件 02。其他种子的方向并不一致。",
+        ha="right",
+        color=INK,
+        fontsize=10.6,
+    )
+    foot(
+        fig,
+        "12 组动力学参数均为模拟假设。每组 8 条记录属于同组配对，种子与轨迹不能充当独立的实物样本。强扰动另行统计。",
+    )
+    finish(fig, out, "transfer_comparison")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
@@ -873,6 +1036,8 @@ def main():
     startup(tables, out)
     actual_recheck(root, out)
     full_field(root, out)
+    field_profiles(root, tables, out)
+    transfer_comparison(tables, out)
 
 
 if __name__ == "__main__":

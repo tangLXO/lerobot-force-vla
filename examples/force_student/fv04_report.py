@@ -220,7 +220,8 @@ def training(root, out, release, extra=()):
                     if (
                         variant == "best"
                         and exp != "relative"
-                        and source not in ("pilot", "workspace", "archive", "open_fixed", "open_adaptive")
+                        and source
+                        not in ("pilot", "workspace", "archive", "open_fixed", "open_adaptive", "open_b")
                     ):
                         pin = roster.pop(snap["sha256"])
                         if pin["model_sha256"] != model_digest(net):
@@ -1597,6 +1598,15 @@ def main():
     done("chronology", station_audit(root, out))
     done("timing_sensitivity", probe(root, out))
     done("open", export_fast(root, out, local, runs, csv))
+    from fv04_bottles_audit import export as check_bottles
+    from fv04_host_latency import reconcile as check_latency
+    from fv04_station_compare import export as compare_station
+    from fv04_transfer_report import export as export_transfer
+
+    done("transfer", export_transfer(root, out, local, runs, csv))
+    done("paired_latency", check_latency(root, out, csv))
+    done("fields_complete", compare_station(root, out, csv))
+    done("bottles", check_bottles(root, out, csv))
     results["large_results"] = {
         p.name: {"sha256": sha256_file(p), "bytes": p.stat().st_size}
         for p in sorted(local.glob("*"))

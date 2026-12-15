@@ -60,7 +60,7 @@ def grouped(df, extra=()):
 
 def training_sets():
     return [("relative", s, METHODS, PRIMARY) for s in SOURCES] + [
-        ("aligned", s, METHODS, PRIMARY + EXTRA) for s in SOURCES
+        ("aligned", s, METHODS, PRIMARY + EXTRA) for s in (*SOURCES, "open_b")
     ]
 
 
