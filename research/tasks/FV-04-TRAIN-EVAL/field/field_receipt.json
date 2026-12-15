@@ -1,0 +1,94 @@
+{
+  "code": "d4db81c471e1d5dc3aedccfdfa65e1bbab23fbb6",
+  "audit_revision": "b02aafbb0a0e2a354cfb74a822543993cea116ca",
+  "method": "MLP-Summary",
+  "weight": "2b41e64b79bdcdff3b2d2b9d05ce4b88eb051c90797ca56afb5db94bf4442b1c",
+  "target_N": 5.0,
+  "outcome": "no_accepted_action",
+  "attempts": 1,
+  "completed_windows": 0,
+  "count_as_failure": true,
+  "controller_submissions": 0,
+  "actuator_ack": "unknown",
+  "scoring": {
+    "target_n": 5.0,
+    "duration_ns": 3000000000,
+    "dwell_ns": 400000000,
+    "band_n": 0.25,
+    "max_gap_ns": 10000000,
+    "min_effect_n": 0.1,
+    "max_control_gap_ns": 40000000
+  },
+  "rows": 41,
+  "valid_native": 347,
+  "ordinary_submissions": 36,
+  "precontact_submissions": 35,
+  "force_feedback_by_teacher": 0,
+  "reset_tick": 38,
+  "last_success": 38,
+  "fault_rows": [
+    39,
+    40
+  ],
+  "fault_message": "RuntimeError('intertick_io: ValueError: Contact lost during supported feedback')",
+  "decisions_with_prediction": 0,
+  "whole_attempt_band": 0.0,
+  "diagnostic_mae_N": null,
+  "coverage": 0.004076966666666667,
+  "max_left_N": 0.11179581,
+  "max_right_N": 0.11081514499999999,
+  "max_mean_N": 0.1103248125,
+  "first_contact": 331,
+  "first_low_reconstructed": 336,
+  "low_mean_N": 0.09904716499999999,
+  "next_mean_N": 0.10198916,
+  "timeline_ms_from_contact_source": {
+    "contact_available": 0.1551,
+    "alignment_decision": 3.2713,
+    "reset_write_complete": 4.4496,
+    "reset_submit": 4.8263,
+    "low_source": 12.2534,
+    "low_available": 12.4161,
+    "fault": 15.4544,
+    "disable_requested": 15.8576,
+    "disabled_feedback": 16.5619
+  },
+  "reset": {
+    "q_prev_sent_deg": -244.09279263306348,
+    "q_measured_deg": -244.91792833365534,
+    "q_candidate_deg": -244.91792833365534,
+    "q_after_safety_deg": -244.2521926330635,
+    "q_sent_deg": -244.2521819275349,
+    "clip_flags": [
+      "speed"
+    ],
+    "force_left_N": 0.11179581,
+    "force_right_N": 0.10885381499999999
+  },
+  "reset_lead_deg": 0.6657464061204337,
+  "hardware_feedback_status_code": 0,
+  "transport_closed": true,
+  "stop_readback_all_seven_disabled": true,
+  "before": {
+    "q_close_deg": -247.97789977327977,
+    "left_N": 0.0196133,
+    "right_N": 0.029419949999999997
+  },
+  "after": {
+    "q_close_deg": -244.96164221136425,
+    "left_N": 0.06080123,
+    "right_N": 0.067665885
+  },
+  "originals": {
+    "passive-01.json": "185068673d9f753e293cae3343dc661e5ebe97a56cab2734a59b75914bf61874",
+    "passive-02.json": "76e98592be6cfb830e7412cc1bbddf38251f54d7ef6e96863040af7276994078",
+    "open-passive.json": "efb0b5128015438d2c06a854f19c8e36a2715705539a07541027fbae5b35ed2a",
+    "post-stop.json": "4a5b2b443ef76a80bfb9a174c16de44d0fdecdfd363b956eac246ee87d6f7d57",
+    "physical-01/execution.json": "c9165b6793aff1ed435b9860e2ce780a646fbc37045120024ccfeec6d898aeed",
+    "physical-01/preflight.json": "cb2cc34beddc62548050ecb72d825e7bce30507285198a78c01b2959ce0608a1",
+    "physical-01/trace/raw_force.jsonl": "29c485133d66d93054f858f2d58217108aa3c5e9704d53bbaa166fe44ec77442",
+    "physical-01/trace/control.jsonl": "a03be8d453a48c05ea8ac9a8169a75e229fa27c74b3766035459fa65f0e496f2",
+    "physical-01/trace/manifest.json": "f6ae8d0bf321e52281e5045f5f243003d6b595142d78a81f167ebe2a77539a9d",
+    "physical-consumed.json": "ffde803b802610093b87f9576b6d1f52e221d456a9b1f04a5a67546dc4e37424"
+  }
+}
