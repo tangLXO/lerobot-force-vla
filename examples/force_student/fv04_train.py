@@ -146,12 +146,17 @@ def epoch_indices(table, config, generator):
     raise ValueError("Unknown sampler")
 
 
+def grasp_keys(frame):
+    """A long-running Owner may save several independent episodes in a single run."""
+    return frame["grasp_uid"] if "grasp_uid" in frame else frame["run_uid"]
+
+
 def validate(net, x, y, dev, simulation):
     """Real runs vote equally. Synthetic selection uses only the 18 matched development rollouts."""
     pred = net.predict(x)
     error = abs(y - pred)
     mae = float(error.mean())
-    grasp_mae = float(pd.Series(error).groupby(dev.run_uid.to_numpy()).mean().mean())
+    grasp_mae = float(pd.Series(error).groupby(grasp_keys(dev).to_numpy()).mean().mean())
     mask = abs(y) > 0.01
     signed = float((np.sign(pred[mask]) == np.sign(y[mask])).mean()) if mask.any() else None
     metrics = {"dev_action_mae_deg": mae, "dev_grasp_mae_deg": grasp_mae, "dev_sign_001": signed}
@@ -254,8 +259,8 @@ def fit(directory, out, cfg, *, resume=False, until=None):
         "parameters": initial.numel(),
         "training_rows": int(train.sum()),
         "dev_rows": int((~train).sum()),
-        "training_uids": sorted(train_meta.run_uid.unique().tolist()),
-        "dev_uids": sorted(dev_meta.run_uid.unique().tolist()),
+        "training_uids": sorted(grasp_keys(train_meta).unique().tolist()),
+        "dev_uids": sorted(grasp_keys(dev_meta).unique().tolist()),
         "torch": str(torch.__version__),
         "python": sys.version.split()[0],
         "device": "cpu",
@@ -427,8 +432,9 @@ def action_metrics(y, p):
 
 def predict_table(meta, y, pred):
     rows = []
-    for uid in ["ALL", *meta.run_uid.unique()]:
-        sub = meta if uid == "ALL" else meta[meta.run_uid == uid]
+    keys = grasp_keys(meta)
+    for uid in ["ALL", *keys.unique()]:
+        sub = meta if uid == "ALL" else meta[keys == uid]
         for group in ["ALL", *sorted(sub.phase.unique())]:
             selected = sub if group == "ALL" else sub[sub.phase == group]
             ids = selected.index.to_numpy()

@@ -118,3 +118,23 @@ def test_pause_same_state_and_future_shuffle(code, tmp_path, monkeypatch):
     assert torch.equal(x["before_reload"], y["before_reload"])
     for i, params in x["optimizer"]["state"].items():
         assert all(torch.equal(v, y["optimizer"]["state"][i][k]) for k, v in params.items())
+
+
+def test_many_grasps_in_same_owner_process(code):
+    train = code("fv04_train")
+    meta = pd.DataFrame(
+        {"run_uid": ["owner"] * 3, "grasp_uid": ["graspA", "graspA", "graspB"], "phase": ["loading"] * 3}
+    )
+    truth = np.asarray([0.1, 0.1, 0.4])
+    rows = train.predict_table(meta, truth, np.zeros_like(truth))
+    all_phases = rows[rows.phase == "ALL"].set_index("uid")
+    assert all_phases.loc["ALL", "mae_deg"] == pytest.approx(0.2)
+    assert all_phases.loc["graspA", "rows"] == 2
+    assert all_phases.loc["graspB", "rows"] == 1
+
+    class Zero:
+        def predict(self, x):
+            return np.zeros(len(x))
+
+    key, _, _ = train.validate(Zero(), np.zeros((3, WIDTH)), truth, meta, False)
+    assert key[0] == pytest.approx(0.25)

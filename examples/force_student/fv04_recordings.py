@@ -32,13 +32,14 @@ def validate_plan(document):
     if document["schema"] != SCHEMA:
         raise ValueError("Wrong manifest format")
     planned = document["episodes"]
-    for key in ("run_uid", "episode_uid", "grasp_uid", "control_sha256"):
+    for key in ("episode_uid", "grasp_uid", "control_sha256"):
         if len({e[key] for e in planned}) != len(planned):
             raise ValueError("Duplicate " + key)
     if {e["split"] for e in planned} != {"train", "dev"}:
         raise ValueError("Use only full training and development grasps")
     protected = set(document["excluded_instances"])
     old = historical_ids()
+    by_run = {}
     for e in planned:
         if (
             e["run_uid"] in old
@@ -61,6 +62,10 @@ def validate_plan(document):
             )
         ):
             raise ValueError("Missing grasp identity")
+        if by_run.setdefault(e["run_uid"], e["split"]) != e["split"]:
+            raise ValueError("Keep a shared Owner run within one split")
+        if e["grasp_uid"] == "ALL":
+            raise ValueError("Reserved aggregate name")
         if e["intervention"] is not False or e["dropped"] is not False or e["held"] is not True:
             raise ValueError("Retain failed attempts in the registry, never imitate their unverified actions")
         if not all(
@@ -264,10 +269,26 @@ def prepare_manifest(manifest, out):
     document = json.loads(manifest.read_bytes())
     records = validate_plan(document)
     arrays, tables, runs = [], [], []
+    intervals = {}
     for record in records:
         root = (manifest.parent / record["root"]).resolve()
         controls, raw, receipt = read_episode(root, record)
+        occupied = intervals.setdefault(record["run_uid"], [])
+        first, last = controls[0]["tick_id"], controls[-1]["tick_id"]
+        if any(first <= hi and lo <= last for lo, hi in occupied):
+            raise ValueError("Overlapping segments within an Owner run")
+        occupied.append((first, last))
         x, labels, counts = encode_episode(controls, raw, record)
+        for field in (
+            "grasp_uid",
+            "session",
+            "episode_uid",
+            "instance",
+            "grasp_point",
+            "object_id",
+            "gain_source",
+        ):
+            labels[field] = record[field]
         runs.append({**{k: v for k, v in record.items() if k != "root"}, **receipt, "excluded": counts})
         arrays.append(x)
         tables.append(labels)
