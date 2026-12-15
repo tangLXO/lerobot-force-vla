@@ -20,7 +20,7 @@ from lerobot.force_control.async_plan import Attempt
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_student.fv04 import CONTRACT
-from lerobot.force_student.fv04_online import Grasp, Permission, SupportedWindow
+from lerobot.force_student.fv04_online import ClassicalFeedback, Grasp, Permission, SupportedWindow
 from lerobot.force_student.fv04_scoring import Window
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
@@ -229,6 +229,9 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
 
         seam = patch.object(runner, "FakePlant", new=preloaded)
     cfg.validate()
+    comparison = isinstance(net, ClassicalFeedback)
+    if comparison != (cfg.student is None):
+        raise ValueError("One explicit policy is required")
     identity = Attempt("fv04_supported_external", 1, uuid.uuid4().hex, 0, cfg.runtime.object_id)
     t = time.perf_counter_ns()
     stamp = SourceStamp(identity, 1, t, t + 12 * NS + (protection.approach_ns or 0), "external_correct_goal")
@@ -240,7 +243,7 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
         stamp,
         t,
         net.identity["sha256"],
-        cfg.student.coordinate_token,
+        contract["calibration_sha256"] if comparison else cfg.student.coordinate_token,
         protection,
     )
     output = {
@@ -254,7 +257,13 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
     }
     try:
         with seam:
-            result = runner.run(cfg, live=live, fv04_context=grasp, fv04_permission=permission)
+            result = runner.run(
+                cfg,
+                live=live,
+                fv04_context=grasp,
+                fv04_permission=permission,
+                fv04_comparison=net if comparison else None,
+            )
         output["shutdown"] = result["shutdown_evidence"]
     except BaseException as exc:
         output["failure"] = repr(exc)

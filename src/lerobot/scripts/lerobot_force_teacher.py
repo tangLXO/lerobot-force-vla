@@ -585,6 +585,49 @@ def _publish_leader(config, worker, service, previous):
     return key
 
 
+def _validate_fv04_comparison(config, policy, context, permission, live):
+    """Only a separately selected, pre-bound I-P comparator can own a single supported window."""
+    from lerobot.force_student.fv04_online import ClassicalFeedback, Grasp, Permission, TeacherApproachWindow
+
+    if (
+        type(policy) is not ClassicalFeedback
+        or policy.learned
+        or policy.ended
+        or policy.context is not None
+        or config.student is not None
+        or config.teacher != policy.config
+        or config.leader_backend is not None
+        or tuple(config.runtime.joint_names) != ("gripper",)
+        or not config.explicit_arm
+        or not isinstance(context, Grasp)
+        or not isinstance(context.supported, TeacherApproachWindow)
+        or context.supported.approach_ns is None
+        or context.target.target_force_N != config.teacher.force_target_N
+        or context.stamp.attempt.object_id != config.runtime.object_id
+        or context.checkpoint_sha256 != policy.identity["sha256"]
+        or not isinstance(permission, Permission)
+        or not permission.active(context.stamp.attempt, time.perf_counter_ns())
+    ):
+        raise ValueError("Require one authorized stationary FV04 comparison with exact settings and target")
+    if config.backend == "b601" and (
+        live is None
+        or not config.allow_motion
+        or config.dry_run
+        or permission.stamp.producer != "station_operator"
+        or config.b601.control.fault_action != "disable_gripper"
+        or config.b601.startup_mode != "prepare_disabled_gripper"
+        or (policy.adaptive is not None and policy.adaptive.config.source != "onsite_development")
+    ):
+        raise ValueError("Unverified physical FV04 comparison, live stop or calibration")
+    if policy.adaptive is not None and (
+        policy.adaptive.estimated_at is not None
+        or policy.adaptive.position
+        or policy.adaptive.command
+        or policy.adaptive.slope is not None
+    ):
+        raise ValueError("A fresh adaptive comparison cannot inherit any contact state")
+
+
 def run(
     config: ForceTeacherRunConfig,
     *,
@@ -593,10 +636,14 @@ def run(
     pilot_preload=None,
     fv04_context=None,
     fv04_permission=None,
+    fv04_comparison=None,
 ) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
     fv04 = config.student is not None and config.student.history_contract == "b601.fv04.delta/1"
+    if fv04_comparison is not None:
+        _validate_fv04_comparison(config, fv04_comparison, fv04_context, fv04_permission, live)
+        fv04 = True
     if fv04 and (
         fv04_context is None
         or fv04_permission is None
@@ -734,6 +781,16 @@ def run(
     try:
         if live is not None and live.stop.is_set():
             raise RuntimeError("user_stop_before_connect")
+        if fv04_comparison is not None:
+            runtime.set_fv04_comparison(fv04_comparison, context=fv04_context)
+            fv04_comparison.authorize(fv04_permission)
+            fv04_comparison.preflight(runtime)
+            fv04_comparison.guard_live(runtime.clock())
+            trace.metadata["fv04_comparison"] = fv04_comparison.identity
+            trace.metadata["fv04_comparison_context"] = asdict(fv04_context)
+            trace.metadata["fv04_comparison_permission"] = asdict(fv04_permission)
+            if fv04_comparison.adaptive is not None:
+                trace.metadata["fv04_adaptive_config"] = asdict(fv04_comparison.adaptive.config)
         if config.student is not None and config.student.checkpoint is not None:
             if fv04:
                 config.student.attach(runtime, fv04_context=fv04_context, fv04_permission=fv04_permission)
@@ -792,7 +849,8 @@ def run(
         started = True
         first_force, witnessed_at = wait_fresh_sample()
         if supported:
-            runtime.student.supported_start(runtime, first_force, witnessed_at)
+            window_controller = runtime.student if fv04_comparison is None else fv04_comparison
+            window_controller.supported_start(runtime, first_force, witnessed_at)
         if rl_session is not None:
             rl_session.start_evidence(
                 sensor,
@@ -856,7 +914,7 @@ def run(
         capture_finish_requested = False
         release_quiesced = False
         while finish_deadline is not None or until is None or time.monotonic() < until:
-            if supported and time.perf_counter_ns() >= runtime.student.end_ns:
+            if supported and time.perf_counter_ns() >= window_controller.end_ns:
                 runtime.request_stop("fv04_supported_window_end")
                 break
             if live is not None and live.stop.is_set():
@@ -997,7 +1055,7 @@ def run(
             # Wake on user stop; control cadence remains solely in OwnerService.
             delay = 1 / config.runtime.control_hz
             if supported:
-                delay = min(delay, max(0.0, (runtime.student.end_ns - time.perf_counter_ns()) * 1e-9))
+                delay = min(delay, max(0.0, (window_controller.end_ns - time.perf_counter_ns()) * 1e-9))
             if live is not None:
                 live.stop.wait(delay)
             else:

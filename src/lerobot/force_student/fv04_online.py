@@ -474,9 +474,16 @@ class SingleTarget:
         if not w or self.end_ns is not None or tuple(owner.config.joint_names) != ("gripper",):
             raise ValueError("Unexpected supported session or repeated start")
         cfg = owner.safety.config
+        learned = self.learned and owner.student_mode == "student"
+        comparison = (
+            type(self) is ClassicalFeedback
+            and isinstance(w, TeacherApproachWindow)
+            and owner.student_mode == "teacher"
+            and owner.student is None
+            and owner._fv04 is self
+        )
         if not (
-            self.learned
-            and owner.student_mode == "student"
+            (learned or comparison)
             and cfg.supported_object_bench
             and max(cfg.max_open_speed_deg_s, cfg.max_close_speed_deg_s) <= w.speed_deg_s
             and w.minimum_contact_n >= owner.controller.config.contact_force_threshold_N

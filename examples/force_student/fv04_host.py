@@ -88,8 +88,11 @@ def trace_evidence(directory, net, window):
     if any(r["run_uid"] != manifest["run_uid"] for r in rows + raw_rows):
         raise ValueError("Mixed run identities")
     meta = manifest["metadata"]
-    if meta.get("student_checkpoint") != net.identity:
-        raise ValueError("Bench loaded different weights")
+    if net.learned:
+        if meta.get("student_checkpoint") != net.identity or meta.get("fv04_comparison") is not None:
+            raise ValueError("Bench loaded different weights")
+    elif meta.get("fv04_comparison") != net.identity or meta.get("student_checkpoint") is not None:
+        raise ValueError("Bench loaded a different comparison")
     raw = [
         (
             r["sequence"],
@@ -107,7 +110,9 @@ def trace_evidence(directory, net, window):
         identity["native_guard"] = guard
     score = score_attempt(rows, raw, window, identity)
     checks = audit_inputs(rows, raw, net)
-    held = [r for r in rows if r.get("student_prediction") and r["send_status"] == "submitted"]
+    held = [
+        r for r in rows if r.get("gripper_action_source") == net.source and r["send_status"] == "submitted"
+    ]
     latencies = [
         (r["commit_check_ns"] - r["decision_anchor_ns"]) / 1e6 for r in held if r.get("commit_check_ns")
     ]
