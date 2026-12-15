@@ -166,11 +166,7 @@ class LatestMailbox:
         """Keep a reset posted after the fault tick's anchor for the next decision."""
         with self._lock:
             if self._mode is not None:
-                if (
-                    anchor_ns is not None
-                    and self._mode.kind == "reset"
-                    and self._mode.created_ns > anchor_ns
-                ):
+                if anchor_ns is not None and self._mode.kind == "reset" and self._mode.created_ns > anchor_ns:
                     return None
                 value, self._mode = self._mode, None
             else:
@@ -278,8 +274,11 @@ class ForceRuntime:
         self.contact_probe = contact_probe
         if contact_probe is not None:
             if (
-                self.config.control_hz != 50 or tuple(self.config.joint_names) != ("gripper",)
-                or self.config.arm_intent_required or student is not None or rl_control is not None
+                self.config.control_hz != 50
+                or tuple(self.config.joint_names) != ("gripper",)
+                or self.config.arm_intent_required
+                or student is not None
+                or rl_control is not None
                 or sensor.config.sample_rate_hz != 400
             ):
                 raise ValueError("Contact probe needs the 50 Hz gripper-only Teacher and 400 Hz native force")
@@ -383,8 +382,12 @@ class ForceRuntime:
         """Select a named classical arm. It is never a backup for a learner."""
         from lerobot.force_student.fv04_online import ClassicalFeedback
 
-        if (self._started or self.student is not None or self._fv04 is not None
-                or not isinstance(comparison, ClassicalFeedback)):
+        if (
+            self._started
+            or self.student is not None
+            or self._fv04 is not None
+            or not isinstance(comparison, ClassicalFeedback)
+        ):
             raise ValueError("Attach a single comparison before startup")
         comparison.bind_context(context)
         self._fv04 = comparison
@@ -1333,8 +1336,10 @@ class ForceRuntime:
                     )
                 if probing:
                     row.update(
-                        teacher_active=False, gripper_action_source="contact_probe",
-                        candidate_source="operator_contact_probe", controller_algorithm="contact_probe",
+                        teacher_active=False,
+                        gripper_action_source="contact_probe",
+                        candidate_source="operator_contact_probe",
+                        controller_algorithm="contact_probe",
                     )
                 else:
                     proposal = self._select_gripper_candidate(row, proposal)
@@ -1358,8 +1363,11 @@ class ForceRuntime:
                         row["rl_safety_rejection"] = decision.fault_reason
                     self._fault(decision.fault_reason or proposal.failure_reason)
                 elif probing and (
-                    decision.safety_override or decision.clip_flags
-                    or not math.isclose(decision.q_after_safety_deg, proposal.q_candidate_deg, rel_tol=0, abs_tol=1e-10)
+                    decision.safety_override
+                    or decision.clip_flags
+                    or not math.isclose(
+                        decision.q_after_safety_deg, proposal.q_candidate_deg, rel_tol=0, abs_tol=1e-10
+                    )
                 ):
                     self._fault("probe_reference_blocked_by_safety")
                 elif self.rl_control is not None and self.rl_control.finished:
@@ -1819,7 +1827,8 @@ class ForceRuntime:
             sample = self._rl_fault_sample
             if sample is not None:
                 row["rl_native_fault"] = {
-                    "sequence": sample.sequence, "source_ns": sample.timestamp_ns,
+                    "sequence": sample.sequence,
+                    "source_ns": sample.timestamp_ns,
                     "arrival_ns": sample.arrival_timestamp_ns,
                 }
             try:
@@ -1903,8 +1912,13 @@ class ForceRuntime:
         active = self._fv04
         if now < end:
             active.guard_live(now)
-        elif (active.ended or not active.permission or not active.permission.allowed
-              or active.consumed != active.permission or active.context.stamp.valid_until_ns < end):
+        elif (
+            active.ended
+            or not active.permission
+            or not active.permission.allowed
+            or active.consumed != active.permission
+            or active.context.stamp.valid_until_ns < end
+        ):
             raise RuntimeError("withdrawn_terminal_authority")
         rx = (self.latest_row or {}).get("feedback_received_ns")
         if type(rx) is not int or not 0 <= now - rx <= self.safety.config.joint_feedback_max_age_ms * 1e6:
@@ -1912,7 +1926,8 @@ class ForceRuntime:
         self.trace.check_health()
         self.sensor._check_recorder_fault()
         sample = self.sensor.read_latest_before(
-            self.clock(), max_age_ms=self.safety.config.force_max_age_ms,
+            self.clock(),
+            max_age_ms=self.safety.config.force_max_age_ms,
             minimum_sequence=getattr(self.trace, "start_sequence", 0),
         )
         if not sample.is_valid:
@@ -1946,7 +1961,9 @@ class ForceRuntime:
                 )
                 return self.tick(
                     communication_only=True,
-                    io_error=exc if isinstance(exc, _NativeForceLimitError) else f"intertick_io: {type(exc).__name__}: {exc}",
+                    io_error=exc
+                    if isinstance(exc, _NativeForceLimitError)
+                    else f"intertick_io: {type(exc).__name__}: {exc}",
                 )
             self._intertick_receive_work_ns = (
                 getattr(self, "_intertick_receive_work_ns", 0) + self.clock() - started
@@ -1979,7 +1996,7 @@ class ForceRuntime:
                     if self.clock() >= scheduled_ns:
                         interval = min(interval, 0.001)
                     else:
-                        interval = min(interval, max(0, (scheduled_ns-self.clock()) / 1e9))
+                        interval = min(interval, max(0, (scheduled_ns - self.clock()) / 1e9))
                 time.sleep(min(interval, remaining))
         if watch is not None and self.clock() >= watch:
             try:
@@ -1988,7 +2005,9 @@ class ForceRuntime:
                 self._fv04.terminal_watch.update(terminal_error=str(exc), terminal_error_ns=self.clock())
                 return self.tick(
                     communication_only=True,
-                    io_error=exc if isinstance(exc, _NativeForceLimitError) else f"intertick_io: {type(exc).__name__}: {exc}",
+                    io_error=exc
+                    if isinstance(exc, _NativeForceLimitError)
+                    else f"intertick_io: {type(exc).__name__}: {exc}",
                 )
             if not self._stop.is_set() and not (shutdown is not None and shutdown.is_set()):
                 self.request_stop("fv04_supported_window_end")

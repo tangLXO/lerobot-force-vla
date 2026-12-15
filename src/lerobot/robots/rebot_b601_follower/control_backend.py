@@ -1456,13 +1456,19 @@ class B601ControlBackend(ReadonlyB601Transport):
                 opening.guard_preload(fresh, target.wire_position_deg)
             self._startup_command("disabled_target_preload", target.packet, 0, deadline, guard)
             if opening is not None:
-                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
+                opening.guard_preload(
+                    receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg
+                )
             self._startup_command("enable_only", encode_enable(7), 1, deadline, guard)
             if opening is not None:
-                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
+                opening.guard_preload(
+                    receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg
+                )
             self._startup_command("enabled_initial_target", target.packet, 1, deadline, guard)
             if opening is not None:
-                opening.guard_preload(receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg)
+                opening.guard_preload(
+                    receipt["commands"][-1]["feedback"]["position_deg"], target.wire_position_deg
+                )
             self._motion_session = True
             receipt["wire_position_deg"] = target.wire_position_deg
             receipt["complete"] = True

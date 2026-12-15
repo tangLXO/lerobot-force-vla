@@ -453,9 +453,7 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
 def test_legacy_gripper_honors_caller_deadline_before_transport_write(setup_backend, monkeypatch):
     device, fake, clock, _ = connected(setup_backend, monkeypatch)
     feedback = snapshot(device, clock)
-    receipt = device.send_gripper_position(
-        0.5, feedback_snapshot=feedback, deadline_ns=clock.now + 500_000
-    )
+    receipt = device.send_gripper_position(0.5, feedback_snapshot=feedback, deadline_ns=clock.now + 500_000)
     assert not receipt.all_submitted
     assert receipt.get("gripper").write_completed_ns is None
     assert not commands(fake)

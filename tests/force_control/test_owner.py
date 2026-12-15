@@ -637,6 +637,7 @@ def test_stop_signals_startup_guard_without_waiting_for_owner_tick():
     service.stop(timeout_s=1)
     assert runtime.stop_seen.is_set() and not service.has_resources
 
+
 def test_reset_arriving_just_after_fault_anchor_is_not_consumed_early(rig):
     runtime, _, _, _, clock = rig
     runtime.request_stop()
