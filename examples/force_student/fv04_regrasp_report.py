@@ -769,6 +769,10 @@ def actual_response(d, score, row):
         "watch_available_ms": watch.get("available_ns", np.nan) / 1e6,
         "examined_after_due": bool(watch and watch["examined_ns"] >= watch["scheduled_ns"]),
         "watch_after_scheduled_ms": (watch["examined_ns"] - watch["scheduled_ns"]) / 1e6 if watch else None,
+        "student_unsubmitted_predictions": sum(
+            1 for q in control if q.get("student_prediction") and q["send_status"] != "submitted"
+        ),
+        "student_submitted_predictions": sum(1 for q in proposed if q.get("student_prediction")),
         "teacher_rows": sum(int(r["teacher_active"]) for r in control),
         "teacher_labels": sum(int(r["label_valid"]) for r in control),
     }
@@ -1066,7 +1070,12 @@ def cycle_report(root, out):
     if d.ready_ns.duplicated().any() or not d.ready_ns.is_monotonic_increasing:
         raise ValueError("Real order changed")
     if (
-        not (d.accepted == d.ip_verified + d.student_verified).all()
+        not (d.accepted == d.ip_verified + d.student_submitted_predictions).all()
+        or not (
+            d.student_verified == d.student_unsubmitted_predictions + d.student_submitted_predictions
+        ).all()
+        or d.loc[d.student_unsubmitted_predictions.ne(0), "station"].tolist() != ["V14"]
+        or d.student_unsubmitted_predictions.sum() != 1
         or d.teacher_rows.sum()
         or d.teacher_labels.sum()
     ):
