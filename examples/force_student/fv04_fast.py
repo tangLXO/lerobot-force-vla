@@ -481,19 +481,25 @@ def select(root):
     save_json(directory / "tuning.json", result)
 
 
-def prepare(root):
+def prepare(root, *, reference_b=False):
     tune_path = root / "open/tuning.json"
     tune = json.loads(tune_path.read_bytes())
-    matrices = {k: [] for k in SOURCES}
-    tables = {k: [] for k in SOURCES}
+    sources = ("open_b",) if reference_b else SOURCES
+    if reference_b and tune.get("clock") != "receipt_v2":
+        raise ValueError("The B demonstration comparison needs the corrected clock")
+    if any((root / "data" / name).exists() for name in sources):
+        raise FileExistsError("Choose a new data destination")
+    matrices = {k: [] for k in sources}
+    tables = {k: [] for k in sources}
     counts = {}
     for part in ("train", "dev"):
         cases = design(part)
         both = {}
         valid = np.ones(len(cases), dtype=bool)
-        for src in SOURCES:
-            method = src.removeprefix("open_")
-            frame, arrays = baseline(cases, method, tune[method]["pair"], tune["reference"], collect=True)
+        for src in sources:
+            method = "fixed" if reference_b else src.removeprefix("open_")
+            pair = [2.0, 25.0] if reference_b else tune[method]["pair"]
+            frame, arrays = baseline(cases, method, pair, tune["reference"], collect=True)
             frame.to_csv(root / "open" / f"{src}_{part}.csv", index=False)
             valid &= ~frame.stops.to_numpy()
             both[src] = arrays
@@ -502,7 +508,7 @@ def prepare(root):
             raise ValueError("No shared Teacher cases")
         for i in np.flatnonzero(valid):
             c = cases[i]
-            if not np.array_equal(both[SOURCES[0]]["active"][:, i], both[SOURCES[1]]["active"][:, i]):
+            if not np.array_equal(both[sources[0]]["active"][:, i], both[sources[-1]]["active"][:, i]):
                 raise ValueError("Different active budgets on common cases")
             for src, a in both.items():
                 active = a["active"][:, i]
@@ -535,7 +541,7 @@ def prepare(root):
                         }
                     )
                 )
-    for src in SOURCES:
+    for src in sources:
         directory = root / "data" / src
         if directory.exists():
             raise FileExistsError(str(directory))
@@ -545,7 +551,8 @@ def prepare(root):
             pd.concat(tables[src]),
             {
                 "source": src,
-                "teacher": src.removeprefix("open_"),
+                "teacher": "reference_B" if reference_b else src.removeprefix("open_"),
+                "gains": [2.0, 25.0] if reference_b else tune[src.removeprefix("open_")]["pair"],
                 "common_cases": counts,
                 "tuning_sha256": sha256_file(tune_path),
             },
@@ -567,11 +574,11 @@ def validation(net):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("tune", "prepare"))
+    parser.add_argument("action", choices=("tune", "prepare", "prepare-b"))
     parser.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     args = parser.parse_args()
     torch.set_num_threads(1)
     if args.action == "tune":
         select(args.root)
     else:
-        prepare(args.root)
+        prepare(args.root, reference_b=args.action == "prepare-b")

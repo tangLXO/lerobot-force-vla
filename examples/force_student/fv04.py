@@ -110,6 +110,7 @@ def main():
             "archive",
             "open_fixed",
             "open_adaptive",
+            "open_b",
         ],
         default="sim",
     )
@@ -144,7 +145,7 @@ def main():
             if args.recordings is None:
                 p.error("Specify --recordings for the historical recordings")
             prepare_archive(args.recordings, directory)
-        elif args.source in ("open_fixed", "open_adaptive"):
+        elif args.source in ("open_fixed", "open_adaptive", "open_b"):
             raise ValueError("Prepare paired sources together using fv04_fast.py prepare")
         elif args.source == "workspace":
             from fv04_workspace import prepare

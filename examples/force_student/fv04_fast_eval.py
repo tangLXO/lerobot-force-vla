@@ -46,7 +46,7 @@ def source(group, method):
 
 def load(root, group, method, seed):
     key = source(group, method)
-    if group in CORRECTED:
+    if group in CORRECTED or group == "aligned/open_b":
         root = root / "aligned_clock"
     w, sha = checkpoint(root / key, f"{method}_s{seed}", "best")
     net, _, info = load_policy(w)

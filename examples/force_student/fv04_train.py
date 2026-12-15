@@ -270,7 +270,7 @@ def fit(directory, out, cfg, *, resume=False, until=None):
         if data["source"] == "workspace"
         else data["source"] in ("sim", "family", "recovery", "adaptive")
     )
-    if data["source"] in ("open_fixed", "open_adaptive"):
+    if data["source"] in ("open_fixed", "open_adaptive", "open_b"):
         simulation = "open"
     train_meta = meta[train].reset_index(drop=True)
     dev_meta = meta[~train].reset_index(drop=True)
@@ -500,6 +500,7 @@ def replay(directory, out):
         "workspace",
         "open_fixed",
         "open_adaptive",
+        "open_b",
     ):
         predictions.update(
             zero=np.zeros_like(y[dev]),
