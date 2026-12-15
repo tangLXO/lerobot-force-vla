@@ -174,7 +174,12 @@ def validate(net, x, y, dev, simulation):
     mask = abs(y) > 0.01
     signed = float((np.sign(pred[mask]) == np.sign(y[mask])).mean()) if mask.any() else None
     metrics = {"dev_action_mae_deg": mae, "dev_grasp_mae_deg": grasp_mae, "dev_sign_001": signed}
-    if simulation:
+    if simulation == "workspace":
+        from fv04_workspace import validate_workspace
+
+        losses, experiment = validate_workspace(net)
+        metrics.update(experiment)
+    elif simulation:
         table, _ = rollout(development(), net.predict_batch)
         losses = selection(table)[:3] + [float(table.mae_planned_penalized_N.mean())]
         metrics.update(
@@ -253,7 +258,11 @@ def fit(directory, out, cfg, *, resume=False, until=None):
     init_seed(cfg.seed)
     x, y, meta, data = load_cache(directory)
     train = meta.split.eq("train").to_numpy()
-    simulation = data["source"] in ("sim", "family", "recovery", "adaptive")
+    simulation = (
+        "workspace"
+        if data["source"] == "workspace"
+        else data["source"] in ("sim", "family", "recovery", "adaptive")
+    )
     train_meta = meta[train].reset_index(drop=True)
     dev_meta = meta[~train].reset_index(drop=True)
     scales = Scales.fit(x[train], y[train], normalization=cfg.normalization)
@@ -267,6 +276,11 @@ def fit(directory, out, cfg, *, resume=False, until=None):
     run = {
         "config": config,
         "engine": engine_hash(),
+        **(
+            {"workspace": sha256_file(ROOT / "examples/force_student/fv04_workspace.py")}
+            if simulation == "workspace"
+            else {}
+        ),
         "source": data["source"],
         "fingerprint": data["fingerprint"],
         "initial_sha256": tensor_hash(initial),
@@ -464,7 +478,7 @@ def replay(directory, out):
     report = {}
     summary = json.loads((out / "summary.json").read_bytes())
     predictions = {}
-    if receipt["source"] not in ("sim", "family", "recovery", "adaptive"):
+    if receipt["source"] not in ("sim", "family", "recovery", "adaptive", "workspace"):
         predictions.update(
             zero=np.zeros_like(y[dev]),
             median=np.full_like(y[dev], np.median(y[~dev])),

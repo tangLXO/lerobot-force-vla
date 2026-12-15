@@ -98,7 +98,9 @@ def main():
     p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     p.add_argument("--recordings", type=Path)
     p.add_argument(
-        "--source", choices=["pilot", "sim", "family", "adaptive", "recovery", "new"], default="sim"
+        "--source",
+        choices=["pilot", "sim", "family", "adaptive", "recovery", "new", "workspace"],
+        default="sim",
     )
     p.add_argument("--experiment", default="main")
     p.add_argument("--normalization", choices=[NORMALIZATION, SHARED], default=NORMALIZATION)
@@ -125,6 +127,10 @@ def main():
             if args.recordings is None:
                 p.error("Specify --recordings for the immutable desktop dataset root")
             recorded(args.recordings, directory)
+        elif args.source == "workspace":
+            from fv04_workspace import prepare
+
+            prepare(args.root)
         elif args.source == "new":
             raise ValueError("Prepare the new-grasp manifest with fv04_recordings.py")
         else:
