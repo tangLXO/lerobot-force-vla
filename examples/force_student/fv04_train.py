@@ -95,6 +95,11 @@ def fitting_rows(table, y):
 def fit_check(directory, out, *, normalization=NORMALIZATION):
     """A separate fit on nontrivial training cases; no optimization state enters the comparison."""
     x, y, table, info = load_cache(directory)
+    return fit_check_arrays(x, y, table, info, out, normalization=normalization)
+
+
+def fit_check_arrays(x, y, table, info, out, *, normalization=NORMALIZATION):
+    """The same signed optimization check can run without opening any development file."""
     picked = fitting_rows(table, y)
     valid = table.split.eq("train").to_numpy()
     scales = Scales.fit(x[valid], y[valid], normalization=normalization)

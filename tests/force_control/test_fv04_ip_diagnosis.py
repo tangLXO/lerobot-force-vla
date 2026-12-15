@@ -33,3 +33,57 @@ def test_two_term_reconstruction(monkeypatch):
     x[2, COLUMNS.index("prev_valid")] = 0.0
     with pytest.raises(ValueError):
         law.terms(x)
+
+
+def test_prefix_cannot_open_the_development_rows(monkeypatch):
+    import pandas as pd
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    probe = importlib.import_module("fv04_blind_train")
+
+    def it(root):
+        for n in range(1, 17):
+            yield root, {"station": f"D{n:02}", "split": "train"}, None
+        pytest.fail("Attempted to read a development trace")
+
+    def make(n):
+        return {
+            "station": f"D{n:02}",
+            "run_uid": str(n),
+            "grasp_uid": str(n),
+            "session": str(n % 2),
+            "target_N": 2.0,
+            "slot": "AB"[n % 2],
+            "passed": n not in (3, 14),
+            "labels": int(n not in (3, 14)),
+        }
+
+    def extract(root, path, row, scope):
+        r = make(int(row["station"][1:]))
+        if not r["passed"]:
+            return r, None, None
+        return (
+            r,
+            np.zeros((1, len(COLUMNS))),
+            pd.DataFrame(
+                [
+                    {
+                        **r,
+                        "delta_deg": 0.25,
+                        "tick_id": 1,
+                        "split": "train",
+                        "demo_label_valid": True,
+                        "controller": "fixed_ip",
+                    }
+                ]
+            ),
+        )
+
+    monkeypatch.setattr(probe, "authorized_series", it)
+    monkeypatch.setattr(probe, "rejected_start", lambda *args: make(14))
+    monkeypatch.setattr(probe, "trajectory", extract)
+    x, y, labels, entries = probe.training_material(Path("mock"))
+    assert len(x) == len(y) == 14 and len(entries) == 16
+    labels.loc[0, "split"] = "dev"
+    with pytest.raises(ValueError):
+        probe.validate_prefix(labels, entries)
