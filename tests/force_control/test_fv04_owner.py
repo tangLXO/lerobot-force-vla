@@ -353,3 +353,31 @@ def test_relative_checkpoint_is_qualified_but_unknown_scales_are_not(fixture, tm
     score = score_attempt(rows, raw, entry.WINDOW, identity)
     assert "unrecognized student normalization" in score["evidence_errors"]
     assert score["accepted"] == 0 and not score["complete"]
+
+
+@pytest.mark.parametrize("kind", ["peak", "disengaged", "invalid", "early_stop", "clean"])
+def test_protection_in_last_unselected_native_interval(fixture, kind):
+    entry, directory, results = fixture
+    rows, raw = read_run(directory, "normal")
+    end = results["normal"]["score"]["primary"]["end_ns"]
+    used = {r.get("force_sequence") for r in rows}
+    k = max(i for i, s in enumerate(raw) if s[2] < end and s[0] not in used)
+    seq, t, a, *_ = raw[k]
+    guard = {"minimum": 0.01, "approach": True, "left_limit": 6.0, "right_limit": 6.0, "invalid_arrivals": []}
+    if kind == "peak":
+        raw[k] = (seq, t, a, 6.1, 4.9)
+    if kind == "disengaged":
+        raw[k] = (seq, t, a, 0.001, 0.001)
+    if kind == "invalid":
+        guard["invalid_arrivals"] = [a]
+    if kind == "early_stop":
+        rows[-1]["fv04_stop_request_ns"] = a
+    identity = {
+        **results["normal"]["identity"],
+        "native_guard": guard,
+        "evidence": entry.bind_evidence(rows, raw, entry.WINDOW, native_guard=guard),
+    }
+    result = score_attempt(rows, raw, entry.WINDOW, identity)
+    assert result["evidence_errors"] == []
+    assert result["complete"] == (kind == "clean")
+    assert result["within_window_fault"] == (kind != "clean")

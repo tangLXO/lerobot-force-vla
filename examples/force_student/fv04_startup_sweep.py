@@ -36,7 +36,7 @@ def allocation():
     return matrix
 
 
-def run(desktop, root, out):
+def run(desktop, root, out, *, monitor_tail=False):
     torch.set_num_threads(1)
     out.mkdir(parents=True, exist_ok=False)
     recorded, _, window, guard, original = profile(desktop, root, out)
@@ -53,6 +53,12 @@ def run(desktop, root, out):
     )
     assert window.target_n == 5 and window.band_n == 0.25 and guard.speed_deg_s == 8
     assert original["minimum_coverage"] == 0.95 and original["required_band"] == 0.8
+    if monitor_tail:
+        guard = replace(guard, last_slot_min_ns=5_000_000)
+        original = {
+            **original,
+            "supported": {**original["supported"], "last_slot_min_ns": guard.last_slot_min_ns},
+        }
     planned = allocation()
     code = revision()
     save_json(
@@ -168,5 +174,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
     parser.add_argument("--desktop", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--monitor-tail", action="store_true")
     args = parser.parse_args()
-    run(args.desktop, args.root, args.out)
+    run(args.desktop, args.root, args.out, monitor_tail=args.monitor_tail)

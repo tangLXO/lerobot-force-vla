@@ -31,11 +31,14 @@ class SupportedWindow:
     speed_deg_s: float
     scoring_sha256: str
     approach_ns: int | None = None
+    last_slot_min_ns: int = 0
 
     def __post_init__(self):
         """Require explicit session limits. No simulated force or angle defaults."""
         if (
             type(self.duration_ns) is not int
+            or type(self.last_slot_min_ns) is not int
+            or not 0 <= self.last_slot_min_ns <= 10_000_000
             or self.duration_ns <= 0
             or (self.approach_ns is not None and (type(self.approach_ns) is not int or self.approach_ns <= 0))
             or not all(np.isfinite(v) and v > 0 for v in (self.minimum_contact_n, self.speed_deg_s))
@@ -379,6 +382,7 @@ class SingleTarget:
         self.native_fault = None
         self.accepted_feedback = 0
         self.approach_deadline_ns = None
+        self.terminal_watch = None
 
     def bind_context(self, context):
         """A context must name the already loaded policy by digest."""
@@ -504,6 +508,33 @@ class SingleTarget:
             "contact_onset_left_censored": w.approach_ns is None,
             "contract": asdict(w),
         }
+
+    def terminal_boundary(self, planned_ns, now_ns):
+        """Request a monitored tail only for an opted-in bounded trial that already has real feedback."""
+        w = self.context.supported if self.context else None
+        if (
+            not w
+            or not w.last_slot_min_ns
+            or self.first_touch is None
+            or self.end_ns is None
+            or self.ended
+            or not self.accepted_feedback
+            or self.deadline_ns != self.end_ns
+            or self.opening
+        ):
+            return None
+        available = self.end_ns - max(planned_ns, now_ns)
+        if available >= w.last_slot_min_ns:
+            return None
+        self.terminal_watch = {
+            "scheduled_ns": planned_ns,
+            "examined_ns": now_ns,
+            "end_ns": self.end_ns,
+            "available_ns": available,
+            "required_ns": w.last_slot_min_ns,
+            "accepted_before": self.accepted_feedback,
+        }
+        return self.end_ns
 
     def guard_native(self, sample, owner):
         """Latch the first failure before considering another sample. Do not use later recovery to undo it."""

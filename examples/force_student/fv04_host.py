@@ -23,7 +23,7 @@ from lerobot.force_control.runtime import RuntimeConfig
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_student.fv04 import CONTRACT, METHODS
 from lerobot.force_student.fv04_online import Grasp, Permission
-from lerobot.force_student.fv04_scoring import bind_evidence, score_attempt
+from lerobot.force_student.fv04_scoring import bind_evidence, native_limits, score_attempt
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.force_student.portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp
@@ -101,7 +101,10 @@ def trace_evidence(directory, net, window):
         for r in raw_rows
         if r["is_valid"]
     ]
-    identity = {**net.identity, "evidence": bind_evidence(rows, raw, window)}
+    guard = native_limits(meta, raw_rows)
+    identity = {**net.identity, "evidence": bind_evidence(rows, raw, window, native_guard=guard)}
+    if guard is not None:
+        identity["native_guard"] = guard
     score = score_attempt(rows, raw, window, identity)
     checks = audit_inputs(rows, raw, net)
     held = [r for r in rows if r.get("student_prediction") and r["send_status"] == "submitted"]

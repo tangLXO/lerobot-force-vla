@@ -310,6 +310,7 @@ class ForceRuntime:
         self._leader_sample_cache = None
         self._stop = threading.Event() if stop_event is None else stop_event
         self._priority_stop_reason = None
+        self._fv04_stop_request_ns = None
         self.epoch = 0
         self.segment_id = 0
         self.tick_id = 0
@@ -457,8 +458,11 @@ class ForceRuntime:
 
     def request_stop(self, reason=None):
         """Latch a priority user stop, independently of the ordinary mailbox."""
-        if reason is not None and self._priority_stop_reason is None:
-            self._priority_stop_reason = reason
+        if not self._stop.is_set():
+            if self._fv04 is not None and self._fv04_stop_request_ns is None:
+                self._fv04_stop_request_ns = self.clock()
+            if reason is not None and self._priority_stop_reason is None:
+                self._priority_stop_reason = reason
         self._stop.set()
 
     def post(self, kind, *, version, epoch, value=None):
@@ -653,6 +657,7 @@ class ForceRuntime:
             self.safety.reset_fault()
             self._stop.clear()
             self._priority_stop_reason = None
+            self._fv04_stop_request_ns = None
             self._fault_disposition = None
             self._invalidate_reference()
             self._reset_force_subscription()
@@ -1779,6 +1784,11 @@ class ForceRuntime:
                     fault_disposition=self._fault_disposition,
                 )
             row["rl_cycle_ns"] = self.clock() - start
+        if self._fv04 is not None and self._fv04_stop_request_ns is not None:
+            row["fv04_stop_request_ns"] = self._fv04_stop_request_ns
+            row["fv04_first_stop_cause"] = self._priority_stop_reason or "user_stop"
+        if self._fv04 is not None and self._fv04.terminal_watch is not None:
+            row["fv04_terminal_watch"] = self._fv04.terminal_watch.copy()
         if self._fv04 is not None and self._fv04.native_fault is not None:
             row["fv04_first_native_failure"] = self._fv04.native_fault.copy()
         if self._causal_student or self._fv04 is not None:
@@ -1835,18 +1845,50 @@ class ForceRuntime:
         self.tick_id += 1
         return row
 
+    def _guard_fv04_watch(self, now, end):
+        """No new command. Retain live authority, trace, sensor, joint age and peak checks."""
+        self._check_force_peaks()
+        active = self._fv04
+        if now < end:
+            active.guard_live(now)
+        elif (active.ended or not active.permission or not active.permission.allowed
+              or active.consumed != active.permission or active.context.stamp.valid_until_ns < end):
+            raise RuntimeError("withdrawn_terminal_authority")
+        rx = (self.latest_row or {}).get("feedback_received_ns")
+        if type(rx) is not int or not 0 <= now - rx <= self.safety.config.joint_feedback_max_age_ms * 1e6:
+            raise RuntimeError("stale_terminal_joint")
+        self.trace.check_health()
+        self.sensor._check_recorder_fault()
+        sample = self.sensor.read_latest_before(
+            self.clock(), max_age_ms=self.safety.config.force_max_age_ms,
+            minimum_sequence=getattr(self.trace, "start_sequence", 0),
+        )
+        if not sample.is_valid:
+            raise RuntimeError("invalid_terminal_force")
+
     def wait_for_next_tick(self, deadline_ns, *, shutdown=None, on_service=None):
         """Service RX and safety on the same owner during the absolute-period wait."""
         self._assert_owner()
+        scheduled_ns = deadline_ns
+        watch = None
+        if self._fv04 is not None and self.controller.phase == ControlPhase.FORCE_TRACK:
+            watch = self._fv04.terminal_boundary(deadline_ns, self.clock())
+            if watch is not None:
+                deadline_ns = watch
         while self.clock() < deadline_ns and not (shutdown is not None and shutdown.is_set()):
             started = self.clock()
             try:
                 if self.controller.phase != ControlPhase.FAULT:
-                    self._check_force_peaks()
+                    if watch is not None:
+                        self._guard_fv04_watch(started, watch)
+                    else:
+                        self._check_force_peaks()
                     service = getattr(self.device, "service_pending_io", None)
                     if service is not None:
                         service()
             except Exception as exc:
+                if watch is not None:
+                    self._fv04.terminal_watch.update(terminal_error=str(exc), terminal_error_ns=self.clock())
                 self._intertick_receive_work_ns = (
                     getattr(self, "_intertick_receive_work_ns", 0) + self.clock() - started
                 )
@@ -1860,6 +1902,8 @@ class ForceRuntime:
             if on_service is not None:
                 on_service()
             if self._stop.is_set():
+                if watch is not None and self.clock() >= watch:
+                    break
                 return self.tick(communication_only=True, io_error=self._priority_stop_reason or "user_stop")
             remaining = (deadline_ns - self.clock()) / 1e9
             if remaining > 0:
@@ -1868,7 +1912,25 @@ class ForceRuntime:
                     if getattr(self.device, "command_feedback_pending", False)
                     else self.config.scheduler_sleep_slice_ms / 1000
                 )
+                if watch is not None:
+                    # Keep servicing the queue and stop requests during the omitted final decision.
+                    if self.clock() >= scheduled_ns:
+                        interval = min(interval, 0.001)
+                    else:
+                        interval = min(interval, max(0, (scheduled_ns-self.clock()) / 1e9))
                 time.sleep(min(interval, remaining))
+        if watch is not None and self.clock() >= watch:
+            try:
+                self._guard_fv04_watch(self.clock(), watch)
+            except Exception as exc:
+                self._fv04.terminal_watch.update(terminal_error=str(exc), terminal_error_ns=self.clock())
+                return self.tick(
+                    communication_only=True,
+                    io_error=exc if isinstance(exc, _NativeForceLimitError) else f"intertick_io: {type(exc).__name__}: {exc}",
+                )
+            if not self._stop.is_set() and not (shutdown is not None and shutdown.is_set()):
+                self.request_stop("fv04_supported_window_end")
+            return self.tick(communication_only=True, io_error=self._priority_stop_reason or "user_stop")
         return None
 
     def run_for(self, duration_s, *, stop_on_disabled=False):

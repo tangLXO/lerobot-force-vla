@@ -36,7 +36,7 @@ class Window:
             raise ValueError("Invalid scoring contract")
 
 
-def bind_evidence(rows, samples, window):
+def bind_evidence(rows, samples, window, *, native_guard=None):
     """Bind clocks, decisions and all native readings at collection, before any downstream rescore."""
 
     def encode(obj):
@@ -53,6 +53,7 @@ def bind_evidence(rows, samples, window):
             [[int(i), int(t), int(a), float(left), float(right)] for i, t, a, left, right in samples]
         ),
         "scoring": encode(asdict(window)),
+        **({"native_guard": encode(native_guard)} if native_guard is not None else {}),
     }
 
 
@@ -279,12 +280,72 @@ def _pure_reset(row):
     )
 
 
+def native_limits(metadata, raw_rows):
+    """Bind separately recorded invalid arrivals and the actual supported profile, never simulator defaults."""
+    w = (metadata.get("fv04_supported") or {}).get("contract")
+    if not w:
+        return None
+    safety = metadata["config"]["safety"]
+    return {
+        "minimum": w["minimum_contact_n"],
+        "approach": w.get("approach_ns") is not None,
+        "left_limit": safety["hard_force_limit_left_N"],
+        "right_limit": safety["hard_force_limit_right_N"],
+        "invalid_arrivals": [r["arrival_timestamp_ns"] for r in raw_rows if r["is_valid"] is not True],
+    }
+
+
+def first_interruption(rows, raw, guard, start, until, align):
+    """Count a hazard by when the Owner could know, even if the FAULT row was assembled later."""
+    interrupts = [r["decision_anchor_ns"] for r in rows if r["phase"] == "FAULT"]
+    edge_failure = False
+    for row in rows:
+        failure = row.get("fv04_first_native_failure") or {}
+        watch = row.get("fv04_terminal_watch") or {}
+        for key in (failure.get("arrival_ns"), failure.get("decision_ns"), row.get("fv04_stop_request_ns")):
+            if type(key) is int:
+                interrupts.append(key)
+        if until is not None:
+            edge_failure |= failure.get("arrival_ns") == until or bool(watch.get("terminal_error"))
+            if watch.get("terminal_error_ns") is not None:
+                interrupts.append(watch["terminal_error_ns"])
+            if (
+                row.get("fv04_stop_request_ns") == until
+                and row.get("fv04_first_stop_cause") != "fv04_supported_window_end"
+            ):
+                edge_failure = True
+    if guard is not None and start is not None:
+        interrupts.extend(t for t in guard["invalid_arrivals"] if start <= t <= until)
+        minimum = guard["minimum"]
+        for _, s, t, left, right in raw:
+            if not start <= t <= until:
+                continue
+            if (
+                s > t
+                or not math.isfinite(left + right)
+                or left >= guard["left_limit"]
+                or right >= guard["right_limit"]
+                or (
+                    (left + right) * 0.5 < minimum
+                    or (align is not None and t >= align and min(left, right) <= 0)
+                    if guard["approach"]
+                    else min(left, right) < minimum
+                )
+            ):
+                interrupts.append(t)
+                edge_failure |= t == until
+        # Guard triggers exactly at the cutoff are failures too. Do not credit a safety trip as a timed stop.
+        edge_failure |= until in guard["invalid_arrivals"]
+    return min(interrupts, default=None), edge_failure
+
+
 def score_attempt(rows, raw, window, identity, *, events=None):
     """Keep both clock windows, rejected actions, missing data, interruptions and outcome evidence separate."""
     method, sha = identity["method"], identity["sha256"]
     events = events or {}
     raw = list(raw)
-    evidence_matches = identity.get("evidence") == bind_evidence(rows, raw, window)
+    native_guard = identity.get("native_guard")
+    evidence_matches = identity.get("evidence") == bind_evidence(rows, raw, window, native_guard=native_guard)
     raw = sorted(raw, key=lambda x: (x[1], x[0]))
     index = {s[0]: s for s in raw}
     issues = [] if evidence_matches else ["unverified control, raw or scoring provenance"]
@@ -431,7 +492,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                 and math.isfinite(row["q_measured_deg"])
             ):
                 q_after = row
-    cutoff = min((r["decision_anchor_ns"] for r in rows if r["phase"] == "FAULT"), default=None)
+    cutoff, edge_failure = first_interruption(rows, raw, native_guard, start, until, align)
     stop = cutoff if cutoff is not None else max((s[2] for s in raw), default=0)
     later = [r for r in rows if initial and initial["decision_anchor_ns"] < r["decision_anchor_ns"] < until]
     accepted = [r for r in later if qualified(r, method, sha, window, align) and r["send_end_ns"] < until]
@@ -458,7 +519,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         primary["in_band"] = 0.0
     if issues:
         primary = _integrate([], start, until, stop, window)
-    within_fault = cutoff is not None and (until is None or cutoff < until)
+    within_fault = bool(edge_failure or (cutoff is not None and (until is None or cutoff < until)))
     complete = bool(
         first
         and q_after
