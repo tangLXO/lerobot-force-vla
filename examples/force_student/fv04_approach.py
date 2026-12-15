@@ -184,7 +184,8 @@ def inspect_open(record, contract):
 class StopChannel:
     """No command mailbox. The supervisor may only stop this single already-scoped attempt."""
 
-    def __init__(self, stopfile):
+    def __init__(self, stopfile, *, batch_stop=None):
+        self.batch_stop = batch_stop
         self.stop = threading.Event()
         self.stopfile = stopfile
         self.shutdown = None
@@ -196,26 +197,37 @@ class StopChannel:
         self._monitor = None
         self._signal = None
 
-    def check_site_stop(self):
-        """The site stop file is sticky. Do not run filesystem calls on the feedback thread."""
+    def request_local_stop(self, reason="operator_local_stop"):
+        """Latch the first request independently of disk or the polling thread."""
         with self._once:
-            if self.observed_stop_ns is not None:
-                return True
+            if self.observed_stop_ns is None:
+                self.observed_stop_ns = time.perf_counter_ns()
+                self.observed_reason = reason
+                try:
+                    if self._signal is not None:
+                        self._signal(reason)
+                finally:
+                    self.stop.set()
+
+    def check_site_stop(self):
+        """Probe the sticky files outside the latch. Never make a foreground stop wait for a file call."""
+        if self.observed_stop_ns is not None:
+            return True
+        for flag in (self.stopfile, self.batch_stop):
+            if flag is None:
+                continue
             reason = "operator_stop_file"
             try:
-                self.stopfile.lstat()
+                flag.lstat()
             except FileNotFoundError:
-                if self.stopfile.parent.is_dir():
-                    return self.stop.is_set()
+                if flag.parent.is_dir():
+                    continue
                 reason = "operator_channel_lost"
             except OSError:
                 reason = "operator_channel_error"
-            self.observed_stop_ns = time.perf_counter_ns()
-            self.observed_reason = reason
-            if self._signal is not None:
-                self._signal(reason)
-            self.stop.set()
+            self.request_local_stop(reason)
             return True
+        return self.stop.is_set()
 
     def start_site_monitor(self, request_stop):
         """Relay only to the Owner's existing priority stop path, starting before connection."""

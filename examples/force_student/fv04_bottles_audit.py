@@ -38,7 +38,70 @@ from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
 
-def signed_ip(rows, info):
+def replay_adaptive(rows, raw, info):
+    """Reconstruct every estimate from the arrived native samples, actual angles and prior writes."""
+    from types import SimpleNamespace
+
+    from stage7_contact import local_slope
+
+    from lerobot.force_control.teacher import TeacherProposal
+    from lerobot.force_control.types import ControlPhase
+    from lerobot.force_rl.adaptive_ip import AdaptiveIP, AdaptiveIPConfig
+    from lerobot.force_student.fv04_online import History
+
+    solver = AdaptiveIP(AdaptiveIPConfig(**info["adaptive"]), local_slope)
+    hist = History()
+    count = 0
+    for row in rows:
+        if "fv04" not in row:
+            continue
+        hist.observe(row)
+        t = row["decision_anchor_ns"]
+        if row.get("adaptive_ip") is not None:
+            prefix = [a for a in raw if t - 200_000_000 < a[1] <= t and a[2] <= t]
+            b = hist.batch(row, prefix)
+            ob = SimpleNamespace(
+                history=np.column_stack((b.force[0], b.force_mask[0])),
+                timestamps_ns=b.force_time_ns[0],
+                arrival_timestamps_ns=b.force_arrival_ns[0],
+            )
+            x = SimpleNamespace(
+                now_ns=t,
+                joint_received_ns=row["feedback_received_ns"],
+                q_measured_deg=row["q_measured_deg"],
+                q_prev_sent_deg=row["q_prev_sent_deg"],
+                dt_control_s=row["dt_control_s"],
+            )
+            # The estimator reads the measured inputs above. Recompute the unscaled I-P action separately.
+            prop = TeacherProposal(
+                revision=0,
+                phase=ControlPhase.FORCE_TRACK,
+                next_phase=ControlPhase.FORCE_TRACK,
+                inputs=x,
+                command_enabled=True,
+                target_N=info["target_N"],
+                target_version=0,
+                error_N=info["target_N"] - row["force_mean_N"],
+                delta_i_deg=0.0,
+                delta_p_deg=0.0,
+                delta_raw_deg=0.0,
+                u_raw_deg_s=0.0,
+                q_candidate_deg=x.q_prev_sent_deg,
+            )
+            tmp = {"close_sign": row["close_sign"]}
+            solver.propose(tmp, prop, ob)
+            check = {**tmp["adaptive_ip"], "new_estimate": solver.estimated_at == t}
+            if check != row["adaptive_ip"]:
+                raise ValueError("Adaptive estimate differs from its causal inputs")
+            count += 1
+        write = successful_write(row)
+        if write is not None and row["phase"] != "FAULT":
+            hist.commit(row)
+            solver.commit(write, row["q_sent_deg"])
+    return count
+
+
+def signed_ip(rows, info, gains=None):
     """Check the reset-seeded physical formula. Compare scaled and unscaled actions after effective limits."""
     resets = [r for r in rows if r.get("feedback_stage") == "reset" and successful_write(r) is not None]
     active = [
@@ -50,7 +113,9 @@ def signed_ip(rows, info):
         raise ValueError("No unique reset")
     k = info["teacher"]
     kp, ki = k["kp_deg_per_N"], k["ki_deg_per_N_s"]
-    if (kp, ki) != ((2.5, 12) if info["method"] == CALIBRATE else (2.0, 50)):
+    if (kp, ki) != (
+        tuple(gains) if gains is not None else ((2.5, 12) if info["method"] == CALIBRATE else (2.0, 50))
+    ):
         raise ValueError("Wrong gains")
     is_adapt = info["method"] == "adaptive"
     mode = "adaptive_ip" if is_adapt else "fixed_ip"
@@ -138,9 +203,21 @@ def signed_ip(rows, info):
     }
 
 
-def window_checks(root, d, slot, target, method, cycle, *, physical):
+def window_checks(root, d, slot, target, method, cycle, *, physical, development=False):
     v = read(d / "execution.json")
     info = v["controller"]
+    gains = None
+    if development:
+        from fv04_regrasp import CAL_DIGEST, GAP, ONSET, PAIRS, SERIES, STIFF, TUNE_DIGEST
+
+        slope, start, tune = STIFF[slot], ONSET[slot] - GAP[cycle], TUNE_DIGEST
+        gains = PAIRS.get(method)
+        if info["profile"] != SERIES or info["adaptive_sha256"] != (
+            CAL_DIGEST if method == "adaptive" else None
+        ):
+            raise ValueError("Unverified development contract")
+    else:
+        slope, start, tune = SIMULATED[slot], START[cycle], TUNE
     if (
         v["physical"] != physical
         or info["revision"] != v["code"]
@@ -150,14 +227,14 @@ def window_checks(root, d, slot, target, method, cycle, *, physical):
         or info["method"] != method
         or info["score"]["target_n"] != target
         or info["teacher"]["force_target_N"] != target
-        or info["fixture_slope"] != SIMULATED[slot]
-        or info["fixture_start"] != START[cycle]
+        or info["fixture_slope"] != slope
+        or info["fixture_start"] != start
         or info["runtime"]["object_id"] != "development_bottle_" + slot
         or info["runtime"]["joint_names"] != ["gripper"]
         or info["runtime"]["control_hz"] != 50
         or info["supported"]["duration_ns"] != 3_000_000_000
         or info["policy"]["sha256"] != v["identity"]["sha256"]
-        or (method in ("fixed", "adaptive") and info["tune_sha256"] != TUNE)
+        or (method in ("fixed", "adaptive") and info["tune_sha256"] != tune)
     ):
         raise ValueError("Unverified role, position, threshold or target")
     if physical:
@@ -209,7 +286,11 @@ def window_checks(root, d, slot, target, method, cycle, *, physical):
     else:
         if manifest["metadata"]["fv04_comparison"] != info["policy"] or cfg["student"] is not None:
             raise ValueError("Classical role not separate")
-        details.update(signed_ip(rows, info))
+        details.update(signed_ip(rows, info, gains))
+        if method == "adaptive":
+            details["estimator_replayed"] = replay_adaptive(rows, raw, info)
+            if v["window_pass"] and details["estimator_replayed"] != s["accepted"]:
+                raise ValueError("Incomplete estimator history")
     policy = manifest["metadata"]["fv04_supported"]
     bridge = policy["startup_bridge"]
     if bridge["to_exclusive"] - bridge["from_sequence"] != bridge["checked"]:

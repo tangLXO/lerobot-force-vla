@@ -662,6 +662,28 @@ def run(
         raise ValueError("Physical FV04 bench requires a preconfirmed supported contact")
     if not fv04 and (fv04_context is not None or fv04_permission is not None):
         raise ValueError("FV04 permission cannot target a legacy bench")
+    development = (
+        config.backend == "b601"
+        and config.runtime.object_id in ("development_bottle_A", "development_bottle_B")
+        and fv04
+    )
+    if (
+        development
+        and fv04_comparison is None
+        and (
+            live is None
+            or config.student.mode != "student"
+            or config.leader_backend is not None
+            or config.runtime.joint_names != ("gripper",)
+            or not config.explicit_arm
+            or not config.allow_motion
+            or config.dry_run
+            or fv04_permission.stamp.producer != "station_operator"
+            or config.b601.control.fault_action != "disable_gripper"
+            or config.b601.startup_mode != "prepare_disabled_gripper"
+        )
+    ):
+        raise ValueError("Missing attended development scope for this student")
     contact_probe = getattr(live, "contact_probe", None)
     if contact_probe is not None and (
         config.initial_mode != "force"
@@ -806,6 +828,10 @@ def run(
         if config.student is not None and config.student.checkpoint is not None:
             if fv04:
                 config.student.attach(runtime, fv04_context=fv04_context, fv04_permission=fv04_permission)
+                if development:
+                    from lerobot.force_student.fv04_station import claim_comparison
+
+                    claim_comparison(config, runtime.student, fv04_context, live)
             else:
                 config.student.attach(runtime)
         if config.rl is not None:
@@ -1231,6 +1257,10 @@ def run(
             # The supervisor must retain closure facts even if preparation failed
             # before trace.start() could create a manifest. This is no motor-off claim.
             live.shutdown = shutdown
+            if development:
+                live.resources_released = not (
+                    service.has_resources or sensor.has_resources or trace.has_resources or _UNSTOPPED_BENCHES
+                )
     if errors:
         if len(errors) == 1:
             raise errors[0]
