@@ -38,7 +38,7 @@ def allocation(ledger):
     """Keep entire eligible demonstrations. Both goals must be present, and each has three recordings."""
     table = pd.DataFrame(ledger["runs"])
     slots = table[table.split.eq("train")]
-    groups = slots.groupby(["slot", "target_N"], sort=False).station.agg(tuple).to_dict()
+    groups = slots.groupby(["instance", "target_N"], sort=False).station.agg(tuple).to_dict()
     if {f"{k}{int(n)}": len(v) for (k, n), v in groups.items()} != {"A2": 3, "A3": 4, "B2": 4, "B3": 3}:
         raise ValueError("Unexpected cell sizes")
     reg = {}
