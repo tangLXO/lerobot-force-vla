@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Force-VLA 04 · 单目标快速力反馈</title>
+<style>
+:root{color-scheme:light;--ink:#142f40;--muted:#516877;--line:#dce6e7;--green:#006e63;--amber:#91441a}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:var(--ink);font:16px/1.72 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,95%);margin:24px auto 36px}
+header{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:4px 0 18px}
+.tag,small{font-size:13px;font-weight:600;color:var(--muted)}
+.tag{letter-spacing:.12em;color:var(--green)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.4;letter-spacing:-.02em}
+h2{font-size:clamp(21px,2.7vw,26px);line-height:1.45;margin:4px 0 12px}
+h3{font-size:19px;margin:22px 0 7px}
+a{color:var(--green);text-underline-offset:3px}
+.launch{background:var(--green);color:white;text-decoration:none;white-space:nowrap;border-radius:7px;padding:12px 19px;font-size:15px;font-weight:600}
+aside{background:#fff1e4;border-left:4px solid #c35f2a;color:#75391a;font-size:14px;padding:11px 18px;border-radius:4px;margin-bottom:12px}
+nav{display:flex;gap:5px;align-items:center;overflow:auto;border-bottom:1px solid #cfdadd;padding-top:5px;scrollbar-width:thin}
+nav a{display:block;white-space:nowrap;color:var(--muted);font-weight:600;font-size:15px;text-decoration:none;padding:11px 17px;border-bottom:3px solid transparent}
+nav a[aria-current],nav a:hover{color:var(--green);border-color:var(--green);background:#e7f1ef}
+a:focus-visible,button:focus-visible{outline:3px solid #127bbe;outline-offset:-3px}
+section{background:white;margin-top:15px;padding:clamp(15px,3.7vw,36px);border:1px solid var(--line);border-radius:10px}
+p{margin:8px 0 14px;max-width:980px}
+strong,b{font-weight:700}
+strong{color:var(--green)}
+.scroll{overflow:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;line-height:1.55}
+th,td{padding:10px 13px;border-bottom:1px solid var(--line)}
+thead{background:#e9f0f2;color:#3f596a;font-size:14px}
+th:first-child{text-align:left}
+tbody tr:hover{background:#f0f9f6}
+td:nth-child(3){font-weight:600}
+.kicker{color:var(--green);font-weight:650;font-size:14px;letter-spacing:.06em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 22px}
+.pair div{background:#f0f6f5;padding:15px 19px;border-radius:5px;font-size:15px}
+.pair div b{display:block;color:var(--green);margin-bottom:5px}
+button{font:inherit;cursor:pointer;color:inherit}
+.picture{border:none;border-top:1px solid var(--line);display:block;width:100%;margin:20px auto 0;padding:4px 0 0;background:white;cursor:zoom-in}
+img{width:100%;height:auto;display:block}
+.muted,footer{font-size:14px;color:var(--muted)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:14px 4px}
+dialog{max-width:97vw;max-height:97vh;border:0;padding:0;border-radius:8px;overflow:auto}
+dialog::backdrop{background:rgba(12,32,47,.72)}
+dialog img{width:max(94vw,1100px)}
+dialog button{position:fixed;right:3vw;top:3vh;border-radius:6px;padding:6px 12px;background:var(--ink);color:white;border:none}
+@media(max-width:730px){header{align-items:flex-start;flex-direction:column;gap:10px}main{margin-top:12px}nav a{font-size:14px;padding:10px}.pair{grid-template-columns:1fr;gap:8px}th,td{padding:8px}body{font-size:15px}.launch{padding:9px 16px}}
+@media print{body{background:white;color:#111;font-size:11pt}main{width:100%;margin:0}nav,.launch,dialog,footer{display:none}section,section[hidden]{display:block!important;border:none;padding:0;margin:16px 0;break-before:page}section:first-of-type{break-before:auto}.scroll{overflow:visible}table{font-size:10pt}.picture,table,.pair{break-inside:avoid}thead,th,td{padding:5px}h2,h3{break-after:avoid}}
+</style>
+</head><body>
+<main>
+<header><div><div class="tag">FORCE-VLA　 /　 04　　　 2026.12.15</div><h1>学习式快速力反馈小脑</h1></div><a class="launch" href="$viewer">复核 69 条真机曲线　↗</a></header>
+<aside><b>设备暂停　</b>最后一次现场确认瓶子仍被夹着。D20 后未回开。D21 启动前读回 2.057 N，七轴失能，未发动作。D22 未启动。此页只读历史记录。</aside>
+<nav aria-label="选择实验"><a href="#v">01　真机对照</a><a href="#d">02　示范与中断</a><a href="#learn">03　实录训练</a><a href="#transfer">04　交叉复验</a><a href="#sim">05　仿真主比较</a></nav>
+<section id="v">
+<div class="kicker">两个瓶身　／　2 N 与 3 N　／　48 次承托循环</div>
+<h2>两种学生在本批 12 个配对区组中都比自适应 I-P 留在目标带内更久</h2>
+<p>History 和 Summary 相比自适应组分别多 <strong>8.65 与 8.28 个百分点</strong>。两者之间平均只差 0.37 个百分点，约为 11 ms。History 的观测误差在 12 个区组中的 11 个更低。</p>
+$field
+<div class="pair"><div><b>主判据保留所有失败</b>38/48 次通过三秒力窗，37/48 次同时通过力窗和回位。V02 回位读回不足，V14 末拍超时未写入。误差取有效观测，缺测时间不计为达标。</div>
+<div><b>两件开发实物，固定摆位加载</b>V 批用仿真示范训练的冻结权重。三个摆位中，B 瓶首次 3 N 均由经典组执行。学习组从未承担这一轮加载。</div></div>
+<p class="muted">按双指法向力均值计。接触、授权和目标同时有效后开始三秒计分，误差带为 ±0.25 N，连续 400 ms 确认，带内至少 80%。确认时间取中位数。单指峰值另计。</p>
+$four_methods
+</section>
+<section id="d">
+<div class="kicker">固定 I-P 2/25　／　D 批</div>
+<h2>22 份执行回执，21 次有反馈，20 个完整窗，19 次通过</h2>
+<p>D14 在控制启动前时限不足。D03 带内 79.31%，离门槛差 20.6 ms。D20 原评分失败，窗口内的原始力显示它后来恢复到目标。两条失败轨迹都没有进入训练或选模。</p>
+$d20_cut
+<h3>同增益的后续加载使差距变小</h3>
+<p>B 瓶三次重摆的首次 3 N 都发生了 20 ms 内超过 2 N 的掉力。只看后续 3 N，Teacher、Summary、History 的带内时间分别为 89.44%、89.67% 和 89.86%。这个事后比较没有平衡摆位与加载历史，无法判定三者等效。</p>
+$d_exposure
+</section>
+<section id="learn">
+<div class="kicker">真实示范　／　动作误差，度每决策</div>
+<h2>短时摘要已经能准确预测固定力反馈律</h2>
+<p>训练 14 次，共 2,080 个动作。换入新摆位后 5 次合格开发记录共 745 个动作。开发抓次等权，五个种子平均，方向按 484 个绝对增量超过 0.01° 的决策核对。Delta 只给当前状态增加上一拍双指力差和有效位。</p>
+$fits
+<p>新实录权重通过内存后端接管，尚无实物闭环。每次实际提交由唯一 Owner 处理。开发记录没有 B 瓶合格 3 N 窗口，也没有稳定后的恢复示范。</p>
+$d_learning
+$d_difference
+</section>
+<section id="transfer">
+<div class="kicker">交叉选择示范来源　／　210 次拟合</div>
+<h2>力差能加快拟合，训练进度也会改变结论</h2>
+<p>2 N、3 N 各从 A 或 B 选三次示范。两个目标都参与拟合。给定训练组合外的记录不参与选模。下图按 A2、A3、B2 三格等权，B2 只有一次合格开发记录。</p>
+$d_crossed
+<h3>再把更新次数调到一致</h3>
+<p>105 个追加分支各续训 1,000 步。以下改用相同五次熟悉开发记录等权，避免把不同的选模分布和每轮更新数混在一起。在复验的两个时点之间，Delta 相对 Summary 的误差优势缩小。</p>
+$d_steps
+</section>
+<section id="sim">
+<div class="kicker">封存仿真　／　每种策略 960 个配对条件</div>
+<h2>Summary 接近自适应 I-P，更长历史与目标晚融合没有稳定实用增益</h2>
+<p>16 组新接触参数、4 档目标、3 种扰动与 5 个环境种子。经典控制每格一次，学习组含三个训练种子。五秒计划窗、带噪双指均力和缺测惩罚均独立于真机判据。</p>
+$locked
+<p>Summary 的计划误差比自适应组高 0.00181 N。在实物中，两件物体的固定摆位实验不能证明跨物体改善。未做六轴起提、搬运、放稳与释放，也没有系统级任务成功率。</p>
+$matched
+</section>
+<footer><span>本地离线报告　·　点图放大　·　可打印全部章节</span><a href="../../research/tasks/FV-04-TRAIN-EVAL/README.md">查看项目报告与证据索引</a></footer>
+</main><dialog aria-label="放大查看图表"><button type="button">关闭　Esc</button><img alt="图表"></dialog>
+<script>
+const sections=[...document.querySelectorAll("main > section")];
+const links=[...document.querySelectorAll("nav a")];
+function page(){
+ const selected=sections.find(x=>"#"+x.id===location.hash)||sections[0];
+ sections.forEach(x=>x.hidden=x!==selected);
+ links.forEach(x=>{if(x.hash==="#"+selected.id)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
+}
+for(const a of links)a.addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"",a.hash);page()});
+window.addEventListener("hashchange",page);page();
+const dlg=document.querySelector("dialog");
+for(const b of document.querySelectorAll(".picture"))b.onclick=()=>{const c=dlg.querySelector("img");c.src=b.firstChild.src;c.alt=b.firstChild.alt;dlg.showModal();dlg.scrollTo(0,0)};
+dlg.querySelector("button").onclick=()=>dlg.close();
+</script>
+</body></html>
