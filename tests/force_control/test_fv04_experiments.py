@@ -299,3 +299,48 @@ def test_full_factorial_design_is_paired_and_timing_masks_are_crossed(code):
     assert obs.force_mask[0].sum() > obs.force_mask[4].sum()
     assert (obs.anchor_ns[0] - obs.position_time_ns[0, -1]) == 500000
     assert (obs.anchor_ns[3] - obs.position_time_ns[3, -1]) == 18000000
+
+
+def test_randomization_preserves_interim_denominators_and_never_activates(code):
+    m = code("fv04_field_plan")
+    demo, plan = m.orders()
+    assert [len(plan.iloc[:32]), len(plan.iloc[32:])] == [32, 16]
+    assert set(demo[demo.split == "dev"].session_slot).isdisjoint(demo[demo.split == "train"].session_slot)
+    assert (demo.groupby(["object_slot", "target_slot"]).size() == 6).all()
+    keys = ["object_slot", "target_slot", "method"]
+    for frame, n in ((plan.iloc[:32], 2), (plan.iloc[32:], 1), (plan, 3)):
+        assert len(frame.groupby(keys)) == 16
+        assert (frame.groupby(keys).size() == n).all()
+    assert (plan.groupby("block").method.nunique() == 4).all()
+    assert (plan.groupby(["position", "method"]).size() == 3).all()
+    assert plan.status.eq("planned_only").all() and demo.status.eq("planned_only").all()
+    with pytest.raises(ValueError):
+        m.check_site(m.blank_site())
+    pd.testing.assert_frame_equal(plan, m.orders()[1])
+
+
+def test_common_force_envelope_and_independent_instances(code):
+    m = code("fv04_field_plan")
+    site = m.blank_site()
+    site.update(
+        operator_reference="test_record",
+        common_targets_N={"F1": 1, "F2": 2},
+        band_N=0.2,
+        dwell_s=0.3,
+        pair_width_and_response_review="test",
+    )
+    for key, obj in site["objects"].items():
+        obj.update(dict.fromkeys(obj, key))
+        obj.update(width_mm=60, approved_min_N=0.5, approved_max_N=2.5)
+    m.check_site(site)
+    site["objects"]["B"]["approved_max_N"] = 1.9
+    with pytest.raises(ValueError):
+        m.check_site(site)
+    site["objects"]["B"]["approved_max_N"] = 2.5
+    site["excluded_instances"] = ["A"]
+    with pytest.raises(ValueError):
+        m.check_site(site)
+    site["excluded_instances"] = []
+    site["objects"]["B"]["instance"] = "A"
+    with pytest.raises(ValueError):
+        m.check_site(site)
