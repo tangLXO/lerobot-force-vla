@@ -1,0 +1,245 @@
+"""Single-target FV04 from a measured open start. File checks and synthetic exercise by default."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import threading
+import time
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import torch
+from fv04_bench import ROOT, revision, save_json
+from fv04_evaluate import checkpoint
+from fv04_supported import METHOD, NS, read, session
+
+from lerobot.force_control.tuning import build_config, read_settings
+from lerobot.force_student.fv04 import CONTRACT
+from lerobot.force_student.fv04_online import SupportedWindow
+from lerobot.force_student.fv04_scoring import Window
+from lerobot.force_student.inference import load_inference
+from lerobot.force_student.pilot_data import sha256_file
+from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibration
+from lerobot.scripts.lerobot_force_teacher import StudentDeploymentConfig
+
+
+def profile(source, root, destination):
+    """Recover the original supported approach profile and tighten limits before binding a frozen learner."""
+    verified = source / "outputs/student_closed_loop_20261117/05_comparison_force/protocol.json"
+    doc = read(verified)
+    pins = {Path(p).name: h for p, h in doc["input_sha256"].items()}
+    settings = source / "b601_capture_parameters.json"
+    vals, enabled, cal = read_settings(settings)
+    cal = Path(cal)
+    for item in (settings, cal):
+        if sha256_file(item) != pins[item.name]:
+            raise ValueError("Current file differs from reviewed gripper setup")
+    cfg = build_config(
+        vals, enabled, B601GripperCalibration.load(cal), destination / "trace", initial_mode="approach"
+    )
+    if (
+        asdict(cfg.safety) != doc["safety"]
+        or asdict(cfg.teacher) != doc["teacher"]
+        or cfg.runtime.joint_names != ("gripper",)
+        or cfg.b601.control.fault_action != "disable_gripper"
+        or cfg.b601.startup_mode != "prepare_disabled_gripper"
+        or cfg.teacher.force_target_N != 5.0
+        or cfg.teacher.contact_force_threshold_N != 0.10
+        or cfg.close_sign != 1
+        or cfg.runtime.control_hz != 50
+        or cfg.sensors[cfg.runtime.force_instance].sample_rate_hz != 400
+    ):
+        raise ValueError("Not the reviewed stationary 5 N controller and sensor mapping")
+    weights, sha = checkpoint(root / "main/pilot", METHOD + "_s42", "best")
+    net = load_inference(weights, history_contract=CONTRACT)
+    if net.identity["method"] != METHOD or net.origin["source"] != "pilot" or net.origin["epoch"] != 40:
+        raise ValueError("Wrong frozen Summary or source")
+    # These intersections apply only to this field experiment. They never replace the operator profile.
+    s = cfg.safety
+    safe = replace(
+        s,
+        max_close_speed_deg_s=min(8.0, s.max_close_speed_deg_s),
+        max_open_speed_deg_s=min(8.0, s.max_open_speed_deg_s),
+        max_relative_target_deg=min(1.0, s.max_relative_target_deg),
+        max_command_tracking_error_deg=min(1.2, s.max_command_tracking_error_deg),
+        hard_force_limit_left_N=min(6.0, s.hard_force_limit_left_N),
+        hard_force_limit_right_N=min(6.0, s.hard_force_limit_right_N),
+        soft_q_min_deg=max(-270.0, s.soft_q_min_deg),
+        soft_q_max_deg=min(-226.0, s.soft_q_max_deg),
+        max_total_travel_deg=min(45.0, s.max_total_travel_deg or 45.0),
+        max_run_time_s=min(10.0, s.max_run_time_s or 10.0),
+        stall_timeout_s=min(0.8, s.stall_timeout_s),
+        stall_position_tolerance_deg=min(0.03, s.stall_position_tolerance_deg),
+    )
+    control = cfg.b601.control
+    (gripper,) = control.profiles
+    narrowed = replace(
+        gripper,
+        minimum_deg=max(gripper.minimum_deg, safe.soft_q_min_deg),
+        maximum_deg=min(gripper.maximum_deg, safe.soft_q_max_deg),
+        max_relative_deg=min(gripper.max_relative_deg, safe.max_relative_target_deg),
+    )
+    cfg = replace(
+        cfg,
+        b601=replace(cfg.b601, control=replace(control, profiles=(narrowed,))),
+        safety=safe,
+        teacher=replace(
+            cfg.teacher,
+            target_min_N=5.0,
+            target_max_N=5.0,
+            gripper_follow_speed_deg_s=min(8.0, cfg.teacher.gripper_follow_speed_deg_s),
+        ),
+        student=StudentDeploymentConfig(weights, "student", CONTRACT, pins[cal.name], 60, False, sha),
+        duration_s=10.0,
+        runtime=replace(cfg.runtime, object_id="bottle", contact_condition_id="soft_pad_supported_bottle"),
+    )
+    cfg.validate()
+    limits = Window(5.0, 3 * NS, 400_000_000, 0.25, 10_000_000, 0.10, 40_000_000)
+    digest = hashlib.sha256(json.dumps(asdict(limits), sort_keys=True).encode()).hexdigest()
+    test = SupportedWindow(limits.duration_ns, 0.1, 8.0, digest, approach_ns=6 * NS)
+    receipt = {
+        "revision": revision(),
+        "profile": "bottle_body_supported_5N_single_v1",
+        "approach": "free start, first available mean at least the contact threshold; no I-P preload or release",
+        "original_profile_sha256": sha256_file(verified),
+        "settings_sha256": pins[settings.name],
+        "calibration_sha256": pins[cal.name],
+        "safety": asdict(safe),
+        "policy": net.identity,
+        "runtime": asdict(cfg.runtime),
+        "supported": asdict(test),
+        "score": asdict(limits),
+        "minimum_coverage": 0.95,
+        "required_band": 0.80,
+        "fixture_slope": 0.80,
+        "fixture_start": -247.98,
+        "fixture_contact": -234.35,
+    }
+    return cfg, net, limits, test, receipt
+
+
+def inspect_open(record, contract):
+    """Validate the host's measured disabled state and absence of existing contact."""
+    s = contract["safety"]
+    reasons = []
+    if (
+        not record.get("final_disabled_observed")
+        or record.get("motor_commands") != 0
+        or record.get("error")
+        or record.get("cleanup_errors")
+        or record.get("force_overflow") != 0
+        or not record.get("angle_resources_released")
+        or not record.get("force_resources_released")
+        or record["settings_sha256"] != contract["settings_sha256"]
+        or len(record["angle_batches"]) < 3
+    ):
+        reasons.append("unverified disabled readback")
+    batches = record["angle_batches"]
+    for batch in batches:
+        if batch["error"] or batch["missing"] or any(j["status_code"] != 0 for j in batch["feedback"]):
+            reasons.append("unconfirmed disabled drive")
+        (grip,) = (j for j in batch["feedback"] if j["name"] == "gripper")
+        if not s["soft_q_min_deg"] < grip["position_deg"] < s["soft_q_max_deg"]:
+            reasons.append("outside the approved starting range")
+    if any(len(batch["feedback"]) != 7 for batch in (batches[0], batches[-1])):
+        reasons.append("missing axis status")
+    raw = record["raw_force"]
+    threshold = contract["supported"]["minimum_contact_n"]
+    if not raw or any(
+        not p["is_valid"]
+        or not all(abs(p["values"][k + ".normal_force"]) < threshold for k in ("left", "right"))
+        for p in raw
+    ):
+        reasons.append("contact present or initial force not verified")
+    return sorted(set(reasons))
+
+
+class StopChannel:
+    """No command mailbox. The supervisor may only stop this single already-scoped attempt."""
+
+    def __init__(self, stopfile):
+        self.stop = threading.Event()
+        self.stopfile = stopfile
+        self.shutdown = None
+        self.latest = None
+
+    def take(self):
+        if self.stopfile.exists():
+            self.stop.set()
+        return None
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--source", type=Path, required=True)
+    p.add_argument("--root", type=Path, default=ROOT / "outputs/fv04")
+    p.add_argument("--output", type=Path, required=True)
+    actions = p.add_mutually_exclusive_group()
+    actions.add_argument("--mock", action="store_true")
+    actions.add_argument("--physical", type=Path, help="Explicit one-use station approval file")
+    p.add_argument("--passive", type=Path, help="Fresh disabled baseline")
+    args = p.parse_args()
+    torch.set_num_threads(1)
+    cfg, net, window, protection, contract = profile(args.source, args.root, args.output)
+    args.output.mkdir(parents=True, exist_ok=False)
+    save_json(args.output / "preflight.json", contract)
+    if args.physical is not None:
+        approval = read(args.physical)
+        stopfile = args.physical.parent / "STOP"
+        mock = read(args.physical.parent / approval["mock_receipt"])
+        if (
+            mock["physical"]
+            or not mock["window_pass"]
+            or mock["controller"] != read(args.output / "preflight.json")
+            or not all(
+                approval.get(k) is True
+                for k in (
+                    "independent_support",
+                    "hands_clear",
+                    "stop_ready",
+                    "single_attempt",
+                    "stationary_arm",
+                    "bottle_body",
+                    "approve_open_5N",
+                )
+            )
+            or approval["sha256"] != net.identity["sha256"]
+            or approval["code"] != revision()
+            or not args.passive
+            or stopfile.exists()
+        ):
+            raise ValueError("Require matching site scope, mock, weights and live clearance")
+        record = read(args.passive)
+        errors = inspect_open(record, contract)
+        if (
+            errors
+            or not 0 < time.perf_counter_ns() - record["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS
+        ):
+            raise ValueError(f"Stale or failed physical precheck: {errors}")
+        with (args.physical.parent / "physical-consumed.json").open("x", encoding="utf8") as token:
+            json.dump(
+                {
+                    "approval": sha256_file(args.physical),
+                    "passive": sha256_file(args.passive),
+                    "target": window.target_n,
+                    "session": args.output.name,
+                },
+                token,
+            )
+        live = StopChannel(stopfile)
+        if stopfile.exists():
+            raise RuntimeError("Stop requested")
+        result = session(cfg, net, window, protection, contract, physical=True, live=live)
+    elif args.mock:
+        result = session(cfg, net, window, protection, contract)
+    else:
+        print("Configuration only, no I/O")
+        return
+    if not result["window_pass"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

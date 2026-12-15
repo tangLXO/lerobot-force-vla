@@ -357,7 +357,10 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                     for i, s, a, left, right in raw
                     if g["target_source_ns"] <= a <= t
                     and 0 <= a - s <= row["force_max_age_ms"] * 1e6
-                    and s > timeline[0]["decision_anchor_ns"] - 200_000_000
+                    and (
+                        g.get("supported_end_ns") is not None
+                        or s > timeline[0]["decision_anchor_ns"] - 200_000_000
+                    )
                     and (left + right) * 0.5 >= row["contact_force_threshold_N"]
                 ),
                 default=None,
@@ -382,6 +385,8 @@ def score_attempt(rows, raw, window, identity, *, events=None):
             if start != g["joint_start_ns"]:
                 issues.append("wrong joint origin")
             until = start + window.duration_ns
+            if g.get("supported_end_ns") is not None and g["supported_end_ns"] != until:
+                issues.append("supported window does not match its registered endpoint")
             if _pure_reset(row):
                 align = row["send_end_ns"]
         elif initial is not None and g:

@@ -267,3 +267,38 @@ def test_unselected_native_swaps_and_changed_clock(fixture):
     changed = rescore(rows)
     assert changed["intervention"] and not changed["complete"]
     assert changed["diagnostic"]["coverage"] < 0.4
+
+
+def test_bounded_approach_ends_at_first_contact_and_latches_loss():
+    from types import SimpleNamespace
+
+    from lerobot.force_student.fv04_online import SingleTarget, SupportedWindow
+
+    w = SupportedWindow(3_000_000_000, 0.1, 8.0, "0" * 64, approach_ns=6_000_000_000)
+    controller = SingleTarget()
+    controller.context = SimpleNamespace(supported=w)
+    controller.end_ns = 6_000_000_000
+    owner = SimpleNamespace(
+        config=SimpleNamespace(left_feature="l", right_feature="r"),
+        safety=SimpleNamespace(
+            config=SimpleNamespace(hard_force_limit_left_N=6.0, hard_force_limit_right_N=6.0)
+        ),
+    )
+
+    def sample(t, v):
+        return SimpleNamespace(
+            sequence=t, timestamp_ns=t, arrival_timestamp_ns=t + 1, is_valid=True, values={"l": v, "r": v}
+        )
+
+    controller.guard_native(sample(100, 0.0), owner)
+    assert controller.first_touch is None
+    controller.guard_native(sample(200, 0.12), owner)
+    assert controller.end_ns == 3_000_000_201
+    controller.guard_native(sample(300, 4.6), owner)
+    assert controller.first_touch == (201, 200, 200) and controller.deadline_ns == 3_000_000_201
+    with pytest.raises(ValueError, match="Contact lost"):
+        controller.guard_native(sample(400, 0.01), owner)
+    with pytest.raises(ValueError, match="native force"):
+        controller.guard_native(sample(401, 6.0), owner)
+    with pytest.raises(ValueError, match="Invalid force"):
+        controller.guard_native(SimpleNamespace(is_valid=False), owner)

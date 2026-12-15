@@ -23,6 +23,28 @@ WINDOW_NS = 200_000_000
 
 
 @dataclass(frozen=True)
+class SupportedWindow:
+    """One supported attempt, either at established contact or starting with a bounded approach."""
+
+    duration_ns: int
+    minimum_contact_n: float
+    speed_deg_s: float
+    scoring_sha256: str
+    approach_ns: int | None = None
+
+    def __post_init__(self):
+        """Require explicit session limits. No simulated force or angle defaults."""
+        if (
+            type(self.duration_ns) is not int
+            or self.duration_ns <= 0
+            or (self.approach_ns is not None and (type(self.approach_ns) is not int or self.approach_ns <= 0))
+            or not all(np.isfinite(v) and v > 0 for v in (self.minimum_contact_n, self.speed_deg_s))
+            or len(self.scoring_sha256) != 64
+        ):
+            raise ValueError("Missing bench envelope")
+
+
+@dataclass(frozen=True)
 class Grasp:
     """Bind a single explicit target to one Owner epoch, object and grasp."""
 
@@ -31,6 +53,7 @@ class Grasp:
     received_ns: int
     checkpoint_sha256: str
     coordinate_token: str
+    supported: SupportedWindow | None = None
 
     def __post_init__(self):
         """A new grasp requires a new contract. No implicit default force."""
@@ -352,6 +375,7 @@ class SingleTarget:
         self.first_touch = None
         self.consumed = None
         self.granted = None
+        self.end_ns = None
 
     def bind_context(self, context):
         """A context must name the already loaded policy by digest."""
@@ -423,12 +447,110 @@ class SingleTarget:
             raise ValueError("Classical controller cannot share a learner")
         self.owner_identity = (owner.trace.run_uid, owner.student_mode, owner.controller.close_sign)
 
-    def guard_command(self, command, owner, now):
+    def supported_start(self, owner, sample, now):
+        """Bound the test by the first available valid contact, including any startup delay."""
+        c = self.context
+        w = c.supported
+        if not w or self.end_ns is not None or tuple(owner.config.joint_names) != ("gripper",):
+            raise ValueError("Unexpected supported session or repeated start")
+        cfg = owner.safety.config
+        if not (
+            self.learned
+            and owner.student_mode == "student"
+            and cfg.supported_object_bench
+            and max(cfg.max_open_speed_deg_s, cfg.max_close_speed_deg_s) <= w.speed_deg_s
+            and w.minimum_contact_n >= owner.controller.config.contact_force_threshold_N
+            and self.permission is not None
+            and self.permission.active(c.stamp.attempt, now)
+        ):
+            raise ValueError("Unverified supported feedback profile")
+        self.guard_live(now)
+        self.guard_native(sample, owner)
+        low = getattr(owner.trace, "start_sequence", 0)
+        history = owner.sensor.read_window(now - int(owner.sensor.config.history_duration_s * 1e9), now)
+        available = [s for s in history if s.sequence >= low and s.arrival_timestamp_ns <= now]
+        if not available or available[0].sequence != low:
+            raise ValueError("No initial native evidence from this subscription")
+        for s in available:
+            self.guard_native(s, owner)
+        first = available[0]
+        arrival, source = first.arrival_timestamp_ns, first.timestamp_ns
+        if not (
+            self.permission.received_ns < source <= arrival <= now
+            and arrival - source <= cfg.force_max_age_ms * 1e6
+        ):
+            raise ValueError("Contact must be witnessed after permission")
+        if w.approach_ns is not None:
+            if self.first_touch is not None:
+                raise ValueError("A bounded approach requires an initially unloaded gripper")
+            self.end_ns = now + w.approach_ns
+            if self.end_ns + w.duration_ns > c.stamp.valid_until_ns:
+                raise ValueError("Grant shorter than approach and hold")
+        else:
+            self.first_touch = (arrival, source, first.sequence)
+            self.end_ns = max(arrival, c.received_ns, self.permission.received_ns) + w.duration_ns
+        if not now < self.end_ns <= c.stamp.valid_until_ns:
+            raise ValueError("Target grant does not cover the supported window")
+        self.deadline_ns = self.end_ns
+        owner.trace.metadata["fv04_supported"] = {
+            "end_ns": self.end_ns,
+            "first_observed_ns": arrival,
+            "contact_onset_left_censored": w.approach_ns is None,
+            "contract": asdict(w),
+        }
+
+    def guard_native(self, sample, owner):
+        """Observe the existing independent peak queue, without consuming a second stream."""
+        if self.context is None or self.context.supported is None or self.ended:
+            return
+        if not sample.is_valid or sample.timestamp_ns > sample.arrival_timestamp_ns:
+            raise ValueError("Invalid force during supported trial")
+        left = sample.values[owner.config.left_feature]
+        right = sample.values[owner.config.right_feature]
+        safety = owner.safety.config
+        w = self.context.supported
+        if w.approach_ns is not None:
+            if (
+                not np.isfinite(left + right)
+                or left >= safety.hard_force_limit_left_N
+                or right >= safety.hard_force_limit_right_N
+            ):
+                raise ValueError("Unsupported native force")
+            if self.first_touch is None:
+                if (left + right) * 0.5 >= w.minimum_contact_n:
+                    if self.end_ns is None or sample.arrival_timestamp_ns >= self.end_ns:
+                        raise ValueError("Unexpected contact before start or after approach timeout")
+                    self.first_touch = (sample.arrival_timestamp_ns, sample.timestamp_ns, sample.sequence)
+                    self.end_ns = sample.arrival_timestamp_ns + w.duration_ns
+                    self.deadline_ns = self.end_ns
+                return
+            if (left + right) * 0.5 < w.minimum_contact_n or (
+                self.aligned is not None and min(left, right) <= 0
+            ):
+                raise ValueError("Contact lost during supported feedback")
+            return
+        if not (
+            self.context.supported.minimum_contact_n <= left < safety.hard_force_limit_left_N
+            and self.context.supported.minimum_contact_n <= right < safety.hard_force_limit_right_N
+        ):
+            raise ValueError("Supported contact lost or out of range")
+
+    def guard_command(self, command, owner, now, measured=None):
         """Prohibit direct force entry, preloads, role switches, or changing the frozen target."""
         if command.kind in {"disable", "end_episode", "discard"}:
             return
         if self.ended or self.context is None or self.aligned is not None:
             raise ValueError("A frozen FV04 attempt cannot be restarted or retargeted")
+        if self.context.supported is not None:
+            cfg = owner.safety.config
+            if (
+                self.end_ns is None
+                or now >= self.end_ns
+                or measured is None
+                or (self.context.supported.approach_ns and self.first_touch is not None)
+                or not cfg.soft_q_min_deg < measured < cfg.soft_q_max_deg
+            ):
+                raise ValueError("Unconfirmed support or outside reviewed angle")
         if command.kind == "arm":
             return
         if command.kind != "start" or self.history.last_tick is not None:
@@ -495,6 +617,8 @@ class SingleTarget:
         self.guard_live(now)
         if self.decision != row["tick_id"]:
             raise ValueError("Unmatched FV04 decision")
+        if self.context.supported and row.get("feedback_stage") == "pre_contact" and self.first_touch:
+            raise ValueError("Contact arrived while preparing approach submission")
         if self.opening and row["close_sign"] * (row["q_after_safety_deg"] - row["q_prev_sent_deg"]) >= 0:
             raise ValueError("FV04 release blocked by protected direction")
 
@@ -538,7 +662,16 @@ class SingleTarget:
                 or arm.get("target_N") != c.target.target_force_N
             ):
                 raise ValueError("FV04 arm intent does not match grasp, object and target")
-        self.deadline_ns = c.stamp.valid_until_ns
+        self.deadline_ns = self.end_ns if self.end_ns is not None else c.stamp.valid_until_ns
+        if c.supported and (
+            self.end_ns is None
+            or t >= self.end_ns
+            or (
+                stage == FeedbackStage.PRE_CONTACT
+                and (c.supported.approach_ns is None or self.first_touch is not None)
+            )
+        ):
+            raise ValueError("Motion outside the permitted approach or hold")
         row["fv04"] = {
             "method": self.identity["method"],
             "sha256": self.identity["sha256"],
@@ -561,6 +694,7 @@ class SingleTarget:
             "target_source_ns": c.stamp.source_ns,
             "target_sequence": c.stamp.sequence,
             "target_producer": c.stamp.producer,
+            "supported_end_ns": self.end_ns if self.first_touch else None,
         }
         if stage in (FeedbackStage.PRE_CONTACT, FeedbackStage.RESET):
             if self.aligned is not None or not self.permission.active(c.stamp.attempt, t) or self.opening:
@@ -626,7 +760,7 @@ class SingleTarget:
             if row["gripper_action_source"] != "transition" or row.get("teacher_active"):
                 raise ValueError("Reset was not pure")
             self.aligned = row["send_end_ns"]
-            self.deadline_ns = self.context.stamp.valid_until_ns
+            self.deadline_ns = self.end_ns if self.end_ns is not None else self.context.stamp.valid_until_ns
             row["fv04"]["reset_submitted_ns"] = self.aligned
 
     def reset(self, reason):

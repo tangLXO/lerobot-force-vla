@@ -606,6 +606,9 @@ def run(
         or config.initial_mode != "approach"
     ):
         raise ValueError("FV04 bench requires a single authorized approach without an alternate controller")
+    supported = fv04 and getattr(fv04_context, "supported", None) is not None
+    if fv04 and config.backend == "b601" and not supported:
+        raise ValueError("Physical FV04 bench requires a preconfirmed supported contact")
     if not fv04 and (fv04_context is not None or fv04_permission is not None):
         raise ValueError("FV04 permission cannot target a legacy bench")
     contact_probe = getattr(live, "contact_probe", None)
@@ -787,7 +790,9 @@ def run(
         sensor.connect()
         trace.start()
         started = True
-        wait_fresh_sample()
+        first_force, witnessed_at = wait_fresh_sample()
+        if supported:
+            runtime.student.supported_start(runtime, first_force, witnessed_at)
         if rl_session is not None:
             rl_session.start_evidence(
                 sensor,
@@ -851,6 +856,9 @@ def run(
         capture_finish_requested = False
         release_quiesced = False
         while finish_deadline is not None or until is None or time.monotonic() < until:
+            if supported and time.perf_counter_ns() >= runtime.student.end_ns:
+                runtime.request_stop("fv04_supported_window_end")
+                break
             if live is not None and live.stop.is_set():
                 break
             if not release_quiesced:
@@ -987,10 +995,13 @@ def run(
                 if time.monotonic() >= finish_deadline:
                     raise TimeoutError("release_and_finish did not reach DISABLED within its release budget")
             # Wake on user stop; control cadence remains solely in OwnerService.
+            delay = 1 / config.runtime.control_hz
+            if supported:
+                delay = min(delay, max(0.0, (runtime.student.end_ns - time.perf_counter_ns()) * 1e-9))
             if live is not None:
-                live.stop.wait(1 / config.runtime.control_hz)
+                live.stop.wait(delay)
             else:
-                time.sleep(1 / config.runtime.control_hz)
+                time.sleep(delay)
         # A supported FV04 bench has no release grant. Preserve the existing Owner stop disposition.
         if (
             not fv04

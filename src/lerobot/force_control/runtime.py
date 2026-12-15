@@ -162,10 +162,16 @@ class LatestMailbox:
             self._version = command.version
             return True
 
-    def take(self):
-        """Consume at most one latest command without waiting."""
+    def take(self, *, anchor_ns: int | None = None):
+        """Keep a reset posted after the fault tick's anchor for the next decision."""
         with self._lock:
             if self._mode is not None:
+                if (
+                    anchor_ns is not None
+                    and self._mode.kind == "reset"
+                    and self._mode.created_ns > anchor_ns
+                ):
+                    return None
                 value, self._mode = self._mode, None
             else:
                 value, self._value = self._value, None
@@ -533,6 +539,8 @@ class ForceRuntime:
                 break
             if self.rl_control is not None:
                 self.rl_control.observe_raw(sample)
+            if self._fv04 is not None and self._fv04.context.supported is not None:
+                self._fv04.guard_native(sample, self)
             if not sample.is_valid:
                 if self.contact_probe is not None:
                     self.contact_probe.guard_force(False, None, None)
@@ -623,7 +631,7 @@ class ForceRuntime:
         }
 
     def _apply_event(self, now, measured, force=None, *, row=None):
-        command = self.mailbox.take()
+        command = self.mailbox.take(anchor_ns=now)
         if command is None:
             return False
         if command.epoch != self.epoch:
@@ -636,7 +644,7 @@ class ForceRuntime:
         self.command_version = command.version
         self.event = command.kind
         if self._fv04 is not None:
-            self._fv04.guard_command(command, self, now)
+            self._fv04.guard_command(command, self, now, measured)
         if self.contact_probe is not None and self.contact_probe.command(self, command, now, measured, force):
             return True
         if command.kind == "reset":

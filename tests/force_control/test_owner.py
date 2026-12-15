@@ -636,3 +636,32 @@ def test_stop_signals_startup_guard_without_waiting_for_owner_tick():
     assert entered.wait(1)
     service.stop(timeout_s=1)
     assert runtime.stop_seen.is_set() and not service.has_resources
+
+def test_reset_arriving_just_after_fault_anchor_is_not_consumed_early(rig):
+    runtime, _, _, _, clock = rig
+    runtime.request_stop()
+    assert runtime.tick()["phase"] == "FAULT"
+    anchor = clock()
+    clock.now += 1
+    assert runtime.post("reset", version=99, epoch=runtime.epoch)
+    assert not runtime._apply_event(anchor, 0.0)
+    assert runtime.controller.phase == "FAULT"
+    clock.now += 20_000_000
+    row = runtime.tick()
+    assert row["command_version"] == 99 and row["phase"] == "DISABLED"
+    assert row["submitted_action"] == {}
+    assert runtime.mailbox.take() is None
+
+
+def test_deferred_reset_still_expires(rig):
+    runtime, _, _, _, clock = rig
+    runtime.request_stop()
+    runtime.tick()
+    anchor = clock()
+    clock.now += 1
+    assert runtime.post("reset", version=99, epoch=runtime.epoch)
+    assert not runtime._apply_event(anchor, 0.0)
+    clock.now += round(runtime.config.command_ttl_ms * 1e6) + 1
+    row = runtime.tick()
+    assert row["command_version"] != 99 and row["phase"] == "FAULT"
+    assert not row["submitted_action"]
