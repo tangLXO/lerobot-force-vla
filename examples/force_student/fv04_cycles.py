@@ -11,23 +11,133 @@ import uuid
 from fv04_approach import StopChannel
 from fv04_bottles_audit import window_checks
 from fv04_observed import read
-from fv04_regrasp import exclusive, handoff, one_attended, plan, readiness, verify_ready
+from fv04_regrasp import (
+    exclusive,
+    handoff,
+    local_read,
+    one_attended,
+    pin_sources,
+    plan,
+    readiness,
+    verify_ready,
+)
 from fv04_unload import local_return_request, return_after_grasp, review_opening
 
 from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     INITIAL_CODE,
+    V02_STOP,
+    check_return_read,
     cycle_index,
     cycle_order,
     digest,
     opening_manifest,
+    validate_recheck,
 )
 from lerobot.force_student.pilot_data import sha256_file
 
 
+def active_site(root, slot):
+    if slot not in ("A", "B"):
+        raise ValueError("Unknown instance")
+    return root / "bottles" / ("fixed-B-02" if slot == "B" else "fixed-A")
+
+
+def recheck(desktop, root, base, batch):
+    """This additional first read can never issue a position request or relax a threshold."""
+    if (base / "STOP").exists() or not batch["readback_authorized"] or batch["prior_sha256"] != V02_STOP:
+        raise ValueError("No extra disabled-state read authorization")
+    probe, _ = pin_sources(desktop, root)
+    signature = sha256_file(desktop / "b601_capture_parameters.json")
+    result, _ = local_read(probe, desktop, base / "restart.json")
+    event = check_return_read(result, signature, ending=True)
+    exclusive(
+        base / "restart-check.json",
+        {
+            "scope": digest(batch),
+            "state": event,
+            "settings": signature,
+            "raw": sha256_file(base / "restart.json"),
+            "initial_stop_still_counted": True,
+        },
+    )
+    validate_recheck(base, batch)
+
+
+def interrupted_receipt(root):
+    """Reconcile the first B loop independently. Preserve the failed passive criterion."""
+    from fv04_unload import OpeningPosition, verify_return
+
+    site = root / "bottles/fixed-B"
+    d = site / "V02"
+    release = d / "opening-01"
+    f = read(site / "fault.json")
+    batch = read(site / "onsite.json")
+    audit = read(release / "unload-after.json")
+    run = read(release / "return.json")
+    row = plan()[1]
+    if (
+        sha256_file(site / "fault.json") != V02_STOP
+        or not (site / "STOP").is_file()
+        or sha256_file(d / "closed.json")
+        != "9953aaa201a67853d487fdc63dcfa6bd042dcf1c3cd92bd68acd2bab2a267f32"
+        or sha256_file(release / "return.json")
+        != "91e7527fb771375b57e0e1c2ad5123c0d956db0e97dfaa0ef118ed6e84dfceec"
+        or sha256_file(release / "unload-after.json")
+        != "8a550d9721ba89a01a7f4e01db4971b06a1800b307ff14c9b0cb7ea6ee6e4880"
+        or f["row"] != row
+        or f["stage"] != "opening"
+        or len(list(site.glob("V??"))) != 1
+        or len(audit["raw_force"]) != 364
+        or not audit["final_disabled_observed"]
+        or audit["motor_commands"]
+        or not audit["force_resources_released"]
+        or not audit["angle_resources_released"]
+        or not run["valid"]
+        or not run["shutdown"]["fault_disposition"]["disabled_feedback_observed"]
+    ):
+        raise ValueError("Unrecognized prior halt")
+    try:
+        check_return_read(audit, audit["settings_sha256"], ending=True)
+    except ValueError as e:
+        if str(e) != "Insufficient distinct passive pairs or missing time coverage":
+            raise
+    else:
+        raise ValueError("Original short observation cannot be turned into a success")
+    fields = window_checks(
+        root,
+        d / "physical-01",
+        row["slot"],
+        row["target_N"],
+        row["method"],
+        row["cycle"],
+        physical=True,
+        development=True,
+    )
+    replay = verify_return(release / "trace", OpeningPosition(**run["limits"]), True)
+    if any(run[k] != v for k, v in replay.items()) or not fields["complete"]:
+        raise ValueError("Changed receipt")
+    history = {
+        "batch": batch["authority_id"],
+        "checked_ns": f["when"],
+        "machine_verified": False,
+        "closed_sha256": sha256_file(d / "closed.json"),
+    }
+    fields.update(handoff(d, row, batch, interrupted_hold=history))
+    return {
+        **fields,
+        **row,
+        "opening_sha256": sha256_file(release / "return.json"),
+        "opening_submitted": run["submitted"],
+        "opening_control_ms": run["control_ms"],
+        "opening_check_failed": True,
+        "original_stop": V02_STOP,
+    }
+
+
 def prior(root, slot):
     d = root / "bottles"
-    return d / "onsite-return-01" if slot == "B" else d / "fixed-B"
+    return d / "onsite-return-01" if slot == "B" else d / "fixed-B-02"
 
 
 def first_receipt(root):
@@ -81,7 +191,7 @@ def inspect(root, site, item, batch):
 
 
 def completed_cycle_files(root, slot):
-    site = root / "bottles" / ("fixed-" + slot)
+    site = active_site(root, slot)
     batch = read(site / "onsite.json")
     if (site / "STOP").exists() or (site / "fault.json").exists():
         raise ValueError("Prior series stopped")
@@ -96,7 +206,8 @@ def checkpoint(root, base, batch, count):
     slot = batch["fixed_slot"]
     if (slot, count) not in (("B", 24), ("A", 32), ("A", 48)):
         raise ValueError("Wrong cumulative total")
-    checked = [first_receipt(root)]
+    checked = [first_receipt(root), interrupted_receipt(root)]
+    validate_recheck(active_site(root, "B"), read(active_site(root, "B") / "onsite.json"))
     if slot == "A":
         checked.extend(completed_cycle_files(root, "B"))
     local = batch["order"][: count - len(checked)]
@@ -133,7 +244,7 @@ def verify_launch(desktop, root, frozen, base):
     lock = read(frozen / "lock.json")
     slot = batch["fixed_slot"]
     if (
-        base != root / "bottles" / ("fixed-" + slot)
+        base != active_site(root, slot)
         or batch.get("mode") != FIXED_PLACEMENT
         or batch["order"] != cycle_order(lock, slot)
         or list(base.glob("V??"))
@@ -146,13 +257,16 @@ def verify_launch(desktop, root, frozen, base):
     older = prior(root, slot)
     if slot == "B":
         first_receipt(root)
-        linked = older / "V01/observed.json"
+        interrupted_receipt(root)
+        linked = root / "bottles/fixed-B/fault.json"
+        if batch["prior_sha256"] != V02_STOP or not batch.get("readback_authorized"):
+            raise ValueError("No authorization for independent restart read")
     else:
         linked = older / "completed.json"
         if (
             not read(linked)["total"] == 24
             or (older / "STOP").exists()
-            or len(completed_cycle_files(root, "B")) != 23
+            or len(completed_cycle_files(root, "B")) != 22
         ):
             raise ValueError("Missing B audit or swap")
     if batch["prior_sha256"] != sha256_file(linked):
@@ -227,6 +341,12 @@ class Supervisor:
         slot = batch["fixed_slot"]
         base = self.base
         try:
+            if slot == "B" and batch.get("prior_sha256") == V02_STOP:
+                self.guard()
+                self.state = "recheck"
+                self.notify("phase", "启动前独立只读核实失能和空载，无定位动作")
+                recheck(self.desktop, self.root, base, batch)
+                self.guard()
             for i, row in enumerate(sequence):
                 self.row = row
                 self.guard()

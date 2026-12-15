@@ -13,12 +13,19 @@ def main():
     args = p.parse_args()
     import torch
     from fv04_bench import ROOT
-    from fv04_cycles import display, first_receipt
+    from fv04_cycles import display, first_receipt, interrupted_receipt
 
     torch.set_num_threads(1)
     root = ROOT / "outputs/fv04"
     if args.mode == "check-prior":
         v = first_receipt(root)
+        previous = interrupted_receipt(root)
+        print(
+            "Recorded failed post-read",
+            previous["station"],
+            previous["accepted"],
+            previous["opening_submitted"],
+        )
         print(
             "One prior independent grip and unload verified",
             v["station"],

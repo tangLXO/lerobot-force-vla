@@ -307,6 +307,21 @@ RETURN_LIMITS = {
 }
 
 
+def check_passive_density(raw):
+    """Use a fixed final second, never select a dense interval or discard early contact."""
+    pairs = raw["raw_force"]
+    if raw.get("phase_seconds") != [1.5] or not pairs:
+        raise ValueError("Different observation period")
+    end = pairs[-1]["timestamp_ns"]
+    final = [x for x in pairs if end - 1_000_000_000 < x["timestamp_ns"] <= end]
+    if (
+        end - pairs[0]["timestamp_ns"] < 1_450_000_000
+        or len(final) < 380
+        or end - final[0]["timestamp_ns"] < 950_000_000
+    ):
+        raise ValueError("Insufficient samples in the fixed final second")
+
+
 def check_return_read(raw, settings_sha256, *, ending=False):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
@@ -375,6 +390,8 @@ def check_return_read(raw, settings_sha256, *, ending=False):
         )
     ):
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
+    if raw.get("phase_seconds") == [1.5]:
+        check_passive_density(raw)
     limits = RETURN_LIMITS
     gripper = []
     for q in axes:
@@ -539,6 +556,7 @@ def claim_opening(config, limits, live):
         json.dump({"id": user["id"], "request": token["request"], "when": now}, f)
 
 
+V02_STOP = "175930a03df7429f564bb8d68c0f2291ad8300ea4d257911b99d7685f8949a49"
 FIXED_PLACEMENT = "fixed_placement_attended"
 INITIAL_CODE = "a90b41cf503161e99110d76d3c3518078ddfd154"
 
@@ -552,6 +570,10 @@ def cycle_order(lock, slot):
         x["number"] != i or x["station"] != f"V{i:02}" for i, x in enumerate(lock["order"], 1)
     ):
         raise ValueError("Invalid attempt order")
+    if slot == "B" and lock.get("preceding_stop") is not None:
+        if lock["preceding_stop"] != V02_STOP or sequence[0]["number"] != 2:
+            raise ValueError("Unsupported prior interruption")
+        return sequence[1:]
     return sequence
 
 
@@ -628,6 +650,8 @@ def cycle_index(base, batch, lock, item):
 def check_cycle_decision(base, batch, lock, doc, item):
     """Never convert a scheduler decision to a manual click or reuse the original single-shot permission."""
     index = cycle_index(base, batch, lock, item)
+    if lock.get("preceding_stop") and batch["fixed_slot"] == "B":
+        validate_recheck(base, batch)
     if (
         doc.get("decision") != FIXED_PLACEMENT
         or doc["item"] != item
@@ -653,3 +677,27 @@ def check_cycle_return(base, batch, lock, user, row):
             raise ValueError("Wrong fixed-placement return")
     elif user.get("trigger", "explicit_local_click") != "explicit_local_click":
         raise ValueError("A per-click session may not return automatically")
+
+
+def validate_recheck(base, batch):
+    """Reconcile the new non-actuating read with the stopped previous scope before the next attempt."""
+    old = base.parent / "fixed-B"
+    if (
+        batch["prior_sha256"] != V02_STOP
+        or not batch.get("readback_authorized")
+        or not (old / "STOP").is_file()
+        or hashlib.sha256((old / "fault.json").read_bytes()).hexdigest() != V02_STOP
+    ):
+        raise ValueError("Previous stop or new scope not verified")
+    record = json.loads((base / "restart-check.json").read_bytes())
+    data = read_bound(base, record, "restart.json", "raw")
+    if (
+        record["scope"] != digest(batch)
+        or data["phase_seconds"] != [1.5]
+        or check_return_read(data, record["settings"], ending=True) != record["state"]
+        or record["settings"]
+        != json.loads((old / "V02/physical-01/preflight.json").read_bytes())["settings_sha256"]
+        or data["angle_batches"][0]["started_ns"] <= json.loads((old / "fault.json").read_bytes())["when"]
+    ):
+        raise ValueError("Unverified separate restart observation")
+    return record["state"]

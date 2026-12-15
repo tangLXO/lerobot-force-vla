@@ -30,7 +30,9 @@ from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     RETURN_LIMITS,
+    V02_STOP,
     check_cycle_decision,
+    check_passive_density,
     check_return_read,
     digest,
     opening_manifest,
@@ -232,6 +234,8 @@ def prepare(desktop, root, folder):
         "automatic_regrasp": False,
         "return_limits": RETURN_LIMITS,
         "series_allowed": FIXED_PLACEMENT,
+        "preceding_stop": V02_STOP,
+        "passive_duration_s": 1.5,
         "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
     }
     save_json(folder / "lock.json", doc)
@@ -377,15 +381,16 @@ def local_read(probe, desktop, path):
         "--stationary",
         "baseline",
         "--phase-seconds",
-        "1",
-        "1",
-        "1",
+        "1.5",
+        "1.5",
+        "1.5",
         "--output",
         str(path),
     ]
     with patch.object(sys, "argv", argv):
         module.main()
     raw = read(path)
+    check_passive_density(raw)
     state = passive(raw)
     if (
         not raw["raw_force"]
@@ -618,7 +623,7 @@ def report_unload(site, item, normal, unloaded, note="", *, intervention=None):
     return True
 
 
-def handoff(parent, item, batch):
+def handoff(parent, item, batch, *, interrupted_hold=None):
     """Reconcile one actual decision, one claim, the matching trace and the independent readbacks."""
     token = read(parent / "physical-consumed.json")
     auth = read_bound(parent, token, "approval.json", "approval")
@@ -627,7 +632,11 @@ def handoff(parent, item, batch):
     mock = read_bound(parent, token, "isolated-mock/execution.json", "mock")
     info = read_bound(parent, token, "physical-01/preflight.json", "contract")
     cycles = batch.get("mode") == FIXED_PLACEMENT
-    obs = read(parent / ("reviewed.json" if cycles else "observed.json"))
+    obs = (
+        read(parent / ("reviewed.json" if cycles else "observed.json"))
+        if interrupted_hold is None
+        else interrupted_hold
+    )
     observed = obs["checked_ns" if cycles else "operator_confirmed_ns"]
     closed = read_bound(parent, obs, "closed.json", "closed_sha256")
     after = read_bound(parent, closed, "post-stop.json", "post")
@@ -669,7 +678,7 @@ def handoff(parent, item, batch):
         or (
             cycles
             and (
-                not obs["machine_verified"]
+                (not obs["machine_verified"] and interrupted_hold is None)
                 or obs["batch"] != batch["authority_id"]
                 or click["batch_sha256"] != digest(batch)
             )

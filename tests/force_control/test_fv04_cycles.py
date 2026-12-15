@@ -150,3 +150,35 @@ def test_worker_aborts_without_automatic_retry(prog, tmp_path, monkeypatch, slot
         assert [q for q in calls if q[0] != "audit"] == [
             (role, r["station"]) for r in batch["order"] for role in ("hold", "open")
         ]
+
+
+def test_specific_restart_requires_new_read_and_excludes_interrupted_row(prog, tmp_path):
+    lock, batch = fixture(prog, tmp_path, "B")
+    lock.update(preceding_stop=station.V02_STOP)
+    order = station.cycle_order(lock, "B")
+    assert len(order) == 22 and order == batch["order"][1:] and order[0]["station"] == "V03"
+    assert len(station.cycle_order(lock, "A")) == 24
+    with pytest.raises(ValueError):
+        station.cycle_order({**lock, "preceding_stop": "unrecognized"}, "B")
+    with pytest.raises(ValueError):
+        station.validate_recheck(tmp_path, batch)
+    with pytest.raises(ValueError):
+        station.cycle_index(tmp_path, batch, lock, batch["order"][0])
+
+
+def test_recheck_failure_never_rearms_or_starts_a_row(prog, tmp_path, monkeypatch):
+    _, batch = fixture(prog, tmp_path, "B")
+    batch.update(prior_sha256=station.V02_STOP, readback_authorized=True)
+    s = prog.Supervisor(None, None, None, tmp_path, batch)
+    attempts = []
+    monkeypatch.setattr(prog, "one_attended", lambda *a: attempts.append("motion"))
+
+    def read_error(*args):
+        attempts.append("read")
+        raise ValueError("no samples")
+
+    monkeypatch.setattr(prog, "recheck", read_error)
+    s.run()
+    assert attempts == ["read"] and (tmp_path / "STOP").exists()
+    assert prog.read(tmp_path / "fault.json")["stage"] == "recheck"
+    assert not list(tmp_path.glob("V??"))

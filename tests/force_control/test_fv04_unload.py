@@ -313,3 +313,49 @@ def test_opening_startup_bridge(program, kind):
         samples[1].arrival_timestamp_ns = 101
     with pytest.raises(RuntimeError):
         guard.bind_native(owner, 5)
+
+
+def extended_read(*, missing_start=0, missing_late=0):
+    data = reading(-252.0)
+    data["phase_seconds"] = [1.5]
+    last = data["angle_batches"][-1]
+    for key in ("started_ns", "completed_ns"):
+        last[key] += 500_000_000
+    for j in last["feedback"]:
+        j["receive_timestamp_ns"] += 500_000_000
+    template = data["raw_force"][0]
+    result = []
+    for i in range(1, 601):
+        if 15 <= i < 15 + missing_start or 290 <= i < 290 + missing_late:
+            continue
+        result.append(
+            {
+                **template,
+                "sequence": len(result) + 1,
+                "values": dict(template["values"]),
+                "timestamp_ns": i * 2_500_000,
+                "arrival_timestamp_ns": i * 2_500_000 + 500,
+            }
+        )
+    data["raw_force"] = result
+    return data
+
+
+def test_final_second_independent_of_startup_and_unchanged_bilateral_limits():
+    data = extended_read(missing_start=36)
+    assert check_return_read(data, "fixture", ending=True)["pairs"] == 564
+    data["raw_force"][0]["values"]["left.normal_force"] = 0.1
+    with pytest.raises(ValueError, match="bilateral"):
+        check_return_read(data, "fixture", ending=True)
+    for short in (extended_read(missing_late=36), {**reading(-252.0), "phase_seconds": [1.5]}):
+        with pytest.raises(ValueError, match="fixed final second"):
+            check_return_read(short, "fixture", ending=True)
+    assert check_return_read(extended_read(missing_late=20), "fixture", ending=True)["pairs"] == 580
+    with pytest.raises(ValueError, match="fixed final second"):
+        check_return_read(extended_read(missing_late=21), "fixture", ending=True)
+    old = reading(-252.0)
+    del old["raw_force"][10:47]
+    for i, x in enumerate(old["raw_force"], 1):
+        x["sequence"] = i
+    with pytest.raises(ValueError, match="Insufficient distinct"):
+        check_return_read(old, "fixture", ending=True)
