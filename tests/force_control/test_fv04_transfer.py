@@ -47,3 +47,17 @@ def test_transfer_roster(plan):
         plan.suite("unregistered")
     assert plan.sha({"x": 1, "y": 2}) == plan.sha({"y": 2, "x": 1})
     assert plan.sha([1, 2]) != plan.sha([2, 1])
+
+
+def test_collector_interval_binding(plan):
+    probe = importlib.import_module("fv04_host_latency")
+    starts = [(17, "start", 0), (29, "stop", 0), (32, "start", 2), (79, "stop", 2)]
+    assert probe.gc_intervals(starts) == [[17, 29, 0], [32, 79, 2]]
+    for corrupted in (
+        starts[:-1],
+        starts[1:],
+        [(2, "start", 0), (1, "stop", 0)],
+        [(2, "start", 0), (3, "stop", 2)],
+    ):
+        with pytest.raises(ValueError):
+            probe.gc_intervals(corrupted)
