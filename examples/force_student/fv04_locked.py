@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import os
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -133,7 +134,7 @@ def expand(root, target):
 def code_identity():
     h = {p: suite_digest(ROOT / p) for p in SOURCES}
     for name, digest in h.items():
-        blob = subprocess.check_output(["git", "show", "HEAD:" + name], cwd=ROOT)
+        blob = subprocess.check_output(["git", "show", "HEAD:" + name], cwd=ROOT, env=os.environ.copy())
         if hashlib.sha256(blob.replace(b"\r\n", b"\n")).hexdigest() != digest:
             raise ValueError("Uncommitted experiment code or protocol: " + name)
     return h
@@ -285,7 +286,7 @@ def evaluate(root, jobs, resume):
     release_path = root / "sealed/release.json"
     canonical = TASK / "RELEASE.json"
     tracked = subprocess.check_output(
-        ["git", "show", "HEAD:" + canonical.relative_to(ROOT).as_posix()], cwd=ROOT
+        ["git", "show", "HEAD:" + canonical.relative_to(ROOT).as_posix()], cwd=ROOT, env=os.environ.copy()
     )
     if (
         not canonical.is_file()

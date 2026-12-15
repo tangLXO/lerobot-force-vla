@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import subprocess
 from pathlib import Path
 
@@ -31,6 +32,7 @@ def verify_tree(code):
     data = subprocess.run(
         ["git", "cat-file", "--batch"],
         cwd=ROOT,
+        env=os.environ.copy(),
         check=True,
         capture_output=True,
         input="".join(prefix + key + "\n" for key in code).encode(),

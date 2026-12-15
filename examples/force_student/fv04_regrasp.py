@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import subprocess
 import sys
 import time
@@ -114,6 +115,7 @@ def unchanged(code):
     if subprocess.call(
         ["git", "ls-files", "--error-unmatch", "--", *["examples/force_student/" + s for s in files]],
         cwd=ROOT,
+        env=os.environ.copy(),
         stdout=subprocess.DEVNULL,
     ):
         raise ValueError("Untracked local entry")
@@ -137,6 +139,7 @@ def unchanged(code):
             "research/tasks/FV-04-TRAIN-EVAL/next",
         ],
         cwd=ROOT,
+        env=os.environ.copy(),
     ):
         raise ValueError("Study version changed, do not switch versions during the study")
 

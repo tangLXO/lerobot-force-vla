@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import itertools
 import json
+import os
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -175,8 +177,6 @@ def worker(job):
 
 
 def execute(root, mode, jobs):
-    import subprocess
-
     torch.set_num_threads(1)
     code = revision()
     plan = spec(root, mode)
@@ -184,7 +184,9 @@ def execute(root, mode, jobs):
     if mode == "followup":
         saved = json.loads(LOCK.read_bytes())
         url = LOCK.relative_to(ROOT).as_posix()
-        committed = json.loads(subprocess.check_output(["git", "show", f"{code}:{url}"], cwd=ROOT))
+        committed = json.loads(
+            subprocess.check_output(["git", "show", f"{code}:{url}"], cwd=ROOT, env=os.environ.copy())
+        )
         if saved != committed or saved["spec"] != plan:
             raise ValueError("Registration absent or changed")
     out.mkdir(parents=True, exist_ok=False)

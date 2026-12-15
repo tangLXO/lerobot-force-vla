@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import subprocess
 from pathlib import Path
 
@@ -84,7 +85,7 @@ def verify_pin(root):
     commit = run["commit"]
 
     def frozen_file(name):
-        return subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
+        return subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT, env=os.environ.copy())
 
     if (
         release != read(ledger / "release.json")

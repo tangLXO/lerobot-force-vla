@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -24,11 +25,11 @@ PREDICTION = "a892db3de1863a7cf2a88d63418fd505afa6b218"
 def placement(root, d, v, out):
     """The paired panel stays unchanged. Classify loading order within separately observed placements."""
     prereg = "research/tasks/FV-04-TRAIN-EVAL/next/B_FIRST_LOAD.md"
-    raw = subprocess.check_output(["git", "show", PREDICTION + ":" + prereg], cwd=ROOT)
+    raw = subprocess.check_output(["git", "show", PREDICTION + ":" + prereg], cwd=ROOT, env=os.environ.copy())
     if (ROOT / prereg).read_bytes().replace(b"\r\n", b"\n") != raw:
         raise ValueError("Changed interpretation")
     prior_time = subprocess.check_output(
-        ["git", "show", "-s", "--format=%cI", PREDICTION], cwd=ROOT, text=True
+        ["git", "show", "-s", "--format=%cI", PREDICTION], cwd=ROOT, env=os.environ.copy(), text=True
     ).strip()
     operator = read(root / "teacher25b/dev-B/onsite.json")
     if pd.Timestamp(prior_time) >= pd.Timestamp(operator["when_registered"]):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import time
 from dataclasses import asdict
@@ -50,7 +51,11 @@ def revision():
 
     if Path(lerobot.__file__).resolve().parents[2] != ROOT:
         raise RuntimeError("This process imported LeRobot from a different worktree")
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    # Windows C runtime drops empty variables when a dataset helper restores os.environ.
+    # Preserve the complete mapping, including empty Git config values, for child processes.
+    return subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, env=os.environ.copy(), text=True
+    ).strip()
 
 
 def development():
