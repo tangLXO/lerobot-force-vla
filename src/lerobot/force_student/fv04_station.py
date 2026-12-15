@@ -330,6 +330,9 @@ def check_passive_density(raw):
         raise ValueError("Insufficient samples in the fixed final second")
 
 
+V05_START = {"station": "V05", "goal_deg": -245.858, "tolerance_deg": 0.25}
+V05_READ = "8b1d09f8eaa920235c4e7888942f25cce31cc000232fbd93011800cc92e64404"
+B_TOTAL = "71dac10532e19067e058d86e46d1bf25f65e653dd7914a505d65a6b53d54dde8"
 V15_START = {"station": "V15", "goal_deg": -250.164, "tolerance_deg": 0.25}
 V15_READS = {
     "fixed-B-03-recheck-only": "6ac639247dc556c2e31d0b3d2998f6ea85c5b6a27c380faef704116a8f958544",
@@ -338,7 +341,24 @@ V15_READS = {
 
 
 def check_start_read(raw, settings, batch, row):
-    """Only the first independently reset V15 can use the separately observed and authorized start."""
+    """Only a named, authorized manual placement can depart from the post-return interval."""
+    if row["station"] == "V05" and batch.get("single_manual_start"):
+        if (
+            batch["single_manual_start"] != V05_START
+            or batch["prior_sha256"] != B_TOTAL
+            or batch["fixed_slot"] != "A"
+            or batch["order"][0] != row
+            or batch["mode"] != FIXED_PLACEMENT
+            or row["slot"] != "A"
+            or row["number"] != 5
+            or row["method"] != "MLP-History"
+            or row["target_N"] != 2.0
+            or raw.get("phase_seconds") != [1.5]
+            or batch["previous_read"] != V05_READ
+            or not batch.get("readback_authorized")
+        ):
+            raise ValueError("No single V05 start authorization")
+        return _disabled_read(raw, settings, ending=True, initial=V05_START)
     if row["station"] != "V15" or not batch.get("single_manual_start"):
         return check_return_read(raw, settings, ending=True)
     if (
@@ -356,15 +376,15 @@ def check_start_read(raw, settings, batch, row):
         or batch["prior_read_digests"] != V15_READS
     ):
         raise ValueError("No single V15 start authorization")
-    return _disabled_read(raw, settings, ending=True, manual_v15=True)
+    return _disabled_read(raw, settings, ending=True, initial=V15_START)
 
 
 def check_return_read(raw, settings_sha256, *, ending=False):
     """Always enforce the original opening bounds at return, regardless of the starting pose."""
-    return _disabled_read(raw, settings_sha256, ending=ending, manual_v15=False)
+    return _disabled_read(raw, settings_sha256, ending=ending, initial=None)
 
 
-def _disabled_read(raw, settings_sha256, *, ending, manual_v15):
+def _disabled_read(raw, settings_sha256, *, ending, initial):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -448,7 +468,7 @@ def _disabled_read(raw, settings_sha256, *, ending, manual_v15):
             raise ValueError("Unconfirmed bilateral unload" if ending else "Unverified initial force")
         forces.append(sum(both) / 2)
     if ending:
-        pose = V15_START if manual_v15 else limits
+        pose = initial if initial is not None else limits
         if not all(abs(q - pose["goal_deg"]) <= pose["tolerance_deg"] for q in gripper):
             raise ValueError("Final independent angle missed fixed position")
     elif not all(

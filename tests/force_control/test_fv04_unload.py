@@ -402,6 +402,29 @@ def test_authorized_one_time_post_manual_start_does_not_affect_return():
     with pytest.raises(ValueError):
         s.check_start_read(x, "fixture", batch, {**row, "station": "V16"})
     assert s.check_start_read(sample(-252.0), "fixture", batch, {**row, "station": "V16"})["pairs"] == 600
+    swap = {"station": "V05", "slot": "A", "number": 5, "target_N": 2.0, "method": "MLP-History"}
+    scope = {
+        **batch,
+        "order": [swap],
+        "single_manual_start": s.V05_START,
+        "previous_read": s.V05_READ,
+        "fixed_slot": "A",
+        "prior_sha256": s.B_TOTAL,
+    }
+    y = sample(-245.8577767043971)
+    assert s.check_start_read(y, "fixture", scope, swap)["pairs"] == 600
+    for wrong in (sample(-245.607), sample(-246.109), x):
+        with pytest.raises(ValueError):
+            s.check_start_read(wrong, "fixture", scope, swap)
+    with pytest.raises(ValueError):
+        s.check_start_read(y, "fixture", scope, {**swap, "station": "V06"})
+    with pytest.raises(ValueError):
+        s.check_start_read(y, "fixture", {**scope, "prior_sha256": "changed"}, swap)
+    with pytest.raises(ValueError):
+        check_return_read(y, "fixture", ending=True)
+    y["raw_force"][0]["values"]["left.normal_force"] = 0.1001
+    with pytest.raises(ValueError, match="bilateral"):
+        s.check_start_read(y, "fixture", scope, swap)
     x["raw_force"][0]["values"]["right.normal_force"] = -0.11
     with pytest.raises(ValueError, match="bilateral"):
         s.check_start_read(x, "fixture", batch, row)

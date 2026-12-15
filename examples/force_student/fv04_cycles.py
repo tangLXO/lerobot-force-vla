@@ -28,6 +28,8 @@ from lerobot.force_student.fv04_station import (
     INITIAL_CODE,
     STOP_SCOPES,
     V02_STOP,
+    V05_READ,
+    V05_START,
     V14_STOP,
     V15_READS,
     V15_START,
@@ -45,7 +47,7 @@ from lerobot.force_student.pilot_data import sha256_file
 def active_site(root, slot):
     if slot not in ("A", "B"):
         raise ValueError("Unknown instance")
-    return root / "bottles" / ("fixed-B-04" if slot == "B" else "fixed-A")
+    return root / "bottles" / ("fixed-B-04" if slot == "B" else "fixed-A-02")
 
 
 def recheck(desktop, root, base, batch):
@@ -354,6 +356,22 @@ def verify_launch(desktop, root, frozen, base):
             raise ValueError("No authorization for independent restart read")
     else:
         linked = older / "completed.json"
+        original = base.parent / "fixed-A"
+        path = original / "V05/open-passive.json"
+        if (
+            not (original / "STOP").is_file()
+            or sha256_file(path) != V05_READ
+            or sha256_file(original / "fault.json")
+            != "b1c8934a0b1d9ddfceb72730fac206b02f9cbac866fee9db3285e57c40b498d3"
+            or len(list(original.glob("V??"))) != 1
+            or (original / "V05/physical-consumed.json").exists()
+            or (original / "V05/physical-01").exists()
+            or batch.get("single_manual_start") != V05_START
+        ):
+            raise ValueError("Different no-motion A precheck")
+        check_start_read(
+            read(path), sha256_file(desktop / "b601_capture_parameters.json"), batch, batch["order"][0]
+        )
         if (
             not read(linked)["total"] == 24
             or (older / "STOP").exists()
