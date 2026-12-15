@@ -1,0 +1,33 @@
+{
+  "schema": "fv04.teacher_manifest/1",
+  "excluded_instances": [],
+  "episodes": [
+    {
+      "purpose": "teacher_demonstration",
+      "root": null,
+      "grasp_uid": null,
+      "session": null,
+      "instance": null,
+      "object_id": null,
+      "grasp_point": null,
+      "gain_source": null,
+      "target_N": null,
+      "width_mm": null,
+      "band_N": null,
+      "dwell_s": null,
+      "run_uid": null,
+      "episode_uid": null,
+      "control_sha256": null,
+      "split": null,
+      "lift_tick": null,
+      "transport_tick": null,
+      "supported_tick": null,
+      "release_tick": null,
+      "held": null,
+      "dropped": null,
+      "intervention": null,
+      "verified_outcome": null,
+      "outcome_source": null
+    }
+  ]
+}

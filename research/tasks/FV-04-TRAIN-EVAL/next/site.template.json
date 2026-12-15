@@ -1,0 +1,44 @@
+{
+  "schema": "fv04.preparation/1",
+  "operator_reference": null,
+  "common_targets_N": {
+    "F1": null,
+    "F2": null
+  },
+  "pair_width_and_response_review": null,
+  "excluded_instances": [],
+  "objects": {
+    "A": {
+      "instance": null,
+      "object_id": null,
+      "grasp_point": null,
+      "contact_condition_id": null,
+      "width_mm": null,
+      "measured_response_ref": null,
+      "approved_min_N": null,
+      "approved_max_N": null,
+      "gain_source": null
+    },
+    "B": {
+      "instance": null,
+      "object_id": null,
+      "grasp_point": null,
+      "contact_condition_id": null,
+      "width_mm": null,
+      "measured_response_ref": null,
+      "approved_min_N": null,
+      "approved_max_N": null,
+      "gain_source": null
+    }
+  },
+  "band_N": null,
+  "dwell_s": null,
+  "regrasp_freeze": {
+    "weights_and_selection_rule": null,
+    "controller_parameters_and_limits": null,
+    "metric_definitions_and_gaps": null,
+    "duration_and_timeout": null,
+    "meaningful_effect": null,
+    "protocol_revision": null
+  }
+}

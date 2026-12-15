@@ -1,0 +1,34 @@
+{
+  "revision": "c7324366103fb4f30707d6087a68dce40141be22",
+  "seed": 20261215,
+  "hardware_authorization": false,
+  "new_teacher_collected": 0,
+  "evaluation_executed": 0,
+  "steps": [
+    32,
+    16
+  ],
+  "teacher_schedule_sha256": "894b1afc58e1ceb878fb78276561dfca26a5b795aabcaa21395d822487feb290",
+  "evaluation_schedule_sha256": "53661debb4c4b3544993711ce4272ce9c762ca614934e59168422c72d07803a8",
+  "offline_validation": {
+    "software_only": true,
+    "settings_roundtrip": true,
+    "hardware_opened": false,
+    "created_settings": 0,
+    "roles": {
+      "front": {
+        "fps": 50,
+        "width": 640,
+        "height": 480
+      },
+      "wrist": {
+        "fps": 50,
+        "width": 640,
+        "height": 480
+      }
+    },
+    "schema_version": 12,
+    "single_episode": true,
+    "does_not_check": "camera frames, encoder availability, contact, calibration or permission"
+  }
+}
