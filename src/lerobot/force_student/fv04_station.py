@@ -25,8 +25,8 @@ def read_bound(site, token, name, field):
     return json.loads(raw)
 
 
-def claim_comparison(config, policy, context, live):
-    """Check and exclusively consume a saved site decision. The bench cannot self-authorize motion."""
+def verify_station_bytes(config, policy, context, live, observed_at):
+    """Read and verify immutable station evidence at a stated time. No claim or actuation."""
     path = Path(config.trace_root).resolve()
     directory = path.parent
     site = directory.parent
@@ -80,12 +80,12 @@ def claim_comparison(config, policy, context, live):
         or pre["settings_sha256"] != info["settings_sha256"]
         or not pre["final_disabled_observed"]
         or pre["motor_commands"] != 0
-        or pre["error"]
+        or pre.get("error")
         or pre["cleanup_errors"]
         or not pre["force_resources_released"]
         or not pre["angle_resources_released"]
         or pre["force_overflow"]
-        or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30_000_000_000
+        or not 0 < observed_at - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30_000_000_000
         or live.stopfile.resolve() != site / "STOP"
         or not callable(getattr(live, "start_site_monitor", None))
         or any(
@@ -105,7 +105,15 @@ def claim_comparison(config, policy, context, live):
         )
     ):
         raise ValueError("Missing or mismatched station decision")
+    return site, uid, token["approval"]
+
+
+def claim_comparison(config, policy, context, live):
+    """Exclusively claim a new station receipt with the live monotonic clock, before any I/O."""
+    site, uid, approval_digest = verify_station_bytes(config, policy, context, live, time.perf_counter_ns())
+    if (site / "physical-01" / "execution.json").exists():
+        raise ValueError("Station attempt already ended")
     with (site / "owner-claimed.json").open("x", encoding="utf8") as f:
         json.dump(
-            {"authority_id": uid, "approval": token["approval"], "attempt": asdict(context.stamp.attempt)}, f
+            {"authority_id": uid, "approval": approval_digest, "attempt": asdict(context.stamp.attempt)}, f
         )

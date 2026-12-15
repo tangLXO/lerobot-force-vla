@@ -308,3 +308,116 @@ def test_station_stops_use_real_runner_queues_without_hardware(panel, monkeypatc
         assert all(r["decision_anchor_ns"] < live.observed_stop_ns for r in active)
     else:
         assert not active
+
+
+@pytest.mark.parametrize("error", [None, "sensor failed", "cleanup"])
+def test_station_receipts_with_optional_failure(panel, tmp_path, error):
+    import hashlib
+    import uuid
+    from dataclasses import asdict
+
+    from lerobot.force_control.config import SafetyConfig
+    from lerobot.force_control.runtime import RuntimeConfig
+    from lerobot.force_student.fv04_station import claim_comparison, verify_station_bytes
+
+    site = tmp_path.resolve()
+    d = site / "physical-01"
+    d.mkdir()
+    (site / "isolated-mock").mkdir()
+    live = panel.StopChannel(site / "STOP")
+    cfg, _, ctx, _ = synthetic()
+    cfg.trace_root = d / "trace"
+    cfg.safety = SafetyConfig.fake()
+    cfg.runtime = RuntimeConfig(object_id="fixture")
+    cfg.teacher = TeacherConfig.fake(force_target_N=3.0, kp_deg_per_N=2.5, ki_deg_per_N_s=12.0)
+    ctrl = ClassicalFeedback(cfg.teacher)
+    ctx = replace(
+        ctx, target=replace(ctx.target, target_force_N=3.0), checkpoint_sha256=ctrl.identity["sha256"]
+    )
+    uid = uuid.uuid4().hex
+    obj = {
+        "profile": "bottles_teacher_supported_v1",
+        "slot": "B",
+        "method": "calibration",
+        "revision": "test",
+        "policy": ctrl.identity,
+        "teacher": asdict(cfg.teacher),
+        "safety": asdict(cfg.safety),
+        "runtime": asdict(cfg.runtime),
+        "target_N": 3.0,
+        "supported": asdict(ctx.supported),
+        "calibration_sha256": ctx.coordinate_token,
+        "settings_sha256": "test",
+    }
+    mock = {
+        "physical": False,
+        "controller": obj,
+        "window_pass": True,
+        "code": "test",
+        "identity": ctrl.identity,
+    }
+    attrs = (
+        "independent_support",
+        "hands_clear",
+        "stop_ready",
+        "stationary_arm",
+        "single_attempt",
+        "teacher_limits",
+        "bottle_body",
+        "unloaded_start",
+        "intact_and_closed",
+        "post_readback",
+    )
+    approved = dict.fromkeys(attrs, True)
+    approved.update(
+        station=site.name,
+        station_path=site.as_posix(),
+        slot="B",
+        method="calibration",
+        code="test",
+        purpose="independent_response_check",
+        authorization_source="unit test",
+        grasp_point="test",
+        authority_id=uid,
+        target_N=3.0,
+        contract_sha256=panel.key_digest(obj),
+        profile=obj["profile"],
+    )
+    t = time.perf_counter_ns()
+    pre = {
+        "final_disabled_observed": True,
+        "motor_commands": 0,
+        "raw_force": [{"arrival_timestamp_ns": t}],
+        "force_resources_released": True,
+        "angle_resources_released": True,
+        "force_overflow": 0,
+        "cleanup_errors": ["unclosed"] if error == "cleanup" else [],
+        "settings_sha256": "test",
+    }
+    if error == "sensor failed":
+        pre["error"] = error
+    token = {"session": d.name, "authority_id": uid, "purpose": approved["purpose"], "target": 3.0}
+    for name, key, part in [
+        ("approval.json", "approval", approved),
+        ("physical-01/preflight.json", "contract", obj),
+        ("open-passive.json", "passive", pre),
+        ("isolated-mock/execution.json", "mock", mock),
+    ]:
+        panel.save_json(site / name, part)
+        token[key] = hashlib.sha256((site / name).read_bytes()).hexdigest()
+    panel.save_json(site / "physical-consumed.json", token)
+    if error:
+        with pytest.raises(ValueError, match="mismatched"):
+            claim_comparison(cfg, ctrl, ctx, live)
+        assert not (site / "owner-claimed.json").exists()
+        return
+    for old in (t, t + 30_000_000_000):
+        with pytest.raises(ValueError):
+            verify_station_bytes(cfg, ctrl, ctx, live, old)
+    assert verify_station_bytes(cfg, ctrl, ctx, live, t + 1)[1] == uid
+    claim_comparison(cfg, ctrl, ctx, live)
+    with pytest.raises(FileExistsError):
+        claim_comparison(cfg, ctrl, ctx, live)
+    panel.save_json(site / "open-passive.json", {**pre, "motor_commands": 1})
+    with pytest.raises(ValueError, match="changed"):
+        verify_station_bytes(cfg, ctrl, ctx, live, t + 1)
