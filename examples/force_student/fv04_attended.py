@@ -10,7 +10,10 @@ def main():
     p.add_argument("--frozen", required=True)
     p.add_argument("--site")
     p.add_argument("--station")
+    p.add_argument("--mock-workers", type=int, default=1, choices=(1, 2, 3, 4))
     args = p.parse_args()
+    if args.mock_workers != 1 and args.command != "prepare":
+        p.error("Only offline preparation accepts multiple workers")
     from pathlib import Path
 
     import torch
@@ -20,7 +23,7 @@ def main():
     root = ROOT / "outputs/fv04"
     desktop, frozen = Path(args.desktop).resolve(), Path(args.frozen).resolve()
     if args.command == "prepare":
-        prepare(desktop, root, frozen)
+        prepare(desktop, root, frozen, workers=args.mock_workers)
     elif args.command == "returns":
         from fv04_unload import rehearse_returns
 

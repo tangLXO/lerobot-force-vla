@@ -26,7 +26,9 @@ from fv04_unload import local_return_request, return_after_grasp, review_opening
 from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     INITIAL_CODE,
+    STOP_SCOPES,
     V02_STOP,
+    V14_STOP,
     check_return_read,
     cycle_index,
     cycle_order,
@@ -40,12 +42,12 @@ from lerobot.force_student.pilot_data import sha256_file
 def active_site(root, slot):
     if slot not in ("A", "B"):
         raise ValueError("Unknown instance")
-    return root / "bottles" / ("fixed-B-02" if slot == "B" else "fixed-A")
+    return root / "bottles" / ("fixed-B-03" if slot == "B" else "fixed-A")
 
 
 def recheck(desktop, root, base, batch):
     """This additional first read can never issue a position request or relax a threshold."""
-    if (base / "STOP").exists() or not batch["readback_authorized"] or batch["prior_sha256"] != V02_STOP:
+    if (base / "STOP").exists() or not batch["readback_authorized"] or batch["prior_sha256"] != V14_STOP:
         raise ValueError("No extra disabled-state read authorization")
     probe, _ = pin_sources(desktop, root)
     signature = sha256_file(desktop / "b601_capture_parameters.json")
@@ -135,9 +137,78 @@ def interrupted_receipt(root):
     }
 
 
+def prior_six(root):
+    """Account for all visits, including the failed V14 window with NO return motion."""
+    prev = root / "bottles/fixed-B-02"
+    batch = read(prev / "onsite.json")
+    f = read(prev / "fault.json")
+    row = plan()[13]
+    d = prev / "V14"
+    release = d / "opening-01"
+    closed = read(d / "closed.json")
+    token = sha256_file(d / "closed.json")
+    if (
+        sha256_file(prev / "fault.json") != V14_STOP
+        or not (prev / "STOP").is_file()
+        or sha256_file(prev / "onsite.json")
+        != "abec99db66cebae29031290e5ca497aad1125adf55304617e1d43116f80203d9"
+        or token != "26402a8d4cfdedaf7d187e57a9d0003b0411b3b59583531e74ce0f750eaf9e6e"
+        or f["row"] != row
+        or f["stage"] != "hold"
+        or batch["order"][3] != row
+        or {x.name for x in prev.glob("V??")} != {x["station"] for x in batch["order"][:4]}
+        or closed["reviewed"]
+        or closed["window"]
+        or closed["force"]
+        or not closed["disabled"]
+        or not closed["resources_released"]
+        or release.exists()
+        or (d / "reviewed.json").exists()
+    ):
+        raise ValueError("Prior interruption differs")
+    validate_recheck(prev, batch)
+    out = [first_receipt(root), interrupted_receipt(root)]
+    out.extend(inspect(root, prev, r, batch) for r in batch["order"][:3])
+    fields = window_checks(
+        root,
+        d / "physical-01",
+        row["slot"],
+        row["target_N"],
+        row["method"],
+        row["cycle"],
+        physical=True,
+        development=True,
+    )
+    history = {
+        "batch": batch["authority_id"],
+        "checked_ns": f["when"],
+        "machine_verified": False,
+        "closed_sha256": token,
+    }
+    fields.update(handoff(d, row, batch, interrupted_hold=history))
+    if (
+        fields["complete"]
+        or fields["accepted"] != 148
+        or "B601 read-only deadline expired" not in fields["reason"]
+    ):
+        raise ValueError("Expected the original V14 failed last control slot")
+    out.append(
+        {
+            **fields,
+            **row,
+            "opening_sha256": None,
+            "opening_submitted": 0,
+            "opening_control_ms": None,
+            "opening_check_failed": None,
+            "original_stop": V14_STOP,
+        }
+    )
+    return out
+
+
 def prior(root, slot):
     d = root / "bottles"
-    return d / "onsite-return-01" if slot == "B" else d / "fixed-B-02"
+    return d / "onsite-return-01" if slot == "B" else d / "fixed-B-03"
 
 
 def first_receipt(root):
@@ -206,7 +277,7 @@ def checkpoint(root, base, batch, count):
     slot = batch["fixed_slot"]
     if (slot, count) not in (("B", 24), ("A", 32), ("A", 48)):
         raise ValueError("Wrong cumulative total")
-    checked = [first_receipt(root), interrupted_receipt(root)]
+    checked = prior_six(root)
     validate_recheck(active_site(root, "B"), read(active_site(root, "B") / "onsite.json"))
     if slot == "A":
         checked.extend(completed_cycle_files(root, "B"))
@@ -220,6 +291,7 @@ def checkpoint(root, base, batch, count):
         )
         or len({x["safety_digest"] for x in checked}) != 1
         or any(a["observed_ns"] >= b["ready_ns"] for a, b in zip(checked, checked[1:], strict=False))
+        or [x["station"] for x in checked if not x["opening_sha256"]] != ["V14"]
         or any(x["slot"] != "B" for x in checked[:24])
     ):
         raise ValueError("Incomplete review, duplicated attempt or out-of-order evidence")
@@ -256,17 +328,16 @@ def verify_launch(desktop, root, frozen, base):
     verify_ready(desktop, root, frozen, base)
     older = prior(root, slot)
     if slot == "B":
-        first_receipt(root)
-        interrupted_receipt(root)
-        linked = root / "bottles/fixed-B/fault.json"
-        if batch["prior_sha256"] != V02_STOP or not batch.get("readback_authorized"):
+        prior_six(root)
+        linked = root / "bottles/fixed-B-02/fault.json"
+        if batch["prior_sha256"] != V14_STOP or not batch.get("readback_authorized"):
             raise ValueError("No authorization for independent restart read")
     else:
         linked = older / "completed.json"
         if (
             not read(linked)["total"] == 24
             or (older / "STOP").exists()
-            or len(completed_cycle_files(root, "B")) != 22
+            or len(completed_cycle_files(root, "B")) != 18
         ):
             raise ValueError("Missing B audit or swap")
     if batch["prior_sha256"] != sha256_file(linked):
@@ -341,7 +412,7 @@ class Supervisor:
         slot = batch["fixed_slot"]
         base = self.base
         try:
-            if slot == "B" and batch.get("prior_sha256") == V02_STOP:
+            if slot == "B" and batch.get("prior_sha256") in STOP_SCOPES:
                 self.guard()
                 self.state = "recheck"
                 self.notify("phase", "启动前独立只读核实失能和空载，无定位动作")

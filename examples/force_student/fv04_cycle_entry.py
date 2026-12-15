@@ -13,11 +13,15 @@ def main():
     args = p.parse_args()
     import torch
     from fv04_bench import ROOT
-    from fv04_cycles import display, first_receipt, interrupted_receipt
+    from fv04_cycles import display, first_receipt, interrupted_receipt, prior_six
 
     torch.set_num_threads(1)
     root = ROOT / "outputs/fv04"
     if args.mode == "check-prior":
+        print(
+            "Prior actual visits",
+            [(q["station"], q["accepted"], q["complete"], q["opening_submitted"]) for q in prior_six(root)],
+        )
         v = first_receipt(root)
         previous = interrupted_receipt(root)
         print(

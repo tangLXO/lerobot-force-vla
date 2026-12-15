@@ -557,6 +557,8 @@ def claim_opening(config, limits, live):
 
 
 V02_STOP = "175930a03df7429f564bb8d68c0f2291ad8300ea4d257911b99d7685f8949a49"
+V14_STOP = "7680c4ccce88757c4ba91706350363db89d398ab8dacebe234f6aebbd0b9f6e0"
+STOP_SCOPES = {V02_STOP: ("fixed-B", "V02", 1), V14_STOP: ("fixed-B-02", "V14", 5)}
 FIXED_PLACEMENT = "fixed_placement_attended"
 INITIAL_CODE = "a90b41cf503161e99110d76d3c3518078ddfd154"
 
@@ -571,9 +573,10 @@ def cycle_order(lock, slot):
     ):
         raise ValueError("Invalid attempt order")
     if slot == "B" and lock.get("preceding_stop") is not None:
-        if lock["preceding_stop"] != V02_STOP or sequence[0]["number"] != 2:
+        origin = STOP_SCOPES.get(lock["preceding_stop"])
+        if origin is None or sequence[origin[2] - 1]["station"] != origin[1]:
             raise ValueError("Unsupported prior interruption")
-        return sequence[1:]
+        return sequence[origin[2] :]
     return sequence
 
 
@@ -651,6 +654,8 @@ def check_cycle_decision(base, batch, lock, doc, item):
     """Never convert a scheduler decision to a manual click or reuse the original single-shot permission."""
     index = cycle_index(base, batch, lock, item)
     if lock.get("preceding_stop") and batch["fixed_slot"] == "B":
+        if batch["prior_sha256"] != lock["preceding_stop"]:
+            raise ValueError("Different interrupted scope")
         validate_recheck(base, batch)
     if (
         doc.get("decision") != FIXED_PLACEMENT
@@ -681,12 +686,15 @@ def check_cycle_return(base, batch, lock, user, row):
 
 def validate_recheck(base, batch):
     """Reconcile the new non-actuating read with the stopped previous scope before the next attempt."""
-    old = base.parent / "fixed-B"
+    previous = batch["prior_sha256"]
+    if previous not in STOP_SCOPES:
+        raise ValueError("Unknown prior session")
+    site, station, _ = STOP_SCOPES[previous]
+    old = base.parent / site
     if (
-        batch["prior_sha256"] != V02_STOP
-        or not batch.get("readback_authorized")
+        not batch.get("readback_authorized")
         or not (old / "STOP").is_file()
-        or hashlib.sha256((old / "fault.json").read_bytes()).hexdigest() != V02_STOP
+        or hashlib.sha256((old / "fault.json").read_bytes()).hexdigest() != previous
     ):
         raise ValueError("Previous stop or new scope not verified")
     record = json.loads((base / "restart-check.json").read_bytes())
@@ -696,7 +704,7 @@ def validate_recheck(base, batch):
         or data["phase_seconds"] != [1.5]
         or check_return_read(data, record["settings"], ending=True) != record["state"]
         or record["settings"]
-        != json.loads((old / "V02/physical-01/preflight.json").read_bytes())["settings_sha256"]
+        != json.loads((old / station / "physical-01/preflight.json").read_bytes())["settings_sha256"]
         or data["angle_batches"][0]["started_ns"] <= json.loads((old / "fault.json").read_bytes())["when"]
     ):
         raise ValueError("Unverified separate restart observation")

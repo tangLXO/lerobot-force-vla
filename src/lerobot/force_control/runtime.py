@@ -953,6 +953,20 @@ class ForceRuntime:
         self.event = None
         self._parameter_update = None
         start = self.clock()
+        # The scheduled wake-up may have had a full slot while the actual tick no longer does.
+        # Re-enter only the monitored end of an already active, explicitly bounded grasp.
+        if (
+            not communication_only
+            and io_error is None
+            and not self._stop.is_set()
+            and self._fv04 is not None
+            and self.controller.phase == ControlPhase.FORCE_TRACK
+            and self._fv04.terminal_boundary(start, start) is not None
+        ):
+            tail = self.wait_for_next_tick(start)
+            if tail is None:
+                return self.tick(communication_only=True, io_error="unconfirmed_terminal_watch")
+            return tail
         dt = (
             1 / self.config.control_hz
             if self.last_tick_start is None

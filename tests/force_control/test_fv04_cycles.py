@@ -158,6 +158,8 @@ def test_specific_restart_requires_new_read_and_excludes_interrupted_row(prog, t
     order = station.cycle_order(lock, "B")
     assert len(order) == 22 and order == batch["order"][1:] and order[0]["station"] == "V03"
     assert len(station.cycle_order(lock, "A")) == 24
+    new = station.cycle_order({**lock, "preceding_stop": station.V14_STOP}, "B")
+    assert len(new) == 18 and new == order[4:] and new[0]["station"] == "V15"
     with pytest.raises(ValueError):
         station.cycle_order({**lock, "preceding_stop": "unrecognized"}, "B")
     with pytest.raises(ValueError):

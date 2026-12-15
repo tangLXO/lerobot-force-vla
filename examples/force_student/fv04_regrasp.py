@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import uuid
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import patch
@@ -30,7 +31,7 @@ from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     RETURN_LIMITS,
-    V02_STOP,
+    V14_STOP,
     check_cycle_decision,
     check_passive_density,
     check_return_read,
@@ -214,7 +215,7 @@ def fake(desktop, root, folder, item):
     return v
 
 
-def prepare(desktop, root, folder):
+def prepare(desktop, root, folder, *, workers=1):
     """Publish the exact order and an offline fixture for each condition. No automatic retries."""
     code = revision()
     unchanged(code)
@@ -234,17 +235,27 @@ def prepare(desktop, root, folder):
         "automatic_regrasp": False,
         "return_limits": RETURN_LIMITS,
         "series_allowed": FIXED_PLACEMENT,
-        "preceding_stop": V02_STOP,
+        "preceding_stop": V14_STOP,
         "passive_duration_s": 1.5,
         "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
     }
     save_json(folder / "lock.json", doc)
+    if workers not in (1, 2, 3, 4):
+        raise ValueError("Use one to four isolated mock workers")
+    save_json(folder / "rehearsal-workers.json", {"workers": workers, "physical": False})
+    pending = {}
+    if workers > 1:
+        # Each process has its own fake clock loop, plant, Owner, trace and model.
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            for row in doc["order"]:
+                name = row["station"]
+                pending[name] = pool.submit(fake, desktop, root, folder / name, row)
     receipts = []
     for item in doc["order"]:
         if revision() != code:
             raise ValueError("Different implementation")
         dest = folder / item["station"]
-        v = fake(desktop, root, dest, item)
+        v = pending[item["station"]].result() if pending else fake(desktop, root, dest, item)
         receipts.append(
             {
                 **item,
@@ -668,7 +679,17 @@ def handoff(parent, item, batch, *, interrupted_hold=None):
         / len(after["raw_force"])
         or closed["operator_stop"]
         or not closed["resources_released"]
-        or not closed["reviewed"]
+        or (
+            not closed["reviewed"]
+            and not (
+                interrupted_hold is not None
+                and not v["window_pass"]
+                and cycles
+                and closed["disabled"]
+                and closed["closed"]
+                and not obs["machine_verified"]
+            )
+        )
         or closed["window"] != v["window_pass"]
         or closed["force"] != v["force_pass"]
         or (

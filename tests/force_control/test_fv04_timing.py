@@ -55,6 +55,8 @@ def test_no_delay_in_ordinary_or_ungranted_conditions():
     "case",
     [
         "normal",
+        "late_wake",
+        "late_wake_peak",
         "manual",
         "peak",
         "loss",
@@ -85,7 +87,7 @@ def test_last_interval_is_observed_and_stoppable(monkeypatch, case):
         track((rt, device, sensor, tr, clock))
         end = clock() + 21_496_000
         origin = rt.last_sent
-        ctl = target(end)
+        ctl = target(end, 5_000_000 if case.startswith("late_wake") else 10_000_000)
         rt._fv04 = ctl
 
         def live(t):
@@ -111,7 +113,7 @@ def test_last_interval_is_observed_and_stoppable(monkeypatch, case):
             if case == "recorder" and late:
                 tr.failed = True
             value = 1.0
-            if (case == "peak" and late) or (case == "final_peak" and clock() >= end):
+            if (case in ("peak", "late_wake_peak") and late) or (case == "final_peak" and clock() >= end):
                 value = 1.0e3
             if case == "loss" and late:
                 value = 0.05
@@ -128,11 +130,19 @@ def test_last_interval_is_observed_and_stoppable(monkeypatch, case):
             )
 
         monkeypatch.setattr("lerobot.force_control.runtime.time.sleep", wait)
-        step = rt.wait_for_next_tick(end - 1_496_000)
+        if case.startswith("late_wake"):
+            # V14. Planned entry left >=5 ms. Wake-up and service ate the final margin.
+            assert rt.wait_for_next_tick(end - 5_200_000) is None
+            clock.advance(0.0003214)
+            assert end - clock() == 4_878_600
+            step = rt.tick()
+            assert step["fv04_terminal_watch"]["available_ns"] == 4_878_600
+        else:
+            step = rt.wait_for_next_tick(end - 1_496_000)
         assert step["phase"] == "FAULT" and step["communication_only"] and step["send_status"] == "none"
         assert step["q_sent_deg"] is None and rt.last_sent == origin
         assert step["fv04_terminal_watch"]["accepted_before"] == 148
-        if case == "normal":
+        if case in ("normal", "late_wake"):
             assert clock() == end and "fv04_supported_window_end" in step["failure_reason"]
             seen = len(tr.rows)
             count = rt.tick_id
@@ -147,7 +157,7 @@ def test_last_interval_is_observed_and_stoppable(monkeypatch, case):
                 assert clock() == end and step["fv04_terminal_watch"]["terminal_error"]
             else:
                 assert clock() < end
-            if case in ("peak", "loss", "invalid", "final_peak"):
+            if case in ("peak", "late_wake_peak", "loss", "invalid", "final_peak"):
                 assert step["fv04_first_native_failure"]["stage"] == "feedback"
             if case == "manual":
                 assert "operator" in step["failure_reason"]
