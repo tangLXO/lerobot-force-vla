@@ -1,0 +1,84 @@
+{
+  "analysis_revision": "f8979a23eb99758b05f5bbaa8944f0f7545aeeea",
+  "started": 3,
+  "consumed": 4,
+  "loopback": {
+    "false": {
+      "count": 8,
+      "min": 1723.6131,
+      "median": 1843.12345,
+      "max": 4363.4099
+    },
+    "true": {
+      "count": 8,
+      "min": 7540.6683,
+      "median": 7822.95015,
+      "max": 8164.1357
+    }
+  },
+  "higher_force_decisions": 92,
+  "more_closing_than_ip": 92,
+  "mean_higher_force_bias_deg": 0.04746822664896224,
+  "over_band_decisions": 10,
+  "over_band_opens": 7,
+  "over_band_net_deg": -0.3987464437453525,
+  "higher_force_opposing_sign": 60,
+  "first_600ms_sent_deg": 7.427475552552039,
+  "first_600ms_same_input_ip_deg": 5.746060720279164,
+  "attempt": "20261215-bottle-body-04",
+  "code": "092b56d73219340deadd742761fcd5fb286286e3",
+  "score": {
+    "at_600ms_N": 4.43848979,
+    "peak_first_600ms_N": 4.4453544449999995,
+    "first_entry_ms": 854.9456,
+    "settled_ms": 1257.5666999999999,
+    "observed_pairs": 1199,
+    "missing_ms": 4.955,
+    "low_ms": 852.6995999999999,
+    "high_ms": 200.53799999999998,
+    "inside_ms": 1941.8074,
+    "band": 0.6472691333333334,
+    "coverage": 0.9983483333333333,
+    "bracketed_mae_N": 0.6265569111580509,
+    "gap_ms": 3.5824,
+    "excursions": 2,
+    "confirmed_recoveries": 1,
+    "peak_mean_N": 5.3098106425,
+    "peak_left_N": 5.33285627,
+    "peak_right_N": 5.288726345,
+    "either_ge_6N": false,
+    "last_1s_bias_N": 0.1887865776295814
+  },
+  "earliest_qualifying_ms": 38.3414,
+  "later_force_ms": 40.0613,
+  "later_read_ms": 55.403,
+  "submit_replay_equal": 149,
+  "peak_student_delta_deg": 1.1474991013188287,
+  "age_median_ms": 0.0462,
+  "peak_sent_lead_deg": 4.195461768733935,
+  "watch_next_tick_after_end_ms": 14.3457,
+  "watch_start_before_end_ms": 1.6518,
+  "end_reason": "fv04_supported_window_end",
+  "historic_bottle_drop": {
+    "origin": "pilot_train_5N_bottle_seven_axis",
+    "control_sha256": "ec40ba7ce7d156287cef88e3570c5352a248ca898de4187d545d7bc88858e202",
+    "ticks": [
+      902,
+      903
+    ],
+    "force_N": [
+      3.1508766449999994,
+      0.30596747999999996
+    ],
+    "angle_deg": [
+      -238.448274432735,
+      -237.96742177793686
+    ],
+    "ip_deg": [
+      1.137106846613904,
+      7.112272912499998
+    ],
+    "submitted_delta_deg": 8.24937953613636
+  },
+  "historical_full_windows": 5
+}
