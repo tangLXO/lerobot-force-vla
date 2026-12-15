@@ -226,12 +226,29 @@ def stop_evidence(root, out):
         angle = [
             j["position_deg"] for a in z["angle_batches"] for j in a["feedback"] if j["name"] == "gripper"
         ]
+        batches = z["angle_batches"]
+        axes = {
+            "shoulder_pan",
+            "shoulder_lift",
+            "elbow_flex",
+            "wrist_flex",
+            "wrist_yaw",
+            "wrist_roll",
+            "gripper",
+        }
         if not (
             z["final_disabled_observed"]
             and z["angle_resources_released"]
             and z["force_resources_released"]
             and not z["motor_commands"]
-            and all(len(a["feedback"]) == 7 for a in z["angle_batches"])
+            and len(batches) >= 2
+            and all(
+                len(a["feedback"]) == 7 and {j["name"] for j in a["feedback"]} == axes
+                for a in (batches[0], batches[-1])
+            )
+            and all([j["name"] for j in a["feedback"]] == ["gripper"] for a in batches[1:-1])
+            and not z["force_overflow"]
+            and not z["cleanup_errors"]
             and all(j["status_code"] == 0 for a in z["angle_batches"] for j in a["feedback"])
             and all(a["is_valid"] for a in forces)
         ):
@@ -249,6 +266,7 @@ def stop_evidence(root, out):
                 "minimum_mean_N": force.mean(1).min(),
                 "maximum_mean_N": force.mean(1).max(),
                 "angle_reads": len(angle),
+                "all_axis_checks": 2,
                 "angle_start_deg": angle[0],
                 "angle_end_deg": angle[-1],
                 "angle_min_deg": min(angle),
