@@ -73,8 +73,10 @@ class StudentDeploymentConfig:
         if self.history_contract not in ("legacy", "causal_contact_observation_v1", "b601.fv04.delta/1"):
             raise ValueError("Unknown student history contract")
         if self.history_contract == "b601.fv04.delta/1" and (
-            self.mode not in ("shadow", "student") or self.isolated_forward
-            or self.checkpoint_sha256 is None or self.history_max_gap_ms != 60
+            self.mode not in ("shadow", "student")
+            or self.isolated_forward
+            or self.checkpoint_sha256 is None
+            or self.history_max_gap_ms != 60
         ):
             raise ValueError("FV04 needs a pinned native delta checkpoint and a 60 ms history ceiling")
         if type(self.isolated_forward) is not bool or (
@@ -114,11 +116,13 @@ class StudentDeploymentConfig:
         if self.history_contract == "b601.fv04.delta/1":
             from lerobot.force_student.fv04_online import Grasp, Permission
 
-            if (not isinstance(fv04_context, Grasp)
-                    or self.coordinate_token != fv04_context.coordinate_token
-                    or not isinstance(fv04_permission, Permission)
-                    or not fv04_permission.active(fv04_context.stamp.attempt, runtime.clock())
-                    or runtime.student_mode != self.mode):
+            if (
+                not isinstance(fv04_context, Grasp)
+                or self.coordinate_token != fv04_context.coordinate_token
+                or not isinstance(fv04_permission, Permission)
+                or not fv04_permission.active(fv04_context.stamp.attempt, runtime.clock())
+                or runtime.student_mode != self.mode
+            ):
                 raise ValueError("FV04 requires an explicit, live and scoped grasp permission")
             runtime.set_student(student, observation_context=fv04_context)
             student.authorize(fv04_permission)
@@ -169,13 +173,17 @@ class RLDeploymentConfig:
         from lerobot.force_rl.config import RLConfig
 
         for path in (
-            self.settings, self.bc_checkpoint, self.deployment_checkpoint, self.resume_checkpoint,
+            self.settings,
+            self.bc_checkpoint,
+            self.deployment_checkpoint,
+            self.resume_checkpoint,
             self.adaptive_settings,
         ):
             if path is not None and not path.is_file():
                 raise ValueError(f"RL settings or checkpoint file not found: {path}")
         if self.legacy_deployment_sha256 is not None and (
-            self.deployment_checkpoint is None or len(self.legacy_deployment_sha256) != 64
+            self.deployment_checkpoint is None
+            or len(self.legacy_deployment_sha256) != 64
             or any(c not in "0123456789abcdef" for c in self.legacy_deployment_sha256)
         ):
             raise ValueError("Provide the reviewed SHA256 of the selected legacy deployment")
@@ -577,20 +585,35 @@ def _publish_leader(config, worker, service, previous):
     return key
 
 
-def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pilot_preload=None,
-        fv04_context=None, fv04_permission=None) -> dict:
+def run(
+    config: ForceTeacherRunConfig,
+    *,
+    live=None,
+    adaptive_estimator=None,
+    pilot_preload=None,
+    fv04_context=None,
+    fv04_permission=None,
+) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
     fv04 = config.student is not None and config.student.history_contract == "b601.fv04.delta/1"
-    if fv04 and (fv04_context is None or fv04_permission is None or config.rl is not None
-                 or pilot_preload is not None or config.recording is not None or config.initial_mode != "approach"):
+    if fv04 and (
+        fv04_context is None
+        or fv04_permission is None
+        or config.rl is not None
+        or pilot_preload is not None
+        or config.recording is not None
+        or config.initial_mode != "approach"
+    ):
         raise ValueError("FV04 bench requires a single authorized approach without an alternate controller")
     if not fv04 and (fv04_context is not None or fv04_permission is not None):
         raise ValueError("FV04 permission cannot target a legacy bench")
     contact_probe = getattr(live, "contact_probe", None)
     if contact_probe is not None and (
-        config.initial_mode != "force" or config.recording is not None
-        or config.student is not None or config.rl is not None
+        config.initial_mode != "force"
+        or config.recording is not None
+        or config.student is not None
+        or config.rl is not None
         or (config.backend == "b601") != (contact_probe.profile.source == "onsite_calibration")
     ):
         raise ValueError("Contact probe uses the single-gripper Teacher bench trace")
@@ -718,7 +741,8 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pi
 
             rl_session = (
                 RLSession(config, adaptive_estimator=adaptive_estimator)
-                if config.rl.adaptive_settings is not None else RLSession(config)
+                if config.rl.adaptive_settings is not None
+                else RLSession(config)
             )
             runtime.rl_control = rl_session.start(lambda: live is not None and live.stop.is_set())
             if pilot_preload is not None:

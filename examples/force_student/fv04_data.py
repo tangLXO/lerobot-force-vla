@@ -45,6 +45,8 @@ def checked_cache(directory, x, meta, info):
             over_001=("significant", "sum"),
         )
     )
+    if "grasp_uid" in ordered:
+        counts["grasps"] = ordered.groupby(["split", "phase"]).grasp_uid.nunique()
     counts.to_csv(directory / "coverage.csv", lineterminator="\n")
     checksums = {f: sha256_file(directory / f) for f in ["x.npy", "y.npy", "labels.csv", "coverage.csv"]}
     info.update(
@@ -75,7 +77,28 @@ def load_cache(directory):
         raise ValueError("Altered cache or feature identity")
     x = np.load(directory / "x.npy", allow_pickle=False)
     y = np.load(directory / "y.npy", allow_pickle=False)
-    meta = pd.read_csv(directory / "labels.csv")
+    if receipt["source"] == "new":
+        fields = (
+            "run_uid",
+            "episode_uid",
+            "grasp_uid",
+            "session",
+            "instance",
+            "grasp_point",
+            "object_id",
+            "gain_source",
+            "split",
+            "phase",
+        )
+        meta = pd.read_csv(directory / "labels.csv", dtype=dict.fromkeys(fields, str), keep_default_na=False)
+        if (
+            set(meta.grasp_uid) != {r["grasp_uid"] for r in receipt["runs"]}
+            or meta.groupby("grasp_uid").split.nunique().max() != 1
+            or meta.groupby("grasp_uid").episode_uid.nunique().max() != 1
+        ):
+            raise ValueError("Missing or merged grasp identifiers")
+    else:
+        meta = pd.read_csv(directory / "labels.csv")
     if (
         not np.allclose(meta.delta_deg, y, atol=1e-7)
         or len(meta) != len(x)

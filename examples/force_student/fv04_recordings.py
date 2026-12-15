@@ -77,11 +77,55 @@ def validate_plan(document):
     return planned
 
 
-def read_episode(root, record):
+def recording_identity(manifest, record):
+    """A committed folder and a successful, real Teacher grasp are separate facts."""
+    run = manifest["provenance"]["run_config"]
+    config = manifest["config"]
+    if (
+        run.get("backend") != "b601"
+        or run.get("dry_run") is not False
+        or run.get("initial_mode") != "hybrid"
+        or run.get("student") is not None
+        or run.get("rl") is not None
+        or run.get("pilot_preload")
+        or manifest["episode_uid"] != record["episode_uid"]
+        or run["runtime"]["control_hz"] != 50
+        or config.get("object_id") != record["object_id"]
+        or record["object_id"] in ("unspecified", "unknown")
+    ):
+        raise ValueError("Not a matching physical, recorded Teacher demonstration")
+    result = manifest["task_result"]
+    if result != "success" and not (
+        result == "unknown"
+        and record.get("verified_outcome") == "success"
+        and isinstance(record.get("outcome_source"), str)
+        and record["outcome_source"].strip()
+    ):
+        raise ValueError("Recorded failure or unverified outcome")
+    gains = {
+        k: run["teacher"].get(k)
+        for k in (
+            "controller_type",
+            "kp_deg_per_N",
+            "ki_deg_per_N_s",
+            "integral_deadband_N",
+            "p_force_filter_tau_s",
+        )
+    }
+    return {
+        "recorded_outcome": result,
+        "recorded_object": config["object_id"],
+        "initial_gains": gains,
+        "startup_target_N": run["teacher"]["force_target_N"],
+    }
+
+
+def read_episode(root, record, *, pilot=False):
     """Reconcile the committed ledger, Raw and per-axis evidence, without reinterpreting v1 states."""
     root = root.resolve()
     uid = record["episode_uid"]
     manifest = json.loads((root / "meta/teacher_episodes" / f"{uid}.json").read_bytes())
+    source = {} if pilot else recording_identity(manifest, record)
     frame_path = resolve_artifact(root, manifest["files"]["frames"]["path"])
     control_path = resolve_artifact(root, manifest["files"]["control"]["path"])
     table, native, verification = read_recording(root, uid)
@@ -112,7 +156,7 @@ def read_episode(root, record):
             ["sequence", "timestamp_ns", "arrival_timestamp_ns", "force_left_N", "force_right_N"]
         ].itertuples(index=False, name=None)
     )
-    verification.update(frames=len(ids), raw_valid=len(events))
+    verification.update(frames=len(ids), raw_valid=len(events), **source)
     return controls, events, verification
 
 
@@ -129,6 +173,66 @@ def eligible(r):
     if successful_write(r) is None:
         return "no_write"
     return "ok"
+
+
+def check_stages(controls, record, pilot):
+    """Bind manual event ticks to the actual transition, held segment and first submitted opening."""
+    target = record["target_N"]
+    if len({(r["target_source"], r["target_version"]) for r in controls}) != 1 or any(
+        r["force_target_effective_N"] != target
+        or r["force_target_requested_N"] != target
+        or r.get("pilot_preload")
+        for r in controls
+    ):
+        raise ValueError("Target change, ramp or wrong preload")
+    start = next(i for i, r in enumerate(controls) if r["feedback_stage"] == "reset")
+    reset = controls[start]
+    if (
+        reset["phase"] != "FORCE_TRACK"
+        or reset["gripper_action_source"] != "transition"
+        or reset.get("teacher_active")
+        or not reset.get("contact_estimate_valid")
+        or reset["contact_estimate"] != "contact"
+        or reset["clip_flags"]
+        or reset["delta_contact_deg"] != reset["delta_raw_deg"]
+        or reset["delta_contact_deg"] > 0
+        or reset.get("label_valid")
+        or successful_write(reset) is None
+    ):
+        raise ValueError("Expected a pure reset from a valid contact")
+    if any(r["feedback_stage"] == "force_feedback" or r.get("teacher_active") for r in controls[:start]):
+        raise ValueError("Feedback or preload before reset")
+    if pilot:
+        return
+    ending = next(
+        (i for i, r in enumerate(controls) if i > start and r["feedback_stage"] != "force_feedback"), None
+    )
+    if ending is None or ending == start + 1:
+        raise ValueError("Missing verified exit from a hold")
+    release = controls[ending]
+    hold = controls[start + 1 : ending]
+    if (
+        release["tick_id"] != record["release_tick"]
+        or release["phase_before"] != "FORCE_TRACK"
+        or release["phase"] != "FOLLOW_WAIT_CLEAR"
+        or release["gripper_action_source"] != "teleop"
+        or successful_write(release) is None
+        or release["close_sign"] * (release["q_sent_deg"] - release["q_prev_sent_deg"]) >= 0
+        or any(r["feedback_stage"] == "force_feedback" for r in controls[ending:])
+    ):
+        raise ValueError("Release is not an observed opening at the end of the same hold")
+    if any(
+        r["phase"] != "FORCE_TRACK"
+        or r["gripper_action_source"] != "teacher"
+        or not r["teacher_active"]
+        or r["epoch"] != reset["epoch"]
+        or r["segment_id"] != reset["segment_id"]
+        for r in hold
+    ):
+        raise ValueError("Unexpected feedback source or discontinuity")
+    eligible_ticks = {r["tick_id"] for r in hold if successful_write(r) is not None}
+    if not all(record[k] in eligible_ticks for k in ("lift_tick", "transport_tick", "supported_tick")):
+        raise ValueError("Action events do not belong to the same feedback hold")
 
 
 def encode_episode(controls, events, record, *, pilot=False):
@@ -152,12 +256,17 @@ def encode_episode(controls, events, record, *, pilot=False):
     resets = [r["tick_id"] for r in controls if r["feedback_stage"] == "reset"]
     if len(resets) != 1:
         raise ValueError("Use one contact reset per independent trial")
+    check_stages(controls, record, pilot)
     if not pilot and resets[0] >= record["lift_tick"]:
         raise ValueError("Require a completed alignment before lift")
     if len({r["close_sign"] for r in controls}) != 1:
         raise ValueError("Changed coordinate sign")
+    committed = None
     for row in controls:
         t = row["decision_anchor_ns"]
+        if committed is not None and committed > t:
+            raise ValueError("The current decision precedes the previous receipt")
+        committed = row.get("send_end_ns")
         status = eligible(row)
         if row["run_uid"] != trial_id or row["close_sign"] not in (-1, 1):
             raise ValueError("Changed run or orientation")
@@ -196,7 +305,7 @@ def encode_episode(controls, events, record, *, pilot=False):
             features_out.append(x)
             phase = "pilot_review"
             if not pilot:
-                error = row["force_mean_N"] - target
+                error = 0.5 * (row["force_left_N"] + row["force_right_N"]) - target
                 if abs(error) <= record["band_N"]:
                     since = t if since is None else since
                     settled |= t - since >= round(record["dwell_s"] * 1e9)
@@ -235,6 +344,66 @@ def encode_episode(controls, events, record, *, pilot=False):
     return np.stack(features_out), pd.DataFrame(labels), dict(labels_excluded)
 
 
+def integrity_examples(controls, record, manifest):
+    """Negative controls on recorded receipts. Synthetic event ticks here are never exported as outcomes."""
+    feedback = [r for r in controls if r["feedback_stage"] == "force_feedback"]
+    reset = next(r for r in controls if r["feedback_stage"] == "reset")
+    exit_row = next(r for r in controls if r["phase"] == "FOLLOW_WAIT_CLEAR")
+    fixture = {
+        **record,
+        "object_id": manifest["config"]["object_id"],
+        "lift_tick": feedback[0]["tick_id"],
+        "transport_tick": feedback[len(feedback) // 2]["tick_id"],
+        "supported_tick": feedback[-1]["tick_id"],
+        "release_tick": exit_row["tick_id"],
+    }
+    recording_identity(manifest, fixture)
+    check_stages(controls, fixture, False)
+    failures = {}
+
+    def reject(name, func, *args):
+        try:
+            func(*args)
+        except ValueError as e:
+            failures[name] = str(e)
+        else:
+            raise ValueError("Invalid fixture accepted: " + name)
+
+    reject("wrong_object", recording_identity, manifest, {**fixture, "object_id": "__mismatched__"})
+    reject("known_failure", recording_identity, {**manifest, "task_result": "failure"}, fixture)
+    reject(
+        "late_events",
+        check_stages,
+        controls,
+        {
+            **fixture,
+            "lift_tick": exit_row["tick_id"] + 1,
+            "transport_tick": exit_row["tick_id"] + 2,
+            "supported_tick": exit_row["tick_id"] + 3,
+            "release_tick": exit_row["tick_id"] + 4,
+        },
+        False,
+    )
+    for name, src, mod in (
+        ("wrong_preload", controls[0], {"force_target_requested_N": 1.8}),
+        ("impure_reset", reset, {"teacher_active": True}),
+        ("wrong_direction", exit_row, {"q_sent_deg": exit_row["q_prev_sent_deg"]}),
+    ):
+        changed = [{**r, **mod} if r is src else r for r in controls]
+        reject(name, check_stages, changed, fixture, False)
+    from lerobot.force_student.fv04_online import valid_observation
+
+    for name, mod in (
+        ("wrong_angle", {"q_measured_deg": 99.0}),
+        ("wrong_time", {"feedback_received_ns": feedback[0]["feedback_received_ns"] + 1}),
+        ("wrong_force", {"force_mean_N": 99.0}),
+    ):
+        if valid_observation({**feedback[0], **mod}):
+            raise ValueError("Inconsistent measurement accepted")
+        failures[name] = "conflicts with physical record"
+    return failures
+
+
 def audit_pilot(root, cache, out):
     """Cross-check independent incremental replay against the Stage 7 batch encoder, slot for slot."""
     frozen = json.loads((root / CONTRACT_PATH).read_bytes())
@@ -244,7 +413,11 @@ def audit_pilot(root, cache, out):
     results = []
     for item in frozen["episodes"]:
         record = {**item, "control_sha256": item["files"]["control"]["sha256"]}
-        rows, raw, info = read_episode(root / item["root"], record)
+        rows, raw, info = read_episode(root / item["root"], record, pilot=True)
+        original = json.loads(
+            (root / item["root"] / "meta/teacher_episodes" / f"{item['episode_uid']}.json").read_bytes()
+        )
+        info["negative_schema_checks"] = integrity_examples(rows, record, original)
         online, table, counts = encode_episode(rows, raw, record, pilot=True)
         use = meta.run_uid.eq(item["run_uid"])
         np.testing.assert_array_equal(table.tick_id.to_numpy(), meta[use].tick_id.to_numpy())

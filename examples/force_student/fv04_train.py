@@ -71,17 +71,31 @@ def train_step(model, opt, z, y):
     return loss.detach()
 
 
-def fit_check(directory, out, *, normalization=NORMALIZATION):
-    """A separate fit on nontrivial training cases; no optimization state enters the comparison."""
-    x, y, table, info = load_cache(directory)
+def fitting_rows(table, y):
+    """Draw a signed subset. Preserve the original draw whenever it already covers both directions."""
     good = (table.split == "train") & (abs(y) > 0.03)
     picked = []
     for name in ("loading", "underforce_recovery", "overforce_correction"):
         idx = np.flatnonzero(good & (table.phase == name))
         if len(idx):
             picked.extend(np.random.default_rng(87).choice(idx, min(len(idx), 12), replace=False).tolist())
-    if not picked or min(y[picked]) >= 0 or max(y[picked]) <= 0:
-        raise ValueError("Insufficient signed, nonzero examples to fit")
+    for sign in (-1, 1):
+        if not picked or not (y[picked] * sign > 0).any():
+            candidates = np.flatnonzero(
+                good
+                & table.phase.isin(["loading", "underforce_recovery", "overforce_correction"])
+                & (y * sign > 0)
+            )
+            if not len(candidates):
+                raise ValueError("Insufficient signed, nonzero examples to fit")
+            picked.append(int(candidates[0]))
+    return picked
+
+
+def fit_check(directory, out, *, normalization=NORMALIZATION):
+    """A separate fit on nontrivial training cases; no optimization state enters the comparison."""
+    x, y, table, info = load_cache(directory)
+    picked = fitting_rows(table, y)
     valid = table.split.eq("train").to_numpy()
     scales = Scales.fit(x[valid], y[valid], normalization=normalization)
     results = []

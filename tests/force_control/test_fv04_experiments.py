@@ -138,3 +138,107 @@ def test_many_grasps_in_same_owner_process(code):
 
     key, _, _ = train.validate(Zero(), np.zeros((3, WIDTH)), truth, meta, False)
     assert key[0] == pytest.approx(0.25)
+
+
+def test_signed_subset_requires_actual_availability(code):
+    fit = code("fv04_train").fitting_rows
+    table = pd.DataFrame({"phase": ["loading"] * 1000, "split": ["train"] * 999 + ["dev"]})
+    y = np.ones(1000)
+    y[-1] = -0.5
+    with pytest.raises(ValueError, match="Insufficient signed"):
+        fit(table, y)
+    y[500] = -0.1
+    picks = fit(table, y)
+    assert 500 in picks and 999 not in picks
+
+
+def test_lexical_grasp_ids_survive_round_trip(code, tmp_path, monkeypatch):
+    data = code("fv04_data")
+    monkeypatch.setattr(data, "revision", lambda: "test")
+    ids = ["001", "1", "NA"]
+    rows = pd.DataFrame(
+        {
+            "run_uid": ["first", "first", "second"],
+            "episode_uid": ["01", "02", "03"],
+            "tick_id": [3, 30, 4],
+            "split": ["train", "train", "dev"],
+            "grasp_uid": ids,
+            "phase": ["loading"] * 3,
+            "delta_deg": [0.1, -0.2, 0.3],
+        }
+    )
+    data.checked_cache(
+        tmp_path, np.zeros((3, WIDTH)), rows, {"source": "new", "runs": [{"grasp_uid": i} for i in ids]}
+    )
+    _, _, table, _ = data.load_cache(tmp_path)
+    assert list(table.grasp_uid) == ids
+    counts = pd.read_csv(tmp_path / "coverage.csv").set_index("split")
+    assert counts.loc["train", "runs"] == 1 and counts.loc["train", "grasps"] == 2
+
+
+def test_event_ticks_must_be_inside_same_physical_hold(code, monkeypatch):
+    m = code("fv04_recordings")
+    monkeypatch.setattr(m, "successful_write", lambda row: row.get("write"))
+    shared = {
+        "target_source": "episode",
+        "target_version": 1,
+        "force_target_effective_N": 2.0,
+        "force_target_requested_N": 2.0,
+        "write": 123,
+        "epoch": 0,
+        "segment_id": 1,
+    }
+    pre = {**shared, "tick_id": 1, "feedback_stage": "pre_contact"}
+    reset = {
+        **shared,
+        "tick_id": 2,
+        "feedback_stage": "reset",
+        "phase": "FORCE_TRACK",
+        "gripper_action_source": "transition",
+        "teacher_active": False,
+        "contact_estimate_valid": True,
+        "contact_estimate": "contact",
+        "clip_flags": [],
+        "delta_contact_deg": -0.02,
+        "delta_raw_deg": -0.02,
+    }
+    feedback = [
+        {
+            **shared,
+            "tick_id": i,
+            "feedback_stage": "force_feedback",
+            "phase": "FORCE_TRACK",
+            "gripper_action_source": "teacher",
+            "teacher_active": True,
+        }
+        for i in range(3, 8)
+    ]
+    release = {
+        **shared,
+        "tick_id": 8,
+        "feedback_stage": "inactive",
+        "phase_before": "FORCE_TRACK",
+        "phase": "FOLLOW_WAIT_CLEAR",
+        "gripper_action_source": "teleop",
+        "q_sent_deg": 3.0,
+        "q_prev_sent_deg": 4.0,
+        "close_sign": 1,
+    }
+    rows = [pre, reset, *feedback, release]
+    record = {"target_N": 2.0, "lift_tick": 3, "transport_tick": 4, "supported_tick": 6, "release_tick": 8}
+    m.check_stages(rows, record, False)
+    for index, change in (
+        (0, {"force_target_effective_N": 1.8}),
+        (1, {"teacher_active": True}),
+        (1, {"clip_flags": ["clip"]}),
+        (4, {"gripper_action_source": "student"}),
+        (7, {"q_sent_deg": 4.0}),
+        (7, {"write": None}),
+    ):
+        bad = list(rows)
+        bad[index] = {**rows[index], **change}
+        with pytest.raises(ValueError):
+            m.check_stages(bad, record, False)
+    for key in ("lift_tick", "transport_tick", "supported_tick", "release_tick"):
+        with pytest.raises(ValueError):
+            m.check_stages(rows, {**record, key: 9}, False)
