@@ -1,0 +1,582 @@
+"""Bounded decision-time FV04 adapter. It can observe Owner evidence and propose, never write."""
+
+from __future__ import annotations
+
+import hashlib
+import time
+from collections import deque
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import numpy as np
+
+from lerobot.force_control.types import FeedbackStage
+
+from .fv04 import CONTRACT, INPUT, NORMALIZATION, UNIT, WIDTH, features, load_policy
+from .multiscale_feedback import FeedbackBatch
+from .pilot_data import sha256_file
+from .portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp, SupportEvidence
+from .task_condition import FeedbackAction
+
+WINDOW_NS = 200_000_000
+
+
+@dataclass(frozen=True)
+class Grasp:
+    """Bind a single explicit target to one Owner epoch, object and grasp."""
+
+    target: PortableCondition
+    stamp: SourceStamp
+    received_ns: int
+    checkpoint_sha256: str
+    coordinate_token: str
+
+    def __post_init__(self):
+        """A new grasp requires a new contract. No implicit default force."""
+        a = self.stamp.attempt
+        if (
+            self.target.kind not in ("C0", "C1")
+            or self.target.force_definition != FORCE_DEFINITION
+            or self.target.target_force_N is None
+            or self.target.target_force_N <= 0
+            or not self.stamp.valid_at(self.received_ns, a)
+            or not a.task
+            or not a.grasp
+            or not a.object_id
+            or not self.coordinate_token
+            or len(self.checkpoint_sha256) != 64
+        ):
+            raise ValueError("Invalid FV04 target binding")
+
+
+@dataclass(frozen=True)
+class Permission:
+    """Permission receipt time is local. Re-reading it must not renew its source time."""
+
+    stamp: SourceStamp
+    received_ns: int
+    allowed: bool
+
+    def active(self, attempt, now):
+        """Check local availability, identity, and independently expiring authorization."""
+        return (
+            self.allowed is True
+            and self.stamp.source_ns <= self.received_ns <= now
+            and self.stamp.valid_at(now, attempt)
+        )
+
+
+@dataclass(frozen=True)
+class Release:
+    """Separate intent, authorization and independent support evidence for the opening decision."""
+
+    intent: SourceStamp
+    permission: Permission
+    support: SupportEvidence
+    received_ns: int
+
+
+def successful_write(row):
+    """Return the original write timestamp only for an acknowledged software submission."""
+    if (
+        row.get("send_status") != "submitted"
+        or row.get("phase") == "FAULT"
+        or row.get("deadline_miss")
+        or row.get("submission_deadline_miss")
+        or row.get("failure_reason")
+        or row.get("safety_override")
+        or row.get("q_sent_deg") is None
+    ):
+        return None
+    results = row.get("per_joint_results") or []
+    grip = [r for r in results if r.get("name") == "gripper"]
+    if len(grip) != 1 or not all(r.get("status") == "success" for r in results):
+        return None
+    joint = grip[0]
+    io = (
+        ((row.get("device_io_evidence") or {}).get("command_feedback_group") or {}).get("commands") or {}
+    ).get("gripper") or {}
+    if io and io.get("submission") != "complete":
+        return None
+    write = joint.get("write_completed_ns")
+    if write is None:
+        write = io.get("write_completed_ns")
+    if (
+        type(write) is not int
+        or joint.get("submitted_deg") != row["q_sent_deg"]
+        or not row["decision_anchor_ns"]
+        <= joint["send_start_ns"]
+        <= write
+        <= joint["send_end_ns"]
+        <= row["send_end_ns"]
+        or (io.get("write_completed_ns") is not None and io["write_completed_ns"] != write)
+    ):
+        return None
+    until = row.get("effective_send_deadline_ns")
+    if until is not None and max(write, row["send_end_ns"], row.get("commit_check_ns") or 0) >= until:
+        return None
+    return write
+
+
+class History:
+    """Keep deduplicated positions and only previously committed command events."""
+
+    def __init__(self):
+        """Start without synthetic samples."""
+        self.positions = deque(maxlen=64)
+        self.commands = deque(maxlen=64)
+        self.last_anchor = -1
+        self.last_tick = None
+        self.start = None
+        self.identity = None
+
+    def observe(self, row):
+        """Take a fresh position before selecting the action. A cached packet retains its original age."""
+        anchor = row["decision_anchor_ns"]
+        identity = (row["run_uid"], row["epoch"], row["segment_id"], row["target_version"])
+        if self.last_tick is not None and (
+            row["tick_id"] != self.last_tick + 1
+            or identity != self.identity
+            or not 0 < anchor - self.last_anchor <= 60_000_000
+        ):
+            raise ValueError("Discontinuous decision history")
+        self.identity = identity
+        self.previous = self.last_anchor
+        self.last_anchor = anchor
+        self.last_tick = row["tick_id"]
+        if self.start is None:
+            self.start = anchor
+        rx, seq = row["feedback_received_ns"], row["feedback_sequence"]
+        if (
+            not row["feedback_valid"]
+            or not row["force_valid"]
+            or type(rx) is not int
+            or type(seq) is not int
+            or not 0 <= anchor - rx <= 50_000_000
+        ):
+            raise ValueError("Missing or stale gripper readback")
+        position = (rx, seq, row["q_measured_deg"])
+        if self.positions and self.positions[-1][1] == seq:
+            if self.positions[-1] != position:
+                raise ValueError("Reused observation changed")
+        else:
+            if self.positions and (self.positions[-1][1] > seq or self.positions[-1][0] > rx):
+                raise ValueError("Nonmonotonic joint identity")
+            self.positions.append(position)
+        for stream in (self.positions, self.commands):
+            while stream and stream[0][0] <= anchor - WINDOW_NS:
+                stream.popleft()
+
+    def commit(self, row):
+        """An unknown, partial or late return is never the origin of a new prediction."""
+        write = successful_write(row)
+        if write is None or self.last_tick != row["tick_id"]:
+            raise ValueError("Missing successful write in current feedback history")
+        if self.commands and write <= self.commands[-1][0]:
+            raise ValueError("Nonmonotonic write time")
+        self.commands.append((write, row["tick_id"], row["q_sent_deg"]))
+
+    def batch(self, row, raw):
+        """Encode native samples already published to the Owner, with no changes to the peak queue."""
+        t = self.last_anchor
+        lower = max(t - WINDOW_NS, self.start - 1)
+        by_id = {}
+        for seq, source, arrival, left, right in raw:
+            if lower < source <= arrival <= t and np.isfinite(left) and np.isfinite(right):
+                v = (source, arrival, left, right)
+                if seq in by_id and by_id[seq] != v:
+                    raise ValueError("Changed native sequence")
+                by_id[seq] = v
+        ordered = sorted(by_id, key=lambda k: (by_id[k][0], k))
+        if not ordered or ordered[-1] != row["force_sequence"]:
+            raise ValueError("Owner and raw current force identities differ")
+        f = np.asarray([by_id[k][2:] for k in ordered], dtype=np.float32)[None]
+        ft = np.asarray([[by_id[k][0] for k in ordered]], dtype=np.int64)
+        arrival = np.asarray([[by_id[k][1] for k in ordered]], dtype=np.int64)
+        if ft[0, -1] != row["force_timestamp_ns"] or arrival[0, -1] != row["force_arrival_timestamp_ns"]:
+            raise ValueError("Changed current force timestamps")
+        if (
+            not self.commands
+            or self.commands[-1][1] != row["prev_successful_tick_id"]
+            or self.commands[-1][2] != row["q_prev_sent_deg"]
+            or self.commands[-1][0] > t
+        ):
+            raise ValueError("Last reference is not a previous successful command")
+        sign = row["close_sign"]
+        q = np.array([[sign * v for _, _, v in self.positions]])
+        u = np.array([[sign * v for _, _, v in self.commands]])
+        return FeedbackBatch(
+            anchor_ns=np.array([t]),
+            dt_s=np.array([row["dt_control_s"]]),
+            target_n=np.array([row["force_target_effective_N"]]),
+            mode_feedback=np.ones(1),
+            measured_close_deg=np.array([sign * row["q_measured_deg"]]),
+            prev_command_close_deg=np.array([sign * row["q_prev_sent_deg"]]),
+            prev_feedback_delta_deg=np.zeros(1),
+            force_now=np.array([[row["force_left_N"], row["force_right_N"]]]),
+            force=f,
+            force_time_ns=ft,
+            force_arrival_ns=arrival,
+            force_mask=np.ones(ft.shape, dtype=bool),
+            position=q,
+            position_time_ns=np.array([[v[0] for v in self.positions]]),
+            position_mask=np.ones_like(q, bool),
+            command=u,
+            command_delta=np.zeros_like(u),
+            command_time_ns=np.array([[v[0] for v in self.commands]]),
+            command_mask=np.ones_like(u, bool),
+            command_delta_mask=np.zeros_like(u, bool),
+            previous_anchor_ns=np.array([self.previous]),
+        )
+
+
+def native_samples(owner, anchor):
+    """The existing Sensor cache is non-consuming. Sampling, calibration and protection stay independent."""
+    minimum = getattr(owner.trace, "start_sequence", 0)
+    return [
+        (
+            s.sequence,
+            s.timestamp_ns,
+            s.arrival_timestamp_ns,
+            s.values[owner.config.left_feature],
+            s.values[owner.config.right_feature],
+        )
+        for s in owner.sensor.read_window(anchor - WINDOW_NS, anchor)
+        if s.is_valid and s.sequence >= minimum
+    ]
+
+
+def digest(x):
+    """Identify the raw feature vector without duplicating raw Sensor history in a frame."""
+    return hashlib.sha256(x.tobytes()).hexdigest()
+
+
+class SingleTarget:
+    """One-grasp evaluator, used by both learned and explicitly named classical controllers."""
+
+    def __init__(self):
+        """No authorization, reference or estimate is inherited from another attempt."""
+        self.history = History()
+        self.context = None
+        self.permission = None
+        self.release = None
+        self.aligned = None
+        self.ended = False
+        self.opening = False
+        self.deadline_ns = None
+        self.batch = None
+        self.decision = None
+        self.owner_identity = None
+
+    def bind_context(self, context):
+        """A context must name the already loaded policy by digest."""
+        if (
+            not isinstance(context, Grasp)
+            or self.context is not None
+            or context.checkpoint_sha256 != self.identity["sha256"]
+        ):
+            raise ValueError("Bind one new target and its exact policy digest")
+        self.context = context
+
+    def authorize(self, permission: Permission):
+        """Accept a decision on the Owner thread; a revoked permission cannot start a grasp."""
+        if (
+            self.ended
+            or self.context is None
+            or permission.stamp.attempt != self.context.stamp.attempt
+            or (self.permission and permission.stamp.sequence <= self.permission.stamp.sequence)
+            or permission.received_ns < permission.stamp.source_ns
+        ):
+            raise ValueError("Wrong scope, reused or backdated permission")
+        self.permission = permission
+        if self.aligned is not None and not permission.allowed:
+            self.ended = True
+
+    def offer_release(self, evidence: Release):
+        """Supply a separately observed support event and an explicit release request."""
+        if self.ended or self.aligned is None or self.opening or evidence.received_ns <= self.aligned:
+            raise ValueError("Release request outside this hold")
+        if self.release and evidence.intent.sequence <= self.release.intent.sequence:
+            raise ValueError("A release request cannot be replayed")
+        self.release = evidence
+
+    def preflight(self, owner):
+        """Validate fixed identities and the available read-only native history before opening a device."""
+        c = self.context
+        if (
+            c is None
+            or owner.config.control_hz != 50
+            or owner.sensor.config.sample_rate_hz != 400
+            or owner.sensor.config.history_duration_s < 0.2
+            or owner.config.object_id != c.stamp.attempt.object_id
+            or owner.epoch != c.stamp.attempt.owner_epoch
+            or owner.controller.config.force_target_N != c.target.target_force_N
+            or owner.contact_probe is not None
+            or owner.rl_control is not None
+            or self.ended
+        ):
+            raise ValueError("FV04 requires matching object, epoch, force, 50 Hz Owner and 400 Hz history")
+        if self.learned:
+            if owner.student is not self or owner.student_mode not in ("shadow", "student"):
+                raise ValueError("FV04 learned control requires its own frozen checkpoint")
+        elif owner.student is not None or owner.student_mode != "teacher":
+            raise ValueError("Classical controller cannot share a learner")
+        self.owner_identity = (owner.trace.run_uid, owner.student_mode, owner.controller.close_sign)
+
+    def guard_command(self, command, owner, now):
+        """Prohibit direct force entry, preloads, role switches, or changing the frozen target."""
+        if command.kind in {"disable", "end_episode", "discard"}:
+            return
+        if self.ended or self.context is None or self.aligned is not None:
+            raise ValueError("A frozen FV04 attempt cannot be restarted or retargeted")
+        if command.kind == "arm":
+            return
+        if command.kind != "start" or self.history.last_tick is not None:
+            raise ValueError("Only explicit single-target approach is permitted")
+        expected = "approach" if tuple(owner.config.joint_names) == ("gripper",) else "hybrid"
+        if (
+            not isinstance(command.value, dict)
+            or command.value.get("mode") != expected
+            or not self.context.stamp.valid_at(now, self.context.stamp.attempt)
+            or now < self.context.received_ns
+            or self.permission is None
+            or not self.permission.active(self.context.stamp.attempt, now)
+        ):
+            raise ValueError("Missing current FV04 grasp permission or invalid approach")
+
+    def _opening(self, row, proposal, t):
+        e = self.release
+        attempt = self.context.stamp.attempt
+        if (
+            e is None
+            or self.aligned is None
+            or not e.intent.valid_at(t, attempt)
+            or not e.permission.active(attempt, t)
+            or e.support.state != "supported"
+            or not e.support.stamp.valid_at(t, attempt)
+            or not self.aligned
+            < min(e.intent.source_ns, e.permission.stamp.source_ns, e.support.stamp.source_ns)
+            or not max(e.intent.source_ns, e.permission.received_ns, e.support.stamp.source_ns)
+            <= e.received_ns
+            <= t
+            or row["close_sign"] * (proposal.q_candidate_deg - row["q_prev_sent_deg"]) >= 0
+        ):
+            raise ValueError("Missing current release intent, authorization, support or opening direction")
+        self.deadline_ns = min(
+            self.deadline_ns,
+            e.intent.valid_until_ns,
+            e.permission.stamp.valid_until_ns,
+            e.support.stamp.valid_until_ns,
+        )
+        row["fv04"]["release"] = asdict(e)
+        self.opening = True
+
+    def check(self, row, proposal, owner):
+        """Authorize only the matching contact reset and subsequent timed feedback."""
+        t = row["decision_anchor_ns"]
+        c = self.context
+        identity = (row["run_uid"], owner.student_mode, owner.controller.close_sign)
+        stage = proposal.feedback_stage
+        if (
+            self.ended
+            or self.owner_identity != identity
+            or owner.rl_control is not None
+            or owner.student is not (self if self.learned else None)
+            or c is None
+            or row["epoch"] != c.stamp.attempt.owner_epoch
+            or row["object_id"] != c.stamp.attempt.object_id
+            or not c.stamp.valid_at(t, c.stamp.attempt)
+            or not c.received_ns <= t
+            or row["force_target_effective_N"] != c.target.target_force_N
+            or not row["feedback_valid"]
+            or not row["force_valid"]
+            or self.permission is None
+            or self.permission.allowed is not True
+        ):
+            raise ValueError("Invalid FV04 state or expired target")
+        self.deadline_ns = c.stamp.valid_until_ns
+        row["fv04"] = {
+            "method": self.identity["method"],
+            "sha256": self.identity["sha256"],
+            "attempt": asdict(c.stamp.attempt),
+            "target_N": c.target.target_force_N,
+            "target_origin": c.target.origin,
+            "target_effective_ns": c.received_ns,
+            "target_expiry_ns": c.stamp.valid_until_ns,
+            "grant_ns": self.permission.received_ns,
+            "grant_source_ns": self.permission.stamp.source_ns,
+            "grant_until_ns": self.permission.stamp.valid_until_ns,
+            "grant_producer": self.permission.stamp.producer,
+            "alignment_ns": self.aligned,
+            "source": self.source,
+            "shadow": owner.student_mode == "shadow",
+        }
+        if stage in (FeedbackStage.PRE_CONTACT, FeedbackStage.RESET):
+            if self.aligned is not None or not self.permission.active(c.stamp.attempt, t) or self.opening:
+                raise ValueError("Expired, consumed or missing FV04 grasp permission")
+            self.deadline_ns = min(self.deadline_ns, self.permission.stamp.valid_until_ns)
+            if stage == FeedbackStage.RESET:
+                if (
+                    self.permission.received_ns >= row["force_timestamp_ns"]
+                    or row["force_mean_N"] < owner.controller.config.contact_force_threshold_N
+                ):
+                    raise ValueError("Permission did not precede a valid contact edge")
+                row["fv04"]["contact_source_ns"] = row["force_timestamp_ns"]
+                row["fv04"]["joint_start_ns"] = t
+        elif stage == FeedbackStage.FORCE_FEEDBACK:
+            if self.aligned is None or t <= self.aligned or self.opening:
+                raise ValueError("Feedback before successful reset or after release")
+        elif str(proposal.next_phase) == "FOLLOW_WAIT_CLEAR":
+            self._opening(row, proposal, t)
+        else:
+            raise ValueError("Unexpected FV04 command path")
+        row["fv04"]["expires_ns"] = self.deadline_ns
+        self.history.observe(row)
+        self.decision = row["tick_id"]
+        if stage == FeedbackStage.FORCE_FEEDBACK:
+            self.batch = self.history.batch(row, native_samples(owner, t))
+
+    def finish(self, row):
+        """Advance alignment and history only after the actual final per-axis receipt."""
+        if self.decision != row["tick_id"]:
+            return
+        self.batch = None
+        self.decision = None
+        if row["phase"] == "FAULT" or successful_write(row) is None:
+            self.ended = True
+            if row["phase"] != "FAULT":
+                raise ValueError("FV04 lost control or submission evidence")
+            return
+        self.history.commit(row)
+        if row.get("feedback_stage") == FeedbackStage.RESET:
+            if row["gripper_action_source"] != "transition" or row.get("teacher_active"):
+                raise ValueError("Reset was not pure")
+            self.aligned = row["send_end_ns"]
+            row["fv04"]["reset_submitted_ns"] = self.aligned
+
+    def reset(self, reason):
+        """This adapter is deliberately single-use across changes in physical context."""
+        self.history = History()
+        self.decision = self.batch = None
+        self.ended = True
+
+
+class FrozenFeedback(SingleTarget):
+    """Load an explicit degree-increment controller and keep the old velocity checkpoint path untouched."""
+
+    contract = CONTRACT
+    source = "student"
+    learned = True
+
+    def __init__(self, path):
+        """Check artifact identity, disable gradients and warm the CPU kernel without a device."""
+        super().__init__()
+        path = Path(path)
+        checksum = sha256_file(path)
+        self.net, self.feedback, self.origin = load_policy(path)
+        if sha256_file(path) != checksum:
+            raise ValueError("FV04 checkpoint changed during load")
+        self.net.requires_grad_(False)
+        self.identity = {
+            "sha256": checksum,
+            "method": self.net.method,
+            "training_source": self.origin["source"],
+            "contract": CONTRACT,
+            "unit": UNIT,
+            "input": INPUT,
+            "normalization": NORMALIZATION,
+            "epoch": self.origin["epoch"],
+            "seed": self.origin["seed"],
+        }
+        self.net.predict(np.zeros((1, WIDTH), dtype=np.float32))
+
+    def observe(self, row, *, owner):
+        """Report the actual action boundary, without exposing a future label."""
+        if self.decision != row["tick_id"]:
+            raise ValueError("Missing FV04 gate decision")
+        return {
+            "input": INPUT,
+            "position_events": len(self.history.positions),
+            "command_events": len(self.history.commands),
+            "aligned": self.aligned is not None,
+        }
+
+    def predict(self, row):
+        """An angle increment receives no additional time integration."""
+        if self.batch is None or self.decision != row["tick_id"]:
+            raise ValueError("No decision-matched FV04 history")
+        start = time.perf_counter_ns()
+        x = features(self.batch)
+        target = self.feedback.input_value(self.context.target)
+        if self.batch.target_n[0] != target:
+            raise ValueError("Network target differs from authority")
+        value = float(self.net.predict(x)[0])
+        action = FeedbackAction(value)
+        candidate = action.absolute_target(row["q_prev_sent_deg"], row["close_sign"])
+        return {
+            **self.identity,
+            "decision_ns": row["decision_anchor_ns"],
+            "feature_sha256": digest(x),
+            "native_samples": int(self.batch.force_mask.sum()),
+            "target_N": float(target),
+            "delta_close_deg": value,
+            "candidate_deg": candidate,
+            "rate_deg_s": value / row["dt_control_s"],
+            "inference_ms": (time.perf_counter_ns() - start) / 1e6,
+        }
+
+
+class ClassicalFeedback(SingleTarget):
+    """Explicit independent I-P comparison. Never called when a frozen learner controls the gripper."""
+
+    learned = False
+
+    def __init__(self, controller_config, adaptive=None):
+        """Pin the fixed gains and optional estimator used by the run."""
+        super().__init__()
+        self.adaptive = adaptive
+        self.config = controller_config
+        self.source = "fixed_ip" if adaptive is None else "adaptive_ip"
+        self.identity = {
+            "method": self.source,
+            "sha256": hashlib.sha256(
+                repr((controller_config, None if adaptive is None else adaptive.config)).encode()
+            ).hexdigest(),
+        }
+
+    def preflight(self, owner):
+        """Refuse a changed control law."""
+        super().preflight(owner)
+        if owner.controller.config != self.config:
+            raise ValueError("Classical I-P does not match frozen settings")
+
+    def propose(self, row, proposal):
+        """Use the actual I-P proposal; log every effective estimate, multiplier and fallback."""
+        from types import SimpleNamespace
+
+        if proposal.feedback_stage != FeedbackStage.FORCE_FEEDBACK:
+            return proposal
+        row.update(
+            gripper_action_source=self.source,
+            candidate_source=self.source,
+            controller_algorithm=self.source,
+            teacher_active=False,
+        )
+        if self.adaptive is None:
+            return proposal
+        b = self.batch
+        observation = SimpleNamespace(
+            history=np.column_stack((b.force[0], b.force_mask[0])),
+            timestamps_ns=b.force_time_ns[0],
+            arrival_timestamps_ns=b.force_arrival_ns[0],
+        )
+        updated = self.adaptive.propose(row, proposal, observation)
+        row["adaptive_ip"]["new_estimate"] = self.adaptive.estimated_at == row["decision_anchor_ns"]
+        return updated
+
+    def finish(self, row):
+        """Update the separate adaptive reference ledger on actual success only."""
+        handled = self.decision == row["tick_id"]
+        super().finish(row)
+        if handled and not self.ended and self.adaptive is not None:
+            self.adaptive.commit(successful_write(row), row["q_sent_deg"])

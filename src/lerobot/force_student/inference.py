@@ -157,6 +157,12 @@ def load_inference(path, *, history_contract="legacy", device="cpu"):
     """Select a history contract explicitly; never infer or convert it from weights."""
     if history_contract == "legacy":
         return StudentInference(path, device=device)
+    if history_contract == "b601.fv04.delta/1":
+        from .fv04_online import FrozenFeedback
+
+        if torch.device(device) != torch.device("cpu"):
+            raise ValueError("Frozen FV04 inference requires CPU")
+        return FrozenFeedback(path)
     from .causal import CONTRACT, CausalRegressionInference
 
     if history_contract != CONTRACT:

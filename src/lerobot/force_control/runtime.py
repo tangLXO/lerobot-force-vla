@@ -320,6 +320,7 @@ class ForceRuntime:
         self.student = student
         self.student_mode = student_mode
         self._causal_student = False
+        self._fv04 = None
         if student is not None or observation_context is not None:
             self.set_student(student, observation_context=observation_context)
         self.rl_control = rl_control
@@ -349,7 +350,17 @@ class ForceRuntime:
         """Attach a loaded model before startup; causal history requires an explicit context."""
         if getattr(self, "_started", False):
             raise RuntimeError("Attach student before owner startup")
+        if self._fv04 is not None:
+            raise RuntimeError("Frozen FV04 attempts cannot change controller")
         contract = getattr(student, "contract", None)
+        if contract == "b601.fv04.delta/1":
+            from lerobot.force_student.fv04_online import FrozenFeedback
+
+            if not isinstance(student, FrozenFeedback) or self.student_mode not in ("student", "shadow"):
+                raise ValueError("Frozen FV04 requires an explicit learned or shadow attempt")
+            student.bind_context(observation_context)
+            self.student, self._causal_student, self._fv04 = student, True, student
+            return
         if contract not in (None, "legacy", "causal_contact_observation_v1"):
             raise ValueError(f"Unknown student history contract: {contract}")
         causal = contract == "causal_contact_observation_v1"
@@ -359,6 +370,16 @@ class ForceRuntime:
             positive("contact_force_threshold_N", self.controller.config.contact_force_threshold_N)
             student.bind_context(observation_context)
         self.student, self._causal_student = student, causal
+
+    def set_fv04_comparison(self, comparison, *, context):
+        """Select a named classical arm. It is never a backup for a learner."""
+        from lerobot.force_student.fv04_online import ClassicalFeedback
+
+        if (self._started or self.student is not None or self._fv04 is not None
+                or not isinstance(comparison, ClassicalFeedback)):
+            raise ValueError("Attach a single comparison before startup")
+        comparison.bind_context(context)
+        self._fv04 = comparison
 
     def _check_validation_target(self, *, teacher=None, safety=None, target=None):
         """Keep short validation bound to its reviewed force, gains and protections."""
@@ -400,6 +421,8 @@ class ForceRuntime:
             raise RuntimeError("user_stop_before_connect")
         # Programmatic callers pass the same no-I/O capability gate as the CLI.
         # Never accidentally use legacy B601.connect(calibrate=True).
+        if self._fv04 is not None:
+            self._fv04.preflight(self)
         self.device.preflight_control()
         self.owner = threading.get_ident()
         self.device.bind_io_owner()
@@ -610,6 +633,8 @@ class ForceRuntime:
             return False
         self.command_version = command.version
         self.event = command.kind
+        if self._fv04 is not None:
+            self._fv04.guard_command(command, self, now)
         if self.contact_probe is not None and self.contact_probe.command(self, command, now, measured, force):
             return True
         if command.kind == "reset":
@@ -1353,6 +1378,8 @@ class ForceRuntime:
         ):
             raise RuntimeError("joint_feedback_expired_before_send")
         send_deadline_ns = self._submission_deadline(tick_deadline, inputs, snapshot, intent, probe_deadline)
+        if self._fv04 is not None:
+            send_deadline_ns = min(send_deadline_ns, self._fv04.deadline_ns)
         row["effective_send_deadline_ns"] = send_deadline_ns
         self._active_decision_deadline_ns = send_deadline_ns
         call_ns = self.clock()
@@ -1406,7 +1433,7 @@ class ForceRuntime:
             and proposal.next_phase == ControlPhase.FORCE_TRACK
             and proposal.delta_contact_deg == 0
             and self.mode != "TELEOP"
-            and row["gripper_action_source"] not in ("student", "force_rl")
+            and row["gripper_action_source"] not in ("student", "force_rl", "fixed_ip", "adaptive_ip")
         )
         if result.clipped_deg != decision.q_after_safety_deg:
             row["clip_flags"].append("driver_clip")
@@ -1507,6 +1534,10 @@ class ForceRuntime:
         elif proposal.phase != ControlPhase.FORCE_TRACK or self.controller.contact_alignment_pending:
             source = "transition" if proposal.next_phase == ControlPhase.FORCE_TRACK else "teacher"
         row["gripper_action_source"] = source
+        if self._fv04 is not None:
+            self._fv04.check(row, proposal, self)
+            if not self._fv04.learned:
+                return self._fv04.propose(row, proposal)
         if self.rl_control is not None:
             aligned = (
                 source == "teacher"
@@ -1561,7 +1592,13 @@ class ForceRuntime:
             return proposal
         rate = suggestion["rate_deg_s"]
         dt = proposal.inputs.dt_control_s
-        if self.rl_control is not None and self.rl_control.stage == "evaluate_student":
+        if self._fv04 is not None:
+            # The feedback action is already a displacement. Only Safety needs its rate equivalent.
+            delta = suggestion["delta_close_deg"]
+            candidate = proposal.inputs.q_prev_sent_deg + self.controller.close_sign * delta
+            if suggestion["unit"] != "delta_deg_per_decision" or candidate != suggestion["candidate_deg"]:
+                raise ValueError("Feedback action convention changed")
+        elif self.rl_control is not None and self.rl_control.stage == "evaluate_student":
             limit = self.rl_control.settings.proposal_limit_deg_s
             delta = min(limit, max(-limit, rate)) * self.rl_control.learned_period(proposal.inputs)
             rate = delta / dt
@@ -1728,12 +1765,13 @@ class ForceRuntime:
                     fault_disposition=self._fault_disposition,
                 )
             row["rl_cycle_ns"] = self.clock() - start
-        if self._causal_student:
+        if self._causal_student or self._fv04 is not None:
+            active = self._fv04 if self._fv04 is not None else self.student
             try:
-                self.student.finish(row)
+                active.finish(row)
             except Exception as exc:
                 row["student_error"] = f"finish: {type(exc).__name__}: {exc}"
-                if self.student_mode == "student":
+                if self.student_mode == "student" or self._fv04 is not None:
                     self._fault("student_finish_error")
                     row.update(
                         phase=str(ControlPhase.FAULT),
@@ -1746,7 +1784,7 @@ class ForceRuntime:
                 else:
                     self._shadow_error = row["student_error"]
                     row["student_shadow_error"] = self._shadow_error
-                self.student.reset("finish_error")
+                active.reset("finish_error")
         if not self.trace.submit(row):
             self._fault("control_trace_incomplete")
             # Consumers must never bind a frame to an unpersistable successful-looking tick.
@@ -1773,7 +1811,9 @@ class ForceRuntime:
                         "fault_disposition": self._fault_disposition,
                     }
                     break
-        if self._causal_student and row["phase"] == "FAULT":
+        if self._fv04 is not None and row["phase"] == "FAULT":
+            self._fv04.reset("final_fault")
+        elif self._causal_student and row["phase"] == "FAULT":
             self.student.reset("final_fault")
         self.latest_row = row
         self.tick_id += 1
