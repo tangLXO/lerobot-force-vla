@@ -63,9 +63,11 @@ class Start:
     age_ns: int
     phase_ns: int
     write_ns: int
+    original_clock: bool = False
+    approach_age_ns: int | None = None
 
 
-def design(part):
+def design(part, *, original_clock=False):
     params = {
         "calibrate": ([3.0], (817,), (3.0,), (0,)),
         "tune": ([1.5, 3.0, 5.0], (819,), (3.0, 16.0), (-1, 0, 1)),
@@ -90,7 +92,12 @@ def design(part):
             age = (50_000, 480_000, 3_000_000, 14_950_000)[slot]
             phase = int(rng.integers(300_000, 2_480_000))
             write = int(rng.integers(950_000, 4_300_000))
-            items.append(Start(Trial(profile, target, pulse, seed), surface, gap, age, phase, write))
+            if not original_clock:
+                # The modeled target must exist by the start of its first driven substep.
+                write = min(write, d * RAW_NS - phase - 1)
+            items.append(
+                Start(Trial(profile, target, pulse, seed), surface, gap, age, phase, write, original_clock)
+            )
     return tuple(items)
 
 
@@ -104,7 +111,13 @@ class Station(ContactBatch):
     def __init__(self, cases, *, approach=False):
         self.cases = cases
         super().__init__([c.trial for c in cases], CFG, initial_gap_deg=1.0)
+        if len({c.original_clock for c in cases}) != 1:
+            raise ValueError("Cannot mix clock versions within an environment")
+        self.original_clock = cases[0].original_clock
         self.age = np.array([c.age_ns for c in cases], dtype=np.int64)
+        self.before_age = np.array(
+            [c.age_ns if c.approach_age_ns is None else c.approach_age_ns for c in cases], dtype=np.int64
+        )
         self.phase = np.array([c.phase_ns for c in cases], dtype=np.int64)
         self.write = np.array([c.write_ns for c in cases], dtype=np.int64)
         self.surface = np.array([c.surface for c in cases])
@@ -115,15 +128,43 @@ class Station(ContactBatch):
         self._q_hist[:, : WARM + 1] = self._ref_hist[:, : WARM + 1] = self.q[:, None]
         self.begin = np.full(len(cases), WARM_TICKS, dtype=int)
         self.onset = np.zeros(len(cases), dtype=int)
+        if not self.original_clock and (
+            np.any(self.delay < 1)
+            or np.any(self.delay * RAW_NS < self.phase + self.write)
+            or np.any(self.phase < 200_000)
+            or np.any(self.phase >= RAW_NS)
+            or np.any(np.maximum(self.age, self.before_age) >= CONTROL_NS)
+            or np.any(np.minimum(self.age, self.before_age) < 0)
+        ):
+            raise ValueError("Clock, servo delay or previous readback age is inconsistent")
         self.initialized = approach
         if not approach:
             self.approach()
 
+    def measured(self, relative_ns):
+        """Sample the servo at receipt time from its last state and known delayed target.
+
+        The reference takes effect at the first simulation boundary following its modeled delay,
+        never before the submitted write. The current candidate is unavailable.
+        """
+        ix, remainder = np.divmod(relative_ns, RAW_NS)
+        if ix.max() > self._raw or ix.min() < 0:
+            raise ValueError("Measurement outside the integrated past")
+        q = self._q_hist[self.row[:, None], ix]
+        if self.original_clock:
+            return closed_position(q)
+        delayed_index = ix + 1 - self.delay[:, None]
+        if delayed_index.max() > self._raw or delayed_index.min() < 0:
+            raise ValueError("Position receipt needs an unobserved target")
+        driven = self._ref_hist[self.row[:, None], delayed_index]
+        fraction = remainder / RAW_NS
+        alpha = -np.expm1(fraction * np.log1p(-self.servo_alpha[:, None]))
+        step = fraction * self.max_step[:, None]
+        return closed_position(q + np.clip(alpha * (driven - q), -step, step))
+
     def snapshot_angle(self, raw):
-        # A receipt is taken from the latest simulated physical state already available at that time.
-        shift = np.floor_divide(self.phase - self.age, RAW_NS)
-        ix = raw + shift
-        return closed_position(self._q_hist[self.row, ix])
+        # Only the pre-contact profile is in effect until the reset has been committed.
+        return self.measured((raw * RAW_NS + self.phase - self.before_age)[:, None])[:, 0]
 
     def approach(self):
         """Keep prefix rows acquired by 100 deg/s closure, followed by a pure measured reset.
@@ -190,9 +231,11 @@ class Station(ContactBatch):
         tick = self._tick
         anchor = self.clock_offset_ns + tick * CONTROL_NS + self.phase
         offset = np.arange(9, -1, -1) * CONTROL_NS
-        pstamp = anchor[:, None] - offset - self.age[:, None]
-        pix = np.floor_divide(pstamp - self.clock_offset_ns, RAW_NS)
-        q = closed_position(self._q_hist[self.row[:, None], pix])
+        observed_at = anchor[:, None] - offset
+        before = tick - np.arange(9, -1, -1) < WARM_TICKS
+        ages = np.where(before, self.before_age[:, None], self.age[:, None])
+        pstamp = observed_at - ages
+        q = self.measured(pstamp - self.clock_offset_ns)
         cstamp = anchor[:, None] - offset - CONTROL_NS + self.write[:, None]
         start = self.clock_offset_ns + self.begin * CONTROL_NS + self.phase
         cmask = cstamp >= start[:, None]
@@ -202,7 +245,8 @@ class Station(ContactBatch):
             previous_anchor_ns=anchor - CONTROL_NS,
             position=q,
             position_time_ns=pstamp,
-            position_mask=pstamp >= start[:, None],
+            # History.observe retains the readback carried by the first decision.
+            position_mask=(pstamp if self.original_clock else observed_at) >= start[:, None],
             measured_close_deg=q[:, -1],
             command_time_ns=cstamp,
             command_mask=cmask,
@@ -286,7 +330,12 @@ def run(cases, predict, *, collect=False, trace=False, calibrate=False):
     error = mean - target[:, None]
     peaks = raw.max(2) >= LIMIT
     arrival = (native_idx - WARM) * RAW_NS + 200_000
-    legal = (np.cumsum(peaks, axis=1) - peaks == 0) & (arrival <= cutoff[:, None])
+    recorded = (np.cumsum(peaks, axis=1) - peaks == 0) & (arrival <= cutoff[:, None])
+    aligned = arrival >= (env.phase + env.write - CONTROL_NS)[:, None]
+    low = ((mean < 0.1) | ((raw.min(2) <= 0) & aligned)) & recorded
+    weak = low.any(1)
+    # The Teacher can still act after a low pair. End independent scoring exactly at its arrival.
+    legal = recorded if env.original_clock else recorded & (np.cumsum(low, axis=1) - low == 0)
     # 1,200 arrivals provide 1,199 time intervals. The final unbracketed tail receives no credit.
     known = legal[:, :-1] & legal[:, 1:]
     within = (abs(error) <= BAND) & legal
@@ -295,15 +344,14 @@ def run(cases, predict, *, collect=False, trace=False, calibrate=False):
     pulse_s = CFG.pulse_start_s - env.onset * 0.0025 - 0.0002
     dwell = first_dwell(within & (elapsed < pulse_s[:, None]))
     settled = dwell >= 0
+    any_dwell = first_dwell(within)
     last = np.all(within[:, -161:], axis=1)
     coverage = known.sum(1) / 1200.0
-    high = (peaks & legal).any(1) | (cutoff < end)
-    aligned = arrival >= (env.phase + env.write - CONTROL_NS)[:, None]
-    weak = (((mean < 0.1) | ((raw.min(2) <= 0) & aligned)) & legal).any(1)
+    high = (peaks & recorded).any(1) | (cutoff < end)
     passed = (~high) & (~weak) & settled & (band >= 0.8) & (coverage >= 0.95)
     ae = abs(error[:, :-1])
     cost = np.where(known, ae, LIMIT)
-    observed = (known * ae).sum(1) / np.maximum(1, known.sum(1))
+    observed = np.divide((known * ae).sum(1), known.sum(1), where=known.any(1), out=np.full(n, np.nan))
     delta = np.stack(executed)
     proposed = np.stack(proposals)
     active = np.stack(elig)
@@ -329,6 +377,8 @@ def run(cases, predict, *, collect=False, trace=False, calibrate=False):
             "complete": (~high) & (~weak),
             "built": settled,
             "passed": passed,
+            "field_band_pass": (~high) & (~weak) & (any_dwell >= 0) & (band >= 0.8) & (coverage >= 0.95),
+            "any_settled": any_dwell >= 0,
             "built_s": np.where(settled, (dwell + 1) * 0.0025 - 0.0002, np.nan),
             "first_entry_s": np.where(within.any(1), (within.argmax(1) + 1) * 0.0025 - 0.0002, np.nan),
             "end_stable": last,
@@ -338,10 +388,15 @@ def run(cases, predict, *, collect=False, trace=False, calibrate=False):
             "observed_N": observed,
             "initial_N": cost[:, :240].mean(1),
             "hold_N": cost[:, 400:].mean(1),
-            "final_bias_N": np.where(high, np.nan, error[:, -400:].mean(1)),
-            "peak_N": np.where(legal, raw.max(2), 0).max(1),
-            "above_six": (legal & (raw.max(2) >= 6)).any(1),
-            "peak_over_N": np.maximum(0, np.where(legal, error, -np.inf).max(1)),
+            "final_bias_N": np.where(~legal[:, -1], np.nan, error[:, -400:].mean(1)),
+            "peak_N": np.where(recorded, raw.max(2), 0).max(1),
+            "above_six": (recorded & (raw.max(2) >= 6)).any(1),
+            "peak_over_N": np.maximum(0, np.where(recorded, error, -np.inf).max(1)),
+            "first_low_s": np.where(weak, (low.argmax(1) + 1) * 0.0025, np.nan),
+            "clock": "v1" if env.original_clock else "v2",
+            "initial_age_ms": env.before_age * 1e-6,
+            "observed_band": ((abs(error[:, :-1]) <= BAND) & recorded[:, :-1] & recorded[:, 1:]).sum(1)
+            / 1200.0,
             "peak_delta_deg": abs(delta).max(0),
             "travel_deg": abs(delta).sum(0),
             "clips": (active & (abs(delta - proposed) > 1e-8)).sum(0),
@@ -355,6 +410,7 @@ def run(cases, predict, *, collect=False, trace=False, calibrate=False):
     arrays = {
         "raw": raw,
         "valid": legal,
+        "recorded": recorded,
         "delta": delta,
         "proposed": proposed,
         "active": active,
@@ -390,7 +446,7 @@ def select(root):
     directory.mkdir(exist_ok=False)
     started = time.perf_counter()
     cases = design("tune")
-    result = {"code": revision(), "n": len(cases)}
+    result = {"code": revision(), "n": len(cases), "clock": "receipt_v2"}
     ref = None
     for method in ("fixed", "adaptive"):
         grid = []
@@ -416,7 +472,9 @@ def select(root):
             if not len(arrays["slopes"]):
                 raise ValueError("No calibration evidence")
             ref = float(np.median(arrays["slopes"]))
-            result.update(reference=ref, slopes=len(arrays["slopes"]))
+            result.update(
+                reference=ref, slopes=len(arrays["slopes"]), calibration_samples=arrays["slopes"].tolist()
+            )
         save_json(directory / (method + ".json"), result[method])
         print(method, best, ref, flush=True)
     result.update(seconds=time.perf_counter() - started)
