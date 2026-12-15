@@ -1,0 +1,433 @@
+{
+  "code": "2eb4cfd9c01120dc61df2a0a67d2dcc88a1f62dd",
+  "base": "b8c0b1563de745afd8895e9b2ad041b46a3e07a5",
+  "seconds": 14.410527600033674,
+  "weights": "5ca127d9c3af4f43873986386a5dcdbed45e5e191b8f45ccc57bd8b3d050b955",
+  "receipts": [
+    {
+      "arm": "T",
+      "fit": 0,
+      "passed": 48,
+      "stable": 96,
+      "rows_sha": "32a457acacb95962e273d60a79a6c1a62d2ed7eb0f71445ab43cc3c6f7702d89",
+      "arrays_sha": "003dbef6c2477b00d0f97fe77304c51047cec84361cf3fd87d8a5bc775604cf8",
+      "archive": {
+        "name": "original_B_original_B_0",
+        "group": "original_B",
+        "method": "original_B",
+        "seed": 0,
+        "expiry": 0,
+        "weight": "b481369d09f1c220f6f5b1720ef0169c7a88cf27b4536bd02e990b6aa8611fc6",
+        "scores": "459dab59278b5b5905c2f6f400ffeac881d1c1e0de0b649439989e4b86664a58",
+        "arrays": "083a47ac1a4a2274189081b16c9b61e25981764081e5fc55e85f9fe15652c5c7"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "F",
+      "fit": 0,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "92430011e9888c7ea2fa258d23b2717009d9d7f7ba08d263f7a7a2ce5d280cb8",
+      "arrays_sha": "74187675ecffc7d106605af002d1d74481951e2fbf44bc2c9652bdda02b08d3e",
+      "archive": {
+        "group": "fixed",
+        "method": "joint",
+        "seed": 0,
+        "scenario": "loading",
+        "n": 432,
+        "source": "[0.5, 18.0]",
+        "csv": "768454db9c101316baade0f5d470a2a37de65bb61fc459f90293d7014c9b6a65",
+        "npz": "12d1061321a45ea7ae27f2bceb047e7b598b2b9b1a02bac710d354dac631d520",
+        "name": "loading_fixed_joint_0"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "A",
+      "fit": 0,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "22f82216051cb79c27de7af8f7d13102bfc0dede46a58c49a65921bd008edefc",
+      "arrays_sha": "1949f260a22dc903889ff32ba8ca0fb691892a05cc7e86130ea3c64c93c80dcb",
+      "archive": {
+        "group": "adaptive",
+        "method": "joint",
+        "seed": 0,
+        "scenario": "loading",
+        "n": 432,
+        "source": "[0.5, 12.0]",
+        "csv": "c631ae0912ae8687df75dabfec39b5e3be9aa073dfebe6ce7a37af1eff7f86d7",
+        "npz": "75bdecdbdde1ee6cad4b67a0f759d0d4976870c727f36d4759ce23be7a5df194",
+        "name": "loading_adaptive_joint_0"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimS",
+      "fit": 42,
+      "passed": 24,
+      "stable": 96,
+      "rows_sha": "f2a832192c0a7c2b64aa78c9cf1a6039390e3788b7ed836825e19b550c2a6a25",
+      "arrays_sha": "c44c7455e89f59b61a5fe90234b105cf64681639413d2a6dff4d514a0ff48829",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 42,
+        "scenario": "loading",
+        "n": 432,
+        "source": "15e52611dd6aa8d5e80dcb0d3e45fd4ce39da1df28a7aaca6271c4fd49e7eee8",
+        "csv": "5ad22fb8fc2a75c78fb6d23ad6825dfbe4d5bbe8da6dc98f1c92092369014a19",
+        "npz": "3772e4b02c5227dce62a3a897a7820de52365f901c85d0d49803a577397c2571",
+        "name": "loading_aligned_open_b_MLP-Summary_42"
+      },
+      "replicated_max_abs": {
+        "raw": 0.0,
+        "delta": 0.0,
+        "reference": 0.0,
+        "q": 0.0,
+        "valid": 0.0,
+        "proposed": 0.0,
+        "active": 0.0
+      }
+    },
+    {
+      "arm": "SimS",
+      "fit": 43,
+      "passed": 24,
+      "stable": 96,
+      "rows_sha": "6e44a235f4b9c6eb3e85bfbdec1289a22224eaa48c6a2f46166eccfcd80b0343",
+      "arrays_sha": "269c547aadb13768bd5827d544cfe3de29e7e48665a93db471821cf412509f90",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 43,
+        "scenario": "loading",
+        "n": 432,
+        "source": "263b9cfd3e358fe3a82b978286d08926c02e65850c4c30110e86ad863dba64c6",
+        "csv": "cd0b0dd543e198f67c83419370cf0a47a686494428eafd25b14dd95e99cce2fd",
+        "npz": "4317941baf56348bddd388fc63a60dd19a85dde2416c34ce9cd5490b7a65ca16",
+        "name": "loading_aligned_open_b_MLP-Summary_43"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimS",
+      "fit": 44,
+      "passed": 24,
+      "stable": 96,
+      "rows_sha": "01b01ec19be9a29fbe6cd79db40f3cd213e50d96f167ad0cb2946bc9f7a4c0df",
+      "arrays_sha": "52bdd7af50ff117fa66c29de29dd2f937a76b6c18a213fd7c7b62eb51efe73d5",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 44,
+        "scenario": "loading",
+        "n": 432,
+        "source": "2774106684e6bae5690cb7aaebfa5591875255a7ebb5ade597b001f905b3ac5e",
+        "csv": "f88f3cd7eb0957135bc8f335992fb61f875f1d5d219fe53f13cd1903be94fe45",
+        "npz": "e85a056040322ac81d13955248a9bdb16f90ab0ab4721193702e239125d8680a",
+        "name": "loading_aligned_open_b_MLP-Summary_44"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimS",
+      "fit": 45,
+      "passed": 24,
+      "stable": 96,
+      "rows_sha": "ab99b15c2c5dbd5d3c534eb7fe5e201352ca84b97399c41e7ba737bb5563a9f6",
+      "arrays_sha": "bc956515d82832cb0e85e1e4e9b1067b181e921b48f2fd39a0b3fb3838ea448e",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 45,
+        "scenario": "loading",
+        "n": 432,
+        "source": "536ea197935e4460c3975c3813618a0856f05cd1f1c8a5d260e99c74a2c76457",
+        "csv": "2a1f2faf4a171d528c4046dfede2b0bcd8db21dcb8dd9e232b9bad8566e97105",
+        "npz": "db9c69b0649d9ee3e94e3329e4d59bf247dd824d446c6664628e9a5d115dc36a",
+        "name": "loading_aligned_open_b_MLP-Summary_45"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimS",
+      "fit": 46,
+      "passed": 12,
+      "stable": 96,
+      "rows_sha": "c3f9e5d26323ae7309005fc1afe67efc5f1d7e27676cf8b83d45ca4eb5a95b97",
+      "arrays_sha": "a5e30a644554b5ab173f45cbf077acd978839be2590b783d9a4ddfd847385982",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-Summary",
+        "seed": 46,
+        "scenario": "loading",
+        "n": 432,
+        "source": "c77c6015cd266b3a7455c652012b2f9fa665f9550dad535c78721708f8ce3c74",
+        "csv": "f34538882ff8b5135282afcf1009b08725110a8307febfee3cf805f78917ca34",
+        "npz": "89747f674316dae099f84b5528592db5eecead0579c753296e1b14b9976857b0",
+        "name": "loading_aligned_open_b_MLP-Summary_46"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimH",
+      "fit": 42,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "1a20d4685028b325811327acf4a4c5868c88eb61cc5d58e0254ccd6f4e3f88be",
+      "arrays_sha": "ee0934125c9652bf6b833b11f5cf1ece96e7a49b2413e0b0132283a9ab76a384",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 42,
+        "scenario": "loading",
+        "n": 432,
+        "source": "c94d52470c587ada0a1ff71a182daa9ad64dd0f9ae58c4e63c42e8cc54fd0e2f",
+        "csv": "f006afa910d4c7eee01d5f8f362cc0f86f2567f00cd79047639c5411ab2a73bb",
+        "npz": "8d1cf364c84a3ed4043030498671194d4f9ef42db1d26c02cf914fb2ec26fc68",
+        "name": "loading_aligned_open_b_MLP-History_42"
+      },
+      "replicated_max_abs": {
+        "raw": 0.0,
+        "delta": 0.0,
+        "reference": 0.0,
+        "q": 0.0,
+        "valid": 0.0,
+        "proposed": 0.0,
+        "active": 0.0
+      }
+    },
+    {
+      "arm": "SimH",
+      "fit": 43,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "58eeaa9287b8ba7c5decfd025c64a35ba55ee9e491c5600659f2ce273109a795",
+      "arrays_sha": "3254ef25643d543e63a38c695122f46d27202731ad375131e18b1a2ec8fe90a7",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 43,
+        "scenario": "loading",
+        "n": 432,
+        "source": "e122f5d0b5a9604b70386aeffa55219e3aa770f2a140a48bd854ea2fec76e160",
+        "csv": "1761ec590bcd1c2342327dbfb268c9997e61ab61fad267c1807840cc1eb9b554",
+        "npz": "796bfb1befe39121e42bf5bf9f23b783d20ba6f16d0c96d29fe15c9ca3c88239",
+        "name": "loading_aligned_open_b_MLP-History_43"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimH",
+      "fit": 44,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "b4137da825745e150c8b1b2b413f003f4091ae2b7dc7f628ca84e50b8fa779a6",
+      "arrays_sha": "6a4e3f7844cf556152026bece10ee80d22b56906a964169fca1853f7dfdfaddb",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 44,
+        "scenario": "loading",
+        "n": 432,
+        "source": "ac556b4a45e14b4106fa5ad1f0a64d3d1b6b08288d0e1d68d6dfca25449ab14b",
+        "csv": "c749f1d0b8acae21061463e29cff526c0b471c22fb8e14e015264659cf5fd93d",
+        "npz": "3a62eeb291d887110f07dc2dd9df045fb85ed5e9a3c48a0a493545821bf0e759",
+        "name": "loading_aligned_open_b_MLP-History_44"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimH",
+      "fit": 45,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "4c210137cc2ecf5c18fda57baf1d0ca8ad65b130cb74eaa198222f57217c5a3f",
+      "arrays_sha": "11856a2e3614bdc7d1287e079a1cdac20f0ee93b9f68d5321a9941778a2e7241",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 45,
+        "scenario": "loading",
+        "n": 432,
+        "source": "fa2b83e7c1dca99e5b159183c32e4e58d59d57200e0ee971085f3024bf07bd90",
+        "csv": "64c7928d0188fad2623fda53fc88a023bd518eb8bd1f06f835f649ea5a61d97e",
+        "npz": "48e8995090026b62837fcf83c090aad2437bc97cce6b8c8fa54370b546b85f72",
+        "name": "loading_aligned_open_b_MLP-History_45"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "SimH",
+      "fit": 46,
+      "passed": 0,
+      "stable": 96,
+      "rows_sha": "b2827dd89309baae336dd4b568725b96171a64f1267d2580da05d0f4be5f3687",
+      "arrays_sha": "e113d05a7b2ad2c69ee9bb1cf397c8ecb08a22613fb97ad4269a0d01452bd9ad",
+      "archive": {
+        "group": "aligned/open_b",
+        "method": "MLP-History",
+        "seed": 46,
+        "scenario": "loading",
+        "n": 432,
+        "source": "fbd292405daf9c5dc5d11ab846257ab4f32984c06af782666a76aba9181c54aa",
+        "csv": "e0a1569f8ddc4b99539f244158aea6bc6119676e60eab0c7d419d85dcde66776",
+        "npz": "8b904dea9c61ae2f72eda0965e35f8e9674c3d886beebe2d592ccf346c2f81c7",
+        "name": "loading_aligned_open_b_MLP-History_46"
+      },
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DS",
+      "fit": 42,
+      "passed": 38,
+      "stable": 96,
+      "rows_sha": "45e3e2087b475020ed11a3726f160d364d0ef01f31f14567092aa37494b39eae",
+      "arrays_sha": "94bcd9fdb36278e65e9b342dce6262b214240c58463a7c379eaa10c5785ed645",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DS",
+      "fit": 43,
+      "passed": 36,
+      "stable": 96,
+      "rows_sha": "99bf0c8ae80e982aabb4c5a3e73acb0e5eb4d3609e07ab02079dee0a6d75b312",
+      "arrays_sha": "a1162f4df295de3603a8bfb6ef95a18fc2439feaaaa705c9d6fd3284b0207b3a",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DS",
+      "fit": 44,
+      "passed": 40,
+      "stable": 96,
+      "rows_sha": "dc674430f5a987111a64984025f78056bb0c1f4b6207ff3fc73da32da40dba17",
+      "arrays_sha": "c0f421e412c1969a9946dc1596fa3fa4c6d430d2c38e0a12e514c29d7e140f7b",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DS",
+      "fit": 45,
+      "passed": 36,
+      "stable": 96,
+      "rows_sha": "4052850990e3769b85740c5fd87b138da14800f7f52a77072f2a93db92ab90fc",
+      "arrays_sha": "f7423cdfccb6605487672bf4d5658bf19a4fdc2260ab3e68caf4d478519ebcdb",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DS",
+      "fit": 46,
+      "passed": 35,
+      "stable": 96,
+      "rows_sha": "3ef15fb54cf1fccde88784ff51b6ff9c95a48e09a80f0ca8fc3b7ee398ea948d",
+      "arrays_sha": "62eadb5de26e4608df1309db3b00b3b5484f1d36d91a2a0d16ab6b75faeb8f7c",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DH",
+      "fit": 42,
+      "passed": 13,
+      "stable": 96,
+      "rows_sha": "42a19ad3623980bc93072c764e922229ab4abcd356a5d185ef23ebeec0d07245",
+      "arrays_sha": "490040f4091c2c0bd8b9f857beb112c1c47d0fd3745252fc28f0a74b6eea8c04",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DH",
+      "fit": 43,
+      "passed": 23,
+      "stable": 96,
+      "rows_sha": "ee238d89a4a92762002b3317f3859597548391fe5fd0b6b696e02ee0e62ecd4d",
+      "arrays_sha": "359df6bc5ca9a1a0a60d8d9ac00f36824208a37d62379063a6a89b725080a87a",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DH",
+      "fit": 44,
+      "passed": 30,
+      "stable": 96,
+      "rows_sha": "77d4eb2de10db43a6bf765addabf858ae638e1e275e2c3f5bce3de00a690bf74",
+      "arrays_sha": "14ace471c89d4f09083e9655d954e1f83fe16c9ad54a18de179be4df57f9e6ae",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DH",
+      "fit": 45,
+      "passed": 34,
+      "stable": 96,
+      "rows_sha": "f56e926313fb7830502032c17e3e0e5c78b82b899f88ef5372e5768ea1447db3",
+      "arrays_sha": "da81554dbd7d5baa06c87a8642a928abf1573af6ed0da1a421fa070d7a59676a",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DH",
+      "fit": 46,
+      "passed": 16,
+      "stable": 96,
+      "rows_sha": "fe42a9cc0875f783479d2d14a73247e23a4ae37328cd2191a1f6ccbbed643b0d",
+      "arrays_sha": "411929ea0ae67ce4b0c867630fc94da4aa309db1afaeb3127ed9853199124c87",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DD",
+      "fit": 42,
+      "passed": 44,
+      "stable": 96,
+      "rows_sha": "344c42f0fac829ad270b4b0b442720831e4bee3f5c33d7989bf31dd258f92e83",
+      "arrays_sha": "0ce2c618e9855876ed31f00690e63e18777cc4190ff70f154df9e859cb030973",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DD",
+      "fit": 43,
+      "passed": 45,
+      "stable": 96,
+      "rows_sha": "e0fe108005eb63f625c39869ac8b75ae1e497625f945470523f750d5ab0c9458",
+      "arrays_sha": "a16374396a835cb4efaf73cc220e22a24e2f0fe3e826b39aeac5ae229c793f54",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DD",
+      "fit": 44,
+      "passed": 43,
+      "stable": 96,
+      "rows_sha": "b5062544b1d62049560ada5047aa026c411067a0c1ff493a6fa70adbb3365443",
+      "arrays_sha": "bdf3d8c35ff5bb92f752142be27ec53254615651735e35bc46332290506df81f",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DD",
+      "fit": 45,
+      "passed": 48,
+      "stable": 96,
+      "rows_sha": "42fb286e59f8113a3765287d52ae43348cb1353dc46499e4fb1bcc193c8eaff7",
+      "arrays_sha": "c7c7a82543fabcc2bdc2ec0a2c00b086c2ffc786a47359a5c18d25a726835e92",
+      "archive": {},
+      "replicated_max_abs": {}
+    },
+    {
+      "arm": "DD",
+      "fit": 46,
+      "passed": 39,
+      "stable": 96,
+      "rows_sha": "5132c9897204aeb8294a6a9afacfb479f6001d449d57a97876645d9abe79c3d8",
+      "arrays_sha": "2e557a51146d096a660b391e2bf8351bbd307746bb97ec97692d158dbb2d85c4",
+      "archive": {},
+      "replicated_max_abs": {}
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "code": "1068c68d405e15ae8ffcf8f9d281cd20764e2705",
+  "previous": "a331c9ebb7257885a3dc52283ab343253ab14af05043c2e82f2e8ad986b7222c",
+  "weights": "5ca127d9c3af4f43873986386a5dcdbed45e5e191b8f45ccc57bd8b3d050b955",
+  "adaptive_reference": 0.5874566063284874,
+  "arms": [
+    [
+      "T",
+      0
+    ],
+    [
+      "F",
+      0
+    ],
+    [
+      "A",
+      0
+    ],
+    [
+      "SimS",
+      42
+    ],
+    [
+      "SimS",
+      43
+    ],
+    [
+      "SimS",
+      44
+    ],
+    [
+      "SimS",
+      45
+    ],
+    [
+      "SimS",
+      46
+    ],
+    [
+      "SimH",
+      42
+    ],
+    [
+      "SimH",
+      43
+    ],
+    [
+      "SimH",
+      44
+    ],
+    [
+      "SimH",
+      45
+    ],
+    [
+      "SimH",
+      46
+    ],
+    [
+      "DS",
+      42
+    ],
+    [
+      "DS",
+      43
+    ],
+    [
+      "DS",
+      44
+    ],
+    [
+      "DS",
+      45
+    ],
+    [
+      "DS",
+      46
+    ],
+    [
+      "DH",
+      42
+    ],
+    [
+      "DH",
+      43
+    ],
+    [
+      "DH",
+      44
+    ],
+    [
+      "DH",
+      45
+    ],
+    [
+      "DH",
+      46
+    ],
+    [
+      "DD",
+      42
+    ],
+    [
+      "DD",
+      43
+    ],
+    [
+      "DD",
+      44
+    ],
+    [
+      "DD",
+      45
+    ],
+    [
+      "DD",
+      46
+    ]
+  ],
+  "layout": "721b206f56ca4e723fdd65cb20bd0f03c6aba7e6da06dbf9eb70b00a44db7189",
+  "legacy": {
+    "ticks": 250,
+    "pulse_start_s": 2.0,
+    "pulse_end_s": 2.8,
+    "surface_displacement_deg": 4.0,
+    "initial_force_n": 0.22,
+    "lower_angle_deg": -310.0,
+    "upper_angle_deg": 20.0,
+    "max_increment_deg": 2.4,
+    "finger_limit_n": 12.0,
+    "band_n": 0.35,
+    "sustain_ticks": 10
+  },
+  "python": "3.12.13",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "torch": "2.11.0+cpu",
+  "jobs": 8,
+  "physical": false
+}

@@ -1,0 +1,569 @@
+{
+  "code": "4b2cac60942a99f089ae7a120a752ea7b7d3ba66",
+  "layout": "a3144e31b547c89999cea01a84fb3c8f2f3c3eeba06266c6875eb729a9a6c010",
+  "jobs": 4,
+  "physical": false,
+  "receipts": [
+    {
+      "file": "T_0_0.parquet",
+      "table": "f48821457c24f8aec5b4190def1fa74d6fa0981b98c1090f5b406a7df663e88e",
+      "n": 1440
+    },
+    {
+      "file": "F_0_0.parquet",
+      "table": "2736d1ce080415effb85b5d52bfd2344df71bca772ef98ac37d0267de8add30b",
+      "n": 1440
+    },
+    {
+      "file": "A_0_0.parquet",
+      "table": "f5c5d0135ba241992895f37b9cc2b7de4f77f479e242de89e469ed379be7a9e7",
+      "n": 1440
+    },
+    {
+      "file": "SimS_42_0.parquet",
+      "table": "a058e2b7bcd559527e2aa582458dc2e6b12d83fb08320c03c679747f7b556058",
+      "n": 1440
+    },
+    {
+      "file": "SimS_43_0.parquet",
+      "table": "e2750053895675922121e6895eb3f38e2cbdeb3d65bb6916c319963dbde9f1a1",
+      "n": 1440
+    },
+    {
+      "file": "SimS_44_0.parquet",
+      "table": "49aaf5905fea19b517167003a8e791290b73e09938e85325bb098cb42f1a7551",
+      "n": 1440
+    },
+    {
+      "file": "SimS_45_0.parquet",
+      "table": "e5faed6fbb08f723ce96cd8ab8435bb1652e65bbd6bb4be44e00d85669389cdd",
+      "n": 1440
+    },
+    {
+      "file": "SimS_46_0.parquet",
+      "table": "4121984159490b550e0eed8241618e0be25fe7fa778ca9599e3feaeef4f8f8d2",
+      "n": 1440
+    },
+    {
+      "file": "SimH_42_0.parquet",
+      "table": "0f05db3975b605e8e5d64733cdc1f108b73553c37b184eedbf84b1d26394a810",
+      "n": 1440
+    },
+    {
+      "file": "SimH_43_0.parquet",
+      "table": "40f865fb581d410f7300ac23e51111638a6cee0613d9329f60182256fcdf1e5a",
+      "n": 1440
+    },
+    {
+      "file": "SimH_44_0.parquet",
+      "table": "34b59f34383cf864360fe2e25a3f919772a43d96e76fb4a001cb2bde2d52f58d",
+      "n": 1440
+    },
+    {
+      "file": "SimH_45_0.parquet",
+      "table": "9aa2e0c65e2db1fe1ee3b41c3a506399013830e62626f0bbd38bc759ac0c9b26",
+      "n": 1440
+    },
+    {
+      "file": "SimH_46_0.parquet",
+      "table": "c589c9854e7a50a89b476053a26b4f1d54cefa110ceae87a85565ef984d6abb7",
+      "n": 1440
+    },
+    {
+      "file": "DS_42_0.parquet",
+      "table": "e928d0ce56a00dd0ddb62a82db6a1d30e76a26e8c68d0c4d94bec60af0a93e9f",
+      "n": 1440
+    },
+    {
+      "file": "DS_43_0.parquet",
+      "table": "e593f7a596c8fcb56cacc591ef096cdd0ec4b23bd4c4133e600bae7a7f6286ed",
+      "n": 1440
+    },
+    {
+      "file": "DS_44_0.parquet",
+      "table": "63b2774b664a118a5d8df8f026fbbb9baaab518d476bd1156c601dbc949eec5c",
+      "n": 1440
+    },
+    {
+      "file": "DS_45_0.parquet",
+      "table": "9aef7c9ae9bffc847542fb70eb604ff7f2022c8379ce0112f9596c97ee58d7fb",
+      "n": 1440
+    },
+    {
+      "file": "DS_46_0.parquet",
+      "table": "82363bb29c6c646ad2368a904383ec0ca2720527a2810c178c2db6835ff7cf35",
+      "n": 1440
+    },
+    {
+      "file": "DH_42_0.parquet",
+      "table": "525a5db9d1111308ee7bbd6c3498ebab10dead52f759cecbc6ac7af7c7cef511",
+      "n": 1440
+    },
+    {
+      "file": "DH_43_0.parquet",
+      "table": "b0cd257548d14a370cffbafcf722edee9a75f190648df418d55fc919fab2b8d9",
+      "n": 1440
+    },
+    {
+      "file": "DH_44_0.parquet",
+      "table": "f7a5bdefeb0be8ecea9cb426e67748dc85fabab19f74e16c1c891a07515b4612",
+      "n": 1440
+    },
+    {
+      "file": "DH_45_0.parquet",
+      "table": "fa3bf6a47b100793b9d409f4a63c3525981e4db4acd7eba5a3d9cc3538917bf3",
+      "n": 1440
+    },
+    {
+      "file": "DH_46_0.parquet",
+      "table": "f4535eacc7b2208505bce3a0dbdcf132868cec584451ea4d1344bca773a2bc3e",
+      "n": 1440
+    },
+    {
+      "file": "DD_42_0.parquet",
+      "table": "26799f94c48d6ee9b6e8c4cf06d5c50c5450ab10ef73e5946b7bcab54138b5a1",
+      "n": 1440
+    },
+    {
+      "file": "DD_43_0.parquet",
+      "table": "5e000a10854353c6b22f4e78de6a069839b3b0ea4f2abdfb48a72064ee3d0be6",
+      "n": 1440
+    },
+    {
+      "file": "DD_44_0.parquet",
+      "table": "9a987836db0d8ba7945ef1323385c4f2db1f3b36d39d155dcee852fe0e9579d2",
+      "n": 1440
+    },
+    {
+      "file": "DD_45_0.parquet",
+      "table": "2e94cccf9fcc0b44eb951fcea6e6ea4ff46873bd5302666a058964deb855c770",
+      "n": 1440
+    },
+    {
+      "file": "DD_46_0.parquet",
+      "table": "ac25727c695e9402b9692bd6ed96c8836a0a33335d1a9fabe668d6672fed9f71",
+      "n": 1440
+    },
+    {
+      "file": "T_0_1.parquet",
+      "table": "312cbddf0defa6a66e203952e38ca152c6f542a7f089abdc4ed10dcddef190b1",
+      "n": 1440
+    },
+    {
+      "file": "F_0_1.parquet",
+      "table": "1c679a1aab76fad66a2c42a6cb56910a611528715ee7040da143b8439981b631",
+      "n": 1440
+    },
+    {
+      "file": "A_0_1.parquet",
+      "table": "9d7f7b13bad646def89e759d307084db8436eb2e625d8784270aef6b0dda8cff",
+      "n": 1440
+    },
+    {
+      "file": "SimS_42_1.parquet",
+      "table": "2d90c53b25d884a5b013cbc57b8ab1a794bed0168b4479132af0fb82724a15c8",
+      "n": 1440
+    },
+    {
+      "file": "SimS_43_1.parquet",
+      "table": "dcd73826ac360947586757b24e4a0fd557f1ca48967f4b7ba207d90baeb4c646",
+      "n": 1440
+    },
+    {
+      "file": "SimS_44_1.parquet",
+      "table": "a6b75080389e736d83bff45386716f6bc00993119c3b89845f7a6ce807ce19f4",
+      "n": 1440
+    },
+    {
+      "file": "SimS_45_1.parquet",
+      "table": "ee06e5aeaea2c4be2bc117851c699200fc30afb654250c1b5916bc8b13d3aa02",
+      "n": 1440
+    },
+    {
+      "file": "SimS_46_1.parquet",
+      "table": "08c68e57f3b5efacdb2987d40814dbbe7b3e1dbe22c679b732d227e5e7238c7e",
+      "n": 1440
+    },
+    {
+      "file": "SimH_42_1.parquet",
+      "table": "636c9c8b0b8df69e286b1eae2e3a650e785357041fd9b88c57c757aebeb07876",
+      "n": 1440
+    },
+    {
+      "file": "SimH_43_1.parquet",
+      "table": "dc98118f2d83e5b3d14708eac07c2214440676eaa2a1a11b10c04f8a523acc20",
+      "n": 1440
+    },
+    {
+      "file": "SimH_44_1.parquet",
+      "table": "3c984b59ba9387ef2a343cc7046cfe545c47018c5731d76c773bf749b4935f59",
+      "n": 1440
+    },
+    {
+      "file": "SimH_45_1.parquet",
+      "table": "c7e4f1eaca647b6340d9a9108c66da08aede0e186c4b6e42e54ff772bc1bed68",
+      "n": 1440
+    },
+    {
+      "file": "SimH_46_1.parquet",
+      "table": "5f33c1e4efa91c081bb8d324353b86e0089e8c9501f55e45ffd7230b3a5b5b71",
+      "n": 1440
+    },
+    {
+      "file": "DS_42_1.parquet",
+      "table": "c5057a4f85e96a919356784727d6addaccce3d5638490e80e823c764ddc60256",
+      "n": 1440
+    },
+    {
+      "file": "DS_43_1.parquet",
+      "table": "7fba6fac39494ea8dd0c2b16a5022deab8920337281ddbd754a42d545effcd5b",
+      "n": 1440
+    },
+    {
+      "file": "DS_44_1.parquet",
+      "table": "60f6d2c82f40eadc0fffe40fdc5868fc400a35157f915a4b59a6ba5b3b9e8cdc",
+      "n": 1440
+    },
+    {
+      "file": "DS_45_1.parquet",
+      "table": "819a095306b767dc0928a0e4e527ea50695b0deaf44b17a4b6e7f6cbea6ad1a7",
+      "n": 1440
+    },
+    {
+      "file": "DS_46_1.parquet",
+      "table": "179c47cee4eab6f17d97b0c36cdeeeb8717a1dc579e992cc21cfd0c774631940",
+      "n": 1440
+    },
+    {
+      "file": "DH_42_1.parquet",
+      "table": "82572cbd92b37d7ffb765e378f962603cf84fd9d7f09a434bd838f02b5585a43",
+      "n": 1440
+    },
+    {
+      "file": "DH_43_1.parquet",
+      "table": "24757d6f7ce075551058d86892612032c0f1cf03ce06f07e8f0838cbce17ffb2",
+      "n": 1440
+    },
+    {
+      "file": "DH_44_1.parquet",
+      "table": "f0387153200950d28575d2aabf4b4f274794a894e769c1853cb39f2ddd297d58",
+      "n": 1440
+    },
+    {
+      "file": "DH_45_1.parquet",
+      "table": "0d213da0a8874506ac7471e3db4e371686c67405cb9cd82f6ab3491830d9820a",
+      "n": 1440
+    },
+    {
+      "file": "DH_46_1.parquet",
+      "table": "a52c32db0a47f1352e2487c2a313d9e6600e6d40aad4247a4af22fbf740d9cca",
+      "n": 1440
+    },
+    {
+      "file": "DD_42_1.parquet",
+      "table": "ca794807e79c26f6139a8e4b6a0ba7cbda44b9991f87971757c3fc59f9246434",
+      "n": 1440
+    },
+    {
+      "file": "DD_43_1.parquet",
+      "table": "882892d7673146bdcba069f71c14efce44a22290348255568e5370243189c66b",
+      "n": 1440
+    },
+    {
+      "file": "DD_44_1.parquet",
+      "table": "ae36b9c624c1a99b1e235dc368cd9d7608b97dc442304a3ed45323876b4e428c",
+      "n": 1440
+    },
+    {
+      "file": "DD_45_1.parquet",
+      "table": "1b64b835e2a4bfbfe4be106f67c3515acfd78c46743b42b4bf04a9b35c4afb45",
+      "n": 1440
+    },
+    {
+      "file": "DD_46_1.parquet",
+      "table": "5cf418b80ddbe31d3043db584e8f2a2c5ef21f3ef514dc085e6a9b143f88527b",
+      "n": 1440
+    },
+    {
+      "file": "T_0_2.parquet",
+      "table": "091030984c92c7c6e37f0d1bd8e1662d0073484beb336023a6b5f617d5a6750f",
+      "n": 1440
+    },
+    {
+      "file": "F_0_2.parquet",
+      "table": "54ac26c5c00aa37cc77cda2c0b48d653e3c84fe966e99560a19091d1aaea168d",
+      "n": 1440
+    },
+    {
+      "file": "A_0_2.parquet",
+      "table": "a75d2a975aa68618066bca30248f2840334154389d250f3778d6d4b43b86a6f8",
+      "n": 1440
+    },
+    {
+      "file": "SimS_42_2.parquet",
+      "table": "272fd7cf1b2a16f9f3c8f031fa7f2fdd8708c4c6f8fd78fea72b15421667c59a",
+      "n": 1440
+    },
+    {
+      "file": "SimS_43_2.parquet",
+      "table": "d849801035e77ea4ea38ef9e9947ad15b31749fe3ec62969561a74426f5dc05a",
+      "n": 1440
+    },
+    {
+      "file": "SimS_44_2.parquet",
+      "table": "0dd07b1e428ee1ad26e6d163212409f3121ced6c19bd7f1f02bcb7dc887276f8",
+      "n": 1440
+    },
+    {
+      "file": "SimS_45_2.parquet",
+      "table": "dd503b1b5530e8959a308fcab2e1bf96407d8fa1e3c05db0ed095feacd936944",
+      "n": 1440
+    },
+    {
+      "file": "SimS_46_2.parquet",
+      "table": "9725f508de032fe9bf8e92dfa1e518ae89d4afc663dcb56a63f9f8b3caabd9f1",
+      "n": 1440
+    },
+    {
+      "file": "SimH_42_2.parquet",
+      "table": "3bd9e6d9e60a27f8f21affd33eb86b44694fa21bd9eb8d584cf25a28bcb9ee43",
+      "n": 1440
+    },
+    {
+      "file": "SimH_43_2.parquet",
+      "table": "1f3691341efcaab4a6aa52d915f6429719bc2a1f2e11a7699db7f16e154e7377",
+      "n": 1440
+    },
+    {
+      "file": "SimH_44_2.parquet",
+      "table": "f06a0de3b892241a73cd17cd0630f66fbd83cc5f4ef8929a6b7b49c5cbd375e6",
+      "n": 1440
+    },
+    {
+      "file": "SimH_45_2.parquet",
+      "table": "8e4177b968737167241c886d2d359151f9f6a841ceb87d24b395a23cdfb44364",
+      "n": 1440
+    },
+    {
+      "file": "SimH_46_2.parquet",
+      "table": "058e8733fe2304c88758bdeaf9347e38cb1f312a89d1a3b904d85de3cb4a4f5f",
+      "n": 1440
+    },
+    {
+      "file": "DS_42_2.parquet",
+      "table": "0d46faf5da0039c1887682daa60172cb155a42d2f94e3f1078b1632fcc30d808",
+      "n": 1440
+    },
+    {
+      "file": "DS_43_2.parquet",
+      "table": "2fc83c389ba7e27e1e53549bedca32ef822b22e0566f836bb2507ea004195e7a",
+      "n": 1440
+    },
+    {
+      "file": "DS_44_2.parquet",
+      "table": "5c600b61ec5bb11067b327f9cbe1d115db3d60813fc98401d6a55eb448db5503",
+      "n": 1440
+    },
+    {
+      "file": "DS_45_2.parquet",
+      "table": "705b7a596bc1ff7f98521f9725ce07ec4e0ea575ab742bd817befe9c59cc75dc",
+      "n": 1440
+    },
+    {
+      "file": "DS_46_2.parquet",
+      "table": "2b54309a494afb55443fe4e2c12fd18db85956d23defa3163e994bbc0a7b4d64",
+      "n": 1440
+    },
+    {
+      "file": "DH_42_2.parquet",
+      "table": "9ee19b75b040ef4801c38c61f9705da213fc42e7cf56809370752cbfac91f79d",
+      "n": 1440
+    },
+    {
+      "file": "DH_43_2.parquet",
+      "table": "98cac4001b0b357678f82b58209ad2c236d54c778eff4601375ae8d81bc4d26c",
+      "n": 1440
+    },
+    {
+      "file": "DH_44_2.parquet",
+      "table": "53d1b30d2c86a2af56059882b45044505029113bf619ccb92daeaa187b8657de",
+      "n": 1440
+    },
+    {
+      "file": "DH_45_2.parquet",
+      "table": "d499d4cde97b5c89a02e710b3ef0ac2290a9b291c1dbddf4fba5cbf086bc5902",
+      "n": 1440
+    },
+    {
+      "file": "DH_46_2.parquet",
+      "table": "da5803052a2b62684bab8446b0b602d0aaf8a81b99285d2835fa925565ac32fe",
+      "n": 1440
+    },
+    {
+      "file": "DD_42_2.parquet",
+      "table": "7a39ad96f34e29cf0331d9d4fe053da1549e2de9df5d25d5172de25f367ad09a",
+      "n": 1440
+    },
+    {
+      "file": "DD_43_2.parquet",
+      "table": "67fb1fe528e6fe2967d17821eed7cc9b05413a8b2452cf78cb3a0f40cd03d366",
+      "n": 1440
+    },
+    {
+      "file": "DD_44_2.parquet",
+      "table": "79801397f3aca987f5aa34e4acb9cda30b88a63c5277ae5074bb3e0e2ceeba24",
+      "n": 1440
+    },
+    {
+      "file": "DD_45_2.parquet",
+      "table": "521010e5df79418770ab9f675af89b6a862f0311e60553355d1814aa0181d145",
+      "n": 1440
+    },
+    {
+      "file": "DD_46_2.parquet",
+      "table": "8994b44b2eea2bd1c37f3fe31cbbd71a81d1a9efe565d58d6eba9454f162eec0",
+      "n": 1440
+    },
+    {
+      "file": "T_0_3.parquet",
+      "table": "9b60bce29b14591399afd07170b53fe8265aef2cea9260925a9f56fb879254e8",
+      "n": 1440
+    },
+    {
+      "file": "F_0_3.parquet",
+      "table": "3e652d751c20ec87bc276c5a3b6f7ffc068b34ffcc42e63719d90f84eb5a01cb",
+      "n": 1440
+    },
+    {
+      "file": "A_0_3.parquet",
+      "table": "87e925eee3ee94ec9e4c3d012669fdbd5b1532efe69cd2ddc8ef1adb22d7d710",
+      "n": 1440
+    },
+    {
+      "file": "SimS_42_3.parquet",
+      "table": "12c159bf30ae20db6975945dd8b81cb081325b29b16192893771b0800c6671b7",
+      "n": 1440
+    },
+    {
+      "file": "SimS_43_3.parquet",
+      "table": "33a346e4ca14f2fb5943bc09b827bee5e707034511dd6f4be820941ec3db4350",
+      "n": 1440
+    },
+    {
+      "file": "SimS_44_3.parquet",
+      "table": "5e82eae595c37ab6a1853ad6c306969109a2df0180879f34fc29561429af15de",
+      "n": 1440
+    },
+    {
+      "file": "SimS_45_3.parquet",
+      "table": "c5d9937123fd33a41bb2724ff927c3002c71c7c48c0c2e733537166cbe44a310",
+      "n": 1440
+    },
+    {
+      "file": "SimS_46_3.parquet",
+      "table": "4349714d488c3c2eba9377965f2d2cf14d7cfd96024499a93de982a27f3b03b1",
+      "n": 1440
+    },
+    {
+      "file": "SimH_42_3.parquet",
+      "table": "4364ef6dde808b0b1d7e7831b77cab30dc1dbeda1f665431488f088ac426ca1e",
+      "n": 1440
+    },
+    {
+      "file": "SimH_43_3.parquet",
+      "table": "b0abeac06b99d1c54a256796896c406833372146b599adbf9e230476e1aeb452",
+      "n": 1440
+    },
+    {
+      "file": "SimH_44_3.parquet",
+      "table": "06300a65798534a860b55b7403fa63cadea350c5779f91d3ee2f4092f66e4701",
+      "n": 1440
+    },
+    {
+      "file": "SimH_45_3.parquet",
+      "table": "5986b88c1c81596328c8261af6e1f6c67720dbdf4db343cdc4ef92bbab4037a5",
+      "n": 1440
+    },
+    {
+      "file": "SimH_46_3.parquet",
+      "table": "b8213dca9c2d7530803b2a1769d1a0248282c072de279346f3ae63a6256b5c06",
+      "n": 1440
+    },
+    {
+      "file": "DS_42_3.parquet",
+      "table": "2d0b4d6ffc7ad42c02db2f177cf7ee2df78eb0c1e62e3fd482b3c0bf41e76e39",
+      "n": 1440
+    },
+    {
+      "file": "DS_43_3.parquet",
+      "table": "ba01f46c959fafca29b68276d1445aec367c87b8592e0b7ee3ed7929814f5c87",
+      "n": 1440
+    },
+    {
+      "file": "DS_44_3.parquet",
+      "table": "7f9dfa07d870cbf9849576b1f08755217db821ba1f348a05e527efc815af0e67",
+      "n": 1440
+    },
+    {
+      "file": "DS_45_3.parquet",
+      "table": "0c2ec87f90d9df1df122e378d7d4d9977d7acace4fb3454888a2157d45fddf14",
+      "n": 1440
+    },
+    {
+      "file": "DS_46_3.parquet",
+      "table": "1e8c9d37ef7899eb7e9e8f2106be559f40804d54c51970cdf1cc8ff3bdb84ba5",
+      "n": 1440
+    },
+    {
+      "file": "DH_42_3.parquet",
+      "table": "de4505cdec5b86f064c575d67595e1c3e74ad9ff90ad846c40ec7cfa20239736",
+      "n": 1440
+    },
+    {
+      "file": "DH_43_3.parquet",
+      "table": "0e72f31b09cc643775766afd0d9aeabf2d0154ed57497e7dbf96b1354837cea2",
+      "n": 1440
+    },
+    {
+      "file": "DH_44_3.parquet",
+      "table": "e4ac5c16b95e95ef881d49f562f24bddf46e41c9843254cfa16a97f011544bd5",
+      "n": 1440
+    },
+    {
+      "file": "DH_45_3.parquet",
+      "table": "2672798e27eb08f6d8b208e92607dd6e34484aefb5fe8e26c40db1123d01bc5c",
+      "n": 1440
+    },
+    {
+      "file": "DH_46_3.parquet",
+      "table": "9ce1a0525ca6e8850dc54d4dd9fb30a4535d9be2fb81eaee0675575361923a9b",
+      "n": 1440
+    },
+    {
+      "file": "DD_42_3.parquet",
+      "table": "a633305c4945acbd4cff9d345821e05cce94f0ae81fe150854be17122e7e2171",
+      "n": 1440
+    },
+    {
+      "file": "DD_43_3.parquet",
+      "table": "114ca9f1556fef98cd7c897c83adf9d14b0f17507b15c204e015a917d6e3d215",
+      "n": 1440
+    },
+    {
+      "file": "DD_44_3.parquet",
+      "table": "d8bdcfac84b86fc47428a619f10b0d3c32ef1dcd4cf27b42a84fa929f3bc8c44",
+      "n": 1440
+    },
+    {
+      "file": "DD_45_3.parquet",
+      "table": "ee8588d24c9eec70ddda4788854bbaadff42d7133ca13debcc62f103ecb00045",
+      "n": 1440
+    },
+    {
+      "file": "DD_46_3.parquet",
+      "table": "39bd0e153b3a018fc52cd1adcafad9f30dac3ba1987cae2a541a86fb844515ef",
+      "n": 1440
+    }
+  ],
+  "seconds": 247.19389140000567
+}

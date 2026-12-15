@@ -2,6 +2,8 @@
 
 ## 当前进展
 
+**2026-12-16｜[第 04 部分补充闭环对照](research/tasks/FV-04-TRAIN-EVAL/supplement/README.md)已完成，设备继续暂停。** 在新模拟接触上三类工况等权，D 批 Summary 五种子平均通过 73.28%，同源 2/25 为 73.33%。History 在快响应软接触的部分突变中较好，慢响应可反转。建议把 D-Summary 42 作为第 05 离线研究起点，保留 Delta 与原仿真 History 对照。优先检验[曾稳定后首次过力和上升接近目标](research/tasks/FV-04-TRAIN-EVAL/supplement/ACTIONS.md)。[首次加载均衡草案](research/tasks/FV-04-TRAIN-EVAL/supplement/REPOSITION.md)未执行。未接入设备、训练或部署，模型和算法选择仍待讨论。
+
 **2026-12-15｜[FV-04-TRAIN-EVAL](research/tasks/FV-04-TRAIN-EVAL/README.md) 已完成实录与仿真训练、封存评价及静臂开发对照，设备暂停。** 按[最终执行稿](research/tasks/FV-04-TRAIN-EVAL/REQUEST.md)外供单目标力。七轴任务由大脑规划，接触并获授权后小脑独立反馈第七轴，Owner 统一提交。仿真摘要优于仅当前输入，未见有序历史或延迟目标融合的稳定实用增益。根据现场决定，[V 批 48 次](research/tasks/FV-04-TRAIN-EVAL/field/COMPARISON.md)为两瓶固定摆位重复加载，History、Summary、自适应、固定 I-P 各 12 次，通过力窗 12、11、8、7 次。[D 批 2/25](research/tasks/FV-04-TRAIN-EVAL/field/TEACHER_RESULTS.md)有 22 份执行回执，21 次实际反馈、19 次通过。B 瓶首次较高加载只由经典组经历，不能认定学生优于示范。[新实录训练](research/tasks/FV-04-TRAIN-EVAL/teacher/README.md)按全抓拟合 14 次、开发 5 次，上一拍力差有助于模仿。保留 Summary，先核清首次加载和独立重摆的影响。D20 后未回开，D21 仅只读，D22 未启动，现场更正仍在夹持，暂停期间不接入。新实录权重未上机，未验证独立 32＋16、未见物体、完整搬运或系统收益。暂缓同抓换力、辅助预测和 RL。后文旧讨论按当时范围阅读。
 
 **2026-12-07｜正式研究方案讨论中。** 本文件是仓库内唯一现行研究路线、科研决定和当前任务入口。当前议题是第 1 项：在最接近的已有方法和强基线面前，语言指定的数值力还有哪一个值得解决、能够验证的问题？先讨论这项判断，再据此细化后续议题。本次统一讨论顺序，没有下发模型开发、训练、采集或真机任务。
