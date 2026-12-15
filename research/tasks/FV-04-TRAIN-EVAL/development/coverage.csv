@@ -1,0 +1,10 @@
+split,phase,count,runs,nonzero,over_001
+dev,loading,109,2,109,107
+dev,overforce_correction,5,1,5,5
+dev,stable_hold,363,2,363,311
+dev,underforce_recovery,21,1,21,20
+train,loading,683,8,683,677
+train,no_contact,76,6,76,76
+train,overforce_correction,13,3,13,13
+train,stable_hold,1448,8,1437,1056
+train,underforce_recovery,17,4,17,16
