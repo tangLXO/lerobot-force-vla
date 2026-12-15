@@ -14,7 +14,7 @@ from fv04_bottles_audit import window_checks
 from fv04_data import checked_cache, load_cache
 from fv04_observed import read
 from fv04_regrasp import handoff
-from fv04_teacher_station import check_placement
+from fv04_teacher_station import check_placement, interrupted_a
 from fv04_transfer import events
 from fv04_unload import review_opening
 
@@ -175,9 +175,9 @@ def encode(rows, raw, item, uid):
     return np.stack(x), pd.DataFrame(y), dict(bad)
 
 
-def audit_placement(root, group):
+def audit_placement(root, group, series="teacher25r"):
     """Require the declared split and placement, prior successful closure and a separate operator observation."""
-    site = root / "teacher25" / group
+    site = root / series / group
     batch = read(site / "onsite.json")
     lock = read(site / "lock.json")
     rows = demo_group(batch, lock)
@@ -190,9 +190,9 @@ def audit_placement(root, group):
         or batch["code"] != lock["code"]
         or (site / "fault.json").exists()
         or (site / "STOP").exists()
-        or sha256_file(site / "lock.json") != sha256_file(root / "teacher25/frozen/lock.json")
-        or sha256_file(root / "teacher25/frozen/reviewed.json") != batch["rehearsal_check"]
-        or sha256_file(root / "teacher25/frozen/opening.json") != batch["opening_rehearsal"]
+        or sha256_file(site / "lock.json") != sha256_file(root / series / "frozen/lock.json")
+        or sha256_file(root / series / "frozen/reviewed.json") != batch["rehearsal_check"]
+        or sha256_file(root / series / "frozen/opening.json") != batch["opening_rehearsal"]
         or read(site / "running.json")["scope"] != digest(batch)
         or read(site / "completed.json") != check_placement(root, site, batch)
     ):
@@ -285,20 +285,95 @@ def trajectory(root, d, item, batch):
     return label, x, t
 
 
+def rejected_start(root, site, batch):
+    """Preserve the refusal as a consumed attempt with no action and no scored force samples."""
+    d = site / "D14"
+    report = read(d / "physical-01/execution.json")
+    meta = read(d / "physical-01/trace/manifest.json")
+    ctx = meta["metadata"]["fv04_comparison_context"]
+    target = ctx["target"]["target_force_N"]
+    if (
+        report["rows"]
+        or report["outcome"] != "not_started"
+        or report["shutdown"]["owner_start_attempted"]
+        or report["code"] != batch["code"]
+        or report["force_pass"]
+        or target != 2
+        or report["native"] != 1
+    ):
+        raise ValueError("Wrong rejection")
+    return {
+        "station": "D14",
+        "instance": "A",
+        "target_N": target,
+        "run_uid": meta["run_uid"],
+        "grasp_uid": ctx["stamp"]["attempt"]["grasp"],
+        "split": "train",
+        "session": batch["placement_id"],
+        "placement": "train-A",
+        "version": batch["code"],
+        "source": sha256_file(d / "physical-01/execution.json"),
+        "opening": None,
+        "submitted": 0,
+        "passed": False,
+        "labels": 0,
+        "outcome": "not_started",
+        "reason": report["failure"],
+        "directory": site.relative_to(root).as_posix(),
+    }
+
+
+def authorized_series(root):
+    """The resumption changes the launch only. Preserve the interrupted ledger and the original placement."""
+    note, old, first = interrupted_a(root)
+    origin = note.parent
+    if old["code"] != "9e7abd4c72cd5d468b4d41e4434e149523560e72" or len(first) != 6:
+        raise ValueError("Different D14 prefix")
+    for r in old["order"][:6]:
+        yield origin, r, old
+    yield origin, old["order"][6], old
+    for group in DEMO_BLOCKS:
+        series = "teacher25r" if group == "train-A" else "teacher25b"
+        rows, scope = audit_placement(root, group, series)
+        site = root / series / group
+        expected = (
+            "b95261e392967bc14f88109aeccb41b9236a7fa6"
+            if group == "train-A"
+            else "6ed8ad64ec0de4110b541478aab84566d2654c98"
+        )
+        if scope["code"] != expected:
+            raise ValueError("Unregistered launch revision")
+        if group == "train-A" and (
+            scope["placement_id"] != old["placement_id"] or [r["station"] for r in rows] != ["D16"]
+        ):
+            raise ValueError("Changed setup or retried D14")
+        for r in rows:
+            yield site, r, scope
+
+
+def contract_hash(path):
+    info = read(path / "physical-01/execution.json")["controller"]
+    return digest({k: v for k, v in info.items() if k != "revision"})
+
+
 def build(root, out):
     """Combine only verified D placements. Never train on V comparison, test fixtures or calibration runs."""
     samples = []
     labels = []
     provenance = []
-    for group in DEMO_BLOCKS:
-        rows, scope = audit_placement(root, group)
-        for r in rows:
-            entry, x, frame = trajectory(root, root / "teacher25" / group / r["station"], r, scope)
-            provenance.append(entry)
+    for site, r, scope in authorized_series(root):
+        folder = site / r["station"]
+        if r["station"] == "D14":
+            entry = rejected_start(root, site, scope)
+        else:
+            entry, x, frame = trajectory(root, folder, r, scope)
+            entry.update(outcome="complete", directory=site.relative_to(root).as_posix())
             if frame is not None:
                 samples.append(x)
                 labels.append(frame)
-        print(group, len(rows), "inspected", len(labels), "qualified so far", flush=True)
+        entry["motion_contract"] = contract_hash(folder)
+        provenance.append(entry)
+        print(r["station"], entry["outcome"], entry["labels"], "labels", flush=True)
     audit = pd.DataFrame(provenance)
     if (
         audit.run_uid.nunique() != len(audit)
@@ -306,7 +381,9 @@ def build(root, out):
         or set(audit.station) != {x["station"] for x in demo_order()}
         or audit.session.nunique() != len(DEMO_BLOCKS)
         or not audit.groupby("session").split.nunique().eq(1).all()
-        or audit.version.nunique() != 1
+        or audit.version.nunique() != 3
+        or len(audit) != 24
+        or not audit.groupby(["instance", "target_N"]).motion_contract.nunique().eq(1).all()
     ):
         raise ValueError("Repeated identity, changed version or placement leakage")
     out.mkdir(parents=True, exist_ok=False)
