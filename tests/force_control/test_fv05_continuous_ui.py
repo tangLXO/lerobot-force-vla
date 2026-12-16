@@ -25,6 +25,7 @@ class Worker:
 
     def start(self, executable, args):
         assert not self.active and not self.writes
+        assert Path(args[1]).name == "fv05_pilot_entry.py"
         self.active = True
         self.settings = json.loads(args[args.index("--settings") + 1])
         self.pending = b"READY only-a-test locked-configuration\n"

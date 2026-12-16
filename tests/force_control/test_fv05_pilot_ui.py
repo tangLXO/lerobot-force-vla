@@ -2,6 +2,8 @@
 
 import importlib
 import json
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -11,6 +13,38 @@ import pytest
 from tests.force_control.test_fv05_pilot_station import batch as mock_batch
 
 batch = mock_batch
+
+
+def test_acquisition_child_does_not_load_training():
+    entry = Path(__file__).resolve().parents[2] / "examples/force_student/fv05_pilot_entry.py"
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import runpy,sys;runpy.run_path(sys.argv[1],run_name='__mp_main__');"
+            "assert not set(sys.modules).intersection({'torch','fv05_pilot_run','fv05_between','PySide6'})",
+            str(entry),
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "cause,expected",
+    [
+        ("ValueError('Grant shorter than approach and hold')", "采集启动超时"),
+        ("TimeoutError('no sample')", "no sample"),
+    ],
+)
+def test_missing_window_keeps_start_failure(pilot, tmp_path, cause, expected):
+    from fv05_owner import verify
+
+    folder = tmp_path / "F003/physical-01"
+    (folder / "trace").mkdir(parents=True)
+    (folder / "trace/manifest.json").write_text(json.dumps({"metadata": {}}))
+    (folder / "execution.json").write_text(json.dumps({"failure": cause, "rows": 0}))
+    with pytest.raises(ValueError, match="F003.*" + expected):
+        verify(folder, (None,) * 5, physical=True)
 
 
 @pytest.fixture

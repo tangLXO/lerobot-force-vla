@@ -329,7 +329,16 @@ def _probe_coverage(window, events, feedback_ticks, episode):
 def verify(folder, assembled, *, physical):
     """Trace-to-policy binding for one slot. A bad score and an unverifiable attempt are different."""
     cfg, ctrl, expected, window, contract = assembled
-    meta = json.loads((folder / "trace/manifest.json").read_bytes())["metadata"]
+    manifest = json.loads((folder / "trace/manifest.json").read_bytes())
+    meta = manifest["metadata"]
+    if not (meta.get("fv04_supported") or {}).get("contract"):
+        # Startup can end before the Owner has registered a control window.
+        # Keep the initiating error and never treat an absent window as a valid attempt.
+        execution = json.loads((folder / "execution.json").read_bytes())
+        reason = execution.get("failure") or execution.get("trace_error") or manifest.get("failure_reason")
+        if "Grant shorter than approach and hold" in str(reason):
+            reason = "采集启动超时，剩余许可时间不足以覆盖接近和整抓保持，未开始抓取。"
+        raise ValueError(f"{folder.parent.name} 未建立控制窗口。{reason or '缺少控制窗口记录'}")
     rows, raw, guard, v = recording(folder) if physical else read_stream(folder)
     info = v["controller"]
     s = rescore(rows, raw, guard, v)

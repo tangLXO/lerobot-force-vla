@@ -1294,7 +1294,7 @@ class Panel(W.QWidget):
             sys.executable,
             [
                 "-u",
-                str(Path(__file__).with_name("fv05_pilot_run.py")),
+                str(Path(__file__).with_name("fv05_pilot_entry.py")),
                 "--desktop",
                 str(self.desktop),
                 "--site",
