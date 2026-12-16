@@ -719,7 +719,7 @@ class Panel(W.QWidget):
         self.log.setMinimumHeight(115)
         layout.addWidget(self.log, 1)
 
-    def program(self, *, include_bursts=True):
+    def program(self, *, include_bursts=True, loading_source=False):
         """Only the shared scheduler decides signs, slots and versions."""
         value = self.total.text().strip()
         try:
@@ -729,7 +729,7 @@ class Panel(W.QWidget):
         except ValueError as exc:
             raise ValueError("总抓数须为正整数") from exc
         done = (self.selection or {}).get("completed", 0)
-        if done and total < done:
+        if done and not loading_source:
             check_resume_total(total, done, self.selection["through"])
         spec = None
         if self.mode.currentData() == "random":
@@ -799,8 +799,6 @@ class Panel(W.QWidget):
         try:
             plan = self.program()
             done = (self.selection or {}).get("completed", 0)
-            if done:
-                check_resume_total(plan.total, done, self.selection["through"])
         except ValueError as exc:
             self.page_count.clear()
             self.transition.clear()
@@ -1097,7 +1095,7 @@ class Panel(W.QWidget):
             for s in options:
                 if s["mode"] == "resume":
                     label = (
-                        f"第 {s['completed'] + 1} / {s['total']} 抓继续"
+                        f"已完成 {s['completed']} 抓，从第 {s['completed'] + 1} 抓继续"
                         if s["completed"] < s["total"]
                         else (
                             "完成末组更新"
@@ -1195,7 +1193,7 @@ class Panel(W.QWidget):
             self.render()
             self.group.setValue(1 + (self.selection or {}).get("completed", 0) // GROUP)
             self.render()
-            restored = self.program()
+            restored = self.program(loading_source=True)
             if replace(restored, starts_deg=None) != replace(plan, starts_deg=None) or any(
                 restored.start_at(i) != plan.start_at(i) for i in range(done + 1, plan.total + 1)
             ):
@@ -1239,8 +1237,6 @@ class Panel(W.QWidget):
         try:
             self.available = shutil.disk_usage(self.desktop).free
             program = self.program()
-            if self.selection and self.selection["mode"] == "resume":
-                check_resume_total(program.total, self.selection["completed"], self.selection["through"])
         except (ValueError, OSError) as exc:
             self.status.setText(str(exc))
             # Keep the operator on the probe page if just the per-stage parameters failed.
