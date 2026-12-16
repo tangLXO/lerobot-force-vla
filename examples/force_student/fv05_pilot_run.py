@@ -244,7 +244,7 @@ def prepare(desktop, site, settings):
     write_schedule(site, order, program=program)
     exclusive(site / "preview.json", observed_preflight(site / "F001", agent, info))
     check_stop(site)
-    print("历史输入回放通过。正在用模拟设备检查 6 组回开动作…", flush=True)
+    print("历史输入回放通过。正在用模拟设备检查本批回开行程…", flush=True)
     rehearse_returns(desktop, FV04, site)
     check_stop(site)
     return lock
@@ -257,6 +257,9 @@ def authorization(site, lock, decision, challenge):
     bursts = continuous and lock["program"].get("bursts") is not None
     if "first_position" in lock and decision.get("first_position") is not True:
         raise ValueError("首抓自动定位未确认，请关闭旧现场窗口，重新打开并核对起始开位。")
+    travel = lock["return_limits"]["max_travel_deg"]
+    if continuous and decision.get("return_stroke_deg", 26.0) != travel:
+        raise ValueError("回开行程与确认不符，请重新打开现场训练窗口。")
     if (
         decision.get("action") != "start"
         or decision.get("challenge") != challenge
@@ -310,6 +313,7 @@ def authorization(site, lock, decision, challenge):
         "stop_ready": decision["supervised"],
         "attended_fixed_authorized": decision["supervised"],
         "separate_return": decision["return"],
+        **({"return_stroke_deg": travel} if continuous else {}),
         **({"first_position": lock["first_position"]} if "first_position" in lock else {}),
         "training": decision["training"],
         "exploration": decision["training"],

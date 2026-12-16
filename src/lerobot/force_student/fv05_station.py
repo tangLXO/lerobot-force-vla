@@ -10,7 +10,7 @@ from pathlib import Path
 
 from lerobot.force_control.config import SafetyConfig, TeacherConfig, validate_profile
 from lerobot.force_control.opening import FirstPosition
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program, return_stroke
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_pilot import PILOT
 from lerobot.force_rl.fv05_plan import plan
@@ -54,6 +54,7 @@ def batch_return_limits(program):
     limits = RETURN_LIMITS.copy()
     del limits["goal_deg"]
     limits["goals_deg"] = sorted(set(program.starts_deg[1:] or program.starts_deg))
+    limits["max_travel_deg"] = program.max_return_stroke()
     return limits
 
 
@@ -70,7 +71,12 @@ def approved_return(grant, item):
         or item.get("return_deg", RETURN_LIMITS["goal_deg"]) != program.return_at(number)
     ):
         raise ValueError("Opening target differs from the approved schedule")
-    return return_limits(program.return_at(number))
+    goal = program.return_at(number)
+    if "return_stroke_deg" in grant:
+        if grant["return_stroke_deg"] != program.max_return_stroke():
+            raise ValueError("Unapproved return travel")
+        return return_limits(goal, travel=return_stroke(goal))
+    return return_limits(goal)
 
 
 def planned(slot, conditions, *, program: Program | None = None):
@@ -147,11 +153,15 @@ def validate_lock(lock):
         if len(lock["order"]) != program.total:
             raise ValueError("Changed continuous program or trial count")
     slots = program.slots() if program is not None else schedule(lock)
+    expected_limits = batch_return_limits(program)
+    # Older authorized runs keep their original, narrower envelope during replay.
+    if program is not None and lock["return_limits"].get("max_travel_deg") == RETURN_LIMITS["max_travel_deg"]:
+        expected_limits = {**expected_limits, "max_travel_deg": RETURN_LIMITS["max_travel_deg"]}
     if (
         lock["purpose"] != PURPOSE
         or lock["s0"] != DS_ID["sha256"]
         or lock["teacher"] != list(SOURCE_IP)
-        or lock["return_limits"] != batch_return_limits(program)
+        or lock["return_limits"] != expected_limits
         or (
             "first_position" in lock
             and (program is None or lock["first_position"] != return_limits(program.start_at(1)))
@@ -251,6 +261,8 @@ def check_scope(base, grant, lock, number):
         raise ValueError("Wrong continuous study or approved program")
     if grant.get("first_position") != lock.get("first_position"):
         raise ValueError("Missing or altered first positioning permission")
+    if continuous and grant.get("return_stroke_deg", 26.0) != lock["return_limits"]["max_travel_deg"]:
+        raise ValueError("Missing or altered return travel permission")
     if continuous and lock["program"]["random"] is not None and grant.get("range_confirmed") is not True:
         raise ValueError("Missing local confirmation of the calibrated target range and jumps")
     if continuous and lock["program"].get("bursts") is not None and grant.get("bursts_confirmed") is not True:

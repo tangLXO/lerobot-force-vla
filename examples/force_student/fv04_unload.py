@@ -40,9 +40,11 @@ MOCK_STARTS = (
 )
 
 
-def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False):
+def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, travel=None):
     base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
-    limits = return_limits(goal_deg)
+    limits = return_limits(goal_deg, travel=travel)
+    if first and limits["max_travel_deg"] != RETURN_LIMITS["max_travel_deg"]:
+        raise ValueError("First positioning travel cannot be extended")
     kind = FirstPosition if first else OpeningPosition
     move = kind(measured_deg=start, **limits)
     if not base.safety.soft_q_min_deg < move.goal_deg < base.safety.soft_q_max_deg:
@@ -331,9 +333,9 @@ def run_motion(cfg, move, live, dest, *, mock=None):
     return result
 
 
-def test_move(desktop, root, dest, case, *, goal_deg=None):
+def test_move(desktop, root, dest, case, *, goal_deg=None, travel=None):
     dest.mkdir(parents=True, exist_ok=False)
-    cfg, move, info = config(desktop, root, dest, case[0], physical=False, goal_deg=goal_deg)
+    cfg, move, info = config(desktop, root, dest, case[0], physical=False, goal_deg=goal_deg, travel=travel)
     exclusive(dest / "profile.json", info)
     live = StopChannel(dest / "STOP")
     return run_motion(cfg, move, live, dest, mock=case)
@@ -347,13 +349,19 @@ def fixture_cases(lock):
     from lerobot.force_student.fv05_station import validate_lock
 
     validate_lock(lock)
+    from lerobot.force_rl.fv05_continuous import return_stroke
+
     goals = limits["goals_deg"]
     cases = []
     for i, (start, *load) in enumerate(MOCK_STARTS):
         goal = goals[round(i * (len(goals) - 1) / (len(MOCK_STARTS) - 1))]
         # Translate only the simulated contact geometry. The registered motion bounds stay fixed.
         case = (start + (goal - RETURN_LIMITS["goal_deg"]), *load)
-        cases.append((case, return_limits(goal)))
+        cases.append((case, return_limits(goal, travel=min(limits["max_travel_deg"], return_stroke(goal)))))
+    if limits["max_travel_deg"] > RETURN_LIMITS["max_travel_deg"]:
+        goal = min(goals)
+        travel = limits["max_travel_deg"]
+        cases.append(((goal + travel, 6.0, 0.275, 0.04), return_limits(goal, travel=travel)))
     return cases
 
 
@@ -363,7 +371,7 @@ def rehearse_returns(desktop, root, frozen):
     samples = []
     for i, (case, limits) in enumerate(fixture_cases(lock)):
         dest = frozen / "opening" / f"R{i + 1:02d}"
-        r = test_move(desktop, root, dest, case, goal_deg=limits["goal_deg"])
+        r = test_move(desktop, root, dest, case, goal_deg=limits["goal_deg"], travel=limits["max_travel_deg"])
         samples.append(
             {"index": i, "name": dest.name, "passed": r["valid"], "sha256": sha256_file(dest / "return.json")}
         )
@@ -476,7 +484,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
     notify("read", "开位前独立核验，请保持承托并远离夹点")
     stop_pending(site, d, live)
     pre, _ = local_read(probe, desktop, dest / "unload-before.json")
-    state = check_return_read(pre, request["settings_sha256"], goal_deg=goal)
+    state = check_return_read(pre, request["settings_sha256"], goal_deg=goal, travel=limits["max_travel_deg"])
     reference = result["after_deg"]
     if request.get("trigger") == "fv05_step_separate_open":
         from lerobot.force_student.fv05_station import rechecked_start
@@ -484,7 +492,9 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         reference = rechecked_start(site, request, pre)
     if abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]:
         raise ValueError("Gripper position changed since the independent stop readback")
-    cfg, move, info = config(desktop, root, dest, state["deg"], physical=True, goal_deg=goal)
+    cfg, move, info = config(
+        desktop, root, dest, state["deg"], physical=True, goal_deg=goal, travel=limits["max_travel_deg"]
+    )
     exclusive(dest / "profile.json", info)
     exclusive(
         dest / "bound.json",

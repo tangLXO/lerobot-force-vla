@@ -87,6 +87,30 @@ def test_restore_parameters_without_approval_or_execution(default_panel, pilot):
     assert "载入失败" in panel.status.text() and panel.program() == plan
 
 
+def test_fifth_grasp_long_return_requires_fresh_bound_limits(batch, pilot):
+    from fv04_unload import fixture_cases
+
+    p = Program(5, starts_deg=[-255.0])
+    site, lock, grant = continuous(batch, p)
+    lock["return_limits"] = station.batch_return_limits(p)
+    grant["lock"] = write(site / "lock.json", lock)
+    with pytest.raises(ValueError, match="travel permission"):
+        station.check_scope(site, grant, lock, 1)
+    grant["return_stroke_deg"] = 29.0
+    station.check_scope(site, grant, lock, 1)
+    limits = station.approved_return(grant, lock["order"][4])
+    assert limits == {**RETURN_LIMITS, "goal_deg": -255.0, "max_travel_deg": 29.0}
+    assert fixture_cases(lock)[-1][0][0] == -226.0
+    raw = reading(-226.75481214559875)
+    with pytest.raises(ValueError):
+        check_return_read(raw, "fixture", goal_deg=-255)
+    assert check_return_read(raw, "fixture", goal_deg=-255, travel=29)["deg"] == -226.75481214559875
+    for q, cap in ((-225.99, 29), (-226, 30), (-256, 29)):
+        with pytest.raises(ValueError):
+            check_return_read(reading(q), "fixture", goal_deg=-255, travel=cap)
+    assert Program(2, starts_deg=[-255, -252]).max_return_stroke() == 26.0
+
+
 def test_legacy_program_and_default_limits():
     legacy = asdict(Program(3))
     del legacy["starts_deg"]

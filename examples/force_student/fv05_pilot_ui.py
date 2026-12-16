@@ -887,7 +887,7 @@ class Panel(W.QWidget):
             + "。启动后空载自动定位，偏差在 ±1° 内直接开始。正常结束回到下一抓起点，末抓回到自身起点。"
         )
         self.boxes["return"].setText(
-            f"允许首抓空载自动张开或收拢到 {plan.start_at(1):g}°（最多 26°），抓完后按预览向外回开。"
+            f"允许首抓空载定位到 {plan.start_at(1):g}°（最多 26°），抓完向外回开最多 {plan.max_return_stroke():g}°。"
         )
         if any(a != b for a, b in zip(openings[::2], openings[1::2], strict=False)):
             summary.append("存在同对起始开位不同的抓次，不能按相同起始条件比较。")
@@ -1210,6 +1210,7 @@ class Panel(W.QWidget):
             "operator": self.person.text().strip(),
             "history": self.history.text().strip(),
             "first_position": self.boxes["return"].isChecked(),
+            "return_stroke_deg": self.program().max_return_stroke(),
             **{k: w.isChecked() for k, w in self.boxes.items()},
         }
         if self.prepared["program"]["bursts"]:

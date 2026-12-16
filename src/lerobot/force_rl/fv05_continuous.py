@@ -21,6 +21,12 @@ NS = 1_000_000_000
 DEFAULT_START_DEG = -252.0
 
 
+def return_stroke(goal):
+    """Extend only the open end of the old -252 to -226 range, within the two-second budget."""
+    # Reserve 0.5 s for startup and settling plus 1 degree for the readback tolerance.
+    return min(20.0 * (2.0 - 0.5) - 1.0, 26.0 + max(0.0, DEFAULT_START_DEG - goal))
+
+
 def _number(x):
     return type(x) in (int, float) and math.isfinite(x) and x > 0
 
@@ -205,6 +211,11 @@ class Program:
         """The normal outward return sets up the next grasp. The last restores its own start."""
         self._position(number)
         return self.start_at(min(number + 1, self.total))
+
+    def max_return_stroke(self):
+        """Largest return in this batch, excluding a first pose never used as a return."""
+        goals = self.starts_deg or [DEFAULT_START_DEG]
+        return return_stroke(min(goals[1:] or goals))
 
     def probe(self, number):
         """Keep both signs of an event in the same stage."""

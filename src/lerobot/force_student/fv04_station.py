@@ -618,13 +618,20 @@ RETURN_LIMITS = {
 }
 
 
-def return_limits(goal_deg=None):
+def return_limits(goal_deg=None, *, travel=None):
     """Keep the travel, speed, time, tolerance and force bounds for every outward goal."""
     if goal_deg is None:
         return RETURN_LIMITS
     if type(goal_deg) not in (float, int) or not -270.0 < goal_deg < 0.0:
         raise ValueError("Opening target outside the station limits")
-    return {**RETURN_LIMITS, "goal_deg": goal_deg}
+    limits = {**RETURN_LIMITS, "goal_deg": goal_deg}
+    if travel is not None and travel != limits["max_travel_deg"]:
+        from lerobot.force_rl.fv05_continuous import return_stroke
+
+        if travel != return_stroke(goal_deg):
+            raise ValueError("Unregistered return travel")
+        limits["max_travel_deg"] = travel
+    return limits
 
 
 def check_passive_density(raw):
@@ -755,12 +762,12 @@ def check_unloaded_position(raw, settings_sha256, safety):
     return _disabled_read(raw, settings_sha256, ending=True, initial=initial)
 
 
-def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None):
+def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None, travel=None):
     """Check the independently measured position against this grasp's registered target."""
-    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg)
+    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg, travel=travel)
 
 
-def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None):
+def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, travel=None):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -830,7 +837,7 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None):
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
     if raw.get("phase_seconds") == [1.5]:
         check_passive_density(raw)
-    limits = return_limits(goal_deg)
+    limits = return_limits(goal_deg, travel=travel)
     gripper = []
     for q in axes:
         (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
@@ -1237,13 +1244,16 @@ def opening_manifest(parent):
             or previous["batch_sha256"] != digest(batch)
             or batch.get("program") != lock.get("program")
             or batch["study"] != lock["study"]
+            or batch.get("return_stroke_deg", 26.0) != lock["return_limits"]["max_travel_deg"]
             or lock["order"][item["number"] - 1] != item
             or user["rehearsal"] != batch["opening_rehearsal"]
         ):
             raise ValueError("Return receipt detached from the approved schedule")
         expected = approved_return(batch, item)
     state = check_return_read(post, user["settings_sha256"], ending=True, goal_deg=expected["goal_deg"])
-    start = check_return_read(pre, user["settings_sha256"], goal_deg=expected["goal_deg"])
+    start = check_return_read(
+        pre, user["settings_sha256"], goal_deg=expected["goal_deg"], travel=expected["max_travel_deg"]
+    )
     if (
         owner["request"] != outcome["request"]
         or owner["id"] != user["id"]
@@ -1346,7 +1356,9 @@ def claim_opening(config, limits, live):
         expected = approved_return(batch, row)
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
-    state = check_return_read(before, ctrl["settings_sha256"], goal_deg=expected["goal_deg"])
+    state = check_return_read(
+        before, ctrl["settings_sha256"], goal_deg=expected["goal_deg"], travel=expected["max_travel_deg"]
+    )
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open":
         from .fv05_station import rechecked_start
