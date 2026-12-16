@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 import numpy as np
 
 from lerobot.force_student.fv04 import WIDTH
 from lerobot.force_student.fv05_cycle import HOLD_NS
 
+from .fv05_bursts import Burst, Cursor
 from .fv05_continuous import RandomCycle
 from .fv05_reward import RandomUtility, Utility, same_schedule
 
@@ -189,6 +190,7 @@ class Episode:
     band: Band
     clock: Clock
     utility: Utility | None = None
+    bursts: tuple[Burst, ...] = ()
 
     def __post_init__(self):
         """Check one causal series of successful position increments and its integrated reward."""
@@ -216,10 +218,20 @@ class Episode:
             or np.any(self.write >= self.clock.reward_end_ns)
             or not np.allclose(self.before[:-1] + self.sent[:-1], self.before[1:], rtol=0, atol=1e-7)
             or not np.allclose(self.mean + self.perturb, self.proposal, rtol=0, atol=1e-7)
-            or np.any(self.sign * self.perturb < 0)
+            or (not self.bursts and np.any(self.sign * self.perturb < 0))
             or (not self.sign and np.any(self.perturb))
         ):
             raise ValueError("Invalid one-grasp action ledger")
+        if not isinstance(self.bursts, tuple) or (
+            self.bursts
+            and (
+                not self.visible
+                or self.utility is None
+                or self.utility.probe != 0
+                or self.bursts[0].sign != self.sign
+            )
+        ):
+            raise ValueError("Unregistered multi-probe data")
         if self.utility is not None:
             u = self.utility
             v = np.searchsorted(u.edges[1:-1], self.anchor, side="right")
@@ -236,11 +248,24 @@ class Episode:
                 or self.stop != u.edges[-1]
                 or self.write[0] != u.first_write
                 or not np.array_equal(expected, self.x[:, 8])
-                or np.any((self.perturb != 0) & (v != u.probe))
+                or (not self.bursts and np.any((self.perturb != 0) & (v != u.probe)))
                 or not np.array_equal(self.clock.reward_end_ns[self.clock.terminal], u.edges[1:])
                 or not np.allclose(self.clock.reward, u.rewards(self.anchor), atol=1e-12, rtol=0)
             ):
                 raise ValueError("Incorrect event partition or reward")
+            if self.bursts:
+                deadlines = (
+                    u.cycle.deadlines_ns if isinstance(u, RandomUtility) else (5000 * MS, 10000 * MS, HOLD_NS)
+                )
+                cursor = Cursor(self.bursts, deadlines)
+                ids = np.full(n, -1, dtype=np.int64)
+                for j in range(n):
+                    event, _, offset = cursor.step(int(self.anchor[j] - self.start), int(v[j]))
+                    if offset != self.perturb[j]:
+                        raise ValueError("Probe waveform or scheduled time does not match the action ledger")
+                    ids[j] = event
+                ids.flags.writeable = False
+                object.__setattr__(self, "_burst_ids", ids)
         elif not np.isclose(
             self.clock.reward.sum() * 3000, self.band.after_ms(self.anchor[0]), atol=1e-8, rtol=0
         ):
@@ -278,8 +303,18 @@ class Episode:
             self.clock.usable
             & (np.abs(self.perturb) > WIRE)
             & (np.abs(self.sent - self.proposal) <= WIRE)
-            & ((self.sent - self.mean) * self.sign > WIRE)
+            & ((self.sent - self.mean) * (np.sign(self.perturb) if self.bursts else self.sign) > WIRE)
         )
+
+    @property
+    def event_ids(self):
+        """Scheduled pulse index of each proposal, independent of whether Safety changed it."""
+        return self._burst_ids if self.bursts else np.where(self.perturb != 0, 0, -1)
+
+    @property
+    def primary(self):
+        """Only the first intervention has opposite signs by experimental design."""
+        return self.attributed & (self.event_ids == 0) if self.bursts else self.attributed
 
     @property
     def score_ms(self):
@@ -304,7 +339,10 @@ class Episode:
                 return {k: encode(a) for k, a in vars(v).items()}
             return v
 
-        return {k: encode(v) for k, v in vars(self).items()}
+        data = {k: encode(v) for k, v in vars(self).items() if k not in ("_burst_ids", "bursts")}
+        if self.bursts:
+            data["bursts"] = [asdict(b) for b in self.bursts]
+        return data
 
     @classmethod
     def restore(cls, data):
@@ -318,6 +356,7 @@ class Episode:
                 **arrays(data),
                 "band": Band(**arrays(data["band"])),
                 "clock": Clock(**arrays(data["clock"])),
+                "bursts": tuple(Burst(**b) for b in data.get("bursts", ())),
                 "utility": (RandomUtility if "goals" in data["utility"] else Utility)(
                     **arrays(data["utility"])
                 )
@@ -329,6 +368,8 @@ class Episode:
 
 def matched(a: Episode, b: Episode):
     """Return matched milliseconds from the later first successful exploration write."""
+    if a.bursts or b.bursts:
+        raise ValueError("Multi-probe attribution requires the v3 primary-event window")
     if (
         a.uid == b.uid
         or not a.pair

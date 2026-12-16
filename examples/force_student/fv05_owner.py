@@ -39,6 +39,7 @@ from lerobot.force_student.fv05_online import (
     LearningWindow,
     PilotWindow,
     RetestWindow,
+    Sequence,
 )
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -221,6 +222,67 @@ def rehearsal(folder, assembled):
     return session(dry, ctrl, score, win, info, physical=False)
 
 
+def _burst_audit(window, rows, start, episode):
+    """Keep missed and interrupted events distinct from fully submitted, attributable events."""
+    events = window.bursts
+    boundaries = (0, *window.burst_deadlines_ns)
+    report = [
+        {
+            **asdict(event),
+            "event_index": i,
+            "planned_ms": boundaries[event.stage] / MS + event.offset_ms,
+            "actual_ms": None,
+            "actual_offset_ms": None,
+            "write_ms": None,
+            "triggered": False,
+            "decision_ticks": 0,
+            "submitted_ticks": 0,
+            "attributed_ticks": 0 if episode is not None else None,
+        }
+        for i, event in enumerate(events)
+    ]
+    # Complete traces have already passed student_stream's byte and label replay.
+    # A failed capture still deserves a schedule audit, without assigning credit.
+    replay = Sequence(window) if episode is None else None
+    credited = set(episode.anchor[episode.attributed].tolist()) if episode is not None else set()
+    for row in rows:
+        prediction = row.get("student_prediction")
+        if not prediction:
+            continue
+        label = prediction["fv05"]
+        elapsed = label["elapsed_ns"]
+        if (
+            start is None
+            or row["decision_anchor_ns"] != start + elapsed
+            or (replay is not None and replay.step(row, label["mean_deg"]) != label)
+        ):
+            raise ValueError("Probe schedule or contact time did not replay")
+        i = label["event_index"]
+        if i < 0:
+            continue
+        item = report[i]
+        if item["decision_ticks"] != label["step"]:
+            raise ValueError("Missing or repeated probe decision")
+        if not item["triggered"]:
+            item.update(
+                triggered=True,
+                actual_ms=elapsed / MS,
+                actual_offset_ms=(elapsed - boundaries[item["stage"]]) / MS,
+            )
+        item["decision_ticks"] += 1
+        write = successful_write(row)
+        if write is not None:
+            if item["write_ms"] is None:
+                item["write_ms"] = (write - start) / MS
+            item["submitted_ticks"] += 1
+            if row["decision_anchor_ns"] in credited:
+                item["attributed_ticks"] += 1
+    for item in report:
+        item["complete"] = item["submitted_ticks"] == item["ticks"]
+        item["success"] = item["complete"] and item["attributed_ticks"] == item["ticks"]
+    return report
+
+
 def verify(folder, assembled, *, physical):
     """Trace-to-policy binding for one slot. A bad score and an unverifiable attempt are different."""
     cfg, ctrl, expected, window, contract = assembled
@@ -307,10 +369,16 @@ def verify(folder, assembled, *, physical):
     result["raw_sha256"] = v["stream_sha256"]["raw_force.jsonl"]
     if s["intervention"]:
         result["actual_end"] = "intervention"
-    episode = None
+    bursts = window.bursts if isinstance(window, ContinuousWindow) else ()
+
+    def finish(episode=None):
+        if bursts:
+            result["bursts"] = _burst_audit(window, rows, start, episode)
+        return result, episode
+
     if start is None or s["first_submit_ns"] is None:
         result["score_ms"] = 0.0 if s["status"] in ("reset_failed", "no_accepted_action") else None
-        return result, None
+        return finish()
     cut, _ = first_interruption(rows, raw, guard, start, end, s["reset_ns"])
     stop = min(end, cut if cut is not None else max(r[2] for r in raw))
     _, ts, arr, left, right = map(np.asarray, zip(*raw, strict=True))
@@ -318,7 +386,7 @@ def verify(folder, assembled, *, physical):
     utility = None
     if window.cycle:
         if not verified or stop != end:
-            return result, None
+            return finish()
         segments = q["segments"]
         edges = np.array([x["start_ns"] for x in segments] + [end])
         write = next(
@@ -366,7 +434,7 @@ def verify(folder, assembled, *, physical):
         band = band_intervals(ts, arr, force, target, start, stop)
     if s["intervention"]:
         result["actual_end"] = "intervention"
-        return result, None
+        return finish()
     if abs(band.after_ms(start) - result["score_ms"]) > 1e-7:
         raise ValueError("Independent physical reward disagrees")
     active = [
@@ -381,7 +449,7 @@ def verify(folder, assembled, *, physical):
         if law["ip_verified"] != s["accepted"]:
             raise ValueError("Missing Teacher submissions")
         result["formula_error"] = float(law["formula_diff_deg"])
-        return result, None
+        return finish()
     if (
         meta.get("student_checkpoint") != ctrl.identity
         or meta.get("fv04_comparison")
@@ -430,7 +498,10 @@ def verify(folder, assembled, *, physical):
         band,
         clock,
         utility,
+        bursts=bursts,
     )
+    if bursts and not np.array_equal(episode.event_ids, [p["event_index"] for p in labels]):
+        raise ValueError("Recorded event index did not match the submitted trajectory")
     result.update(
         checked=checks,
         wire_error_deg=float(delta.max()),
@@ -460,7 +531,7 @@ def verify(folder, assembled, *, physical):
                     source="action_probe",
                 )
     result["clock_error_ms"] = result["score_ms"] - result["reward_ms"] - result["prefix_ms"]
-    return result, episode
+    return finish(episode)
 
 
 def mock(desktop, root, data, policies, out, number):

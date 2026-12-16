@@ -16,6 +16,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from lerobot.force_rl.fv05_bursts import MAX_DEG, MAX_PEAK, PERIOD_MS, shape
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
@@ -31,6 +32,11 @@ PROBES = {
     "step": "第 2 段换力",
     "return_step": "末段换力",
     "hold": "末段稳态",
+}
+BURST_FIELDS = {
+    "counts": ("每段次数", "2", int),
+    "amplitudes": ("峰值 (°/拍)", "0.04", float),
+    "ticks": ("持续拍数", "5", int),
 }
 FIELDS = {
     "actor_lr": ("策略学习率", "1e-5"),
@@ -128,6 +134,27 @@ def sequence_text(values):
     return " → ".join(str(float(x)).removesuffix(".0") for x in values)
 
 
+def burst_values(key, text, stages):
+    title, _, kind = BURST_FIELDS[key]
+    try:
+        data = [kind(x) for x in text.replace("，", ",").split(",")]
+        if any(not math.isfinite(v) or v <= 0 for v in data):
+            raise ValueError
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(title + ("须为正整数" if kind is int else "须为正数")) from exc
+    if len(data) not in (1, stages):
+        raise ValueError(f"{title}请填一个统一值，或依次填写 {stages} 段的数值")
+    if key == "amplitudes" and max(data) > MAX_PEAK:
+        raise ValueError("单次探针峰值不能超过 0.4° / 拍")
+    return data * stages if len(data) == 1 else data
+
+
+def uniform_peak(counts, ticks):
+    """Round the physical template cost down to a six-decimal common peak."""
+    coefficient = math.fsum(n * math.fsum(shape(t)) for n, t in zip(counts, ticks, strict=True))
+    return min(MAX_PEAK, math.floor(MAX_DEG * 1e6 / coefficient) / 1e6)
+
+
 def parse_settings(values):
     result = {}
     for k, (label, _) in FIELDS.items():
@@ -144,13 +171,15 @@ def parse_settings(values):
         except (ValueError, OverflowError) as exc:
             raise ValueError(f"请检查{label}的数值") from exc
         result[k] = v
-    if values["half_width"] not in (0.1, 0.2, 0.4) or values["scope"] not in ("A", "B", "C"):
+    program = Program(**values["program"])
+    half_width = max(program.bursts["amplitudes"]) if program.bursts else values["half_width"]
+    if (not program.bursts and half_width not in (0.1, 0.2, 0.4)) or values["scope"] not in ("A", "B", "C"):
         raise ValueError("请重新选择幅度和策略更新范围")
     return {
         **result,
-        "half_width": values["half_width"],
+        "half_width": half_width,
         "scope": values["scope"],
-        "program": asdict(Program(**values["program"])),
+        "program": asdict(program),
     }
 
 
@@ -252,6 +281,7 @@ class Panel(W.QWidget):
         self.tabs = W.QTabWidget()
         outer.addWidget(self.tabs, 1)
         self._plan(tab(self.tabs, "抓取计划与预览"))
+        self._probes(tab(self.tabs, "探针设置与预览"))
         self._training(tab(self.tabs, "训练参数"))
         self._confirmation(tab(self.tabs, "现场确认与日志"))
         actions = W.QHBoxLayout()
@@ -278,9 +308,6 @@ class Panel(W.QWidget):
         self.total = numeric("20", "总抓数")
         self.route = choice(ROUTES, "训练方法")
         self.mode = choice({"random": "按范围随机", "fixed": "固定三段"}, "目标设定")
-        self.width = choice(
-            {v: f"峰值 {v:g}° / 拍　5 拍合计 {3 * v:g}°" for v in (0.4, 0.2, 0.1)}, "实物探针"
-        )
         grid.addWidget(W.QLabel("总抓数"), 0, 0)
         grid.addWidget(self.total, 0, 1)
         grid.addWidget(W.QLabel("训练方法"), 0, 2)
@@ -322,19 +349,17 @@ class Panel(W.QWidget):
         self.first = choice(GOALS, "第一对目标力")
         self.second = choice(GOALS, "第二对目标力")
         self.second.setCurrentIndex(1)
-        self.probe1 = choice(PROBES, "第一对探针时机")
-        self.probe2 = choice(PROBES, "第二对探针时机")
         self.fixed_widgets = []
         for col, (title, goal) in enumerate((("第 1 对目标", self.first), ("第 2 对目标", self.second))):
             label = W.QLabel(title)
             self.fixed_widgets.extend((label, goal))
             grid.addWidget(label, 4, col * 2)
             grid.addWidget(goal, 4, col * 2 + 1)
-        for col, (label, widget) in enumerate(
-            (("第 1 对探针", self.probe1), ("第 2 对探针", self.probe2), ("实物探针", self.width))
-        ):
-            grid.addWidget(W.QLabel(label), 5, col * 2)
-            grid.addWidget(widget, 5, col * 2 + 1)
+        self.probe_link = W.QPushButton("设置探针 · 单次 / 每段多次")
+        self.probe_link.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
+        self.probe_info = caption()
+        grid.addWidget(self.probe_link, 5, 0, 1, 2)
+        grid.addWidget(self.probe_info, 5, 2, 1, 4)
         for col in (1, 3, 5):
             grid.setColumnStretch(col, 1)
         self.schedule = caption(accent=True)
@@ -386,7 +411,7 @@ class Panel(W.QWidget):
         self.total.textChanged.connect(self.render)
         for edit in self.random_fields.values():
             edit.textChanged.connect(self.render)
-        for control in (self.mode, self.first, self.second, self.probe1, self.probe2, self.route, self.width):
+        for control in (self.mode, self.first, self.second, self.route):
             control.currentIndexChanged.connect(self.render)
         self.group.valueChanged.connect(self.render)
         self.previous.clicked.connect(self.group.stepDown)
@@ -395,6 +420,137 @@ class Panel(W.QWidget):
     def reroll(self):
         if not self.fixed_seed.isChecked() and self.plan_controls.isEnabled():
             self.random_fields["seed"].setText(str(secrets.randbits(32)))
+
+    def _probes(self, layout):
+        self.probe_controls = W.QGroupBox("探针方案")
+        layout.addWidget(self.probe_controls)
+        box = W.QVBoxLayout(self.probe_controls)
+        header = W.QHBoxLayout()
+        self.probe_mode = choice({"single": "单次条件触发", "bursts": "每段随机多次"}, "探针模式")
+        header.addWidget(self.probe_mode)
+        self.probe_tip = caption()
+        header.addWidget(self.probe_tip, 1)
+        box.addLayout(header)
+        self.single_controls = W.QWidget()
+        grid = W.QGridLayout(self.single_controls)
+        grid.setContentsMargins(0, 0, 0, 0)
+        self.width = choice(
+            {v: f"峰值 {v:g}° / 拍　5 拍合计 {3 * v:g}°" for v in (0.4, 0.2, 0.1)}, "实物探针"
+        )
+        self.probe1 = choice(PROBES, "第一对探针时机")
+        self.probe2 = choice(PROBES, "第二对探针时机")
+        for i, (label, widget) in enumerate(
+            (("第 1 对探针", self.probe1), ("第 2 对探针", self.probe2), ("实物探针", self.width))
+        ):
+            grid.addWidget(W.QLabel(label), 0, 2 * i)
+            grid.addWidget(widget, 0, 2 * i + 1)
+        box.addWidget(self.single_controls)
+
+        self.burst_controls = W.QWidget()
+        grid = W.QGridLayout(self.burst_controls)
+        grid.setContentsMargins(0, 0, 0, 0)
+        self.burst_fields = {}
+        for i, (key, (title, default, _)) in enumerate(BURST_FIELDS.items()):
+            edit = numeric(default, title)
+            self.burst_fields[key] = edit
+            grid.addWidget(W.QLabel(title), 0, 2 * i)
+            grid.addWidget(edit, 0, 2 * i + 1)
+            grid.setColumnStretch(2 * i + 1, 1)
+        seed = numeric(str(secrets.randbits(32)), "探针种子")
+        self.burst_fields["seed"] = seed
+        self.burst_redraw = W.QPushButton("重抽时刻和方向")
+        self.burst_fixed = W.QCheckBox("固定种子")
+        self.burst_fixed.toggled.connect(self.burst_redraw.setDisabled)
+        self.burst_redraw.clicked.connect(self.reroll_bursts)
+        self.burst_fit = W.QPushButton("按 1.2° 计算统一峰值")
+        self.burst_fit.clicked.connect(self.fit_bursts)
+        grid.addWidget(W.QLabel("探针种子"), 1, 0)
+        grid.addWidget(seed, 1, 1)
+        grid.addWidget(self.burst_fixed, 1, 2)
+        grid.addWidget(self.burst_redraw, 1, 3)
+        grid.addWidget(self.burst_fit, 1, 4, 1, 2)
+        box.addWidget(self.burst_controls)
+        self.probe_summary = caption(accent=True)
+        box.addWidget(self.probe_summary)
+        self.single_notes = caption()
+        self.single_notes.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop | QtCore.Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.single_notes, 1)
+        self.burst_preview = W.QGroupBox("逐对预览")
+        layout.addWidget(self.burst_preview, 1)
+        view = W.QVBoxLayout(self.burst_preview)
+        nav = W.QHBoxLayout()
+        self.burst_pair = W.QSpinBox()
+        self.burst_pair.setAccessibleName("预览第几对")
+        self.burst_pair.setRange(1, 1)
+        self.burst_pair.setPrefix("第 ")
+        self.burst_pair.setSuffix(" 对")
+        self.burst_pair.setKeyboardTracking(False)
+        self.burst_pair_info = caption(accent=True)
+        nav.addWidget(self.burst_pair)
+        nav.addWidget(self.burst_pair_info, 1)
+        view.addLayout(nav)
+        view.addWidget(
+            caption(
+                "时刻从各段计划起点计算，超时不补发。同对首个探针方向相反，其余逐次同向。＋ 表示闭合，− 表示打开。"
+            )
+        )
+        self.burst_table = W.QTableWidget(0, 8)
+        t = self.burst_table
+        t.setMinimumHeight(215)
+        t.setEditTriggers(W.QAbstractItemView.EditTrigger.NoEditTriggers)
+        t.setSelectionMode(W.QAbstractItemView.SelectionMode.NoSelection)
+        t.setShowGrid(False)
+        t.setAlternatingRowColors(True)
+        t.verticalHeader().hide()
+        t.horizontalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
+        t.horizontalHeader().setMinimumSectionSize(84)
+        t.setHorizontalScrollMode(W.QAbstractItemView.ScrollMode.ScrollPerPixel)
+        t.setWordWrap(False)
+        view.addWidget(t)
+        self.burst_pair.valueChanged.connect(self.view_pair)
+        for edit in self.burst_fields.values():
+            edit.textChanged.connect(self.render)
+        for control in (self.probe_mode, self.probe1, self.probe2, self.width):
+            control.currentIndexChanged.connect(self.render)
+
+    def view_pair(self, number):
+        page = (number + 1) // 2
+        if self.group.value() != page:
+            self.group.setValue(page)
+        else:
+            self.render()
+
+    def reroll_bursts(self):
+        if not self.burst_fixed.isChecked() and self.probe_controls.isEnabled():
+            self.burst_fields["seed"].setText(str(secrets.randbits(32)))
+
+    def burst_list(self, key, stages):
+        return burst_values(key, self.burst_fields[key].text(), stages)
+
+    def fit_bursts(self):
+        try:
+            stages = (
+                len(self.program(include_bursts=False).random["dwell_s"])
+                if self.mode.currentData() == "random"
+                else 3
+            )
+            value = uniform_peak(self.burst_list("counts", stages), self.burst_list("ticks", stages))
+            if value <= 0:
+                raise ValueError("当前次数和拍数过大，请先核对设置")
+            self.burst_fields["amplitudes"].setText(str(value))
+        except ValueError as exc:
+            self.probe_summary.setText(str(exc))
+        except OverflowError:
+            self.probe_summary.setText("当前次数过大，请先核对每段次数")
+
+    def burst_spec(self, stages):
+        try:
+            seed = int(self.burst_fields["seed"].text())
+            if not 0 <= seed < 2**32:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError("探针种子须为 0 至 4294967295 的整数") from exc
+        return {"seed": seed, **{k: self.burst_list(k, stages) for k in BURST_FIELDS}}
 
     def _training(self, layout):
         self.params = W.QGroupBox("训练参数")
@@ -453,7 +609,7 @@ class Panel(W.QWidget):
         self.log.setMinimumHeight(115)
         layout.addWidget(self.log, 1)
 
-    def program(self):
+    def program(self, *, include_bursts=True):
         """Only the shared scheduler decides signs, slots and versions."""
         value = self.total.text().strip()
         try:
@@ -469,21 +625,42 @@ class Panel(W.QWidget):
             )
         elif total * 18 * 400 * 2 * 4 > self.available:
             raise ValueError("仅双指样本就超出磁盘可用空间，请核对总抓数")
+        multi = self.probe_mode.currentData() == "bursts"
+        bursts = self.burst_spec(len(spec["dwell_s"]) if spec else 3) if multi and include_bursts else None
         try:
             return Program(
                 total=total,
                 route=self.route.currentData(),
                 first=self.first.currentData() if spec is None else "X",
                 second=self.second.currentData() if spec is None else "Y",
-                probe1=self.probe1.currentData(),
-                probe2=self.probe2.currentData(),
+                probe1="build" if multi else self.probe1.currentData(),
+                probe2="build" if multi else self.probe2.currentData(),
                 random=spec,
+                bursts=bursts,
             )
         except ArithmeticError as exc:
             raise ValueError("目标力数值或精度超出计算范围，请重新填写") from exc
 
     def render(self):
         self.table.clearContents()
+        multi = self.probe_mode.currentData() == "bursts"
+        self.single_controls.setVisible(not multi)
+        self.single_notes.setVisible(not multi)
+        self.burst_controls.setVisible(multi)
+        self.burst_preview.setVisible(multi)
+        self.burst_table.setRowCount(0)
+        self.burst_pair_info.clear()
+        self.single_notes.clear()
+        self.probe_tip.setText(
+            "每项可填一个统一值，或用逗号按段填写。正弦平方波形，峰值最多 0.4° / 拍，每抓累计最多 1.2°。"
+            if multi
+            else "每抓最多一次，满足测量条件后触发。若要按段设置次数、峰值和拍数，请选择「每段随机多次」。"
+        )
+        self.boxes["training"].setText(
+            "已逐项核对各段探针的次数、峰值、拍数、时刻和方向，允许按此计划施加多次探针并训练。"
+            if multi
+            else ACK["training"]
+        )
         random_mode = self.mode.currentData() == "random"
         for widget in self.random_widgets:
             widget.setVisible(random_mode)
@@ -499,6 +676,8 @@ class Panel(W.QWidget):
             self.explanation.clear()
             self.schedule.setText(str(exc))
             self.confirmation.setText(str(exc))
+            self.probe_info.setText(str(exc))
+            self.probe_summary.setText(str(exc))
             self.launch.setText("现场启动")
             return
         complete, tail = divmod(plan.total, GROUP)
@@ -511,6 +690,18 @@ class Panel(W.QWidget):
         self.page_count.setText(f"/ 共 {count} 组")
         first = GROUP * (page - 1) + 1
         last = min(page * GROUP, plan.total)
+        if multi:
+            with QtCore.QSignalBlocker(self.burst_pair):
+                self.burst_pair.setMaximum(min((plan.total + 1) // 2, 2**31 - 1))
+                if not first <= 2 * self.burst_pair.value() - 1 <= last:
+                    self.burst_pair.setValue((first + 1) // 2)
+            self.render_pair(plan)
+            probe_label = f"每段随机多次，每抓共 {sum(plan.bursts['counts'])} 次，附加角度绝对值之和 {plan.burst_total_deg():.6g}°。"
+        else:
+            probe_label = f"单次条件触发　{self.width.currentText()}"
+        self.probe_info.setText(probe_label)
+        self.probe_summary.setText(probe_label)
+        self.table.horizontalHeaderItem(4).setText("首个方向" if multi else "探针方向")
         if last % GROUP:
             result = "尾组只保存"
             span = str(first) if first == last else f"{first}–{last}"
@@ -537,7 +728,7 @@ class Panel(W.QWidget):
                 sequence_text(plan.cycle(num).goals)
                 if random_mode
                 else GOALS[row.condition].removesuffix(" N"),
-                PROBES[plan.probe(num)],
+                "分段随机" if multi else PROBES[plan.probe(num)],
                 "+ 闭向" if row.sign == "+" else "− 开向",
                 result if num == last else "保存",
             )
@@ -566,21 +757,26 @@ class Panel(W.QWidget):
             info += f"末尾 {tail} 抓只保存记录。"
         self.schedule.setText(info + "无有效更新或重载失败会停止本批。")
         self.launch.setText(f"现场启动 {plan.total} 抓")
-        summary = [info + f"从 S0 开始，探针峰值 {self.width.currentData():g}° / 拍。"]
+        summary = [info + f"从 S0 开始。{probe_label}"]
         if random_mode:
             spec = plan.random
             summary.append(
                 f"目标 {spec['min_n']}–{spec['max_n']} N，步长 {spec['step_n']} N，最大跳幅 {spec['max_jump_n']} N，排程种子 {spec['seed']}。"
             )
             probes = " / ".join(PROBES[plan.probe(n)] for n in (1, 3) if n <= plan.total)
-            summary.append(f"{durations}　　每组探针　{probes}")
+            summary.append(durations if multi else f"{durations}　　每组探针　{probes}")
         else:
             for number, label in ((1, "第 1 对"), (3, "第 2 对")):
                 if number <= plan.total:
-                    summary.append(
-                        f"{label}　{GOALS[plan.slot(number).condition]}　{PROBES[plan.probe(number)]}"
-                    )
+                    timing = "" if multi else "　" + PROBES[plan.probe(number)]
+                    summary.append(f"{label}　{GOALS[plan.slot(number).condition]}{timing}")
             summary.append(durations)
+        if multi:
+            details = []
+            for key, (title, _, _) in BURST_FIELDS.items():
+                data = plan.bursts[key]
+                details.append(title + "　" + sequence_text(data[:1] if len(set(data)) == 1 else data))
+            summary.append("　".join(details) + f"　探针种子 {plan.bursts['seed']}")
         self.confirmation.setText("\n".join(summary))
         notes = [
             "每抓独立接触，正常结束后回开并核实空载。第 1、2 抓为一对，第 3、4 抓为一对。同对目标相同。",
@@ -590,7 +786,11 @@ class Panel(W.QWidget):
             notes[0] = (
                 "每组第 1、2 抓和第 3、4 抓各成一对。每对随机抽取一条序列，两抓共用，邻段不重复。每抓正常结束后回开并核实空载。"
             )
-        selected = {plan.probe(n) for n in (1, 3) if n <= plan.total}
+        if multi:
+            notes[1] = (
+                "每对两抓的探针时刻、峰值和拍数相同。仅首个探针方向相反，其余同向。可在「探针设置与预览」逐对查看。"
+            )
+        selected = set() if multi else {plan.probe(n) for n in (1, 3) if n <= plan.total}
         if selected - {"hold"}:
             notes.append("建力或换力探针在所选段前 650 ms 内，沿指令方向还差 0.04–0.85 N 时触发。")
         if "hold" in selected:
@@ -601,12 +801,68 @@ class Panel(W.QWidget):
             )
         self.explanation.setText("\n".join(notes))
         self.explanation.setMinimumHeight(self.explanation.fontMetrics().lineSpacing() * len(notes) + 4)
+        if not multi:
+            self.single_notes.setText(self.explanation.text())
+
+    def render_pair(self, plan):
+        """Display the actual scheduler output; a partial pair never gains a synthetic partner."""
+        first = self.burst_pair.value() * 2 - 1
+        both = first < plan.total
+        label = f"第 {first}、{first + 1} 抓" if both else f"第 {first} 抓（尾组单抓）"
+        self.burst_pair_info.setText(
+            f"共 {(plan.total + 1) // 2} 对　{label}　{plan.slot(first).version}　{len(plan.dwell_s)} 段　每拍名义 {PERIOD_MS} ms"
+        )
+        t = self.burst_table
+        t.setHorizontalHeaderLabels(
+            [
+                "段",
+                "目标 (N)",
+                "时刻 (ms)",
+                "峰值 (°/拍)",
+                "拍数",
+                "名义 (ms)",
+                f"第 {first} 抓",
+                f"第 {first + 1} 抓" if both else "无配对",
+            ]
+        )
+        t.setColumnHidden(7, not both)
+        events = plan.events(first)
+        paired = plan.events(first + 1) if both else ()
+        goals = (
+            plan.cycle(first).goals
+            if plan.random
+            else ([2.0, 3.0, 2.0] if plan.slot(first).condition == "X" else [3.0, 2.0, 3.0])
+        )
+        t.setRowCount(len(events))
+
+        def direction(e):
+            return "＋ 闭向" if e.sign > 0 else "− 开向"
+
+        for i, e in enumerate(events):
+            cells = [
+                e.stage + 1,
+                goals[e.stage],
+                e.offset_ms,
+                e.amplitude,
+                e.ticks,
+                e.ticks * PERIOD_MS,
+                direction(e),
+            ]
+            if both:
+                cells.append(direction(paired[i]))
+            for col, value in enumerate(cells):
+                item = W.QTableWidgetItem(str(value))
+                item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+                if not i:
+                    item.setForeground(QtGui.QColor("#056e61"))
+                t.setItem(i, col, item)
 
     def ready_state(self, msg):
         self.status.setText(msg)
         self.token = None
         self.prepared = None
         self.plan_controls.setEnabled(True)
+        self.probe_controls.setEnabled(True)
         self.params.setEnabled(True)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(True)
@@ -639,13 +895,20 @@ class Panel(W.QWidget):
             program = self.program()
         except (ValueError, OSError) as exc:
             self.status.setText(str(exc))
+            # Keep the operator on the probe page if just the per-stage parameters failed.
             self.tabs.setCurrentIndex(0)
+            if self.probe_mode.currentData() == "bursts" and isinstance(exc, ValueError):
+                try:
+                    self.program(include_bursts=False)
+                except ValueError:
+                    return
+                self.tabs.setCurrentIndex(1)
             return
         try:
             settings = self.settings(program)
         except ValueError as exc:
             self.status.setText(str(exc))
-            self.tabs.setCurrentIndex(1)
+            self.tabs.setCurrentIndex(2)
             return
         self.site = (
             self.desktop / "outputs/fv05_v3/field" / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}"
@@ -658,12 +921,13 @@ class Panel(W.QWidget):
         self.log.appendPlainText(self.confirmation.text())
         self.status.setText("仅检查本地文件与模拟回开，尚未连接设备…")
         self.plan_controls.setEnabled(False)
+        self.probe_controls.setEnabled(False)
         self.params.setEnabled(False)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(False)
         self.stop_button.setEnabled(True)
         self.files.setEnabled(False)
-        self.tabs.setCurrentIndex(2)
+        self.tabs.setCurrentIndex(3)
         self.worker.start(
             sys.executable,
             [
@@ -743,6 +1007,8 @@ class Panel(W.QWidget):
             "history": self.history.text().strip(),
             **{k: w.isChecked() for k, w in self.boxes.items()},
         }
+        if self.prepared["program"]["bursts"]:
+            decision["bursts_confirmed"] = self.boxes["training"].isChecked()
         payload = (json.dumps(decision) + "\n").encode()
         if self.worker.write(payload) != len(payload):
             self.stop()
@@ -805,6 +1071,8 @@ class Panel(W.QWidget):
         else:
             msg = "准备已取消，未连接设备。" if self.stopped else "准备未通过，未连接设备。请查看日志。"
         self.ready_state(msg)
+        if self.started and self.probe_mode.currentData() == "bursts" and not self.closing:
+            self.reroll_bursts()
         if (
             self.started
             and self.mode.currentData() == "random"

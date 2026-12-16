@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -150,23 +150,35 @@ def match(group, scores, opt):
         or a.utility.probe != b.utility.probe
         or not same_schedule(a.utility, b.utility)
         or a.utility.probe < 0
+        or bool(a.bursts) != bool(b.bursts)
+        or (
+            a.bursts
+            and (replace(a.bursts[0], sign=-a.bursts[0].sign) != b.bursts[0] or a.bursts[1:] != b.bursts[1:])
+        )
     ):
         raise ValueError("different parents, target sequence or primary event")
     k = a.utility.probe
     initial, starts, stops = [], [], []
     for e in group:
-        take = np.flatnonzero(e.attributed)
-        if len(take) != 5 or np.any(np.diff(take) != 1) or np.any(abs(e.sent - e.proposal) > WIRE):
+        take = np.flatnonzero(e.primary)
+        ticks = e.bursts[0].ticks if e.bursts else 5
+        if len(take) != ticks or np.any(np.diff(take) != 1) or np.any(abs(e.sent - e.proposal) > WIRE):
             raise ValueError("missing, altered or incomplete exploration")
         initial.append(e.x[[0, take[0]], :4])
         starts.append(int(e.write[take[0]] - e.utility.edges[k]))
-        stops.append(int(np.diff(e.utility.edges)[k]))
+        stop = int(np.diff(e.utility.edges)[k])
+        if len(e.bursts) > 1 and e.bursts[1].stage == k:
+            # The later intervention may affect every subsequent return on this plateau.
+            stop = min(stop, e.bursts[1].offset_ms * MS)
+        stops.append(stop)
     diff = np.abs(initial[0] - initial[1])
     if (diff > [opt.match_n, opt.match_n, opt.match_deg, opt.match_deg]).any() or abs(
         starts[1] - starts[0]
     ) > opt.match_ms * MS:
         raise ValueError("different initial or trigger state/time")
     lo, hi = max(starts), min(stops)
+    if lo >= hi:
+        raise ValueError("no common primary-event observation window")
 
     def values(end):
         return [
@@ -218,20 +230,27 @@ def replay_masks(episodes, scope):
     segment = np.empty(len(x), int)
     event = np.full(len(x), -1)
     signs = np.zeros(len(x))
-    pos = 0
+    pos = first_event = 0
+    grasps = np.empty(len(x), int)
     for i, e in enumerate(episodes):
         s = slice(pos, pos + len(e.x))
         stage = np.searchsorted(e.utility.edges[1:-1], e.anchor, side="right")
         segment[s] = stage + pos
-        indices = np.flatnonzero(e.attributed)
+        grasps[s] = i
+        local = active[s]
+        ids = e.event_ids
+        signs[s] = np.sign(e.perturb)
+        event[s][local] = ids[local] + first_event
+        indices = np.flatnonzero(local)
         if len(indices):
-            j = indices[0]
-            elapsed = e.anchor - e.write[j]
-            ok = (elapsed >= 0) & (elapsed <= 400 * MS) & (stage == stage[j]) & e.clock.usable
-            ok &= abs(e.sent - e.proposal) <= WIRE
-            recovery[s] = ok & ~e.attributed
-            event[s] = np.where(ok | e.attributed, i, -1)
-            signs[s] = e.sign
+            starts = indices[np.r_[True, np.diff(ids[indices]) != 0]]
+            latest = np.searchsorted(e.write[starts], e.anchor, side="right") - 1
+            j = starts[latest]
+            ok = (latest >= 0) & (e.anchor - e.write[j] <= 400 * MS) & (stage == stage[j]) & e.clock.usable
+            ok &= (abs(e.sent - e.proposal) <= WIRE) & (ids < 0)
+            recovery[s] = ok
+            event[s][ok] = first_event + ids[j[ok]]
+        first_event += max(1, len(e.bursts))
         pos = s.stop
     # Bins use the effective goal, signed error magnitude, trend and command lead.
     trend = x[:, 10:12].mean(1)
@@ -247,6 +266,11 @@ def replay_masks(episodes, scope):
     _, inv = np.unique(keys, axis=0, return_inverse=True)
     inv = inv.reshape(-1)
     support = np.isin(inv, np.intersect1d(inv[active & (signs > 0)], inv[active & (signs < 0)]))
+    if any(e.bursts for e in episodes):
+        # Two different signs in a single grasp do not constitute independent support.
+        distinct = np.unique(np.column_stack((inv[active], grasps[active])), axis=0)
+        counts = np.bincount(distinct[:, 0], minlength=inv.max() + 1)
+        support &= counts[inv] >= 2
     allowed = active.copy() if scope == "A" else support & ((active | recovery) if scope == "B" else True)
     allowed &= np.concatenate([abs(e.sent - e.proposal) <= WIRE for e in episodes])
     entropy = allowed.copy()
@@ -358,8 +382,8 @@ class Trainer(Learner):
             w = pair_weights(row["returns"], self.cfg)
             row["weights"] = w.tolist()
             for e, v in zip(group, w, strict=True):
-                xs.append(e.x[e.attributed])
-                labels.append(e.sent[e.attributed])
+                xs.append(e.x[e.primary])
+                labels.append(e.sent[e.primary])
                 weights.extend([v / len(valid) / len(labels[-1])] * len(labels[-1]))
         x, y, w = map(self._tensor, (np.concatenate(xs), np.concatenate(labels), weights))
         for j in range(self.cfg.r_steps):
@@ -381,7 +405,7 @@ class Trainer(Learner):
                 gap *= self.random_labels.choice([-1, 1])
             gaps.append(gap)
             for j, e in enumerate(group):
-                ix = e.attributed
+                ix = e.primary
                 xx.append(e.x[ix])
                 rem.append(e.remaining[ix])
                 a.append(e.sent[ix])
@@ -430,7 +454,8 @@ class Trainer(Learner):
         do_actor = (
             len(unique_events) >= 2
             and bool(aidx.shape[1])
-            and all(any(e.attributed.any() and e.sign == sign for e in eps) for sign in (-1, 1))
+            and len([e for e in eps if e.attributed.any()]) >= 2
+            and all(any(np.any(e.perturb[e.attributed] * sign > 0) for e in eps) for sign in (-1, 1))
         )
         novel = []
         used = []
@@ -498,7 +523,7 @@ class Trainer(Learner):
         for group, meta in good:
             row = {
                 **meta,
-                "target_N": float(group[0].x[group[0].attributed][0, 8]),
+                "target_N": float(group[0].x[group[0].primary][0, 8]),
                 "stage": group[0].utility.probe,
                 "first_q_correct": None,
                 "advantage_correct": None,
@@ -506,7 +531,7 @@ class Trainer(Learner):
             if self.cfg.route == "A" and self.q_steps:
                 q, adv = [], []
                 for e in group:
-                    mask = e.attributed
+                    mask = e.primary
                     state = self._state(self._tensor(e.x[mask]), self._tensor(e.remaining[mask]))
                     actual = self.q.minimum(state, self._tensor(e.sent[mask]) / self.cfg.width)
                     base = self.q.minimum(state, self._tensor(e.mean[mask]) / self.cfg.width)

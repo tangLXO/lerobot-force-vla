@@ -7,6 +7,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from lerobot.force_rl.fv05_bursts import Cursor
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, RANDOM, Program, RandomCycle
 from lerobot.force_rl.fv05_data import MS, WINDOW, Exposure
 from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
@@ -156,7 +157,11 @@ class ContinuousWindow(LearningWindow):
             registered = Program(**data)
         except TypeError as exc:
             raise ValueError("Missing or unknown program field") from exc
-        if data != asdict(registered):
+        canonical = asdict(registered)
+        if "bursts" not in data and registered.bursts is None:
+            # Keep single-probe v3a records byte-compatible with their original digest.
+            del canonical["bursts"]
+        if data != canonical:
             raise ValueError("Incomplete continuous training program")
         return registered
 
@@ -165,18 +170,35 @@ class ContinuousWindow(LearningWindow):
         if self.study != CONTINUOUS:
             raise ValueError("Wrong continuous training study")
         registered = self.read_program(self.program)
-        object.__setattr__(self, "program", asdict(registered))
+        canonical = asdict(registered)
+        object.__setattr__(self, "program", {key: canonical[key] for key in self.program})
         super().__post_init__()
+        permitted = (
+            (registered.exposure(),)
+            if registered.bursts is not None
+            else tuple(Exposure(w, 5, 650, 0.04, 0.85) for w in (0.1, 0.2, 0.4))
+        )
         if (
             self.actual_version != self.slot.version
             or self.cycle is None
             or self.cycle.probe != registered.probe(self.number)
             or (registered.random is not None) != isinstance(self.cycle, RandomCycle)
             or (registered.random is not None and self.cycle != registered.cycle(self.number))
-            or self.exposure not in tuple(Exposure(w, 5, 650, 0.04, 0.85) for w in (0.1, 0.2, 0.4))
+            or self.exposure not in permitted
+            or (registered.bursts is not None and self.cycle.probe != "build")
             or (self.actual_version != "S0" and self.parent_sha256 == DS_ID["sha256"])
         ):
             raise ValueError("Changed continuous actor, event or exposure")
+
+    @property
+    def burst_deadlines_ns(self):
+        """Planned segment ends relative to first contact, independent of switching latency."""
+        return self.cycle.deadlines_ns if isinstance(self.cycle, RandomCycle) else (5 * NS, 10 * NS, HOLD_NS)
+
+    @property
+    def bursts(self):
+        """Regenerate this grasp's schedule from the approved program, never from action labels."""
+        return Program(**self.program).events(self.number) if self.program.get("bursts") is not None else ()
 
     @property
     def slot(self):
@@ -207,7 +229,7 @@ def replay_features(policy, batch):
 
 
 class Sequence:
-    """One causal trigger and bounded signed template, never re-triggered within the grasp."""
+    """Causal single-template trigger or a predeclared schedule of bounded signed events."""
 
     def __init__(self, window: LearningWindow):
         """Reset exploration on a fresh capture only."""
@@ -218,7 +240,21 @@ class Sequence:
         self.last = None
         self.stable_since = None
         cfg = window.exposure
-        self.offsets = () if cfg is None else tuple(cfg.offset(np.arange(cfg.ticks), self.sign).tolist())
+        self.events = window.bursts if isinstance(window, ContinuousWindow) else ()
+        self.cursor = None
+        if isinstance(window, ContinuousWindow) and window.program.get("bursts") is not None:
+            if (
+                not self.events
+                or self.events[0].stage != 0
+                or any(event.amplitude > cfg.half_width or event.ticks > cfg.ticks for event in self.events)
+            ):
+                raise ValueError("Event outside the approved envelope")
+            self.cursor = Cursor(self.events, window.burst_deadlines_ns)
+        self.offsets = (
+            ()
+            if cfg is None or self.cursor is not None
+            else tuple(cfg.offset(np.arange(cfg.ticks), self.sign).tolist())
+        )
 
     def step(self, row, mean):
         """Emit the exact signed contribution and the raw network output at this decision."""
@@ -247,7 +283,25 @@ class Sequence:
             ):
                 raise ValueError("Inconsistent target at exploration boundary")
             extra = {"plateau": stage, "probe": cycle.probe, "since_edge_ns": stamp - edge}
-        if cfg is not None and (cycle is None or cycle.probe_stage == stage):
+        if self.cursor is not None:
+            event_index, self.index, noise = self.cursor.step(elapsed, stage)
+            if event_index == -1:
+                if self.index != -1 or noise != 0.0:
+                    raise ValueError("Unscheduled probe offset")
+                sign = 0
+            else:
+                if not 0 <= event_index < len(self.events):
+                    raise ValueError("Unexpected probe index")
+                event = self.events[event_index]
+                sign = event.sign
+                if (
+                    event.stage != stage
+                    or not 0 <= self.index < event.ticks
+                    or not 0 < noise * sign <= event.amplitude
+                ):
+                    raise ValueError("Unbounded or mistimed probe")
+            extra.update(event_index=event_index, sign=sign, template={1: "+", -1: "-", 0: ""}[sign])
+        elif cfg is not None and (cycle is None or cycle.probe_stage == stage):
             if cycle is None:
                 fire = cfg.trigger(error, elapsed)
             elif isinstance(cycle, RandomCycle) and cycle.probe == "hold":

@@ -30,7 +30,7 @@ def exercise(desktop, root, site, program):
     install_inputs(SOURCE / "inputs", site)
     route = program.route
     opts = Options(route, steady=0.1 if route == "A" else 10.0)
-    template = Exposure(0.4, 5, 650, 0.04, 0.85)
+    template = program.exposure() if program.bursts else Exposure(0.4, 5, 650, 0.04, 0.85)
     lock = {
         "study": CONTINUOUS,
         "program": asdict(program),
@@ -80,6 +80,7 @@ def exercise(desktop, root, site, program):
                 "sha256": episode.parent,
                 "writes": len(episode.x),
                 "probe": int(episode.attributed.sum()),
+                "bursts": audit.get("bursts", []),
             }
         )
         print(results[-1], flush=True)
@@ -98,11 +99,19 @@ if __name__ == "__main__":
     p.add_argument("--probe1", choices=PROBES, default="build")
     p.add_argument("--probe2", choices=PROBES, default="build")
     p.add_argument("--random", type=json.loads)
+    p.add_argument("--bursts", type=json.loads)
     args = p.parse_args()
     torch.set_num_threads(1)
     exercise(
         args.desktop,
         args.root,
         args.out,
-        Program(args.total, args.route, probe1=args.probe1, probe2=args.probe2, random=args.random),
+        Program(
+            args.total,
+            args.route,
+            probe1=args.probe1,
+            probe2=args.probe2,
+            random=args.random,
+            bursts=args.bursts,
+        ),
     )

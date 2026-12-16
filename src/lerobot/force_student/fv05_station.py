@@ -38,8 +38,10 @@ FIXED = "fv05_attended_fixed"
 
 def planned(slot, conditions, *, program: Program | None = None):
     """Only resolve an explicitly registered condition. An order cannot supply a real specimen."""
+    if program is not None and program.slot(slot.number) != slot:
+        raise ValueError("Unregistered continuous training slot")
     if program is not None and program.random is not None:
-        if conditions != {} or program.slot(slot.number) != slot:
+        if conditions != {}:
             raise ValueError("Unregistered random training slot or conflicting condition")
         cycle = program.cycle(slot.number)
         bottle, target = "B", cycle.initial
@@ -54,7 +56,7 @@ def planned(slot, conditions, *, program: Program | None = None):
         if protocol not in (None, VERSION):
             raise ValueError("Unrecognized target program")
         cycle = cycle_for(slot, target) if protocol else None
-    return {
+    row = {
         **({"cycle": asdict(cycle)} if cycle is not None else {}),
         "station": f"F{slot.number:03}",
         "number": slot.number,
@@ -63,6 +65,26 @@ def planned(slot, conditions, *, program: Program | None = None):
         "target_N": target,
         "plan": asdict(slot),
     }
+    if program is not None and program.bursts is not None:
+        if cycle is None or bottle != "B":
+            raise ValueError("Scheduled probes require the registered bottle and target cycle")
+        row["bursts"] = [asdict(e) for e in program.events(slot.number)]
+    return row
+
+
+def _verify_bursts(policy, item):
+    """Check the actual controller's event sequence, in addition to its serialized program."""
+    if "bursts" not in item:
+        return
+    sequence = policy.sequence
+    if (
+        sequence.window != policy.window
+        or sequence.cursor is None
+        or sequence.cursor.events != sequence.events
+        or [asdict(e) for e in sequence.events] != item["bursts"]
+        or asdict(policy.window.cycle) != item["cycle"]
+    ):
+        raise ValueError("Controller probes differ from the registered schedule")
 
 
 def _validate_random_profile(lock, teacher, safety, close_sign):
@@ -105,6 +127,11 @@ def validate_lock(lock):
     cycle = programs == {True}
     if program is not None or lock.get("study") == PILOT:
         routes = {program.route} if program is not None else {"A", "R"}
+        templates = (
+            [asdict(program.exposure())]
+            if program is not None and program.bursts is not None
+            else [asdict(Exposure(w, 5, 650, 0.04, 0.85)) for w in (0.1, 0.2, 0.4)]
+        )
         if program is not None and program.random is not None:
             conditions = {}
             if any(
@@ -122,7 +149,7 @@ def validate_lock(lock):
             or not isinstance(lock.get("history"), str)
             or not Path(lock["history"]).is_absolute()
             or lock["conditions"] != conditions
-            or lock["template"] not in [asdict(Exposure(w, 5, 650, 0.04, 0.85)) for w in (0.1, 0.2, 0.4)]
+            or lock["template"] not in templates
             or set(lock["configs"]) != routes
             or any(lock["configs"][r].get("route") != r for r in routes)
         ):
@@ -181,6 +208,8 @@ def check_scope(base, grant, lock, number):
         raise ValueError("Wrong continuous study or approved program")
     if continuous and lock["program"]["random"] is not None and grant.get("range_confirmed") is not True:
         raise ValueError("Missing local confirmation of the calibrated target range and jumps")
+    if continuous and lock["program"].get("bursts") is not None and grant.get("bursts_confirmed") is not True:
+        raise ValueError("Missing local confirmation of the scheduled probes")
     if pilot != (grant.get("study") == PILOT):
         raise ValueError("Wrong FV05 pilot grant")
     if pilot or continuous:
@@ -461,6 +490,7 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
         )
     ):
         raise ValueError("Unpublished or wrong-route weights")
+    _verify_bursts(policy, item)
 
 
 def check_learning_return(base, grant, lock, user, row, grip, closed, hold):
@@ -719,8 +749,9 @@ def observed_preflight(site, policy, info):
                 else "Unexpected pilot controller or contract"
             )
         history = Path(lock["history"])
+        item = lock["order"][policy.window.number - 1]
+        _verify_bursts(policy, item)
         if study == CONTINUOUS and lock["program"]["random"] is not None:
-            item = lock["order"][policy.window.number - 1]
             if (
                 info["supported"]["cycle"] != item["cycle"]
                 or info["target_N"] != item["target_N"]

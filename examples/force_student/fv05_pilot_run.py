@@ -81,14 +81,32 @@ def configs(settings):
 
 def write_schedule(site, order):
     """Export the registered rows for inspection. Execution only uses the locked plan."""
+    probes = (
+        ["探针次数", "逐次探针（相对本段计划起点，方向及每拍峰值 × 拍数）"]
+        if "bursts" in order[0]
+        else ["探针时机", "方向"]
+    )
     with (site / "schedule.csv").open("x", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
-        writer.writerow(
-            ["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", "探针时机", "方向", "抓后更新"]
-        )
+        writer.writerow(["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", *probes, "抓后更新"])
         for row in order:
             n, slot, cycle = row["number"], row["plan"], row["cycle"]
             g = row["target_N"]
+            if "bursts" in row:
+                events = [
+                    f"{'主探针 ' if i == 0 else ''}第{e['stage'] + 1}段 +{e['offset_ms']} ms "
+                    f"{'闭向 +' if e['sign'] == 1 else '开向 -'}{e['amplitude']}° × {e['ticks']}拍"
+                    for i, e in enumerate(row["bursts"])
+                ]
+                details = [len(events), " | ".join(events)]
+            else:
+                timing = {
+                    "build": "首触建力",
+                    "step": "第 2 段换力",
+                    "return_step": "末段换力",
+                    "hold": "末段稳态",
+                }[cycle["probe"]]
+                details = [timing, "闭向" if slot["sign"] == "+" else "开向"]
             writer.writerow(
                 [
                     n,
@@ -96,16 +114,19 @@ def write_schedule(site, order):
                     slot["version"],
                     " → ".join(map(str, cycle.get("goals", [g, 5 - g, g]))),
                     " → ".join(map(str, cycle.get("dwell_s", [5, 5, 8]))),
-                    {
-                        "build": "首触建力",
-                        "step": "第 2 段换力",
-                        "return_step": "末段换力",
-                        "hold": "末段稳态",
-                    }[cycle["probe"]],
-                    "闭向" if slot["sign"] == "+" else "开向",
+                    *details,
                     f"{slot['method']}{n}" if n % GROUP == 0 else "",
                 ]
             )
+
+
+def _exposure(program, half_width):
+    if program.bursts is None:
+        return Exposure(half_width, 5, 650, 0.04, 0.85)
+    exposure = program.exposure()
+    if exposure.half_width != half_width:
+        raise ValueError("探针幅度与各段的最大峰值不一致。")
+    return exposure
 
 
 def prepare(desktop, site, settings):
@@ -116,8 +137,8 @@ def prepare(desktop, site, settings):
     pilot_opening(HISTORY)
     pins = pinned_inputs(SOURCE)
     opts = configs(settings)
-    exposure = Exposure(settings["half_width"], 5, 650, 0.04, 0.85)
     program = Program(**settings["program"])
+    exposure = _exposure(program, settings["half_width"])
     # A copy of the approved order accompanies every attempt. Reject obviously
     # impossible allocations before materializing a very large mistyped count.
     min_bytes = len(json.dumps(asdict(program.slot(1)), ensure_ascii=False).encode())
@@ -185,6 +206,7 @@ def authorization(site, lock, decision, challenge):
     """Bind the live UI action to the exact displayed schedule, operator and independent return."""
     continuous = lock["study"] == CONTINUOUS
     randomized = continuous and lock["program"].get("random") is not None
+    bursts = continuous and lock["program"].get("bursts") is not None
     if (
         decision.get("action") != "start"
         or decision.get("challenge") != challenge
@@ -193,6 +215,7 @@ def authorization(site, lock, decision, challenge):
         or decision.get("study") != lock["study"]
         or decision.get("version_switch", False) is not continuous
         or (randomized and decision.get("range_confirmed") is not True)
+        or (bursts and decision.get("bursts_confirmed") is not True)
         or read_json(site / "lock.json") != lock
         or not isinstance(decision.get("operator"), str)
         or not decision["operator"].strip()
@@ -241,6 +264,7 @@ def authorization(site, lock, decision, challenge):
         "exploration": decision["training"],
         "version_switch": continuous,
         **({"range_confirmed": True} if randomized else {}),
+        **({"bursts_confirmed": True} if bursts else {}),
     }
     placements = [
         {
@@ -328,6 +352,21 @@ def run_batch(desktop, site, lock, grant, placements, abort):
     print("8 抓已完成，候选模型未部署。", flush=True)
 
 
+def _burst_progress(planned_events, audit):
+    events = audit["bursts"]
+    if len(events) != len(planned_events) or any(
+        any(actual.get(key) != value for key, value in plan.items())
+        or type(actual.get("triggered")) is not bool
+        or type(actual.get("complete")) is not bool
+        or (actual["complete"] and not actual["triggered"])
+        for actual, plan in zip(events, planned_events, strict=True)
+    ):
+        raise ValueError("多探针回执与计划不符，停止本批。")
+    triggered = sum(e["triggered"] for e in events)
+    completed = sum(e["complete"] for e in events)
+    return f"探针计划 {len(events)} 次，已触发 {triggered} 次，已完整提交 {completed} 次。"
+
+
 def run_continuous(desktop, site, lock, grant, placements, abort):
     """Update only after four independently verified returns. The next group uses that exact actor."""
     program = Program(**lock["program"])
@@ -344,9 +383,10 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
         initial = p["target_N"]
         goals = program.cycle(n).goals if program.random is not None else [initial, 5 - initial, initial]
         description = "→".join(str(v) for v in goals)
+        events = lock["order"][n - 1].get("bursts")
+        probes = f"计划 {len(events)} 次探针，主探针 {slot.sign}" if events else f"探针 {slot.sign}"
         print(
-            f"第 {n}/{program.total} 抓　{slot.version}　{description} N　"
-            f"探针 {slot.sign}　正在核对开位和失能状态",
+            f"第 {n}/{program.total} 抓　{slot.version}　{description} N　{probes}　正在核对开位和失能状态",
             flush=True,
         )
         single(desktop, FV04, site, lock, grant, slot, p, abort=abort, expected_parent=session.learner.parent)
@@ -360,9 +400,13 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
             or read_json(d / "batch.json") != grant
         ):
             raise RuntimeError("本抓的完成、授权或卸载回执不匹配，停止本批。")
-        session.accept(slot, record)
+        audit = session.accept(slot, record)
+        progress = _burst_progress(events, audit) if events else ""
         records.append(sha256_file(d / "record.json"))
-        print(f"已完成 {n}/{program.total} 抓　使用 {slot.version}，已核实独立回开与空载。", flush=True)
+        print(
+            f"已完成 {n}/{program.total} 抓　使用 {slot.version}，已核实独立回开与空载。{progress}",
+            flush=True,
+        )
         if n % GROUP == 0:
             session.update()
     session.require_running()

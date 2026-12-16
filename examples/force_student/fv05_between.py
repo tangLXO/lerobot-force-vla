@@ -81,6 +81,7 @@ class ContinuousTraining:
             raise ValueError("本抓实际运行权重或完成状态不一致")
         self.records.append(sha256_file(directory / "record.json"))
         self.last_used = slot.version
+        return audit
 
     def _progress(self, n, total):
         self.require_running()
@@ -106,6 +107,8 @@ class ContinuousTraining:
             or any(e.parent != parent or e.version != n - GROUP or e.end_reason != "timed" for e in eps)
         ):
             raise ValueError("同组抓次、权重、来源或回执不一致")
+        if any(e.bursts != self.program.events(s.number) for s, e in zip(slots, eps, strict=True)):
+            raise ValueError("实录探针时间表、幅度、拍数或方向与已确认的计划不符")
         if self.program.random is not None:
             for slot, episode in zip(slots, eps, strict=True):
                 planned = self.program.cycle(slot.number)

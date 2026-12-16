@@ -9,6 +9,7 @@ from decimal import Decimal
 from itertools import accumulate, pairwise
 from random import Random
 
+from . import fv05_bursts
 from .fv05_plan import Slot
 
 CONTINUOUS = "fv05.b23.continuous.v3a"
@@ -129,6 +130,7 @@ class Program:
     probe1: str = "build"
     probe2: str = "build"
     random: dict | None = None
+    bursts: dict | None = None
 
     def __post_init__(self):
         """Only the registered B23 contact programs are supported on this station."""
@@ -150,6 +152,34 @@ class Program:
             ):
                 raise ValueError("单段没有换力，请改选首触建力或末段稳态。")
             object.__setattr__(self, "random", {**self.random, "dwell_s": list(self.random["dwell_s"])})
+        if self.bursts is not None:
+            if self.probe1 != "build" or self.probe2 != "build":
+                raise ValueError("随机多探针和单次触发规则不能同时启用。")
+            object.__setattr__(self, "bursts", fv05_bursts.validate(self.bursts, self.dwell_s))
+
+    @property
+    def dwell_s(self):
+        """Nominal durations of the selected force schedule."""
+        return self.random["dwell_s"] if self.random is not None else [5, 5, 8]
+
+    def events(self, number):
+        """Use the same time, shape and secondary direction for both members of this pair."""
+        slot = self.slot(number)
+        if self.bursts is None:
+            return ()
+        return fv05_bursts.draw(self.bursts, self.dwell_s, number, 1 if slot.sign == "+" else -1)
+
+    def burst_total_deg(self):
+        """Absolute angular increments for one complete multi-probe grasp."""
+        return fv05_bursts.cost(self.bursts) if self.bursts else 0.0
+
+    def exposure(self):
+        """Upper envelope only. The signed events are scheduled independently of force error."""
+        from .fv05_data import Exposure
+
+        if not self.bursts:
+            raise ValueError("The single-probe mode requires an explicit template")
+        return Exposure(max(self.bursts["amplitudes"]), max(self.bursts["ticks"]), 650, 0.04, 0.85)
 
     def _position(self, number):
         if type(number) is not int or not 1 <= number <= self.total:
