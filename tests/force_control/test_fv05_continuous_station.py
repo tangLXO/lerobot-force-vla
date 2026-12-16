@@ -57,7 +57,7 @@ def placement(grant, n):
         "placement_id": grant["fixed_placement"],
         "bottle": "B",
         "number": n,
-        "target_N": grant["approved_order"][n - 1]["target_N"],
+        "target_N": grant["approved_order"][n - grant["first"]]["target_N"],
         "repositioned": False,
         "load_history": "fixture",
     }

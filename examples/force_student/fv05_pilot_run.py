@@ -568,7 +568,7 @@ def main():
     site.mkdir(parents=True, exist_ok=False)
     with FileLock(str(desktop / "outputs/fv05_v3_station.lock"), timeout=0):
         try:
-            print("无设备准备中，核对源代码、工位、S0 和实录。", flush=True)
+            print("无设备准备中，核对源代码、工位、所选起始权重和实录。", flush=True)
             lock = prepare(desktop, site, json.loads(args.settings))
             if args.prepare_only:
                 print("无设备检查完成，未授权。", flush=True)
