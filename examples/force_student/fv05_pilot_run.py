@@ -255,7 +255,8 @@ def prepare(desktop, site, settings):
         "schedule": digest([row["plan"] for row in order]),
         "configs": opts,
         "template": asdict(exposure),
-        "return_limits": batch_return_limits(program),
+        "return_limits": batch_return_limits(program, settings.get("return_motion")),
+        **({"return_motion": settings["return_motion"]} if "return_motion" in settings else {}),
         "first_position": return_limits(program.start_at(min(first, program.total))),
         "teacher": list(SOURCE_IP),
         "s0": DS_ID["sha256"],
@@ -291,6 +292,8 @@ def authorization(site, lock, decision, challenge):
     travel = lock["return_limits"]["max_travel_deg"]
     if continuous and decision.get("return_stroke_deg", 26.0) != travel:
         raise ValueError("回开行程与确认不符，请重新打开现场训练窗口。")
+    if decision.get("return_motion") != lock.get("return_motion"):
+        raise ValueError("回开行程或超时与准备时不一致，请重新准备。")
     if (
         decision.get("action") != "start"
         or decision.get("challenge") != challenge
@@ -345,6 +348,7 @@ def authorization(site, lock, decision, challenge):
         "attended_fixed_authorized": decision["supervised"],
         "separate_return": decision["return"],
         **({"return_stroke_deg": travel} if continuous else {}),
+        **({"return_motion": lock["return_motion"]} if "return_motion" in lock else {}),
         **({"first_position": lock["first_position"]} if "first_position" in lock else {}),
         "training": decision["training"],
         "exploration": decision["training"],

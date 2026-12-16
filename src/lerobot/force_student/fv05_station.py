@@ -16,6 +16,7 @@ from lerobot.force_rl.fv05_continuous import (
     Program,
     actor_lock,
     first_grasp,
+    return_motion,
     return_stroke,
 )
 from lerobot.force_rl.fv05_data import Exposure
@@ -54,8 +55,19 @@ PROFILE = "fv05_supported_online_v1"
 FIXED = "fv05_attended_fixed"
 
 
-def batch_return_limits(program):
+def batch_return_limits(program, motion=None):
     """Only a registered continuous program can replace the single legacy opening target."""
+    if motion is not None:
+        if (
+            program is None
+            or not isinstance(motion, dict)
+            or set(motion) != {"max_travel_deg", "max_seconds"}
+        ):
+            raise ValueError("Invalid continuous return settings")
+        goals = program.starts_deg or [RETURN_LIMITS["goal_deg"]]
+        limits = {**RETURN_LIMITS, **return_motion(**motion), "goals_deg": sorted(set(goals[1:] or goals))}
+        del limits["goal_deg"]
+        return limits
     if program is None or program.starts_deg is None:
         return RETURN_LIMITS
     limits = RETURN_LIMITS.copy()
@@ -80,6 +92,11 @@ def approved_return(grant, item):
     ):
         raise ValueError("Opening target differs from the approved schedule")
     goal = program.return_at(number)
+    if "return_motion" in grant:
+        motion = grant["return_motion"]
+        if grant["return_stroke_deg"] != motion["max_travel_deg"]:
+            raise ValueError("Unapproved return travel")
+        return return_limits(goal, travel=motion["max_travel_deg"], timeout=motion["max_seconds"])
     if "return_stroke_deg" in grant:
         if grant["return_stroke_deg"] != program.max_return_stroke():
             raise ValueError("Unapproved return travel")
@@ -184,9 +201,13 @@ def validate_lock(lock):
         frozen = first_grasp(lock) - 1
         if digest(lock["order"][:frozen]) != lock["continuation"]["history_sha256"]:
             raise ValueError("已完成抓次的历史排程被修改")
-    expected_limits = batch_return_limits(program)
+    expected_limits = batch_return_limits(program, lock.get("return_motion"))
     # Older authorized runs keep their original, narrower envelope during replay.
-    if program is not None and lock["return_limits"].get("max_travel_deg") == RETURN_LIMITS["max_travel_deg"]:
+    if (
+        program is not None
+        and "return_motion" not in lock
+        and lock["return_limits"].get("max_travel_deg") == RETURN_LIMITS["max_travel_deg"]
+    ):
         expected_limits = {**expected_limits, "max_travel_deg": RETURN_LIMITS["max_travel_deg"]}
     if (
         lock["purpose"] != PURPOSE
@@ -301,6 +322,8 @@ def check_scope(base, grant, lock, number):
         raise ValueError("Missing or altered first positioning permission")
     if continuous and grant.get("return_stroke_deg", 26.0) != lock["return_limits"]["max_travel_deg"]:
         raise ValueError("Missing or altered return travel permission")
+    if grant.get("return_motion") != lock.get("return_motion"):
+        raise ValueError("Missing or altered return timeout or travel permission")
     if continuous and lock["program"]["random"] is not None and grant.get("range_confirmed") is not True:
         raise ValueError("Missing local confirmation of the calibrated target range and jumps")
     if continuous and lock["program"].get("bursts") is not None and grant.get("bursts_confirmed") is not True:

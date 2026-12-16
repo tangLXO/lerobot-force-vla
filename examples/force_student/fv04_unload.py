@@ -40,10 +40,10 @@ MOCK_STARTS = (
 )
 
 
-def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, travel=None):
+def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, travel=None, timeout=None):
     base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
-    limits = return_limits(goal_deg, travel=travel)
-    if first and limits["max_travel_deg"] != RETURN_LIMITS["max_travel_deg"]:
+    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
+    if first and limits != return_limits(goal_deg):
         raise ValueError("First positioning travel cannot be extended")
     kind = FirstPosition if first else OpeningPosition
     move = kind(measured_deg=start, **limits)
@@ -333,9 +333,11 @@ def run_motion(cfg, move, live, dest, *, mock=None):
     return result
 
 
-def test_move(desktop, root, dest, case, *, goal_deg=None, travel=None):
+def test_move(desktop, root, dest, case, *, goal_deg=None, travel=None, timeout=None):
     dest.mkdir(parents=True, exist_ok=False)
-    cfg, move, info = config(desktop, root, dest, case[0], physical=False, goal_deg=goal_deg, travel=travel)
+    cfg, move, info = config(
+        desktop, root, dest, case[0], physical=False, goal_deg=goal_deg, travel=travel, timeout=timeout
+    )
     exclusive(dest / "profile.json", info)
     live = StopChannel(dest / "STOP")
     return run_motion(cfg, move, live, dest, mock=case)
@@ -353,6 +355,28 @@ def fixture_cases(lock):
 
     goals = limits["goals_deg"]
     cases = []
+    if "return_motion" in lock:
+        travel = limits["max_travel_deg"]
+        for i, (start, force, slope, delay) in enumerate(MOCK_STARTS):
+            goal = goals[round(i * (len(goals) - 1) / (len(MOCK_STARTS) - 1))]
+            stroke = min(start - RETURN_LIMITS["goal_deg"], travel)
+            # Short custom strokes need a simulated contact that can unload within that distance.
+            if force / slope >= stroke:
+                slope = 2 * force / stroke
+            cases.append(
+                (
+                    (goal + stroke, force, slope, delay),
+                    return_limits(goal, travel=travel, timeout=limits["max_seconds"]),
+                )
+            )
+        goal = min(goals)
+        cases.append(
+            (
+                (goal + travel, 6.0, max(0.275, 12 / travel), 0.04),
+                return_limits(goal, travel=travel, timeout=limits["max_seconds"]),
+            )
+        )
+        return cases
     for i, (start, *load) in enumerate(MOCK_STARTS):
         goal = goals[round(i * (len(goals) - 1) / (len(MOCK_STARTS) - 1))]
         # Translate only the simulated contact geometry. The registered motion bounds stay fixed.
@@ -371,7 +395,15 @@ def rehearse_returns(desktop, root, frozen):
     samples = []
     for i, (case, limits) in enumerate(fixture_cases(lock)):
         dest = frozen / "opening" / f"R{i + 1:02d}"
-        r = test_move(desktop, root, dest, case, goal_deg=limits["goal_deg"], travel=limits["max_travel_deg"])
+        r = test_move(
+            desktop,
+            root,
+            dest,
+            case,
+            goal_deg=limits["goal_deg"],
+            travel=limits["max_travel_deg"],
+            timeout=limits["max_seconds"],
+        )
         samples.append(
             {"index": i, "name": dest.name, "passed": r["valid"], "sha256": sha256_file(dest / "return.json")}
         )
@@ -484,7 +516,13 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
     notify("read", "开位前独立核验，请保持承托并远离夹点")
     stop_pending(site, d, live)
     pre, _ = local_read(probe, desktop, dest / "unload-before.json")
-    state = check_return_read(pre, request["settings_sha256"], goal_deg=goal, travel=limits["max_travel_deg"])
+    state = check_return_read(
+        pre,
+        request["settings_sha256"],
+        goal_deg=goal,
+        travel=limits["max_travel_deg"],
+        timeout=limits["max_seconds"],
+    )
     reference = result["after_deg"]
     if request.get("trigger") == "fv05_step_separate_open":
         from lerobot.force_student.fv05_station import rechecked_start
@@ -493,7 +531,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
     if abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]:
         raise ValueError("Gripper position changed since the independent stop readback")
     cfg, move, info = config(
-        desktop, root, dest, state["deg"], physical=True, goal_deg=goal, travel=limits["max_travel_deg"]
+        desktop,
+        root,
+        dest,
+        state["deg"],
+        physical=True,
+        goal_deg=goal,
+        travel=limits["max_travel_deg"],
+        timeout=limits["max_seconds"],
     )
     exclusive(dest / "profile.json", info)
     exclusive(
@@ -505,7 +550,10 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         },
     )
     stop_pending(site, d, live)
-    notify("active", f"正在向外回到 {goal:g}°，勿触碰，异常立即急停")
+    notify(
+        "active",
+        f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
+    )
     motion = run_motion(cfg, move, live, dest)
     shutdown = motion["shutdown"] or {}
     if not motion["released"] or not shutdown.get("transport_closed"):

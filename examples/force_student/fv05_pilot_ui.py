@@ -30,7 +30,16 @@ from lerobot.force_rl.fv05_bursts import (
     nominal_ticks,
     shape,
 )
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, DEFAULT_START_DEG, GROUP, Program, check_resume_total
+from lerobot.force_rl.fv05_continuous import (
+    CONTINUOUS,
+    DEFAULT_RETURN_TIMEOUT_S,
+    DEFAULT_START_DEG,
+    GROUP,
+    MAX_RETURN_DEG,
+    Program,
+    check_resume_total,
+    return_motion,
+)
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
 if _pyside6_available:
@@ -416,15 +425,22 @@ class Panel(W.QWidget):
         grid.addWidget(W.QLabel("起始开位 (°)"), 5, 0)
         grid.addWidget(self.starts, 5, 1, 1, 2)
         grid.addWidget(caption("整批填一个，逐抓用逗号分隔。250 表示 −250°。首抓自动定位。"), 5, 3, 1, 3)
+        self.return_travel = numeric(f"{MAX_RETURN_DEG:g}", "回开行程上限 (°)")
+        self.return_timeout = numeric(f"{DEFAULT_RETURN_TIMEOUT_S:g}", "回开超时 (s)")
+        grid.addWidget(W.QLabel("回开上限 (°)"), 6, 0)
+        grid.addWidget(self.return_travel, 6, 1)
+        grid.addWidget(W.QLabel("回开超时 (s)"), 6, 2)
+        grid.addWidget(self.return_timeout, 6, 3)
+        grid.addWidget(caption("仅抓后回开，最多 50°，速度 20°/秒。"), 6, 4, 1, 2)
         self.probe_link = W.QPushButton("设置探针 · 占比 / 次数 / 单次")
         self.probe_link.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         self.probe_info = caption()
-        grid.addWidget(self.probe_link, 6, 0, 1, 2)
-        grid.addWidget(self.probe_info, 6, 2, 1, 4)
+        grid.addWidget(self.probe_link, 7, 0, 1, 2)
+        grid.addWidget(self.probe_info, 7, 2, 1, 4)
         for col in (1, 3, 5):
             grid.setColumnStretch(col, 1)
         self.schedule = caption(accent=True)
-        grid.addWidget(self.schedule, 7, 0, 1, 6)
+        grid.addWidget(self.schedule, 8, 0, 1, 6)
 
         preview = W.QGroupBox("逐抓预览")
         layout.addWidget(preview)
@@ -474,6 +490,8 @@ class Panel(W.QWidget):
         layout.addStretch()
         self.total.textChanged.connect(self.render)
         self.starts.textChanged.connect(self.render)
+        self.return_travel.textChanged.connect(self.render)
+        self.return_timeout.textChanged.connect(self.render)
         for edit in self.random_fields.values():
             edit.textChanged.connect(self.render)
         for control in (self.mode, self.first, self.second, self.route):
@@ -721,9 +739,18 @@ class Panel(W.QWidget):
         self.log.setMinimumHeight(115)
         layout.addWidget(self.log, 1)
 
+    def return_settings(self):
+        try:
+            travel = float(self.return_travel.text())
+            timeout = float(self.return_timeout.text())
+        except ValueError as exc:
+            raise ValueError("请填写回开行程上限和回开超时的数值") from exc
+        return return_motion(travel, timeout)
+
     def program(self, *, include_bursts=True, loading_source=False):
         """Only the shared scheduler decides signs, slots and versions."""
         value = self.total.text().strip()
+        self.return_settings()
         try:
             total = int(value)
             if not value.isdecimal() or total < 1:
@@ -946,8 +973,11 @@ class Panel(W.QWidget):
             positions
             + "。启动后空载自动定位，偏差在 ±1° 内直接开始。正常结束回到下一抓起点，末抓回到自身起点。"
         )
+        motion = self.return_settings()
+        return_text = f"抓后向外回开最多 {motion['max_travel_deg']:g}°，超时 {motion['max_seconds']:g} 秒。"
+        summary.append(return_text)
         self.boxes["return"].setText(
-            f"允许首抓空载定位到 {plan.start_at(initial):g}°（最多 26°），抓完向外回开最多 {plan.max_return_stroke():g}°。"
+            f"允许首抓空载定位到 {plan.start_at(initial):g}°（最多 26°），{return_text}"
         )
         if any(a != b for a, b in zip(openings[::2], openings[1::2], strict=False)):
             summary.append("存在同对起始开位不同的抓次，不能按相同起始条件比较。")
@@ -1172,6 +1202,9 @@ class Panel(W.QWidget):
             if not probes:
                 choices[self.width] = lock["template"]["half_width"]
             edits = {self.total: plan.total, self.starts: plan.starts_deg or [-DEFAULT_START_DEG]}
+            motion = lock.get("return_motion", {})
+            edits[self.return_travel] = motion.get("max_travel_deg", MAX_RETURN_DEG)
+            edits[self.return_timeout] = motion.get("max_seconds", DEFAULT_RETURN_TIMEOUT_S)
             done = (self.selection or {}).get("completed", 0)
             if done and plan.starts_deg and len(plan.starts_deg) > 1:
                 edits[self.starts] = plan.starts_deg[done:] or plan.starts_deg[-1:]
@@ -1232,6 +1265,7 @@ class Panel(W.QWidget):
             }
         )
 
+        settings["return_motion"] = self.return_settings()
         if self.selection:
             if program.route != self.selection["route"]:
                 raise ValueError("所选起始权重与训练方法不一致，请另选权重。")
@@ -1369,7 +1403,8 @@ class Panel(W.QWidget):
             "history": self.history.text().strip(),
             "first_position": self.boxes["return"].isChecked(),
             "start_sha256": (self.selection or {}).get("sha256"),
-            "return_stroke_deg": self.program().max_return_stroke(),
+            "return_stroke_deg": self.prepared["return_motion"]["max_travel_deg"],
+            "return_motion": self.prepared["return_motion"],
             **{k: w.isChecked() for k, w in self.boxes.items()},
         }
         if self.prepared["program"]["bursts"]:

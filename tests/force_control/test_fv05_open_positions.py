@@ -87,6 +87,48 @@ def test_restore_parameters_without_approval_or_execution(default_panel, pilot):
     assert "载入失败" in panel.status.text() and panel.program() == plan
 
 
+@pytest.mark.parametrize(
+    "travel,timeout", [(50, 2.5), (50.01, 4), (1, 2), (30, 0), ("nan", 3.5), (50, "inf")]
+)
+def test_custom_return_rejects_invalid_values(default_panel, travel, timeout):
+    panel, _ = default_panel
+    panel.return_travel.setText(str(travel))
+    panel.return_timeout.setText(str(timeout))
+    panel.prepare_button.click()
+    assert not panel.worker.active and "回开" in panel.status.text()
+
+
+@pytest.mark.parametrize("goal,travel,timeout", [(-255, 50, 3.5), (-252, 35, 3), (-253, 15, 2)])
+def test_configured_return_bound_to_new_approval(batch, pilot, goal, travel, timeout):
+    from fv04_unload import fixture_cases
+
+    from lerobot.force_control.opening import OpeningPosition
+
+    p = Program(5, starts_deg=None if goal == -252 else [goal])
+    site, lock, grant = continuous(batch, p)
+    motion = station.return_motion(travel, timeout)
+    lock.update(return_limits=station.batch_return_limits(p, motion), return_motion=motion)
+    grant.update(lock=write(site / "lock.json", lock), return_stroke_deg=travel, return_motion=motion)
+    item = station.check_scope(site, grant, lock, 1)
+    limits = station.approved_return(grant, item)
+    assert limits == {**RETURN_LIMITS, "goal_deg": goal, **motion}
+    for case, profile in fixture_cases(lock):
+        assert profile == limits
+        OpeningPosition(measured_deg=case[0], **profile)
+    assert fixture_cases(lock)[-1][0][0] == goal + travel
+    if travel == 50:
+        assert check_return_read(
+            reading(-224.85325846526072), "fixture", goal_deg=goal, travel=travel, timeout=timeout
+        )["deg"] == pytest.approx(-224.853258)
+    for changed in ({"max_seconds": timeout + 1}, {"max_travel_deg": travel - 1}):
+        with pytest.raises(ValueError):
+            station.check_scope(site, {**grant, "return_motion": {**motion, **changed}}, lock, 1)
+    with pytest.raises(ValueError):
+        check_return_read(
+            reading(goal + travel + 0.01), "fixture", goal_deg=goal, travel=travel, timeout=timeout
+        )
+
+
 def test_fifth_grasp_long_return_requires_fresh_bound_limits(batch, pilot):
     from fv04_unload import fixture_cases
 

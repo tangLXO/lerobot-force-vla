@@ -120,12 +120,17 @@ def test_checkpoint_ui_separates_resume_from_weight_start(default_panel, monkeyp
     p.burst_fields["amplitudes"].setText("0.08")
     p.burst_fields["ticks"].setText("9")
     p.starts.setText("253,253,255,255")
+    assert p.return_settings() == {"max_travel_deg": 50, "max_seconds": 3.5}
+    p.return_travel.setText("42")
+    p.return_timeout.setText("4.2")
     assert p.program().start_at(5) == -253 and p.program().return_at(6) == -255
     assert p.program().random["max_n"] == 4 and p.program().bursts["ticks"] == [9] * 4
     assert p.group.minimum() == 2 and p.burst_pair.minimum() == 3 and "剩余 4 抓" in p.launch.text()
     p.prepare_button.click()
     assert not p.start_from.isEnabled() and not p.launch.isEnabled() and not p.worker.writes
     assert p.worker.settings["selection"]["mode"] == "resume"
+    assert p.worker.settings["return_motion"] == {"max_travel_deg": 42, "max_seconds": 4.2}
+    assert not p.return_travel.isEnabled() and not p.return_timeout.isEnabled()
     assert p.worker.settings["actor_lr"] == 3e-5 and p.worker.settings["q_lr"] == 0.0002
     assert p.worker.settings["batch"] == 128 and p.worker.settings["actor_interval"] == 2
     assert not p.params.isEnabled() and p.settings(p.program()) == p.worker.settings

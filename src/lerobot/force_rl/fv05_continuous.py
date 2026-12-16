@@ -19,6 +19,18 @@ PROBES = ("build", "step", "return_step", "hold")
 RANDOM = "fv05.random.paired.v3a"
 NS = 1_000_000_000
 DEFAULT_START_DEG = -252.0
+MAX_RETURN_DEG = 50.0
+DEFAULT_RETURN_TIMEOUT_S = 3.5
+
+
+def return_motion(max_travel_deg, max_seconds):
+    """Validate a foreground choice for normal outward returns, never first positioning."""
+    if not _number(max_travel_deg) or not 1 < max_travel_deg <= MAX_RETURN_DEG:
+        raise ValueError("回开行程上限须大于 1° 且不超过 50°")
+    minimum = max_travel_deg / 20.0
+    if not _number(max_seconds) or not math.isfinite(max_seconds * NS) or max_seconds <= minimum:
+        raise ValueError(f"回开超时须大于 {minimum:g} 秒，才能按 20°/秒覆盖所设行程")
+    return {"max_travel_deg": max_travel_deg, "max_seconds": max_seconds}
 
 
 def return_stroke(goal):

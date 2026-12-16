@@ -618,13 +618,17 @@ RETURN_LIMITS = {
 }
 
 
-def return_limits(goal_deg=None, *, travel=None):
-    """Keep the travel, speed, time, tolerance and force bounds for every outward goal."""
+def return_limits(goal_deg=None, *, travel=None, timeout=None):
+    """Keep legacy approvals fixed. Only explicit FV05 return profiles supply a timeout."""
     if goal_deg is None:
         return RETURN_LIMITS
     if type(goal_deg) not in (float, int) or not -270.0 < goal_deg < 0.0:
         raise ValueError("Opening target outside the station limits")
     limits = {**RETURN_LIMITS, "goal_deg": goal_deg}
+    if timeout is not None:
+        from lerobot.force_rl.fv05_continuous import return_motion
+
+        return {**limits, **return_motion(travel, timeout)}
     if travel is not None and travel != limits["max_travel_deg"]:
         from lerobot.force_rl.fv05_continuous import return_stroke
 
@@ -762,12 +766,14 @@ def check_unloaded_position(raw, settings_sha256, safety):
     return _disabled_read(raw, settings_sha256, ending=True, initial=initial)
 
 
-def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None, travel=None):
+def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None, travel=None, timeout=None):
     """Check the independently measured position against this grasp's registered target."""
-    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg, travel=travel)
+    return _disabled_read(
+        raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg, travel=travel, timeout=timeout
+    )
 
 
-def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, travel=None):
+def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, travel=None, timeout=None):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -837,7 +843,7 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, trav
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
     if raw.get("phase_seconds") == [1.5]:
         check_passive_density(raw)
-    limits = return_limits(goal_deg, travel=travel)
+    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
     gripper = []
     for q in axes:
         (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
@@ -1232,7 +1238,9 @@ def opening_manifest(parent):
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
     expected = RETURN_LIMITS
-    if user.get("trigger") == "fv05_batch_return" and "return_deg" in item:
+    if user.get("trigger") == "fv05_batch_return" and (
+        "return_deg" in item or user["limits"] != RETURN_LIMITS
+    ):
         from .fv05_station import approved_return, validate_lock
 
         approval = json.loads((parent / "approval.json").read_bytes())
@@ -1245,6 +1253,7 @@ def opening_manifest(parent):
             or batch.get("program") != lock.get("program")
             or batch["study"] != lock["study"]
             or batch.get("return_stroke_deg", 26.0) != lock["return_limits"]["max_travel_deg"]
+            or batch.get("return_motion") != lock.get("return_motion")
             or lock["order"][item["number"] - 1] != item
             or user["rehearsal"] != batch["opening_rehearsal"]
         ):
@@ -1252,7 +1261,11 @@ def opening_manifest(parent):
         expected = approved_return(batch, item)
     state = check_return_read(post, user["settings_sha256"], ending=True, goal_deg=expected["goal_deg"])
     start = check_return_read(
-        pre, user["settings_sha256"], goal_deg=expected["goal_deg"], travel=expected["max_travel_deg"]
+        pre,
+        user["settings_sha256"],
+        goal_deg=expected["goal_deg"],
+        travel=expected["max_travel_deg"],
+        timeout=expected["max_seconds"],
     )
     if (
         owner["request"] != outcome["request"]
@@ -1357,7 +1370,11 @@ def claim_opening(config, limits, live):
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
     state = check_return_read(
-        before, ctrl["settings_sha256"], goal_deg=expected["goal_deg"], travel=expected["max_travel_deg"]
+        before,
+        ctrl["settings_sha256"],
+        goal_deg=expected["goal_deg"],
+        travel=expected["max_travel_deg"],
+        timeout=expected["max_seconds"],
     )
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open":
