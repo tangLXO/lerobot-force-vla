@@ -1,4 +1,4 @@
-"""An optional one-direction guard on an attended, gripper-only position session."""
+"""Guard one monotonic gripper position session for unloading or an unloaded first start."""
 
 from __future__ import annotations
 
@@ -20,18 +20,35 @@ class OpeningPosition:
     tolerance_deg: float
     max_travel_deg: float
 
+    @property
+    def direction(self):
+        """A post-grasp return can only open the gripper."""
+        return -1
+
     def __post_init__(self):
-        """Admit only a finite outward trajectory in the calibrated positive-closing coordinate."""
+        """Validate the entire planned stroke before enabling the drive."""
         if (
             not all(math.isfinite(x) for x in vars(self).values())
             or min(
                 self.speed_deg_s, self.unloaded_n, self.tolerance_deg, self.max_seconds, self.max_travel_deg
             )
             <= 0
-            or not self.tolerance_deg < self.measured_deg - self.goal_deg <= self.max_travel_deg
+            or not self.tolerance_deg
+            < self.direction * (self.goal_deg - self.measured_deg)
+            <= self.max_travel_deg
             or self.max_travel_deg / self.speed_deg_s >= self.max_seconds
         ):
-            raise ValueError("Position does not describe a bounded outward move")
+            raise ValueError("Position does not describe a bounded move in the permitted direction")
+
+
+@dataclass(frozen=True)
+class FirstPosition(OpeningPosition):
+    """First grasp only. Both pads must stay unloaded even during startup and motion."""
+
+    @property
+    def direction(self):
+        """Freeze the direction using the independent disabled read, never an in-flight correction."""
+        return 1 if self.goal_deg > self.measured_deg else -1
 
 
 class OpeningGuard:
@@ -56,8 +73,7 @@ class OpeningGuard:
         x = self.limits
         if (
             not math.isfinite(q)
-            or q <= x.goal_deg + x.tolerance_deg
-            or q - x.goal_deg > x.max_travel_deg
+            or not x.tolerance_deg < x.direction * (x.goal_deg - q) <= x.max_travel_deg
             or abs(q - x.measured_deg) > x.tolerance_deg
         ):
             raise RuntimeError("return_pose_changed_before_start")
@@ -111,6 +127,8 @@ class OpeningGuard:
         self.next_seq += 1
         if max(abs(left), abs(right)) < self.limits.unloaded_n:
             self.confirmed += 1
+        elif isinstance(self.limits, FirstPosition):
+            raise RuntimeError("首抓定位检测到接触，已中止定位")
         else:
             self.confirmed = 0
 
@@ -122,9 +140,10 @@ class OpeningGuard:
             raise RuntimeError("return_time_exhausted")
 
     def guard_preload(self, measured: float, wire: float):
-        """Also reject inward motion during preloading, enabling and the first enabled target."""
+        """Reject any change away from the goal during preload, enable and the first target."""
         self.check_pose(measured)
-        if not measured - self.limits.speed_deg_s * 0.02 <= wire <= measured + self.wire_epsilon:
+        step = self.limits.direction * (wire - measured)
+        if not -self.wire_epsilon <= step <= self.limits.speed_deg_s * 0.02:
             raise RuntimeError("return_preload_changed")
 
     def before_send(self, inputs, proposal, decision, angle_time: int):
@@ -135,6 +154,11 @@ class OpeningGuard:
         x = self.limits
         eps = self.wire_epsilon
         before, q, command = inputs.q_prev_sent_deg, inputs.q_measured_deg, decision.q_after_safety_deg
+        direction = x.direction
+        if isinstance(x, FirstPosition) and not (
+            abs(inputs.force.left_N) < x.unloaded_n and abs(inputs.force.right_N) < x.unloaded_n
+        ):
+            raise RuntimeError("首抓定位检测到接触，已中止定位")
         if (
             proposal.phase != ControlPhase.POSITION_HOLD
             or proposal.next_phase != ControlPhase.POSITION_HOLD
@@ -142,11 +166,12 @@ class OpeningGuard:
             or proposal.teacher_feedback_active
             or decision.safety_override
             or not all(math.isfinite(a) for a in (before, q, command, proposal.q_candidate_deg))
-            or not x.goal_deg - eps <= command <= before + eps
-            or before > x.measured_deg + x.tolerance_deg
-            or before - command > x.speed_deg_s * inputs.dt_control_s + eps
+            or direction * (x.goal_deg - command) < -eps
+            or direction * (before - x.measured_deg) < -x.tolerance_deg
+            or not -eps <= direction * (command - before) <= x.speed_deg_s * inputs.dt_control_s + eps
             or abs(command - proposal.q_candidate_deg) > eps
-            or not x.goal_deg - x.tolerance_deg <= q <= x.measured_deg + x.tolerance_deg
+            or direction * (q - x.measured_deg) < -x.tolerance_deg
+            or direction * (x.goal_deg - q) < -x.tolerance_deg
             or angle_time is None
             or angle_time > inputs.now_ns
         ):
@@ -156,7 +181,7 @@ class OpeningGuard:
         # Count native pairs, not polls of the same observation. The stopped readback is separate.
         if (
             abs(before - x.goal_deg) <= eps
-            and x.goal_deg - x.tolerance_deg <= q <= x.goal_deg + min(0.25, x.tolerance_deg)
+            and -x.tolerance_deg <= direction * (x.goal_deg - q) <= min(0.25, x.tolerance_deg)
             and self.confirmed >= 5
             and self.last_angle is not None
             and angle_time > self.last_angle
@@ -164,11 +189,15 @@ class OpeningGuard:
         ):
             self.reached = True
             return
-        if command > q + eps or q - command > 4.5:
+        if not -eps <= direction * (command - q) <= 4.5:
             raise RuntimeError("return_would_close_or_excessive_lag")
         self.last_angle = angle_time
 
     def check_receipt(self, previous: float, sent: float):
-        """Treat any unexplained inward wire change as an interrupted return."""
-        if not self.limits.goal_deg - self.wire_epsilon <= sent <= previous + self.wire_epsilon:
+        """The wire reference must stay on the approved segment."""
+        d = self.limits.direction
+        if not (
+            d * (self.limits.goal_deg - sent) >= -self.wire_epsilon
+            and d * (sent - previous) >= -self.wire_epsilon
+        ):
             raise RuntimeError("return_wire_out_of_scope")

@@ -3,7 +3,7 @@
 import csv
 import json
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import pytest
 
@@ -11,7 +11,7 @@ from lerobot.force_rl.fv05_continuous import Program
 from lerobot.force_student import fv05_station as station
 from lerobot.force_student.fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest
 from lerobot.force_student.fv05_online import ContinuousWindow
-from tests.force_control.test_fv04_unload import reading
+from tests.force_control.test_fv04_unload import mock_run, reading
 from tests.force_control.test_fv05_continuous_station import RANDOM_SPEC, continuous
 from tests.force_control.test_fv05_continuous_ui import default_panel as panel_fixture
 from tests.force_control.test_fv05_pilot_station import batch as pilot_batch, write
@@ -97,6 +97,46 @@ def test_legacy_program_and_default_limits():
             Program(3, starts_deg=invalid)
     with pytest.raises(ValueError):
         Program(3).return_at(4)
+
+
+@pytest.mark.parametrize("goal, contact", [(-255, -246), (-250, -246), (-250, -251.5)])
+def test_first_position_fake_owner(pilot, tmp_path, goal, contact):
+    import fv04_unload as motion
+
+    start = -251.89
+    dest = tmp_path / "initial-01"
+    dest.mkdir()
+    cfg = mock_run(dest)
+    cfg.runtime = replace(cfg.runtime, object_id="fv05_initial_position")
+    cfg.initial_position_deg = goal
+    move = station.first_position_plan(
+        reading(start),
+        "fixture",
+        {"soft_q_min_deg": -270, "soft_q_max_deg": 0},
+        {**RETURN_LIMITS, "goal_deg": goal},
+    )
+    result = motion.run_motion(
+        cfg,
+        move,
+        motion.StopChannel(tmp_path / "STOP"),
+        dest,
+        mock=(start, (start - contact) * 0.275, 0.275, 0.04),
+    )
+    assert result["valid"] is (contact > goal)
+    if contact > goal:
+        assert result["last_wire_deg"] == goal and abs(result["last_deg"] - goal) <= 1
+    else:
+        assert not result["reached"] and "接触" in result["error"]
+
+
+def test_skip_if_ready_refuse_loaded_or_excessive_travel():
+    safety = {"soft_q_min_deg": -270, "soft_q_max_deg": 0}
+    assert station.first_position_plan(reading(-251.89), "fixture", safety, RETURN_LIMITS) is None
+    loaded = reading(-255)
+    loaded["raw_force"][-1]["values"]["right.normal_force"] = 0.2
+    for raw in (loaded, reading(-220), reading(-270)):
+        with pytest.raises(ValueError):
+            station.first_position_plan(raw, "fixture", safety, RETURN_LIMITS)
 
 
 def test_positions_bind_grant_export_rehearsal_and_pair_identity(batch, pilot):

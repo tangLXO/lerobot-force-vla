@@ -67,7 +67,7 @@ FIELDS = {
 ACK = {
     "ready": "原 B 瓶完好封闭、独立承托，宽面对夹，机械臂静止。夹爪已卸载，设备就绪。",
     "supervised": "我会全程在场，双手远离夹点，急停可用。允许固定摆位连续执行本批计划。",
-    "return": "确认首抓已在设定开位。每抓正常结束后允许按预览向外回开，核实双指空载后继续。",
+    "return": "允许首抓在空载时自动张开或收拢至设定开位，正常抓取结束后按预览向外回开。",
     "training": "允许按预览计划执行探针并训练，每抓最多触发一次探针。",
     "range_confirmed": "已在本样件验证并授权全部目标档位、首触目标、换力跳幅、各段时长及回开行程。",
     "version_switch": "同意每满 4 抓自动更新权重，校验通过后从下一抓起自动用新权重继续真机训练。",
@@ -396,7 +396,7 @@ class Panel(W.QWidget):
         self.starts.setPlaceholderText("统一值或逐抓填写，如 250,250,251,251")
         grid.addWidget(W.QLabel("起始开位 (°)"), 5, 0)
         grid.addWidget(self.starts, 5, 1, 1, 2)
-        grid.addWidget(caption("整批填一个，逐抓用逗号分隔。250 表示 −250°。首抓须已到位。"), 5, 3, 1, 3)
+        grid.addWidget(caption("整批填一个，逐抓用逗号分隔。250 表示 −250°。首抓自动定位。"), 5, 3, 1, 3)
         self.probe_link = W.QPushButton("设置探针 · 占比 / 次数 / 单次")
         self.probe_link.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         self.probe_info = caption()
@@ -882,7 +882,13 @@ class Panel(W.QWidget):
         summary = [info + f"从 S0 开始。{probe_label}"]
         openings = plan.starts_deg or [DEFAULT_START_DEG]
         positions = f"每抓起始 {openings[0]:g}°" if len(openings) == 1 else f"逐抓设定，首抓 {openings[0]:g}°"
-        summary.append(positions + "，容差 ±1°。正常结束回到下一抓起点，末抓回到自身起点。")
+        summary.append(
+            positions
+            + "。启动后空载自动定位，偏差在 ±1° 内直接开始。正常结束回到下一抓起点，末抓回到自身起点。"
+        )
+        self.boxes["return"].setText(
+            f"允许首抓空载自动张开或收拢到 {plan.start_at(1):g}°（最多 26°），抓完后按预览向外回开。"
+        )
         if any(a != b for a, b in zip(openings[::2], openings[1::2], strict=False)):
             summary.append("存在同对起始开位不同的抓次，不能按相同起始条件比较。")
         if random_mode:
@@ -1203,6 +1209,7 @@ class Panel(W.QWidget):
             "when": time.perf_counter_ns(),
             "operator": self.person.text().strip(),
             "history": self.history.text().strip(),
+            "first_position": self.boxes["return"].isChecked(),
             **{k: w.isChecked() for k, w in self.boxes.items()},
         }
         if self.prepared["program"]["bursts"]:

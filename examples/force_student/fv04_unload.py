@@ -16,7 +16,7 @@ from fv04_observed import read
 from fv04_regrasp import exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
 
 from lerobot.force_control.fake_hardware import FakePlant
-from lerobot.force_control.opening import OpeningGuard, OpeningPosition
+from lerobot.force_control.opening import FirstPosition, OpeningGuard, OpeningPosition
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
@@ -40,10 +40,11 @@ MOCK_STARTS = (
 )
 
 
-def config(desktop, root, dest, start, *, physical, goal_deg=None):
+def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False):
     base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
     limits = return_limits(goal_deg)
-    move = OpeningPosition(measured_deg=start, **limits)
+    kind = FirstPosition if first else OpeningPosition
+    move = kind(measured_deg=start, **limits)
     if not base.safety.soft_q_min_deg < move.goal_deg < base.safety.soft_q_max_deg:
         raise ValueError("Opening target outside the loaded station profile")
     cfg = replace(
@@ -55,7 +56,9 @@ def config(desktop, root, dest, start, *, physical, goal_deg=None):
         duration_s=move.max_seconds,
         student=None,
         runtime=replace(
-            base.runtime, object_id="fv04_attended_unload", contact_condition_id="supported_post_stop"
+            base.runtime,
+            object_id="fv05_initial_position" if first else "fv04_attended_unload",
+            contact_condition_id="unloaded_initial" if first else "supported_post_stop",
         ),
     )
     if not physical:
@@ -113,6 +116,19 @@ def verify_return(path, move, physical):
     ):
         raise ValueError("Unconfirmed return transport")
     previous = None
+    direction = move.direction
+    initial = isinstance(move, FirstPosition)
+    if initial and (
+        meta["config"]["runtime"]["object_id"] != "fv05_initial_position"
+        or any(
+            not sample["is_valid"]
+            or not all(
+                abs(sample["values"][side + ".normal_force"]) < move.unloaded_n for side in ("left", "right")
+            )
+            for sample in raw
+        )
+    ):
+        raise ValueError("首抓定位期间双指空载未确认")
     for r in sent:
         before = r["q_prev_sent_deg"]
         actual = r["q_sent_deg"]
@@ -120,9 +136,9 @@ def verify_return(path, move, physical):
             r["phase"] != "POSITION_HOLD"
             or r["tracking_tag"] != "position_hold"
             or r.get("student_prediction")
-            or not move.goal_deg - 1e-4 <= actual <= before + 1e-4
-            or before - actual > move.speed_deg_s * r["dt_control_s"] + 1e-4
-            or actual > r["q_measured_deg"] + 2e-4
+            or direction * (move.goal_deg - actual) < -1e-4
+            or not -1e-4 <= direction * (actual - before) <= move.speed_deg_s * r["dt_control_s"] + 1e-4
+            or direction * (actual - r["q_measured_deg"]) < -2e-4
             or r["label_valid"]
             or previous is not None
             and before != previous
@@ -230,7 +246,7 @@ def verify_return(path, move, physical):
         "faults": sorted(set(faults)),
         "fault_rows": len(faults),
         "cleanup_errors": meta["cleanup_errors"],
-        "stroke_deg": sent[0]["q_prev_sent_deg"] - previous if sent else 0.0,
+        "stroke_deg": direction * (previous - sent[0]["q_prev_sent_deg"]) if sent else 0.0,
         "largest_inward_step_deg": max((r["q_sent_deg"] - r["q_prev_sent_deg"] for r in sent), default=None),
         "control_ms": (sent[-1]["send_end_ns"] - sent[0]["decision_anchor_ns"]) / 1e6 if sent else None,
         "hashes": {k: sha256_file(path / k) for k in ("control.jsonl", "raw_force.jsonl", "manifest.json")},
@@ -296,7 +312,8 @@ def run_motion(cfg, move, live, dest, *, mock=None):
     )
     save_json(dest / "return.json", result)
     print(
-        "physical return" if physical else "fixture return",
+        ("physical" if physical else "fixture")
+        + (" initial" if isinstance(move, FirstPosition) else " return"),
         {
             k: result.get(k)
             for k in (

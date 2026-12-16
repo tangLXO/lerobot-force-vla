@@ -715,15 +715,21 @@ def run(
         or (config.backend == "b601") != (contact_probe.profile.source == "onsite_calibration")
     ):
         raise ValueError("Contact probe uses the single-gripper Teacher bench trace")
+    first_position = config.runtime.object_id == "fv05_initial_position"
+    if first_position != (config.trace_root.parent.name == "initial-01"):
+        raise ValueError("First positioning must use its own trace and profile")
     if opening is None and (
-        config.runtime.object_id == "fv04_attended_unload" or config.trace_root.parent.name == "opening-01"
+        first_position
+        or config.runtime.object_id == "fv04_attended_unload"
+        or config.trace_root.parent.name == "opening-01"
     ):
         raise ValueError("Dedicated opening session requires an explicit opening guard")
     if opening is not None:
-        from lerobot.force_control.opening import OpeningPosition
+        from lerobot.force_control.opening import FirstPosition, OpeningPosition
 
         if (
-            type(opening) is not OpeningPosition
+            type(opening) is not (FirstPosition if first_position else OpeningPosition)
+            or pilot_preload is not None
             or config.initial_mode != "position"
             or config.initial_position_deg != opening.goal_deg
             or config.initial_position_speed_deg_s != opening.speed_deg_s
@@ -740,8 +746,12 @@ def run(
             or not config.explicit_arm
             or tuple(config.runtime.joint_names) != ("gripper",)
         ):
-            raise ValueError("One attended stationary outward position command required")
-        if config.backend == "b601":
+            raise ValueError("One attended stationary position command required")
+        if config.backend == "b601" and first_position:
+            from lerobot.force_student.fv05_station import claim_first_position
+
+            claim_first_position(config, opening, live)
+        elif config.backend == "b601":
             from lerobot.force_student.fv04_station import claim_opening
 
             claim_opening(config, opening, live)

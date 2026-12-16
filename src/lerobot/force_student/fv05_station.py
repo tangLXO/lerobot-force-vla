@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import time
 import uuid
 from dataclasses import asdict
 from pathlib import Path
 
 from lerobot.force_control.config import SafetyConfig, TeacherConfig, validate_profile
+from lerobot.force_control.opening import FirstPosition
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_pilot import PILOT
@@ -29,6 +32,7 @@ from .fv04_ds42 import DS_ID, SOURCE_IP
 from .fv04_station import (
     RETURN_LIMITS,
     check_return_read,
+    check_unloaded_position,
     digest,
     opening_manifest,
     read_bound,
@@ -148,6 +152,10 @@ def validate_lock(lock):
         or lock["s0"] != DS_ID["sha256"]
         or lock["teacher"] != list(SOURCE_IP)
         or lock["return_limits"] != batch_return_limits(program)
+        or (
+            "first_position" in lock
+            and (program is None or lock["first_position"] != return_limits(program.start_at(1)))
+        )
         or lock["schedule"] != digest([asdict(s) for s in slots])
         or len(lock["code"]) != 40
         or not 1 <= len(lock["order"]) <= len(slots)
@@ -241,6 +249,8 @@ def check_scope(base, grant, lock, number):
         continuous and grant.get("program") != lock["program"]
     ):
         raise ValueError("Wrong continuous study or approved program")
+    if grant.get("first_position") != lock.get("first_position"):
+        raise ValueError("Missing or altered first positioning permission")
     if continuous and lock["program"]["random"] is not None and grant.get("range_confirmed") is not True:
         raise ValueError("Missing local confirmation of the calibrated target range and jumps")
     if continuous and lock["program"].get("bursts") is not None and grant.get("bursts_confirmed") is not True:
@@ -443,6 +453,157 @@ def verify_placement(base, item, grant, placement):
             raise ValueError("Exploration pair changed session, instance or grasp point")
 
 
+def first_position_plan(raw, settings_sha256, safety, limits):
+    """Choose at most one unloaded, monotonic stroke from the independent disabled read."""
+    q = check_unloaded_position(raw, settings_sha256, safety)["deg"]
+    goal = limits["goal_deg"]
+    if limits != return_limits(goal) or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
+        raise ValueError("首抓定位参数与工位不符")
+    readings = [
+        j["position_deg"] for b in raw["angle_batches"] for j in b["feedback"] if j["name"] == "gripper"
+    ]
+    if all(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
+        return None
+    if max(abs(value - goal) for value in readings) > limits["max_travel_deg"]:
+        raise ValueError(f"首抓定位从 {q:.2f}° 到 {goal:g}° 超过单次 {limits['max_travel_deg']:g}° 行程")
+    if any(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
+        raise ValueError("首抓读回跨越到位边界，开位不稳定")
+    return FirstPosition(measured_deg=q, **limits)
+
+
+def claim_first_position(config, move, live):
+    """Consume a single fresh first-grasp grant before any positioning transport is opened."""
+    trace = config.trace_root.resolve()
+    dest, site, base = trace.parent, trace.parent.parent, trace.parent.parent.parent
+    token = read_json(dest / "bound.json")
+    approval = read_bound(site, token, "approval.json", "approval")
+    ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
+    grant = read_bound(site, approval, "batch.json", "batch_sha256")
+    lock = read_bound(base, grant, "lock.json", "lock")
+    item = check_scope(base, grant, lock, 1)
+    verify_placement(base, item, grant, ready["placement"])
+    before = read_bound(dest, token, "before.json", "before")
+    profile = read_bound(dest, token, "profile.json", "profile")
+    click = read_json(base / "local-click.json")
+    expected = first_position_plan(
+        before, lock["settings_sha256"], asdict(config.safety), lock["first_position"]
+    )
+    stamp = time.perf_counter_ns()
+    if (
+        grant.get("study") != CONTINUOUS
+        or grant["mode"] != FIXED
+        or grant != read_json(base / "grant.json")
+        or click.get("first_position") is not True
+        or click["action"] != "start"
+        or click["lock"] != grant["lock"]
+        or click["return"] is not True
+        or click["ready"] is not True
+        or click["supervised"] is not True
+        or approval["purpose"] != PURPOSE
+        or approval["number"] != 1
+        or approval["batch"] != grant["authority_id"]
+        or approval["code"] != grant["code"]
+        or approval["authority_id"] != ready["id"]
+        or ready["scope"] != digest(grant)
+        or ready["batch"] != grant["authority_id"]
+        or ready["decision"] != FIXED
+        or ready["safety_confirmed"] is not True
+        or ready["item"] != item
+        or ready["site"] != base.as_posix()
+        or not click["when"]
+        <= ready["when"]
+        < before["angle_batches"][0]["started_ns"]
+        < before["raw_force"][-1]["arrival_timestamp_ns"]
+        < stamp
+        or stamp - ready["when"] >= 30_000_000_000
+        or move != expected
+        or expected is None
+        or trace.name != "trace"
+        or dest.name != "initial-01"
+        or site.name != item["station"]
+        or trace.exists()
+        or any(
+            (site / name).exists()
+            for name in (
+                "physical-01",
+                "physical-consumed.json",
+                "owner-claimed.json",
+                "open-passive.json",
+                "record.json",
+                "opening-01",
+            )
+        )
+        or any((dest / name).exists() for name in ("return.json", "closed.json"))
+        or live.stopfile.resolve() != site / "STOP"
+        or live.batch_stop.resolve() != base / "STOP"
+        or getattr(live, "abort", None) is None
+        or live.check_site_stop()
+        or live.stop.is_set()
+        or config.backend != "b601"
+        or config.dry_run
+        or not config.allow_motion
+        or config.b601.startup_mode != "prepare_disabled_gripper"
+        or config.b601.control.fault_action != "disable_gripper"
+        or config.runtime.object_id != "fv05_initial_position"
+        or config.runtime.contact_condition_id != "unloaded_initial"
+        or config.teacher.force_target_N != 0.0
+        or config.initial_position_deg != expected.goal_deg
+        or digest(asdict(config.safety)) != lock["safety"]
+        or asdict(config.safety) != profile["safety"]
+        or asdict(config.teacher) != profile["teacher"]
+        or digest(asdict(config.runtime)) != digest(profile["runtime"])
+        or profile["code"] != lock["code"]
+        or profile["settings_sha256"] != lock["settings_sha256"]
+        or profile["calibration_sha256"] != lock["calibration_sha256"]
+        or profile["limits"] != lock["first_position"]
+    ):
+        raise ValueError("未核实首抓自动定位许可、实测起点或设备配置")
+    with (dest / "owner-claimed.json").open("x", encoding="utf8") as stream:
+        json.dump({"when": stamp, "bound": sha256_file(dest / "bound.json"), "move": asdict(move)}, stream)
+
+
+def verify_first_position(site, grant, info, pre):
+    """The grasp may follow a no-op or a completed, independently rechecked first positioning."""
+    dest = site / "initial-01"
+    receipt = read_json(dest / "closed.json")
+    before = read_bound(dest, receipt, "before.json", "before")
+    move = first_position_plan(before, info["settings_sha256"], info["safety"], grant["first_position"])
+    if receipt["after"] != sha256_file(site / "open-passive.json") or receipt["scope"] != digest(grant):
+        raise ValueError("首抓定位读回与本批不一致")
+    if move is None:
+        if (
+            pre != before
+            or receipt["moved"] is not False
+            or any((dest / file).exists() for file in ("owner-claimed.json", "trace", "return.json"))
+        ):
+            raise ValueError("到位免移动记录与实测不一致")
+        return
+    claim = read_bound(dest, receipt, "owner-claimed.json", "owner")
+    token = read_bound(dest, claim, "bound.json", "bound")
+    result = read_bound(dest, receipt, "return.json", "motion")
+    shutdown = result["shutdown"]
+    if (
+        receipt["moved"] is not True
+        or token["before"] != receipt["before"]
+        or token["approval"] != sha256_file(site / "approval.json")
+        or claim["move"] != asdict(move)
+        or result["limits"] != asdict(move)
+        or result["code"] != grant["code"]
+        or not all(result[k] is True for k in ("physical", "valid", "reached", "released"))
+        or result.get("interruption") is not None
+        or result.get("error")
+        or result.get("audit_error")
+        or not shutdown["transport_closed"]
+        or not shutdown["fault_disposition"]["disabled_feedback_observed"]
+        or shutdown["fault_disposition"].get("error")
+        or not before["raw_force"][-1]["arrival_timestamp_ns"]
+        < claim["when"]
+        < shutdown["completed_ns"]
+        < pre["angle_batches"][0]["started_ns"]
+    ):
+        raise ValueError("首抓定位、关闭或失能回执未核实")
+
+
 def verify_learning(site, approval, info, config, policy, context, live, pre, now):
     """Called by the physical Owner before any connection, in addition to FV04 checks."""
     base = site.parent
@@ -458,6 +619,8 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
     if "start_deg" in item and info["fixture_start"] != item["start_deg"]:
         raise ValueError("Start position differs from the registered grasp")
     check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=item.get("start_deg"))
+    if n == 1 and "first_position" in lock:
+        verify_first_position(site, grant, info, pre)
     if lock.get("study") == CONTINUOUS and lock["program"]["random"] is not None:
         _validate_random_profile(lock, config.teacher, config.safety, config.close_sign)
     if (

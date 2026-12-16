@@ -741,6 +741,20 @@ def check_start_read(raw, settings, batch, row):
     return _disabled_read(raw, settings, ending=True, initial=V15_START)
 
 
+def check_unloaded_position(raw, settings_sha256, safety):
+    """Require a stable, unloaded, independently observed pose before first positioning."""
+    angles = [
+        j["position_deg"]
+        for group in raw["angle_batches"]
+        for j in group["feedback"]
+        if j["name"] == "gripper"
+    ]
+    if not angles or not all(safety["soft_q_min_deg"] < q < safety["soft_q_max_deg"] for q in angles):
+        raise ValueError("首抓定位前实测开位超出工位软限位")
+    initial = {"goal_deg": angles[-1], "tolerance_deg": RETURN_LIMITS["tolerance_deg"]}
+    return _disabled_read(raw, settings_sha256, ending=True, initial=initial)
+
+
 def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None):
     """Check the independently measured position against this grasp's registered target."""
     return _disabled_read(raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg)

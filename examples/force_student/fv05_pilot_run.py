@@ -37,7 +37,7 @@ from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
 from lerobot.force_rl.fv05_release import bound, read_json
 from lerobot.force_rl.fv05_retest import F24_LOCK, pilot_opening
 from lerobot.force_student.fv04_ds42 import DS_ID, SOURCE_IP
-from lerobot.force_student.fv04_station import digest, opening_manifest
+from lerobot.force_student.fv04_station import digest, opening_manifest, return_limits
 from lerobot.force_student.fv05_cycle import VERSION
 from lerobot.force_student.fv05_station import (
     FIXED,
@@ -228,6 +228,7 @@ def prepare(desktop, site, settings):
         "configs": opts,
         "template": asdict(exposure),
         "return_limits": batch_return_limits(program),
+        "first_position": return_limits(program.start_at(1)),
         "teacher": list(SOURCE_IP),
         "s0": DS_ID["sha256"],
         "retention": pins["inputs/retention.npz"],
@@ -254,6 +255,8 @@ def authorization(site, lock, decision, challenge):
     continuous = lock["study"] == CONTINUOUS
     randomized = continuous and lock["program"].get("random") is not None
     bursts = continuous and lock["program"].get("bursts") is not None
+    if "first_position" in lock and decision.get("first_position") is not True:
+        raise ValueError("首抓自动定位未确认，请关闭旧现场窗口，重新打开并核对起始开位。")
     if (
         decision.get("action") != "start"
         or decision.get("challenge") != challenge
@@ -307,6 +310,7 @@ def authorization(site, lock, decision, challenge):
         "stop_ready": decision["supervised"],
         "attended_fixed_authorized": decision["supervised"],
         "separate_return": decision["return"],
+        **({"first_position": lock["first_position"]} if "first_position" in lock else {}),
         "training": decision["training"],
         "exploration": decision["training"],
         "version_switch": continuous,
