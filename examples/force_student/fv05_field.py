@@ -252,12 +252,13 @@ def return_channel(site, d, live, closed):
 
 def _fixed_condition(item, cycle):
     """Describe the realized target schedule separately from its pair identifier."""
+    start = f"-open{float(item['start_deg'])}deg" if "start_deg" in item else ""
     if isinstance(cycle, RandomCycle):
         steps = "-".join(
             f"{goal}N_{duration}s" for goal, duration in zip(cycle.goals, cycle.dwell_s, strict=True)
         )
-        return f"{item['slot']}-fixed-{steps}"
-    return f"{item['slot']}-{item['target_N']:g}N-fixed" + ("-5-5-8" if cycle else "")
+        return f"{item['slot']}-fixed-{steps}" + start
+    return f"{item['slot']}-{item['target_N']:g}N-fixed" + ("-5-5-8" if cycle else "") + start
 
 
 def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, expected_parent=None):
@@ -329,7 +330,7 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, exp
     check_scope(site, grant, lock, n)
     gc.collect(2)
     pre, before = local_read(probe, desktop, d / "open-passive.json")
-    check_return_read(pre, info["settings_sha256"], ending=True)
+    check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=item.get("start_deg"))
     if inspect_open(pre, info):
         raise ValueError("Unverified independent starting pose, force or disabled axes")
     verify_start(clicked, item, site, grant)

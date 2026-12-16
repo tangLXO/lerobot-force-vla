@@ -178,7 +178,7 @@ def assemble(
         supported=asdict(win),
         fixture_slope=STIFF[bottle],
         fixture_contact=ONSET[bottle],
-        fixture_start=RETURN_LIMITS["goal_deg"],
+        fixture_start=user_program.start_at(slot.number) if continuous else RETURN_LIMITS["goal_deg"],
         stop_on_contact_loss=True,
         prewrite_min_ns=win.minimum_write_ns,
         adaptive=None,

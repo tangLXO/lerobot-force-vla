@@ -18,6 +18,7 @@ GROUP = 4
 PROBES = ("build", "step", "return_step", "hold")
 RANDOM = "fv05.random.paired.v3a"
 NS = 1_000_000_000
+DEFAULT_START_DEG = -252.0
 
 
 def _number(x):
@@ -131,6 +132,7 @@ class Program:
     probe2: str = "build"
     random: dict | None = None
     bursts: dict | None = None
+    starts_deg: list[float] | None = None
 
     def __post_init__(self):
         """Only the registered B23 contact programs are supported on this station."""
@@ -144,6 +146,12 @@ class Program:
             or self.probe2 not in PROBES
         ):
             raise ValueError("Invalid continuous schedule")
+        if self.starts_deg is not None:
+            if not isinstance(self.starts_deg, list) or len(self.starts_deg) not in (1, self.total):
+                raise ValueError(f"起始开位请填一个统一值，或按抓次填写 {self.total} 个角度")
+            if any(type(q) not in (int, float) or not -270.0 < q < 0.0 for q in self.starts_deg):
+                raise ValueError("起始开位须在工位软限位 −270° 和 0° 之间，不含端点")
+            object.__setattr__(self, "starts_deg", list(self.starts_deg))
         if self.random is not None:
             _grid(self.random)
             if len(self.random["dwell_s"]) == 1 and any(
@@ -185,6 +193,18 @@ class Program:
         if type(number) is not int or not 1 <= number <= self.total:
             raise ValueError("Trial outside the approved schedule")
         return divmod(number - 1, GROUP)
+
+    def start_at(self, number):
+        """The independently verified open position for this grasp, in signed motor degrees."""
+        self._position(number)
+        if self.starts_deg is None:
+            return DEFAULT_START_DEG
+        return self.starts_deg[0 if len(self.starts_deg) == 1 else number - 1]
+
+    def return_at(self, number):
+        """The normal outward return sets up the next grasp. The last restores its own start."""
+        self._position(number)
+        return self.start_at(min(number + 1, self.total))
 
     def probe(self, number):
         """Keep both signs of an event in the same stage."""

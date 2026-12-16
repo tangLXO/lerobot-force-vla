@@ -618,6 +618,15 @@ RETURN_LIMITS = {
 }
 
 
+def return_limits(goal_deg=None):
+    """Keep the travel, speed, time, tolerance and force bounds for every outward goal."""
+    if goal_deg is None:
+        return RETURN_LIMITS
+    if type(goal_deg) not in (float, int) or not -270.0 < goal_deg < 0.0:
+        raise ValueError("Opening target outside the station limits")
+    return {**RETURN_LIMITS, "goal_deg": goal_deg}
+
+
 def check_passive_density(raw):
     """Use a fixed final second, never select a dense interval or discard early contact."""
     pairs = raw["raw_force"]
@@ -732,12 +741,12 @@ def check_start_read(raw, settings, batch, row):
     return _disabled_read(raw, settings, ending=True, initial=V15_START)
 
 
-def check_return_read(raw, settings_sha256, *, ending=False):
-    """Always enforce the original opening bounds at return, regardless of the starting pose."""
-    return _disabled_read(raw, settings_sha256, ending=ending, initial=None)
+def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None):
+    """Check the independently measured position against this grasp's registered target."""
+    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg)
 
 
-def _disabled_read(raw, settings_sha256, *, ending, initial):
+def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -807,7 +816,7 @@ def _disabled_read(raw, settings_sha256, *, ending, initial):
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
     if raw.get("phase_seconds") == [1.5]:
         check_passive_density(raw)
-    limits = RETURN_LIMITS
+    limits = return_limits(goal_deg)
     gripper = []
     for q in axes:
         (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
@@ -823,11 +832,18 @@ def _disabled_read(raw, settings_sha256, *, ending, initial):
     if ending:
         pose = initial if initial is not None else limits
         if not all(abs(q - pose["goal_deg"]) <= pose["tolerance_deg"] for q in gripper):
-            raise ValueError("Final independent angle missed fixed position")
+            raise ValueError(
+                f"开位不符，读回 {min(gripper):.2f} 至 {max(gripper):.2f}°，"
+                f"设定 {pose['goal_deg']:g}°，允许偏差 ±{pose['tolerance_deg']:g}°"
+            )
     elif not all(
         limits["tolerance_deg"] < q - limits["goal_deg"] <= limits["max_travel_deg"] for q in gripper
     ):
-        raise ValueError("Return would not be an outward motion in its envelope")
+        raise ValueError(
+            f"回开超出允许行程或方向不符，读回 {min(gripper):.2f} 至 {max(gripper):.2f}°，"
+            f"目标 {limits['goal_deg']:g}°，仅允许向外超过 {limits['tolerance_deg']:g}°"
+            f"且不超过 {limits['max_travel_deg']:g}°"
+        )
     return {
         "deg": gripper[-1],
         "pairs": len(forces),
@@ -1194,14 +1210,33 @@ def opening_manifest(parent):
             version = previous["version"]
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
-    state = check_return_read(post, user["settings_sha256"], ending=True)
-    start = check_return_read(pre, user["settings_sha256"])
+    expected = RETURN_LIMITS
+    if user.get("trigger") == "fv05_batch_return" and "return_deg" in item:
+        from .fv05_station import approved_return, validate_lock
+
+        approval = json.loads((parent / "approval.json").read_bytes())
+        batch = read_bound(parent, approval, "batch.json", "batch_sha256")
+        lock = read_bound(parent.parent, batch, "lock.json", "lock")
+        validate_lock(lock)
+        if (
+            user["scope"] != digest(batch)
+            or previous["batch_sha256"] != digest(batch)
+            or batch.get("program") != lock.get("program")
+            or batch["study"] != lock["study"]
+            or lock["order"][item["number"] - 1] != item
+            or user["rehearsal"] != batch["opening_rehearsal"]
+        ):
+            raise ValueError("Return receipt detached from the approved schedule")
+        expected = approved_return(batch, item)
+    state = check_return_read(post, user["settings_sha256"], ending=True, goal_deg=expected["goal_deg"])
+    start = check_return_read(pre, user["settings_sha256"], goal_deg=expected["goal_deg"])
     if (
         owner["request"] != outcome["request"]
         or owner["id"] != user["id"]
         or user["item"] != item
         or not user["explicit_one_return"]
-        or limits != {**RETURN_LIMITS, "measured_deg": start["deg"]}
+        or user["limits"] != expected
+        or limits != {**expected, "measured_deg": start["deg"]}
         or motion["physical"] is not True
         or motion["valid"] is not True
         or not motion["reached"]
@@ -1289,13 +1324,15 @@ def claim_opening(config, limits, live):
         ):
             raise ValueError("Unmatched Q request")
     learning = batch["purpose"] == "fv05_between_grasp"
+    expected = RETURN_LIMITS
     if learning and not recovery:
-        from .fv05_station import check_learning_return
+        from .fv05_station import approved_return, check_learning_return
 
         check_learning_return(base, batch, lock, user, row, grip, closed, hold)
+        expected = approved_return(batch, row)
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
-    state = check_return_read(before, ctrl["settings_sha256"])
+    state = check_return_read(before, ctrl["settings_sha256"], goal_deg=expected["goal_deg"])
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open":
         from .fv05_station import rechecked_start
@@ -1343,8 +1380,10 @@ def claim_opening(config, limits, live):
         or lock["code"] != batch["code"]
         or version != profile["code"]
         or lock["code"] != hold["code"]
-        or lock["return_limits"] != RETURN_LIMITS
-        or user["limits"] != RETURN_LIMITS
+        or ((not learning or recovery) and lock["return_limits"] != RETURN_LIMITS)
+        or user["limits"] != expected
+        or profile["limits"] != expected
+        or config.initial_position_deg != expected["goal_deg"]
         or (not recovery and batch["opening_rehearsal"] != user["rehearsal"])
         or user["settings_sha256"] != ctrl["settings_sha256"]
         or profile["settings_sha256"] != ctrl["settings_sha256"]
@@ -1368,7 +1407,7 @@ def claim_opening(config, limits, live):
         < before["raw_force"][-1]["arrival_timestamp_ns"]
         < now
         or abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]
-        or asdict(limits) != {**RETURN_LIMITS, "measured_deg": state["deg"]}
+        or asdict(limits) != {**expected, "measured_deg": state["deg"]}
         or config.dry_run
         or not config.allow_motion
         or config.teacher.force_target_N != 0

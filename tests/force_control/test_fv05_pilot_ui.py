@@ -58,14 +58,48 @@ def test_click_bound_to_current_plan_and_opens_no_transport(batch, pilot, monkey
 
 
 def test_pipe_stop_or_eof_cannot_be_swallowed_by_start(pilot, monkeypatch, tmp_path):
+    import fv05_pipe
+
     for suffix in (b"STOP\n", b""):
         data = iter(bytes([c]) for c in b'{"action":"start"}\n' + suffix)
         with monkeypatch.context() as patch:
-            patch.setattr(pilot.os, "read", lambda _fd, n, data=data: next(data, b""))
+            patch.setattr(fv05_pipe.os, "read", lambda _fd, n, data=data: next(data, b""))
+            patch.setattr(fv05_pipe, "connected_after_empty_read", lambda: False)
             event = threading.Event()
             assert json.loads(pilot.read_command()) == {"action": "start"}
-            pilot.guard_pipe(tmp_path, event)
-            assert event.is_set() and (tmp_path / "STOP").is_file()
+            folder = tmp_path / ("stop" if suffix else "eof")
+            folder.mkdir()
+            pilot.guard_pipe(folder, event)
+            assert event.is_set() and (folder / "STOP").is_file()
+            assert json.loads((folder / "stop-source.json").read_bytes())["reason"] == (
+                "stop_command" if suffix else "channel_closed"
+            )
+
+
+@pytest.mark.parametrize("result", ["stop_command", "channel_closed", "channel_error"])
+def test_spawn_empty_pipe_read_is_ignored_only_while_connected(pilot, monkeypatch, tmp_path, result):
+    import fv05_pipe
+
+    abort = threading.Event()
+    messages = iter([b"", b"", b"S" if result == "stop_command" else b""])
+    probes = iter([True, True, False])
+
+    def receive(fd, size):
+        assert fd == 0 and size == 1
+        assert not abort.is_set() and not (tmp_path / "STOP").exists()
+        return next(messages)
+
+    def connected():
+        if not (status := next(probes)) and result == "channel_error":
+            raise OSError("channel probe failed")
+        return status
+
+    monkeypatch.setattr(fv05_pipe.os, "read", receive)
+    monkeypatch.setattr(fv05_pipe, "connected_after_empty_read", connected)
+    pilot.guard_pipe(tmp_path, abort)
+    assert abort.is_set() and (tmp_path / "STOP").exists()
+    assert json.loads((tmp_path / "stop-source.json").read_bytes())["reason"] == result
+    assert not list(messages)
 
 
 def test_supervisor_stop_latched_during_return_even_without_stop_file(pilot, tmp_path):

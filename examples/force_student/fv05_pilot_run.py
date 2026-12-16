@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import shutil
 import sys
 import threading
@@ -26,6 +25,7 @@ from fv04_unload import rehearse_returns, verify_fixtures
 from fv05_between import ContinuousTraining
 from fv05_field import single
 from fv05_owner import assemble
+from fv05_pipe import supervisor_read
 from fv05_publish import install_inputs, verified_batch
 from fv05_train_v3 import SOURCE, pinned_inputs, train
 
@@ -37,11 +37,12 @@ from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
 from lerobot.force_rl.fv05_release import bound, read_json
 from lerobot.force_rl.fv05_retest import F24_LOCK, pilot_opening
 from lerobot.force_student.fv04_ds42 import DS_ID, SOURCE_IP
-from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
+from lerobot.force_student.fv04_station import digest, opening_manifest
 from lerobot.force_student.fv05_cycle import VERSION
 from lerobot.force_student.fv05_station import (
     FIXED,
     PURPOSE,
+    batch_return_limits,
     check_scope,
     observed_preflight,
     planned,
@@ -110,8 +111,19 @@ def write_schedule(site, order, *, program=None):
         ]
     with (site / "schedule.csv").open("x", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
+        angles = ["起始开位 (°)", "本抓回开目标 (°)"] if program is not None else []
         writer.writerow(
-            ["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", *probes, "抓后更新", *coverage_columns]
+            [
+                "抓次",
+                "配对",
+                "权重",
+                "目标力 (N)",
+                "各段时长 (s)",
+                *probes,
+                "抓后更新",
+                *angles,
+                *coverage_columns,
+            ]
         )
         for row in order:
             n, slot, cycle = row["number"], row["plan"], row["cycle"]
@@ -140,6 +152,7 @@ def write_schedule(site, order, *, program=None):
                     " → ".join(map(str, cycle.get("dwell_s", [5, 5, 8]))),
                     *details,
                     f"{slot['method']}{n}" if n % GROUP == 0 else "",
+                    *([program.start_at(n), program.return_at(n)] if angles else []),
                     *coverage,
                 ]
             )
@@ -214,7 +227,7 @@ def prepare(desktop, site, settings):
         "schedule": digest([asdict(s) for s in slots]),
         "configs": opts,
         "template": asdict(exposure),
-        "return_limits": RETURN_LIMITS,
+        "return_limits": batch_return_limits(program),
         "teacher": list(SOURCE_IP),
         "s0": DS_ID["sha256"],
         "retention": pins["inputs/retention.npz"],
@@ -432,7 +445,8 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
         events = lock["order"][n - 1].get("bursts")
         probes = f"计划 {len(events)} 次探针，主探针 {slot.sign}" if events else f"探针 {slot.sign}"
         print(
-            f"第 {n}/{program.total} 抓　{slot.version}　{description} N　{probes}　正在核对开位和失能状态",
+            f"第 {n}/{program.total} 抓　{slot.version}　{description} N　{probes}　"
+            f"起始 {program.start_at(n):g}°，回开 {program.return_at(n):g}°　正在核对开位和失能状态",
             flush=True,
         )
         single(desktop, FV04, site, lock, grant, slot, p, abort=abort, expected_parent=session.learner.parent)
@@ -472,7 +486,7 @@ def read_command():
     """Read one line without buffering a subsequent stop command."""
     data = bytearray()
     while len(data) < 16384:
-        b = os.read(0, 1)
+        b = supervisor_read(1)
         if not b:
             return b""
         if b == b"\n":
@@ -482,12 +496,19 @@ def read_command():
 
 
 def guard_pipe(site, abort):
-    """EOF, a closed parent or any subsequent command latches the same batch stop channel."""
+    """Latch on a command, verified disconnection or read error, even if logging fails."""
+    reason = "channel_error"
+    detail = None
     try:
-        os.read(0, 1)
+        reason = "stop_command" if supervisor_read(1) else "channel_closed"
+    except OSError as exc:
+        detail = repr(exc)
     finally:
         abort.set()
         (site / "STOP").touch(exist_ok=True)
+        exclusive(
+            site / "stop-source.json", {"reason": reason, "when": time.perf_counter_ns(), "error": detail}
+        )
 
 
 def main():

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -16,7 +17,10 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from fv05_pipe import supervisor_read
+
 from lerobot.force_rl.fv05_bursts import (
+    MAX_DEG,
     MAX_PEAK,
     MAX_PREVIEW_ROWS,
     MAX_TICKS,
@@ -25,7 +29,7 @@ from lerobot.force_rl.fv05_bursts import (
     nominal_ticks,
     shape,
 )
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, DEFAULT_START_DEG, GROUP, Program
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
 if _pyside6_available:
@@ -63,7 +67,7 @@ FIELDS = {
 ACK = {
     "ready": "原 B 瓶完好封闭、独立承托，宽面对夹，机械臂静止。夹爪已卸载，设备就绪。",
     "supervised": "我会全程在场，双手远离夹点，急停可用。允许固定摆位连续执行本批计划。",
-    "return": "逐抓正常结束后，允许独立受监控回开至 −252°，核实双指空载后继续。",
+    "return": "确认首抓已在设定开位。每抓正常结束后允许按预览向外回开，核实双指空载后继续。",
     "training": "允许按预览计划执行探针并训练，每抓最多触发一次探针。",
     "range_confirmed": "已在本样件验证并授权全部目标档位、首触目标、换力跳幅、各段时长及回开行程。",
     "version_switch": "同意每满 4 抓自动更新权重，校验通过后从下一抓起自动用新权重继续真机训练。",
@@ -140,6 +144,15 @@ def numeric(text, label):
 
 def sequence_text(values):
     return " → ".join(str(float(x)).removesuffix(".0") for x in values)
+
+
+def start_values(text):
+    """Allow either physical signed degrees or the customary opening magnitude."""
+    try:
+        values = [-abs(float(x)) for x in text.replace("，", ",").replace("−", "-").split(",")]
+    except ValueError as exc:
+        raise ValueError("起始开位请填角度，多个值用逗号分隔") from exc
+    return None if values == [DEFAULT_START_DEG] else values
 
 
 def burst_values(key, text, stages):
@@ -282,11 +295,11 @@ class Panel(W.QWidget):
         top.addWidget(W.QLabel("<b style='font-size:19px'>FV05 连续训练</b>　原 B 瓶 · 静臂 · 单夹爪"))
         top.addStretch()
         self.stop_button = W.QPushButton("停止本批   Esc", objectName="stop")
-        self.stop_button.clicked.connect(self.stop)
+        self.stop_button.clicked.connect(lambda: self.stop("停止按钮"))
         top.addWidget(self.stop_button)
         outer.addLayout(top)
         self.esc = QtGui.QShortcut(QtGui.QKeySequence("Esc"), self)
-        self.esc.activated.connect(self.stop)
+        self.esc.activated.connect(lambda: self.stop("Esc 快捷键"))
         self.status = W.QLabel()
         self.status.setWordWrap(True)
         self.status.setStyleSheet("background:#e0eef5;border-radius:6px;padding:8px;font-weight:600")
@@ -307,6 +320,10 @@ class Panel(W.QWidget):
         self.files = W.QPushButton("查看本批文件")
         self.files.clicked.connect(self.open_folder)
         actions.addWidget(self.files)
+        self.restore_button = W.QPushButton("载入上次参数")
+        self.restore_button.setToolTip("恢复最近一次现场启动的参数及种子。不会沿用现场确认、权重或运行进度。")
+        self.restore_button.clicked.connect(self.restore_last)
+        actions.addWidget(self.restore_button)
         actions.addStretch()
         self.prepare_button = W.QPushButton("无设备准备")
         self.prepare_button.clicked.connect(self.prepare)
@@ -374,15 +391,21 @@ class Panel(W.QWidget):
             self.fixed_widgets.extend((label, goal))
             grid.addWidget(label, 4, col * 2)
             grid.addWidget(goal, 4, col * 2 + 1)
+        self.starts = numeric(f"{-DEFAULT_START_DEG:g}", "起始开位 (°)")
+        self.starts.setMaxLength(1_000_000)
+        self.starts.setPlaceholderText("统一值或逐抓填写，如 250,250,251,251")
+        grid.addWidget(W.QLabel("起始开位 (°)"), 5, 0)
+        grid.addWidget(self.starts, 5, 1, 1, 2)
+        grid.addWidget(caption("整批填一个，逐抓用逗号分隔。250 表示 −250°。首抓须已到位。"), 5, 3, 1, 3)
         self.probe_link = W.QPushButton("设置探针 · 占比 / 次数 / 单次")
         self.probe_link.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         self.probe_info = caption()
-        grid.addWidget(self.probe_link, 5, 0, 1, 2)
-        grid.addWidget(self.probe_info, 5, 2, 1, 4)
+        grid.addWidget(self.probe_link, 6, 0, 1, 2)
+        grid.addWidget(self.probe_info, 6, 2, 1, 4)
         for col in (1, 3, 5):
             grid.setColumnStretch(col, 1)
         self.schedule = caption(accent=True)
-        grid.addWidget(self.schedule, 6, 0, 1, 6)
+        grid.addWidget(self.schedule, 7, 0, 1, 6)
 
         preview = W.QGroupBox("逐抓预览")
         layout.addWidget(preview)
@@ -407,9 +430,9 @@ class Panel(W.QWidget):
         box.addLayout(nav)
         self.dwell = caption()
         box.addWidget(self.dwell)
-        self.table = W.QTableWidget(4, 6)
+        self.table = W.QTableWidget(4, 7)
         self.table.setHorizontalHeaderLabels(
-            ["抓次", "使用权重", "各段目标力 (N)", "探针时机", "探针方向", "回开后"]
+            ["抓次", "使用权重", "各段目标力 (N)", "探针时机", "探针方向", "回开后", "起始 → 回开 (°)"]
         )
         self.table.verticalHeader().hide()
         self.table.setAlternatingRowColors(True)
@@ -418,8 +441,11 @@ class Panel(W.QWidget):
         self.table.setSelectionMode(W.QAbstractItemView.SelectionMode.NoSelection)
         self.table.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.table.horizontalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setMinimumSectionSize(94)
+        self.table.horizontalHeader().setMinimumSectionSize(72)
+        self.table.horizontalHeader().setSectionResizeMode(0, W.QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(6, W.QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().moveSection(6, 1)
         self.table.setHorizontalScrollMode(W.QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.table.setWordWrap(False)
         self.table.verticalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
@@ -428,6 +454,7 @@ class Panel(W.QWidget):
         box.addWidget(self.explanation)
         layout.addStretch()
         self.total.textChanged.connect(self.render)
+        self.starts.textChanged.connect(self.render)
         for edit in self.random_fields.values():
             edit.textChanged.connect(self.render)
         for control in (self.mode, self.first, self.second, self.route):
@@ -701,6 +728,7 @@ class Panel(W.QWidget):
                 probe2="build" if multi else self.probe2.currentData(),
                 random=spec,
                 bursts=bursts,
+                starts_deg=start_values(self.starts.text()),
             )
         except ArithmeticError as exc:
             raise ValueError("目标力数值或精度超出计算范围，请重新填写") from exc
@@ -824,6 +852,7 @@ class Panel(W.QWidget):
                 "分段随机" if multi else PROBES[plan.probe(num)],
                 "+ 闭向" if row.sign == "+" else "− 开向",
                 result if num == last else "保存",
+                sequence_text([plan.start_at(num), plan.return_at(num)]),
             )
             for col, value in enumerate(values):
                 item = W.QTableWidgetItem(value)
@@ -851,6 +880,11 @@ class Panel(W.QWidget):
         self.schedule.setText(info + "无有效更新或重载失败会停止本批。")
         self.launch.setText(f"现场启动 {plan.total} 抓")
         summary = [info + f"从 S0 开始。{probe_label}"]
+        openings = plan.starts_deg or [DEFAULT_START_DEG]
+        positions = f"每抓起始 {openings[0]:g}°" if len(openings) == 1 else f"逐抓设定，首抓 {openings[0]:g}°"
+        summary.append(positions + "，容差 ±1°。正常结束回到下一抓起点，末抓回到自身起点。")
+        if any(a != b for a, b in zip(openings[::2], openings[1::2], strict=False)):
+            summary.append("存在同对起始开位不同的抓次，不能按相同起始条件比较。")
         if random_mode:
             spec = plan.random
             summary.append(
@@ -959,6 +993,7 @@ class Panel(W.QWidget):
         self.params.setEnabled(True)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(True)
+        self.restore_button.setEnabled(True)
         self.stop_button.setEnabled(False)
         self.launch.setEnabled(False)
         self.files.setEnabled(bool(self.site and self.site.is_dir()))
@@ -966,6 +1001,75 @@ class Panel(W.QWidget):
             box.setChecked(False)
         self.person.clear()
         self.history.clear()
+
+    def restore_last(self):
+        """Read only the settings of the last locally launched batch. Never reuse a grant."""
+        if self.worker.state() != QtCore.QProcess.ProcessState.NotRunning:
+            return
+        field = self.desktop / "outputs/fv05_v3/field"
+        source = max(field.glob("*/grant.json"), key=lambda path: path.parent.name, default=None)
+        if source is None:
+            self.status.setText("没有找到已现场启动的训练批次。")
+            return
+        try:
+            raw = source.with_name("lock.json").read_bytes()
+            lock = json.loads(raw)
+            if (
+                lock.get("study") != CONTINUOUS
+                or hashlib.sha256(raw).hexdigest() != json.loads(source.read_bytes())["lock"]
+            ):
+                raise ValueError("上次计划与记录不一致")
+            plan = Program(**lock["program"])
+            settings = lock["configs"][plan.route]
+            probes = plan.bursts
+            choices = {
+                self.route: plan.route,
+                self.first: plan.first,
+                self.second: plan.second,
+                self.mode: "random" if plan.random else "fixed",
+                self.probe1: plan.probe1,
+                self.probe2: plan.probe2,
+                self.probe_mode: "single"
+                if not probes
+                else "coverage"
+                if "coverage_pct" in probes
+                else "bursts",
+                self.scope: settings["scope"],
+            }
+            if not probes:
+                choices[self.width] = lock["template"]["half_width"]
+            edits = {self.total: plan.total, self.starts: plan.starts_deg or [-DEFAULT_START_DEG]}
+            if plan.random:
+                edits.update({self.random_fields[k]: v for k, v in plan.random.items()})
+                edits[self.random_fields["stages"]] = len(plan.dwell_s)
+            if probes:
+                edits.update({self.burst_fields[k]: v for k, v in probes.items()})
+                edits[self.burst_fields["budget_deg"]] = probes.get("budget_deg", MAX_DEG)
+            for k, edit in self.edits.items():
+                if k == plan.route + "_steady":
+                    edits[edit] = settings["steady"]
+                elif k in settings:
+                    edits[edit] = settings[k]
+            indices = {w: w.findData(v) for w, v in choices.items()}
+            if min(indices.values()) < 0:
+                raise ValueError("上次参数不适用于当前版本")
+            for w, index in indices.items():
+                with QtCore.QSignalBlocker(w):
+                    w.setCurrentIndex(index)
+            for w, value in edits.items():
+                if w in self.burst_fields.values() and isinstance(value, list) and len(set(value)) == 1:
+                    value = value[0]
+                with QtCore.QSignalBlocker(w):
+                    w.setText(",".join(map(str, value)) if isinstance(value, list) else str(value))
+            self.group.setValue(1)
+            self.render()
+            if self.program() != plan:
+                raise ValueError("排程未能完整恢复，请核对各项数值")
+        except (OSError, TypeError, ValueError, KeyError, AttributeError) as exc:
+            self.status.setText(f"载入失败。{exc}")
+            return
+        self.tabs.setCurrentIndex(0)
+        self.status.setText(f"已载入 {source.parent.name} 的参数和种子。新批从 S0 开始，尚未连接设备。")
 
     def settings(self, program):
         """Only route-relevant controls enter the prepared optimizer configuration."""
@@ -1018,6 +1122,7 @@ class Panel(W.QWidget):
         self.params.setEnabled(False)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(False)
+        self.restore_button.setEnabled(False)
         self.stop_button.setEnabled(True)
         self.files.setEnabled(False)
         self.tabs.setCurrentIndex(3)
@@ -1081,7 +1186,7 @@ class Panel(W.QWidget):
             if self.settings(self.program()) != self.prepared:
                 raise ValueError("计划或参数已变化")
         except ValueError as exc:
-            self.stop()
+            self.stop("准备后参数变化")
             self.log.appendPlainText(f"本批未启动，请重新准备。{exc}")
             return
         challenge, checksum = self.token
@@ -1104,9 +1209,9 @@ class Panel(W.QWidget):
             decision["bursts_confirmed"] = self.boxes["training"].isChecked()
         payload = (json.dumps(decision) + "\n").encode()
         if self.worker.write(payload) != len(payload):
-            self.stop()
+            self.stop("启动指令未完整写入")
 
-    def stop(self):
+    def stop(self, reason="窗口请求停止"):
         if self.worker.state() == QtCore.QProcess.ProcessState.NotRunning:
             return
         self.stopped = True
@@ -1121,6 +1226,13 @@ class Panel(W.QWidget):
             self.log.appendPlainText(str(exc))
         self.worker.write(b"STOP\n")
         self.worker.closeWriteChannel()
+        try:
+            if self.site.is_dir():
+                with (self.site / "stop-ui.json").open("x", encoding="utf8") as stream:
+                    json.dump({"reason": reason, "when": time.perf_counter_ns()}, stream, ensure_ascii=False)
+        except OSError as exc:
+            if not isinstance(exc, FileExistsError):
+                self.log.appendPlainText(str(exc))
 
     def open_folder(self):
         if self.site:
@@ -1161,6 +1273,23 @@ class Panel(W.QWidget):
                     msg = "汇总文件无法核实。请查看本批日志并在现场确认设备状态。"
             else:
                 msg = "本批已中断，程序已退出。设备状态及卸载未确认，请现场核实。"
+                try:
+                    fault = json.loads((self.site / "fault.json").read_bytes())
+                    detail = str(fault["error"])
+                    source = self.site / "stop-source.json"
+                    if source.exists():
+                        reason = json.loads(source.read_bytes())["reason"]
+                        detail = {
+                            "stop_command": "收到窗口停止指令",
+                            "channel_closed": "现场窗口连接已断开",
+                            "channel_error": "现场窗口通信异常",
+                        }.get(reason, detail)
+                    request = self.site / "stop-ui.json"
+                    if request.exists():
+                        detail = str(json.loads(request.read_bytes())["reason"])
+                    msg += f"  {detail[:180]}"
+                except (OSError, KeyError, ValueError, TypeError):
+                    pass
         else:
             msg = "准备已取消，未连接设备。" if self.stopped else "准备未通过，未连接设备。请查看日志。"
         self.ready_state(msg)
@@ -1179,14 +1308,16 @@ class Panel(W.QWidget):
 
     def parent_requested(self, command):
         if command == "CLOSE":
+            self.stop("主工作台关闭或连接断开")
             self.close()
         else:
-            self.stop()
+            self.stop("主工作台请求停止")
 
     def closeEvent(self, event):  # noqa: N802
         if self.worker.state() != QtCore.QProcess.ProcessState.NotRunning:
             self.closing = True
-            self.stop()
+            if not self.stopped:
+                self.stop("关闭现场窗口")
             event.ignore()
         else:
             event.accept()
@@ -1196,7 +1327,7 @@ def watch_parent(panel):
     """The capture UI owns this pipe. Losing that UI also stops the entire batch."""
     pending = b""
     try:
-        while data := os.read(0, 256):
+        while data := supervisor_read(256):
             pending += data
             while b"\n" in pending:
                 command, pending = pending.split(b"\n", 1)

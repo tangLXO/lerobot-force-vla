@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import threading
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import torch
@@ -70,12 +70,18 @@ def exercise(desktop, root, site, program):
         audit, episode = verify(dest / "mock", parts, physical=False)
         if not audit["complete"] or episode is None or episode.evidence != "mock":
             raise ValueError("Incomplete fake attempt")
+        if program.starts_deg is not None:
+            audit["plan_condition"] = audit["condition"]
+            audit["condition"] += f"-open{float(program.start_at(slot.number))}deg"
+            episode = replace(episode, condition=audit["condition"])
         record(dest, slot, "mock", audit, episode)
         session.accept(slot, read_json(dest / "record.json"))
         results.append(
             {
                 "n": slot.number,
                 "actor": version,
+                "start_deg": program.start_at(slot.number),
+                "return_deg": program.return_at(slot.number),
                 "cycle": asdict(cycle),
                 "sha256": episode.parent,
                 "writes": len(episode.x),
@@ -101,6 +107,7 @@ if __name__ == "__main__":
     p.add_argument("--probe2", choices=PROBES, default="build")
     p.add_argument("--random", type=json.loads)
     p.add_argument("--bursts", type=json.loads)
+    p.add_argument("--starts-deg", type=json.loads)
     args = p.parse_args()
     torch.set_num_threads(1)
     exercise(
@@ -114,5 +121,6 @@ if __name__ == "__main__":
             probe2=args.probe2,
             random=args.random,
             bursts=args.bursts,
+            starts_deg=args.starts_deg,
         ),
     )

@@ -26,7 +26,14 @@ from lerobot.force_rl.fv05_retest import (
 )
 
 from .fv04_ds42 import DS_ID, SOURCE_IP
-from .fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest, read_bound
+from .fv04_station import (
+    RETURN_LIMITS,
+    check_return_read,
+    digest,
+    opening_manifest,
+    read_bound,
+    return_limits,
+)
 from .fv05_cycle import VERSION, cycle_for
 from .fv05_online import ContinuousWindow, LearningFeedback, LearningWindow, PilotWindow, RetestWindow
 from .pilot_data import sha256_file
@@ -34,6 +41,32 @@ from .pilot_data import sha256_file
 PURPOSE = "fv05_between_grasp"
 PROFILE = "fv05_supported_online_v1"
 FIXED = "fv05_attended_fixed"
+
+
+def batch_return_limits(program):
+    """Only a registered continuous program can replace the single legacy opening target."""
+    if program is None or program.starts_deg is None:
+        return RETURN_LIMITS
+    limits = RETURN_LIMITS.copy()
+    del limits["goal_deg"]
+    limits["goals_deg"] = sorted(set(program.starts_deg[1:] or program.starts_deg))
+    return limits
+
+
+def approved_return(grant, item):
+    """Resolve a single endpoint from the approved order, independent of the motion request."""
+    if grant.get("study") != CONTINUOUS:
+        return RETURN_LIMITS
+    program = ContinuousWindow.read_program(grant["program"])
+    number = item["number"]
+    if (
+        not 1 <= number <= program.total
+        or grant["approved_order"][number - 1] != item
+        or item.get("start_deg", RETURN_LIMITS["goal_deg"]) != program.start_at(number)
+        or item.get("return_deg", RETURN_LIMITS["goal_deg"]) != program.return_at(number)
+    ):
+        raise ValueError("Opening target differs from the approved schedule")
+    return return_limits(program.return_at(number))
 
 
 def planned(slot, conditions, *, program: Program | None = None):
@@ -65,6 +98,8 @@ def planned(slot, conditions, *, program: Program | None = None):
         "target_N": target,
         "plan": asdict(slot),
     }
+    if program is not None and program.starts_deg is not None:
+        row.update(start_deg=program.start_at(slot.number), return_deg=program.return_at(slot.number))
     if program is not None and program.bursts is not None:
         if cycle is None or bottle != "B":
             raise ValueError("Scheduled probes require the registered bottle and target cycle")
@@ -112,7 +147,7 @@ def validate_lock(lock):
         lock["purpose"] != PURPOSE
         or lock["s0"] != DS_ID["sha256"]
         or lock["teacher"] != list(SOURCE_IP)
-        or lock["return_limits"] != RETURN_LIMITS
+        or lock["return_limits"] != batch_return_limits(program)
         or lock["schedule"] != digest([asdict(s) for s in slots])
         or len(lock["code"]) != 40
         or not 1 <= len(lock["order"]) <= len(slots)
@@ -420,7 +455,9 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
     slot = schedule(lock)[n - 1]
     path, version = select_actor(base, lock, slot)
     w = context.supported
-    check_return_read(pre, info["settings_sha256"], ending=True)
+    if "start_deg" in item and info["fixture_start"] != item["start_deg"]:
+        raise ValueError("Start position differs from the registered grasp")
+    check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=item.get("start_deg"))
     if lock.get("study") == CONTINUOUS and lock["program"]["random"] is not None:
         _validate_random_profile(lock, config.teacher, config.safety, config.close_sign)
     if (
@@ -751,6 +788,8 @@ def observed_preflight(site, policy, info):
         history = Path(lock["history"])
         item = lock["order"][policy.window.number - 1]
         _verify_bursts(policy, item)
+        if "start_deg" in item and info["fixture_start"] != item["start_deg"]:
+            raise ValueError("Start position differs from the registered grasp")
         if study == CONTINUOUS and lock["program"]["random"] is not None:
             if (
                 info["supported"]["cycle"] != item["cycle"]

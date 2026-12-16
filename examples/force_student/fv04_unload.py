@@ -24,6 +24,7 @@ from lerobot.force_student.fv04_station import (
     check_cycle_return,
     check_return_read,
     digest,
+    return_limits,
 )
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.scripts import lerobot_force_teacher as runner
@@ -39,9 +40,12 @@ MOCK_STARTS = (
 )
 
 
-def config(desktop, root, dest, start, *, physical):
+def config(desktop, root, dest, start, *, physical, goal_deg=None):
     base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
-    move = OpeningPosition(measured_deg=start, **RETURN_LIMITS)
+    limits = return_limits(goal_deg)
+    move = OpeningPosition(measured_deg=start, **limits)
+    if not base.safety.soft_q_min_deg < move.goal_deg < base.safety.soft_q_max_deg:
+        raise ValueError("Opening target outside the loaded station profile")
     cfg = replace(
         base,
         teacher=replace(base.teacher, force_target_N=0.0),
@@ -76,7 +80,7 @@ def config(desktop, root, dest, start, *, physical):
         move,
         {
             "code": revision(),
-            "limits": RETURN_LIMITS,
+            "limits": limits,
             "safety": info["safety"],
             "teacher": asdict(cfg.teacher),
             "settings_sha256": info["settings_sha256"],
@@ -310,35 +314,54 @@ def run_motion(cfg, move, live, dest, *, mock=None):
     return result
 
 
-def test_move(desktop, root, dest, case):
+def test_move(desktop, root, dest, case, *, goal_deg=None):
     dest.mkdir(parents=True, exist_ok=False)
-    cfg, move, info = config(desktop, root, dest, case[0], physical=False)
+    cfg, move, info = config(desktop, root, dest, case[0], physical=False, goal_deg=goal_deg)
     exclusive(dest / "profile.json", info)
     live = StopChannel(dest / "STOP")
     return run_motion(cfg, move, live, dest, mock=case)
 
 
+def fixture_cases(lock):
+    """Keep six stroke and load tests, spanning the registered range of opening goals."""
+    limits = lock["return_limits"]
+    if limits == RETURN_LIMITS:
+        return [(case, limits) for case in MOCK_STARTS]
+    from lerobot.force_student.fv05_station import validate_lock
+
+    validate_lock(lock)
+    goals = limits["goals_deg"]
+    cases = []
+    for i, (start, *load) in enumerate(MOCK_STARTS):
+        goal = goals[round(i * (len(goals) - 1) / (len(MOCK_STARTS) - 1))]
+        # Translate only the simulated contact geometry. The registered motion bounds stay fixed.
+        case = (start + (goal - RETURN_LIMITS["goal_deg"]), *load)
+        cases.append((case, return_limits(goal)))
+    return cases
+
+
 def rehearse_returns(desktop, root, frozen):
     lock = read(frozen / "lock.json")
     unchanged(lock["code"])
-    if lock["return_limits"] != RETURN_LIMITS:
-        raise ValueError("Unknown return profile")
     samples = []
-    for i, case in enumerate(MOCK_STARTS):
+    for i, (case, limits) in enumerate(fixture_cases(lock)):
         dest = frozen / "opening" / f"R{i + 1:02d}"
-        r = test_move(desktop, root, dest, case)
+        r = test_move(desktop, root, dest, case, goal_deg=limits["goal_deg"])
         samples.append(
             {"index": i, "name": dest.name, "passed": r["valid"], "sha256": sha256_file(dest / "return.json")}
         )
-    exclusive(frozen / "opening.json", {"cases": samples, "version": revision(), "limits": RETURN_LIMITS})
+    exclusive(
+        frozen / "opening.json", {"cases": samples, "version": revision(), "limits": lock["return_limits"]}
+    )
     verify_fixtures(frozen)
 
 
 def verify_fixtures(frozen):
     doc = read(frozen / "opening.json")
-    if doc["version"] != revision() or doc["limits"] != RETURN_LIMITS:
+    lock = read(frozen / "lock.json")
+    if doc["version"] != revision() or doc["limits"] != lock["return_limits"]:
         raise ValueError("Different return code")
-    for i, (record, case) in enumerate(zip(doc["cases"], MOCK_STARTS, strict=True)):
+    for i, (record, (case, limits)) in enumerate(zip(doc["cases"], fixture_cases(lock), strict=True)):
         dest = frozen / "opening" / f"R{i + 1:02d}"
         r = read(dest / "return.json")
         if (
@@ -346,11 +369,12 @@ def verify_fixtures(frozen):
             or not record["passed"]
             or not r["valid"]
             or tuple(r["fake_fixture"]) != case
+            or r["limits"] != {**limits, "measured_deg": case[0]}
             or r["physical"]
             or r["code"] != doc["version"]
         ):
             raise ValueError("Return rehearsal needs review")
-        a = verify_return(dest / "trace", OpeningPosition(measured_deg=case[0], **RETURN_LIMITS), False)
+        a = verify_return(dest / "trace", OpeningPosition(measured_deg=case[0], **limits), False)
         if any(r[k] != v for k, v in a.items()):
             raise ValueError("Altered return receipt")
     return sha256_file(frozen / "opening.json")
@@ -361,6 +385,11 @@ def local_return_request(site, item, auth, *, ordinal=None):
     scheduled = auth.get("mode") == FIXED_PLACEMENT
     if scheduled != (ordinal is not None):
         raise ValueError("Incorrect return mode")
+    limits = RETURN_LIMITS
+    if auth.get("purpose") == "fv05_between_grasp":
+        from lerobot.force_student.fv05_station import approved_return
+
+        limits = approved_return(auth, item)
     d = site / item["station"]
     return {
         "id": uuid.uuid4().hex,
@@ -369,7 +398,7 @@ def local_return_request(site, item, auth, *, ordinal=None):
         "when": time.perf_counter_ns(),
         "item": item,
         "grasp": sha256_file(d / "closed.json"),
-        "limits": RETURN_LIMITS,
+        "limits": limits,
         "settings_sha256": read(d / "physical-01/preflight.json")["settings_sha256"],
         "explicit_one_return": True,
         "trigger": FIXED_PLACEMENT if scheduled else "explicit_local_click",
@@ -414,6 +443,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
     from lerobot.force_student.fv04_station import opening_manifest
 
     item = request["item"]
+    limits = RETURN_LIMITS
+    if request.get("trigger") == "fv05_batch_return":
+        from lerobot.force_student.fv05_station import approved_return
+
+        limits = approved_return(read(d / "batch.json"), item)
+    if request["limits"] != limits:
+        raise ValueError("Return request differs from the approved goal")
+    goal = limits["goal_deg"]
     dest = d / "opening-01"
     probe, _ = pin_sources(desktop, root)
     stop_pending(site, d, live)
@@ -422,7 +459,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
     notify("read", "开位前独立核验，请保持承托并远离夹点")
     stop_pending(site, d, live)
     pre, _ = local_read(probe, desktop, dest / "unload-before.json")
-    state = check_return_read(pre, request["settings_sha256"])
+    state = check_return_read(pre, request["settings_sha256"], goal_deg=goal)
     reference = result["after_deg"]
     if request.get("trigger") == "fv05_step_separate_open":
         from lerobot.force_student.fv05_station import rechecked_start
@@ -430,7 +467,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         reference = rechecked_start(site, request, pre)
     if abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]:
         raise ValueError("Gripper position changed since the independent stop readback")
-    cfg, move, info = config(desktop, root, dest, state["deg"], physical=True)
+    cfg, move, info = config(desktop, root, dest, state["deg"], physical=True, goal_deg=goal)
     exclusive(dest / "profile.json", info)
     exclusive(
         dest / "bound.json",
@@ -441,14 +478,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         },
     )
     stop_pending(site, d, live)
-    notify("active", "正在向外回到 −252°，勿触碰，异常立即急停")
+    notify("active", f"正在向外回到 {goal:g}°，勿触碰，异常立即急停")
     motion = run_motion(cfg, move, live, dest)
     shutdown = motion["shutdown"] or {}
     if not motion["released"] or not shutdown.get("transport_closed"):
         raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
     notify("post", "开位已请求停止，独立复核失能与双指空载")
     post, _ = local_read(probe, desktop, dest / "unload-after.json")
-    ended = check_return_read(post, request["settings_sha256"], ending=True)
+    ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
     if (
         not motion["valid"]
         or live.observed_stop_ns is not None
