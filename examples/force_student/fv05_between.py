@@ -6,14 +6,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
-from fv05_checkpoint import load_start, save_state
+from fv05_checkpoint import load_start, save_state, verify_schedule
 from fv05_publish import verified_batch
 from fv05_train_v3 import cold_start, receipt
 
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program, resolve_actor
 from lerobot.force_rl.fv05_learning_v3 import Options, Trainer, replay_masks
 from lerobot.force_rl.fv05_release import bound, read_json
-from lerobot.force_rl.fv05_reward import RandomUtility
 from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
@@ -130,23 +129,8 @@ class ContinuousTraining:
             )
         ):
             raise ValueError("同组抓次、权重、来源或回执不一致")
-        if any(
-            e.bursts != self.program.events(s.number)
-            or e.burst_budget_deg != (self.program.bursts or {}).get("budget_deg")
-            for s, e in zip(slots, eps, strict=True)
-        ):
-            raise ValueError("实录探针时间表、幅度、拍数或方向与已确认的计划不符")
-        if self.program.random is not None:
-            for slot, episode in zip(slots, eps, strict=True):
-                planned = self.program.cycle(slot.number)
-                u = episode.utility
-                if (
-                    not isinstance(u, RandomUtility)
-                    or not np.array_equal(u.goals, planned.goals)
-                    or not np.array_equal(u.dwell_s, planned.dwell_s)
-                    or u.probe != planned.probe_stage
-                ):
-                    raise ValueError("实录目标力、各段时长或探针阶段与本批计划不符")
+        # Carried records were already checked against the source plan before staging.
+        verify_schedule(self.program, slots[carried:], eps[carried:])
         new_version = self.program.version_at(n)
         folder = self.site / "training" / new_version
         folder.mkdir(parents=True, exist_ok=False)

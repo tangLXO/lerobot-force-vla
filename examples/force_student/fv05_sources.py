@@ -88,7 +88,7 @@ def choices_for(site: Path, *, evidence="physical"):
     if done - through > GROUP:
         raise ValueError("中间更新回执缺失")
     result = list(reversed(warm))
-    if done and (done > initial_done or warm) and (done < p.total or done - through == GROUP):
+    if done and (done > initial_done or warm):
         result.insert(0, choice("resume"))
     return result
 

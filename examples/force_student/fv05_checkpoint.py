@@ -6,14 +6,16 @@ import json
 import shutil
 from dataclasses import asdict
 
+import numpy as np
 import torch
 from fv05_publish import verified_batch
 from fv05_sources import choices_for
 
-from lerobot.force_rl.fv05_continuous import GROUP, Program, resolve_release
+from lerobot.force_rl.fv05_continuous import GROUP, Program, check_resume_total, resolve_release
 from lerobot.force_rl.fv05_data import Episode
 from lerobot.force_rl.fv05_learning_v3 import Options, Trainer, stages
 from lerobot.force_rl.fv05_release import bound, read_json
+from lerobot.force_rl.fv05_reward import RandomUtility
 from lerobot.force_student.fv04 import load_policy
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -126,6 +128,25 @@ def load_start(site, lock, trainer):
     return load_state(path, trainer, start["records"], start["through"], origin)
 
 
+def verify_schedule(program, slots, eps):
+    """Validate each newly read episode against the plan in effect when it was recorded."""
+    for slot, e in zip(slots, eps, strict=True):
+        if e.bursts != program.events(slot.number) or e.burst_budget_deg != (program.bursts or {}).get(
+            "budget_deg"
+        ):
+            raise ValueError("实录探针时间表、幅度、拍数或方向与已确认的计划不符")
+        if program.random is not None:
+            planned = program.cycle(slot.number)
+            u = e.utility
+            if (
+                not isinstance(u, RandomUtility)
+                or not np.array_equal(u.goals, planned.goals)
+                or not np.array_equal(u.dwell_s, planned.dwell_s)
+                or u.probe != planned.probe_stage
+            ):
+                raise ValueError("实录目标力、各段时长或探针阶段与本批计划不符")
+
+
 def verified_episodes(site, program, begin, end, evidence):
     slots = [program.slot(n) for n in range(begin, end + 1)]
     eps, missing, sources = verified_batch(site, slots, evidence)
@@ -138,6 +159,7 @@ def verified_episodes(site, program, begin, end, evidence):
         )
     ):
         raise ValueError("只能恢复完整且已核实卸载的抓次")
+    verify_schedule(program, slots, eps)
     return eps, [sources[f"F{s.number:03}"] for s in slots]
 
 
@@ -197,10 +219,19 @@ def stage_start(field, site, selection, program, configs, *, evidence="physical"
             raise ValueError("权重必须来自已发布版本")
         start["through"] = 0
         return start
-    if selection["mode"] != "resume" or program != old or configs != original["configs"]:
-        raise ValueError("断点续训须沿用原计划和训练参数。更换参数请选从权重新建。")
-    trainer = Trainer(site / "inputs", Options(**configs[old.route]), source=evidence)
+    if (
+        selection["mode"] != "resume"
+        or program.base_epoch != old.base_epoch
+        or configs != original["configs"]
+    ):
+        raise ValueError("断点续训需保留原算法、权重版本和优化器配置。")
     done = selection["completed"]
+    check_resume_total(program.total, done, n)
+    if "order" in original:
+        from lerobot.force_student.fv04_station import digest
+
+        start["history_sha256"] = digest(original["order"][:done])
+    trainer = Trainer(site / "inputs", Options(**configs[old.route]), source=evidence)
     prior = original.get("continuation", {})
     records = list(prior.get("records", []))
     begin = len(records)

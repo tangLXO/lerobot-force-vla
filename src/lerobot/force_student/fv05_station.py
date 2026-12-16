@@ -146,7 +146,7 @@ def _validate_random_profile(lock, teacher, safety, close_sign):
     spec = lock["program"]["random"]
     teacher.validate_target(spec["min_n"])
     teacher.validate_target(spec["max_n"])
-    for row in lock["order"]:
+    for row in lock["order"][first_grasp(lock) - 1 :]:
         for goal in row["cycle"]["goals"]:
             teacher.validate_target(goal)
             if not spec["min_n"] <= goal <= spec["max_n"]:
@@ -179,6 +179,11 @@ def validate_lock(lock):
         if len(lock["order"]) != program.total:
             raise ValueError("Changed continuous program or trial count")
     slots = program.slots() if program is not None else schedule(lock)
+    frozen = 0
+    if program is not None and "history_sha256" in lock.get("continuation", {}):
+        frozen = first_grasp(lock) - 1
+        if digest(lock["order"][:frozen]) != lock["continuation"]["history_sha256"]:
+            raise ValueError("已完成抓次的历史排程被修改")
     expected_limits = batch_return_limits(program)
     # Older authorized runs keep their original, narrower envelope during replay.
     if program is not None and lock["return_limits"].get("max_travel_deg") == RETURN_LIMITS["max_travel_deg"]:
@@ -196,11 +201,12 @@ def validate_lock(lock):
                 != return_limits(program.start_at(min(first_grasp(lock), program.total)))
             )
         )
-        or lock["schedule"] != digest([asdict(s) for s in slots])
+        or lock["schedule"]
+        != digest([r["plan"] for r in lock["order"][:frozen]] + [asdict(s) for s in slots[frozen:]])
         or len(lock["code"]) != 40
         or not 1 <= len(lock["order"]) <= len(slots)
-        or lock["order"]
-        != [planned(s, lock["conditions"], program=program) for s in slots[: len(lock["order"])]]
+        or lock["order"][frozen:]
+        != [planned(s, lock["conditions"], program=program) for s in slots[frozen : len(lock["order"])]]
         or lock.get("physical") is not False
     ):
         raise ValueError("Modified protocol or starting point")
@@ -218,7 +224,9 @@ def validate_lock(lock):
         if program is not None and program.random is not None:
             conditions = {}
             if any(
-                lock["order"][i - 1]["cycle"] != lock["order"][i]["cycle"] for i in range(1, len(slots), 2)
+                lock["order"][i - 1]["cycle"] != lock["order"][i]["cycle"]
+                for i in range(1, len(slots), 2)
+                if i > frozen
             ):
                 raise ValueError("Random training pair has different targets or times")
         else:
@@ -997,6 +1005,10 @@ def observed_preflight(site, policy, info):
             )
         history = Path(lock["history"])
         item = lock["order"][policy.window.number - 1]
+        if study == CONTINUOUS and policy.window.number < first_grasp(lock):
+            # A pending four-grasp update has no new actor until the next explicit start.
+            # The disconnected preview checks the parent on the newly configured inputs.
+            item = planned(policy.window.slot, lock["conditions"], program=Program(**lock["program"]))
         _verify_bursts(policy, item)
         if "start_deg" in item and info["fixture_start"] != item["start_deg"]:
             raise ValueError("Start position differs from the registered grasp")

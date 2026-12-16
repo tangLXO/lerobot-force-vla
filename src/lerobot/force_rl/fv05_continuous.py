@@ -288,6 +288,14 @@ def first_grasp(lock):
     return len(lock.get("continuation", {}).get("records", [])) + 1
 
 
+def check_resume_total(total, completed, through):
+    """The total includes the verified prefix. An unfinished full update needs no new motion."""
+    if total < completed or (total == completed and completed - through != GROUP):
+        raise ValueError(
+            f"已有 {completed} 抓完成，总抓数须大于 {completed}。例如再采 4 抓请填 {completed + 4}。"
+        )
+
+
 def actor_lock(lock, version, current_sha):
     """An imported actor retains the original signed-off plan in its provenance."""
     start = lock.get("continuation")

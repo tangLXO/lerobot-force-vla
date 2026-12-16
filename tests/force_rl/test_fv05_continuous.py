@@ -187,7 +187,7 @@ def test_two_updates_reloaded_into_next_group_and_tail_kept(session, route):
         run.update()
 
 
-def start_another(source, name, mode="resume"):
+def start_another(source, name, mode="resume", *, revised=None):
     from fv05_between import ContinuousTraining
     from fv05_checkpoint import stage_start
     from fv05_sources import choices_for
@@ -197,7 +197,7 @@ def start_another(source, name, mode="resume"):
     for file in ("S0.pt", "retention.npz"):
         copyfile(source.inputs / file, dest / "inputs" / file)
     choice = next(c for c in choices_for(source.site, evidence="mock") if c["mode"] == mode)
-    p = source.program
+    p = revised or source.program
     if mode == "weights":
         p = replace(p, base_epoch=int(choice["version"][1:]))
     start = stage_start(dest.parent, dest, choice, p, source.lock["configs"], evidence="mock")
@@ -240,6 +240,39 @@ def test_resume_matches_uninterrupted_training(session, route, completed):
     if completed == 5:
         again = start_another(b, "again")
         assert len(again.learner.experience) == 8
+
+
+@pytest.mark.parametrize("done", [4, 5, 8, 9])
+def test_changed_plan_retains_state_and_pending_original_schedule(session, done):
+    run = session("A")
+    for n in range(1, done + 1):
+        append_grasp(run)
+        if n == 4 or (n == 8 and done == 9):
+            run.update()
+    plan = Program(
+        12,
+        random=spec(),
+        starts_deg=[-253.0],
+        bursts={"counts": [2] * 5, "amplitudes": [0.04] * 5, "ticks": [5] * 5, "seed": 194},
+    )
+    new = start_another(run, "edited", revised=plan)
+    assert new.program == plan and new.learner.parent == run.learner.parent
+    assert len(new.records) == done and len(new.pending) == done - run.learner.version
+    assert [e.uid for e in new.learner.experience] == [e.uid for e in run.learner.experience]
+    for key in ("opt", "q_opt", "temp_opt"):
+        a = getattr(run.learner, key).state_dict()
+        b = getattr(new.learner, key).state_dict()
+        assert a["param_groups"] == b["param_groups"]
+        for i, state in a["state"].items():
+            assert all(torch.equal(value, b["state"][i][k]) for k, value in state.items())
+    if done == 8:
+        assert new.update()["version"] == "A8"
+    assert (
+        resolve_actor(new.site, new.lock, plan.slot(done + 1), evidence="mock")[1]
+        == plan.slot(done + 1).version
+    )
+    with pytest.raises(ValueError, match="总抓数"):
+        start_another(run, "too-short", revised=Program(done - 1))
 
 
 def test_start_from_actor_and_reject_changed_state(session):

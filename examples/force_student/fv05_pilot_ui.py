@@ -30,7 +30,7 @@ from lerobot.force_rl.fv05_bursts import (
     nominal_ticks,
     shape,
 )
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, DEFAULT_START_DEG, GROUP, Program
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, DEFAULT_START_DEG, GROUP, Program, check_resume_total
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
 if _pyside6_available:
@@ -362,7 +362,8 @@ class Panel(W.QWidget):
         self.total = numeric("20", "总抓数")
         self.route = choice(ROUTES, "训练方法")
         self.mode = choice({"random": "按范围随机", "fixed": "固定三段"}, "目标设定")
-        grid.addWidget(W.QLabel("总抓数"), 0, 0)
+        self.total_label = W.QLabel("总抓数")
+        grid.addWidget(self.total_label, 0, 0)
         grid.addWidget(self.total, 0, 1)
         grid.addWidget(W.QLabel("训练方法"), 0, 2)
         grid.addWidget(self.route, 0, 3)
@@ -727,6 +728,9 @@ class Panel(W.QWidget):
                 raise ValueError
         except ValueError as exc:
             raise ValueError("总抓数须为正整数") from exc
+        done = (self.selection or {}).get("completed", 0)
+        if done and total < done:
+            check_resume_total(total, done, self.selection["through"])
         spec = None
         if self.mode.currentData() == "random":
             spec = random_spec(
@@ -736,6 +740,14 @@ class Panel(W.QWidget):
             raise ValueError("仅双指样本就超出磁盘可用空间，请核对总抓数")
         multi = self.probe_mode.currentData() != "single"
         bursts = self.burst_spec(spec["dwell_s"] if spec else [5, 5, 8]) if multi and include_bursts else None
+        starts = start_values(self.starts.text())
+        if done and starts and len(starts) > 1:
+            if len(starts) == total:
+                starts = starts[done:]
+            if len(starts) != total - done or not starts:
+                raise ValueError(f"起始开位可填一个统一值，或填写剩余 {total - done} 抓的开位")
+            # Absolute slot numbers are retained. Prior angles are read only from the source records.
+            starts = [starts[0]] * done + starts
         try:
             return Program(
                 base_epoch=self.selected_epoch(),
@@ -747,7 +759,7 @@ class Panel(W.QWidget):
                 probe2="build" if multi else self.probe2.currentData(),
                 random=spec,
                 bursts=bursts,
-                starts_deg=start_values(self.starts.text()),
+                starts_deg=starts,
             )
         except ArithmeticError as exc:
             raise ValueError("目标力数值或精度超出计算范围，请重新填写") from exc
@@ -786,6 +798,9 @@ class Panel(W.QWidget):
         self.boxes["range_confirmed"].setVisible(random_mode)
         try:
             plan = self.program()
+            done = (self.selection or {}).get("completed", 0)
+            if done:
+                check_resume_total(plan.total, done, self.selection["through"])
         except ValueError as exc:
             self.page_count.clear()
             self.transition.clear()
@@ -811,17 +826,19 @@ class Panel(W.QWidget):
         complete, tail = divmod(plan.total, GROUP)
         count = complete + bool(tail)
         with QtCore.QSignalBlocker(self.group):
-            self.group.setMaximum(min(count, 2**31 - 1))
+            self.group.setRange(min(done // GROUP + 1, count), min(count, 2**31 - 1))
         page = self.group.value()
-        self.previous.setEnabled(page > 1)
+        self.previous.setEnabled(page > self.group.minimum())
         self.next_group.setEnabled(page < count)
         self.page_count.setText(f"/ 共 {count} 组")
-        first = GROUP * (page - 1) + 1
+        first = max(GROUP * (page - 1) + 1, min(done + 1, plan.total))
         last = min(page * GROUP, plan.total)
         if multi:
             with QtCore.QSignalBlocker(self.burst_pair):
-                self.burst_pair.setMaximum(min((plan.total + 1) // 2, 2**31 - 1))
-                if not first <= 2 * self.burst_pair.value() - 1 <= last:
+                self.burst_pair.setRange(
+                    (min(done + 1, plan.total) + 1) // 2, min((plan.total + 1) // 2, 2**31 - 1)
+                )
+                if not (first + 1) // 2 <= self.burst_pair.value() <= (last + 1) // 2:
                     self.burst_pair.setValue((first + 1) // 2)
             self.render_pair(plan)
             counts = plan.bursts["counts"]
@@ -856,11 +873,11 @@ class Panel(W.QWidget):
             )
         self.transition.setText(transition)
         for i in range(GROUP):
-            self.table.setRowHidden(i, first + i > last)
+            self.table.setRowHidden(i, first + i > last or done == plan.total)
         dwell = plan.cycle(first).dwell_s if random_mode else (5, 5, 8)
         durations = f"各段时长（秒）　{sequence_text(dwell)}　　每抓合计 {sum(dwell):g} 秒"
         self.dwell.setText(durations)
-        for i, num in enumerate(range(first, last + 1)):
+        for i, num in enumerate(range(max(first, done + 1), last + 1)):
             row = plan.slot(num)
             values = (
                 str(num),
@@ -915,6 +932,8 @@ class Panel(W.QWidget):
         if done:
             self.launch.setText(f"续训剩余 {plan.total - done} 抓" if done < plan.total else "仅完成末组更新")
         summary = [info + ("" if selected else origin) + probe_label]
+        if done % 2:
+            summary.append("上一对跨批次，若目标或探针条件改变，两抓分别保留，不做同条件配对比较。")
         if selected:
             summary.append(f"来源 {selected['source']}　权重 SHA-256 {selected['sha256'][:12]}")
         openings = plan.starts_deg or [DEFAULT_START_DEG]
@@ -982,7 +1001,10 @@ class Panel(W.QWidget):
         """Display the actual scheduler output; a partial pair never gains a synthetic partner."""
         first = self.burst_pair.value() * 2 - 1
         both = first < plan.total
+        historical = first <= (self.selection or {}).get("completed", 0)
         label = f"第 {first}、{first + 1} 抓" if both else f"第 {first} 抓（尾组单抓）"
+        if historical:
+            label = f"第 {first + 1} 抓（上一抓已完成）" if both else "本次无新增抓次"
         self.burst_pair_info.setText(
             f"共 {(plan.total + 1) // 2} 对　{label}　{plan.slot(first).version}　{len(plan.dwell_s)} 段　每拍名义 {PERIOD_MS} ms"
         )
@@ -999,6 +1021,7 @@ class Panel(W.QWidget):
                 f"第 {first + 1} 抓" if both else "无配对",
             ]
         )
+        t.setColumnHidden(6, historical)
         t.setColumnHidden(7, not both)
         events = plan.events(first)
         paired = plan.events(first + 1) if both else ()
@@ -1056,9 +1079,14 @@ class Panel(W.QWidget):
 
     def editable_plan(self):
         editable = not self.selection or self.selection["mode"] != "resume"
-        self.plan_controls.setEnabled(editable)
-        self.probe_controls.setEnabled(editable)
+        self.plan_controls.setEnabled(True)
+        self.probe_controls.setEnabled(True)
+        self.route.setEnabled(editable)
         self.params.setEnabled(editable)
+        self.total_label.setText("总抓数" if editable else "累计总抓数")
+        self.starts.setToolTip(
+            "续训可填统一开位，或只填剩余抓次的角度。" if not editable else "可统一或逐抓填写"
+        )
 
     def refresh_sources(self):
         field = self.desktop / "outputs/fv05_v3/field"
@@ -1071,7 +1099,11 @@ class Panel(W.QWidget):
                     label = (
                         f"第 {s['completed'] + 1} / {s['total']} 抓继续"
                         if s["completed"] < s["total"]
-                        else "完成末组更新"
+                        else (
+                            "完成末组更新"
+                            if s["completed"] - s["through"] == GROUP
+                            else f"已完成 {s['completed']} 抓，可追加"
+                        )
                     )
                     text = f"断点续训　{s['version']}　{label}"
                 else:
@@ -1135,6 +1167,9 @@ class Panel(W.QWidget):
             if not probes:
                 choices[self.width] = lock["template"]["half_width"]
             edits = {self.total: plan.total, self.starts: plan.starts_deg or [-DEFAULT_START_DEG]}
+            done = (self.selection or {}).get("completed", 0)
+            if done and plan.starts_deg and len(plan.starts_deg) > 1:
+                edits[self.starts] = plan.starts_deg[done:] or plan.starts_deg[-1:]
             if plan.random:
                 edits.update({self.random_fields[k]: v for k, v in plan.random.items()})
                 edits[self.random_fields["stages"]] = len(plan.dwell_s)
@@ -1160,7 +1195,10 @@ class Panel(W.QWidget):
             self.render()
             self.group.setValue(1 + (self.selection or {}).get("completed", 0) // GROUP)
             self.render()
-            if self.program() != plan:
+            restored = self.program()
+            if replace(restored, starts_deg=None) != replace(plan, starts_deg=None) or any(
+                restored.start_at(i) != plan.start_at(i) for i in range(done + 1, plan.total + 1)
+            ):
                 raise ValueError("排程未能完整恢复，请核对各项数值")
         except (OSError, TypeError, ValueError, KeyError, AttributeError) as exc:
             self.start_from.setCurrentIndex(0)
@@ -1170,7 +1208,9 @@ class Panel(W.QWidget):
         self.status.setText(f"已载入 {source.parent.name} 的参数和种子。新批从 S0 开始，尚未连接设备。")
         if self.selection:
             if self.selection["mode"] == "resume":
-                self.status.setText("续训保留权重、经验、优化器及原计划。需重新核对现场并手动启动。")
+                self.status.setText(
+                    f"保留 {self.selection['version']}、优化器与经验。累计总抓数含已完成的 {done} 抓，力、探针和开位可修改。"
+                )
             else:
                 self.status.setText("已选择历史权重，可修改新批计划。经验和优化器将重新初始化。")
 
@@ -1199,6 +1239,8 @@ class Panel(W.QWidget):
         try:
             self.available = shutil.disk_usage(self.desktop).free
             program = self.program()
+            if self.selection and self.selection["mode"] == "resume":
+                check_resume_total(program.total, self.selection["completed"], self.selection["through"])
         except (ValueError, OSError) as exc:
             self.status.setText(str(exc))
             # Keep the operator on the probe page if just the per-stage parameters failed.

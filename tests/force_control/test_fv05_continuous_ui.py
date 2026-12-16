@@ -104,7 +104,20 @@ def test_checkpoint_ui_separates_resume_from_weight_start(default_panel, monkeyp
     assert p.plan_controls.isEnabled()
     p.start_from.setCurrentIndex(1)
     assert p.group.value() == 2 and p.table.item(0, 0).text() == "5" and p.table.item(0, 1).text() == "A4"
-    assert "46" in p.launch.text() and not p.plan_controls.isEnabled()
+    assert "46" in p.launch.text() and p.plan_controls.isEnabled()
+    assert p.probe_controls.isEnabled() and not p.route.isEnabled() and not p.params.isEnabled()
+    p.total.setText("4")
+    p.prepare_button.click()
+    assert not p.worker.active and "已有 4 抓" in p.status.text()
+    p.total.setText("8")
+    p.random_fields["max_n"].setText("4")
+    p.burst_fields["budget_deg"].setText("50")
+    p.burst_fields["amplitudes"].setText("0.08")
+    p.burst_fields["ticks"].setText("9")
+    p.starts.setText("253,253,255,255")
+    assert p.program().start_at(5) == -253 and p.program().return_at(6) == -255
+    assert p.program().random["max_n"] == 4 and p.program().bursts["ticks"] == [9] * 4
+    assert p.group.minimum() == 2 and p.burst_pair.minimum() == 3 and "剩余 4 抓" in p.launch.text()
     p.prepare_button.click()
     assert not p.start_from.isEnabled() and not p.launch.isEnabled() and not p.worker.writes
     assert p.worker.settings["selection"]["mode"] == "resume"

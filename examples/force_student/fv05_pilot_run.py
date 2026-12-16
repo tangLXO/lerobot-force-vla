@@ -86,14 +86,14 @@ def write_schedule(site, order, *, program=None, first=1):
     """Export the registered rows for inspection. Execution only uses the locked plan."""
     probes = (
         ["探针次数", "逐次探针（相对本段计划起点，方向及每拍峰值 × 拍数）"]
-        if "bursts" in order[0]
+        if first <= len(order) and "bursts" in order[first - 1]
         else ["探针时机", "方向"]
     )
     coverage_columns = []
     coverage = []
-    if program is not None and program.bursts is not None:
+    if first <= len(order) and program is not None and program.bursts is not None:
         feedback = nominal_ticks(program.dwell_s)
-        planned_ticks = sum(event["ticks"] for event in order[0]["bursts"])
+        planned_ticks = sum(event["ticks"] for event in order[first - 1]["bursts"])
         coverage_columns = [
             "每抓累计附加角度上限 (°)",
             "计划累计附加角度 (°)",
@@ -223,6 +223,10 @@ def prepare(desktop, site, settings):
         actor_path = site / "inputs/start.pt"
         check_stop(site)
     preview = order[preview_number - 1]
+    if first > 1:
+        source = desktop / "outputs/fv05_v3/field" / start["source"] / "lock.json"
+        order[: first - 1] = read_json(bound(source, start["source_lock"]))["order"][: first - 1]
+        _check_schedule_space(site, order)
     _, agent, _, _, info = assemble(
         desktop,
         FV04,
@@ -248,7 +252,7 @@ def prepare(desktop, site, settings):
         "history": HISTORY.resolve().as_posix(),
         "conditions": conditions,
         "order": order,
-        "schedule": digest([asdict(s) for s in slots]),
+        "schedule": digest([row["plan"] for row in order]),
         "configs": opts,
         "template": asdict(exposure),
         "return_limits": batch_return_limits(program),
