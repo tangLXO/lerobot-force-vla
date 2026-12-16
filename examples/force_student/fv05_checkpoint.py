@@ -20,6 +20,37 @@ from lerobot.force_student.fv04 import load_policy
 from lerobot.force_student.pilot_data import sha256_file
 
 
+def apply_training_options(trainer, requested):
+    """Retune only future updates, after loading the old moments or replaying the original run."""
+    previous = asdict(trainer.options)
+    changes = {k: {"old": previous[k], "new": v} for k, v in asdict(requested).items() if previous[k] != v}
+    editable = {"actor_lr", "batch", "seed", "steady", "match_n", "match_deg", "match_ms"}
+    editable.update(
+        {"q_lr", "q_ratio", "actor_interval", "scope"} if trainer.options.route == "A" else {"r_steps"}
+    )
+    if not changes.keys() <= editable:
+        raise ValueError("断点续训只能调整当前训练方法适用的参数。")
+    if not changes:
+        return {}
+    # Adam.load_state_dict restores the old parameter-group rates as well as the moments.
+    # Change just the rates, keeping the same Parameter objects, steps and moment buffers.
+    rates = [(trainer.opt, requested.actor_lr)]
+    if requested.route == "A":
+        rates.extend([(trainer.q_opt, requested.q_lr), (trainer.temp_opt, requested.q_lr)])
+    for optimizer, rate in rates:
+        optimizer.defaults["lr"] = rate
+        for group in optimizer.param_groups:
+            group["lr"] = rate
+    if "seed" in changes:
+        trainer.rng.manual_seed(requested.seed)
+        trainer.shuffle_rng.manual_seed(requested.seed + 2431)
+        trainer.sampling = np.random.default_rng(requested.seed)
+        trainer.random_labels = np.random.default_rng(requested.seed + 2431)
+    trainer.options = requested
+    trainer.cfg = requested.config()
+    return changes
+
+
 def save_state(path, trainer, records, pending=()):
     """The caller publishes the SHA only after all learning state is written."""
     state = {
@@ -219,19 +250,17 @@ def stage_start(field, site, selection, program, configs, *, evidence="physical"
             raise ValueError("权重必须来自已发布版本")
         start["through"] = 0
         return start
-    if (
-        selection["mode"] != "resume"
-        or program.base_epoch != old.base_epoch
-        or configs != original["configs"]
-    ):
-        raise ValueError("断点续训需保留原算法、权重版本和优化器配置。")
+    if selection["mode"] != "resume" or program.base_epoch != old.base_epoch or set(configs) != {old.route}:
+        raise ValueError("断点续训需保留原训练方法和权重版本。")
+    requested = Options(**configs[old.route])
     done = selection["completed"]
     check_resume_total(program.total, done, n)
     if "order" in original:
         from lerobot.force_student.fv04_station import digest
 
         start["history_sha256"] = digest(original["order"][:done])
-    trainer = Trainer(site / "inputs", Options(**configs[old.route]), source=evidence)
+    # Legacy A4 must be reconstructed with the original Q schedule and random stream.
+    trainer = Trainer(site / "inputs", Options(**original["configs"][old.route]), source=evidence)
     prior = original.get("continuation", {})
     records = list(prior.get("records", []))
     begin = len(records)
@@ -264,6 +293,12 @@ def stage_start(field, site, selection, program, configs, *, evidence="physical"
     ):
         raise ValueError("断点进度或未更新组与权重不一致")
     check()
+    start["training_changes"] = apply_training_options(trainer, requested)
+    if start["training_changes"]:
+        print(
+            f"已沿用优化器状态，后续训练使用策略学习率 {requested.actor_lr:g}，批量 {requested.batch}。",
+            flush=True,
+        )
     start["records"] = records
     start["state_sha256"] = save_state(site / "inputs/start-state.pt", trainer, records, pending)
     print(f"恢复 {label}，已完成 {done} 抓，经验 {n} 抓，待更新 {len(pending)} 抓。", flush=True)

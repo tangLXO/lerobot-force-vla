@@ -187,7 +187,7 @@ def test_two_updates_reloaded_into_next_group_and_tail_kept(session, route):
         run.update()
 
 
-def start_another(source, name, mode="resume", *, revised=None):
+def start_another(source, name, mode="resume", *, revised=None, tuning=None):
     from fv05_between import ContinuousTraining
     from fv05_checkpoint import stage_start
     from fv05_sources import choices_for
@@ -200,8 +200,9 @@ def start_another(source, name, mode="resume", *, revised=None):
     p = revised or source.program
     if mode == "weights":
         p = replace(p, base_epoch=int(choice["version"][1:]))
-    start = stage_start(dest.parent, dest, choice, p, source.lock["configs"], evidence="mock")
-    lock = {**source.lock, "continuation": start, "program": asdict(p)}
+    configs = {p.route: {**source.lock["configs"][p.route], **(tuning or {})}}
+    start = stage_start(dest.parent, dest, choice, p, configs, evidence="mock")
+    lock = {**source.lock, "continuation": start, "program": asdict(p), "configs": configs}
     (dest / "lock.json").write_text(json.dumps(lock))
     return ContinuousTraining(dest, lock, Event(), evidence="mock")
 
@@ -273,6 +274,52 @@ def test_changed_plan_retains_state_and_pending_original_schedule(session, done)
     )
     with pytest.raises(ValueError, match="总抓数"):
         start_another(run, "too-short", revised=Program(done - 1))
+
+
+@pytest.mark.parametrize("route", ["A", "R"])
+def test_resume_retunes_future_steps_preserving_moments_and_replay(session, route):
+    run = session(route)
+    for _ in range(4):
+        append_grasp(run)
+    run.update()
+    append_grasp(run)
+    old = run.learner
+    tuning = {"actor_lr": 3e-5, "batch": 32, "steady": 0.15, "match_n": 0.3}
+    if route == "A":
+        tuning.update(q_lr=2e-4, q_ratio=0.005, actor_interval=1, scope="A")
+    else:
+        tuning.update(r_steps=3)
+    new = start_another(run, "tuned", tuning=tuning)
+    learner = new.learner
+    assert learner.options == replace(old.options, **tuning)
+    assert learner.cfg == learner.options.config()
+    assert learner.parent == old.parent and len(new.pending) == 1
+    assert [e.uid for e in learner.experience] == [e.uid for e in old.experience]
+    assert learner.a_steps == old.a_steps and learner.q_steps == old.q_steps
+    assert torch.equal(old.rng.get_state(), learner.rng.get_state())
+    assert old.sampling.bit_generator.state == learner.sampling.bit_generator.state
+    for name in ["opt", "q_opt", "temp_opt"] if route == "A" else ["opt"]:
+        opt = getattr(learner, name)
+        rate = tuning["actor_lr" if name == "opt" else "q_lr"]
+        assert all(g["lr"] == rate for g in opt.param_groups)
+        before = getattr(old, name).state_dict()["state"]
+        after = opt.state_dict()["state"]
+        assert before and before.keys() == after.keys()
+        for i, d in before.items():
+            assert all(torch.equal(value, after[i][k]) for k, value in d.items())
+    for _ in range(3):
+        append_grasp(new)
+    result = new.update()
+    assert result["actor_steps"] == (result["q_steps"] if route == "A" else 3)
+    again = start_another(new, "retuned")
+    assert again.learner.options == learner.options
+    assert again.learner.a_steps == learner.a_steps and len(again.learner.experience) == 8
+    assert again.learner.opt.param_groups[0]["lr"] == 3e-5
+    changed = start_another(run, "seed", tuning={"seed": 51})
+    assert changed.learner.parent == old.parent and changed.learner.a_steps == old.a_steps
+    assert changed.learner.rng.initial_seed() == 51
+    with pytest.raises(ValueError, match="训练方法"):
+        start_another(run, "bad", tuning={"q_scale": 0.8})
 
 
 def test_start_from_actor_and_reject_changed_state(session):

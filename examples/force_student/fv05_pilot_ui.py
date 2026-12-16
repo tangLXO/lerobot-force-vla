@@ -53,7 +53,7 @@ BURST_FIELDS = {
 }
 FIELDS = {
     "actor_lr": ("策略学习率", "1e-5"),
-    "q_lr": ("Q 学习率", "1e-4"),
+    "q_lr": ("Q 与温度学习率", "1e-4"),
     "batch": ("批量大小", "64"),
     "q_ratio": ("每条转移 Q 更新数", "0.25"),
     "actor_interval": ("每次策略更新间隔（Q 步）", "4"),
@@ -684,6 +684,8 @@ class Panel(W.QWidget):
             r, c = divmod(i, 2)
             grid.addWidget(W.QLabel(label), r + 1, c * 2)
             grid.addWidget(edit, r + 1, c * 2 + 1)
+        self.training_notice = caption(accent=True)
+        layout.addWidget(self.training_notice)
         layout.addWidget(
             caption(
                 "每 4 抓训练一次。SAC 的策略更新间隔以 Q 更新步数计，改变这个值不会改变抓取次数。\n配对力差、角差与时差只用于筛选可比较的正负探针。训练参数不改变现场保护。"
@@ -1080,7 +1082,12 @@ class Panel(W.QWidget):
         self.plan_controls.setEnabled(True)
         self.probe_controls.setEnabled(True)
         self.route.setEnabled(editable)
-        self.params.setEnabled(editable)
+        self.params.setEnabled(True)
+        self.training_notice.setText(
+            "续训保留权重、Adam 动量、更新步数和经验回放。修改从下一次训练更新生效。"
+            "修改训练随机种子会重新初始化后续采样序列。"
+        )
+        self.training_notice.setVisible(not editable)
         self.total_label.setText("总抓数" if editable else "累计总抓数")
         self.starts.setToolTip(
             "续训可填统一开位，或只填剩余抓次的角度。" if not editable else "可统一或逐抓填写"
@@ -1207,7 +1214,7 @@ class Panel(W.QWidget):
         if self.selection:
             if self.selection["mode"] == "resume":
                 self.status.setText(
-                    f"保留 {self.selection['version']}、优化器与经验。累计总抓数含已完成的 {done} 抓，力、探针和开位可修改。"
+                    f"保留 {self.selection['version']}、优化器与经验。已完成 {done} 抓，可修改抓取计划、探针和训练参数。"
                 )
             else:
                 self.status.setText("已选择历史权重，可修改新批计划。经验和优化器将重新初始化。")
@@ -1263,6 +1270,15 @@ class Panel(W.QWidget):
         self.prepared = settings
         self.log.setPlainText(str(self.site))
         self.log.appendPlainText(self.confirmation.text())
+        self.log.appendPlainText(
+            f"策略学习率 {settings['actor_lr']:g}，批量 {settings['batch']}，训练种子 {settings['seed']}。"
+            + (
+                f"Q 与温度学习率 {settings['q_lr']:g}，每条转移 Q 更新 {settings['q_ratio']:g}，"
+                f"每 {settings['actor_interval']} 个 Q 步更新策略。"
+                if program.route == "A"
+                else f"RWR 更新 {settings['r_steps']} 步。"
+            )
+        )
         self.status.setText("仅检查本地文件与模拟回开，尚未连接设备…")
         self.plan_controls.setEnabled(False)
         self.source_bar.setEnabled(False)

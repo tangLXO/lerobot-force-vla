@@ -105,7 +105,11 @@ def test_checkpoint_ui_separates_resume_from_weight_start(default_panel, monkeyp
     p.start_from.setCurrentIndex(1)
     assert p.group.value() == 2 and p.table.item(0, 0).text() == "5" and p.table.item(0, 1).text() == "A4"
     assert "46" in p.launch.text() and p.plan_controls.isEnabled()
-    assert p.probe_controls.isEnabled() and not p.route.isEnabled() and not p.params.isEnabled()
+    assert p.probe_controls.isEnabled() and not p.route.isEnabled() and p.params.isEnabled()
+    assert p.scope.isEnabled() and not p.edits["r_steps"].isEnabled()
+    for name, value in {"actor_lr": "3e-5", "q_lr": "0.0002", "batch": "128", "actor_interval": "2"}.items():
+        assert p.edits[name].isEnabled()
+        p.edits[name].setText(value)
     p.total.setText("4")
     p.prepare_button.click()
     assert not p.worker.active and "已有 4 抓" in p.status.text()
@@ -121,6 +125,9 @@ def test_checkpoint_ui_separates_resume_from_weight_start(default_panel, monkeyp
     p.prepare_button.click()
     assert not p.start_from.isEnabled() and not p.launch.isEnabled() and not p.worker.writes
     assert p.worker.settings["selection"]["mode"] == "resume"
+    assert p.worker.settings["actor_lr"] == 3e-5 and p.worker.settings["q_lr"] == 0.0002
+    assert p.worker.settings["batch"] == 128 and p.worker.settings["actor_interval"] == 2
+    assert not p.params.isEnabled() and p.settings(p.program()) == p.worker.settings
 
 
 def test_every_group_and_version_preview(panel):
