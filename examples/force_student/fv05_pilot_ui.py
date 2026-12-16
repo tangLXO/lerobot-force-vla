@@ -16,7 +16,15 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from lerobot.force_rl.fv05_bursts import MAX_DEG, MAX_PEAK, PERIOD_MS, shape
+from lerobot.force_rl.fv05_bursts import (
+    MAX_PEAK,
+    MAX_PREVIEW_ROWS,
+    MAX_TICKS,
+    PERIOD_MS,
+    coverage_counts,
+    nominal_ticks,
+    shape,
+)
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
@@ -149,10 +157,21 @@ def burst_values(key, text, stages):
     return data * stages if len(data) == 1 else data
 
 
-def uniform_peak(counts, ticks):
+def uniform_peak(counts, ticks, budget_deg):
     """Round the physical template cost down to a six-decimal common peak."""
     coefficient = math.fsum(n * math.fsum(shape(t)) for n, t in zip(counts, ticks, strict=True))
-    return min(MAX_PEAK, math.floor(MAX_DEG * 1e6 / coefficient) / 1e6)
+    return math.floor(min(MAX_PEAK, budget_deg / coefficient) * 1e6) / 1e6
+
+
+def degrees(value):
+    return str(float(value)).removesuffix(".0") + "°"
+
+
+def burst_fraction(spec, dwell_s):
+    planned = sum(n * t for n, t in zip(spec["counts"], spec["ticks"], strict=True))
+    total = nominal_ticks(dwell_s)
+    pct = f"{100 * planned / total:.2f}".rstrip("0").rstrip(".") + "%"
+    return f"{planned}/{total} 拍（{pct}）", pct
 
 
 def parse_settings(values):
@@ -355,7 +374,7 @@ class Panel(W.QWidget):
             self.fixed_widgets.extend((label, goal))
             grid.addWidget(label, 4, col * 2)
             grid.addWidget(goal, 4, col * 2 + 1)
-        self.probe_link = W.QPushButton("设置探针 · 单次 / 每段多次")
+        self.probe_link = W.QPushButton("设置探针 · 占比 / 次数 / 单次")
         self.probe_link.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         self.probe_info = caption()
         grid.addWidget(self.probe_link, 5, 0, 1, 2)
@@ -426,7 +445,10 @@ class Panel(W.QWidget):
         layout.addWidget(self.probe_controls)
         box = W.QVBoxLayout(self.probe_controls)
         header = W.QHBoxLayout()
-        self.probe_mode = choice({"single": "单次条件触发", "bursts": "每段随机多次"}, "探针模式")
+        self.probe_mode = choice(
+            {"single": "单次条件触发", "bursts": "每段手填次数", "coverage": "按拍数占比"}, "探针模式"
+        )
+        self.probe_mode.setCurrentIndex(2)
         header.addWidget(self.probe_mode)
         self.probe_tip = caption()
         header.addWidget(self.probe_tip, 1)
@@ -453,22 +475,44 @@ class Panel(W.QWidget):
         for i, (key, (title, default, _)) in enumerate(BURST_FIELDS.items()):
             edit = numeric(default, title)
             self.burst_fields[key] = edit
-            grid.addWidget(W.QLabel(title), 0, 2 * i)
+            label = W.QLabel(title)
+            if key == "counts":
+                self.counts_label = label
+            grid.addWidget(label, 0, 2 * i)
             grid.addWidget(edit, 0, 2 * i + 1)
             grid.setColumnStretch(2 * i + 1, 1)
+        self.coverage_label = W.QLabel("目标占比 (%)")
+        self.burst_fields["coverage_pct"] = numeric("50", "探针拍数目标占比 (%)")
+        self.burst_fields["coverage_pct"].setToolTip(
+            "按接触后的反馈总拍数折算为完整探针次数，计划占比可能略有差异。"
+        )
+        grid.addWidget(self.coverage_label, 0, 0)
+        grid.addWidget(self.burst_fields["coverage_pct"], 0, 1)
+        self.burst_fields["budget_deg"] = numeric("10.8", "每抓累计附加角度上限 (°)")
+        self.burst_fields["budget_deg"].setToolTip("整抓全部探针逐拍附加角度绝对值之和，方向相反也不抵消。")
+        grid.addWidget(W.QLabel("每抓上限 (°)"), 1, 0)
+        grid.addWidget(self.burst_fields["budget_deg"], 1, 1)
+        self.burst_counts = caption()
+        grid.addWidget(self.burst_counts, 1, 2, 1, 4)
         seed = numeric(str(secrets.randbits(32)), "探针种子")
         self.burst_fields["seed"] = seed
         self.burst_redraw = W.QPushButton("重抽时刻和方向")
         self.burst_fixed = W.QCheckBox("固定种子")
         self.burst_fixed.toggled.connect(self.burst_redraw.setDisabled)
         self.burst_redraw.clicked.connect(self.reroll_bursts)
-        self.burst_fit = W.QPushButton("按 1.2° 计算统一峰值")
+        self.burst_fit = W.QPushButton("按上限折算统一峰值")
+        self.burst_fit.setToolTip("用当前上限重算并替换全部峰值，折算结果可能高于原设置，最大 0.4° / 拍。")
         self.burst_fit.clicked.connect(self.fit_bursts)
-        grid.addWidget(W.QLabel("探针种子"), 1, 0)
-        grid.addWidget(seed, 1, 1)
-        grid.addWidget(self.burst_fixed, 1, 2)
-        grid.addWidget(self.burst_redraw, 1, 3)
-        grid.addWidget(self.burst_fit, 1, 4, 1, 2)
+        grid.addWidget(W.QLabel("探针种子"), 2, 0)
+        grid.addWidget(seed, 2, 1)
+        grid.addWidget(self.burst_fixed, 2, 2)
+        grid.addWidget(self.burst_redraw, 2, 3)
+        grid.addWidget(self.burst_fit, 2, 4, 1, 2)
+        tip = caption(
+            "10.8° 仅按初始计划计算，未经实物验证。上限按逐拍附加角度的绝对值累计，超限时可手动折算峰值。"
+        )
+        tip.setStyleSheet("color:#9b391c")
+        grid.addWidget(tip, 3, 0, 1, 6)
         box.addWidget(self.burst_controls)
         self.probe_summary = caption(accent=True)
         box.addWidget(self.probe_summary)
@@ -527,30 +571,50 @@ class Panel(W.QWidget):
     def burst_list(self, key, stages):
         return burst_values(key, self.burst_fields[key].text(), stages)
 
+    def burst_schedule(self, dwell_s):
+        def positive(key, title):
+            try:
+                value = float(self.burst_fields[key].text())
+                if not math.isfinite(value) or value <= 0:
+                    raise ValueError
+                return value
+            except ValueError as exc:
+                raise ValueError(f"{title}须为正数") from exc
+
+        ticks = self.burst_list("ticks", len(dwell_s))
+        result = {"ticks": ticks, "budget_deg": positive("budget_deg", "每抓累计角度上限")}
+        if self.probe_mode.currentData() == "coverage":
+            pct = positive("coverage_pct", "探针拍数目标占比")
+            result["coverage_pct"] = pct
+            result["counts"] = coverage_counts(dwell_s, ticks, pct)
+        else:
+            result["counts"] = self.burst_list("counts", len(dwell_s))
+        return result
+
     def fit_bursts(self):
         try:
-            stages = (
-                len(self.program(include_bursts=False).random["dwell_s"])
-                if self.mode.currentData() == "random"
-                else 3
-            )
-            value = uniform_peak(self.burst_list("counts", stages), self.burst_list("ticks", stages))
+            schedule = self.burst_schedule(self.program(include_bursts=False).dwell_s)
+            value = uniform_peak(schedule["counts"], schedule["ticks"], schedule["budget_deg"])
             if value <= 0:
-                raise ValueError("当前次数和拍数过大，请先核对设置")
+                raise ValueError("当前上限不足以分配有效峰值，请核对次数、拍数和上限")
             self.burst_fields["amplitudes"].setText(str(value))
         except ValueError as exc:
             self.probe_summary.setText(str(exc))
         except OverflowError:
             self.probe_summary.setText("当前次数过大，请先核对每段次数")
 
-    def burst_spec(self, stages):
+    def burst_spec(self, dwell_s):
         try:
             seed = int(self.burst_fields["seed"].text())
             if not 0 <= seed < 2**32:
                 raise ValueError
         except ValueError as exc:
             raise ValueError("探针种子须为 0 至 4294967295 的整数") from exc
-        return {"seed": seed, **{k: self.burst_list(k, stages) for k in BURST_FIELDS}}
+        return {
+            **self.burst_schedule(dwell_s),
+            "seed": seed,
+            "amplitudes": self.burst_list("amplitudes", len(dwell_s)),
+        }
 
     def _training(self, layout):
         self.params = W.QGroupBox("训练参数")
@@ -625,8 +689,8 @@ class Panel(W.QWidget):
             )
         elif total * 18 * 400 * 2 * 4 > self.available:
             raise ValueError("仅双指样本就超出磁盘可用空间，请核对总抓数")
-        multi = self.probe_mode.currentData() == "bursts"
-        bursts = self.burst_spec(len(spec["dwell_s"]) if spec else 3) if multi and include_bursts else None
+        multi = self.probe_mode.currentData() != "single"
+        bursts = self.burst_spec(spec["dwell_s"] if spec else [5, 5, 8]) if multi and include_bursts else None
         try:
             return Program(
                 total=total,
@@ -643,7 +707,13 @@ class Panel(W.QWidget):
 
     def render(self):
         self.table.clearContents()
-        multi = self.probe_mode.currentData() == "bursts"
+        multi = self.probe_mode.currentData() != "single"
+        automatic = self.probe_mode.currentData() == "coverage"
+        self.coverage_label.setVisible(automatic)
+        self.burst_fields["coverage_pct"].setVisible(automatic)
+        self.counts_label.setVisible(not automatic)
+        self.burst_fields["counts"].setVisible(not automatic)
+        self.burst_counts.clear()
         self.single_controls.setVisible(not multi)
         self.single_notes.setVisible(not multi)
         self.burst_controls.setVisible(multi)
@@ -651,16 +721,16 @@ class Panel(W.QWidget):
         self.burst_table.setRowCount(0)
         self.burst_pair_info.clear()
         self.single_notes.clear()
-        self.probe_tip.setText(
-            "每项可填一个统一值，或用逗号按段填写。正弦平方波形，峰值最多 0.4° / 拍，每抓累计最多 1.2°。"
-            if multi
-            else "每抓最多一次，满足测量条件后触发。若要按段设置次数、峰值和拍数，请选择「每段随机多次」。"
-        )
-        self.boxes["training"].setText(
-            "已逐项核对各段探针的次数、峰值、拍数、时刻和方向，允许按此计划施加多次探针并训练。"
-            if multi
-            else ACK["training"]
-        )
+        if multi:
+            grouped = "峰值和拍数" if automatic else "次数、峰值和拍数"
+            self.probe_tip.setText(
+                f"占比按接触后全部反馈拍计算。{grouped}可用逗号分段填写。正弦平方波形，最多 0.4° / 拍。"
+            )
+        else:
+            self.probe_tip.setText(
+                "每抓最多一次，满足测量条件后触发。多次探针可按反馈拍数占比自动排程，也可手填每段次数。"
+            )
+        self.boxes["training"].setText("请先修正探针设置。" if multi else ACK["training"])
         random_mode = self.mode.currentData() == "random"
         for widget in self.random_widgets:
             widget.setVisible(random_mode)
@@ -678,7 +748,18 @@ class Panel(W.QWidget):
             self.confirmation.setText(str(exc))
             self.probe_info.setText(str(exc))
             self.probe_summary.setText(str(exc))
+            self.probe_summary.setStyleSheet("color:#9b391c;font-weight:600")
             self.launch.setText("现场启动")
+            if multi:
+                # Keep the requested tick ratio visible even when the angle budget is too small.
+                try:
+                    durations = self.program(include_bursts=False).dwell_s
+                    requested = self.burst_schedule(durations)
+                except ValueError:
+                    return
+                if sum(requested["counts"]) <= MAX_PREVIEW_ROWS and max(requested["ticks"]) <= MAX_TICKS:
+                    ratio, _ = burst_fraction(requested, durations)
+                    self.burst_counts.setText(f"拟排 {sequence_text(requested['counts'])} 次　{ratio}")
             return
         complete, tail = divmod(plan.total, GROUP)
         count = complete + bool(tail)
@@ -696,11 +777,23 @@ class Panel(W.QWidget):
                 if not first <= 2 * self.burst_pair.value() - 1 <= last:
                     self.burst_pair.setValue((first + 1) // 2)
             self.render_pair(plan)
-            probe_label = f"每段随机多次，每抓共 {sum(plan.bursts['counts'])} 次，附加角度绝对值之和 {plan.burst_total_deg():.6g}°。"
+            counts = plan.bursts["counts"]
+            ratio, percentage = burst_fraction(plan.bursts, plan.dwell_s)
+            limit = degrees(plan.bursts["budget_deg"])
+            self.burst_counts.setText(
+                ("自动计算每段次数　" if automatic else "各段次数　") + sequence_text(counts)
+            )
+            probe_label = (
+                f"每抓共 {sum(counts)} 次，计划 {ratio}，累计 {plan.burst_total_deg():.8g}°，上限 {limit}。"
+            )
+            self.boxes["training"].setText(
+                f"已逐项核对多次探针参数、时刻和方向，授权每抓计划占比 {percentage}、累计上限 {limit} 并训练。"
+            )
         else:
             probe_label = f"单次条件触发　{self.width.currentText()}"
         self.probe_info.setText(probe_label)
         self.probe_summary.setText(probe_label)
+        self.probe_summary.setStyleSheet("color:#056e61;font-weight:600")
         self.table.horizontalHeaderItem(4).setText("首个方向" if multi else "探针方向")
         if last % GROUP:
             result = "尾组只保存"
@@ -772,7 +865,7 @@ class Panel(W.QWidget):
                     summary.append(f"{label}　{GOALS[plan.slot(number).condition]}{timing}")
             summary.append(durations)
         if multi:
-            details = []
+            details = [f"目标占比 {plan.bursts['coverage_pct']:g}%"] if automatic else ["手填次数"]
             for key, (title, _, _) in BURST_FIELDS.items():
                 data = plan.bursts[key]
                 details.append(title + "　" + sequence_text(data[:1] if len(set(data)) == 1 else data))
@@ -897,7 +990,7 @@ class Panel(W.QWidget):
             self.status.setText(str(exc))
             # Keep the operator on the probe page if just the per-stage parameters failed.
             self.tabs.setCurrentIndex(0)
-            if self.probe_mode.currentData() == "bursts" and isinstance(exc, ValueError):
+            if self.probe_mode.currentData() != "single" and isinstance(exc, ValueError):
                 try:
                     self.program(include_bursts=False)
                 except ValueError:
@@ -1071,7 +1164,7 @@ class Panel(W.QWidget):
         else:
             msg = "准备已取消，未连接设备。" if self.stopped else "准备未通过，未连接设备。请查看日志。"
         self.ready_state(msg)
-        if self.started and self.probe_mode.currentData() == "bursts" and not self.closing:
+        if self.started and self.probe_mode.currentData() != "single" and not self.closing:
             self.reroll_bursts()
         if (
             self.started

@@ -29,6 +29,7 @@ from fv05_owner import assemble
 from fv05_publish import install_inputs, verified_batch
 from fv05_train_v3 import SOURCE, pinned_inputs, train
 
+from lerobot.force_rl.fv05_bursts import MAX_DEG, nominal_ticks
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_learning_v3 import Options
@@ -79,16 +80,39 @@ def configs(settings):
     return {route: asdict(Options(route=route, steady=settings[route + "_steady"], **shared))}
 
 
-def write_schedule(site, order):
+def write_schedule(site, order, *, program=None):
     """Export the registered rows for inspection. Execution only uses the locked plan."""
     probes = (
         ["探针次数", "逐次探针（相对本段计划起点，方向及每拍峰值 × 拍数）"]
         if "bursts" in order[0]
         else ["探针时机", "方向"]
     )
+    coverage_columns = []
+    coverage = []
+    if program is not None and program.bursts is not None:
+        feedback = nominal_ticks(program.dwell_s)
+        planned_ticks = sum(event["ticks"] for event in order[0]["bursts"])
+        coverage_columns = [
+            "每抓累计附加角度上限 (°)",
+            "计划累计附加角度 (°)",
+            "计划探针拍数",
+            "名义反馈拍数",
+            "计划探针占比 (%)",
+            "目标探针占比 (%)",
+        ]
+        coverage = [
+            program.bursts.get("budget_deg", MAX_DEG),
+            program.burst_total_deg(),
+            planned_ticks,
+            feedback,
+            100 * planned_ticks / feedback,
+            program.bursts.get("coverage_pct", ""),
+        ]
     with (site / "schedule.csv").open("x", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", *probes, "抓后更新"])
+        writer.writerow(
+            ["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", *probes, "抓后更新", *coverage_columns]
+        )
         for row in order:
             n, slot, cycle = row["number"], row["plan"], row["cycle"]
             g = row["target_N"]
@@ -116,6 +140,7 @@ def write_schedule(site, order):
                     " → ".join(map(str, cycle.get("dwell_s", [5, 5, 8]))),
                     *details,
                     f"{slot['method']}{n}" if n % GROUP == 0 else "",
+                    *coverage,
                 ]
             )
 
@@ -127,6 +152,14 @@ def _exposure(program, half_width):
     if exposure.half_width != half_width:
         raise ValueError("探针幅度与各段的最大峰值不一致。")
     return exposure
+
+
+def _check_schedule_space(site, order):
+    """Count the formatted order in each batch.json plus the lock and two batch-level copies."""
+    payload = json.dumps({"approved_order": order}, ensure_ascii=False, indent=2, allow_nan=False)
+    required = len(payload.encode()) * (len(order) + 3)
+    if required > shutil.disk_usage(site).free:
+        raise ValueError(f"仅本批排程回执已需约 {required / 2**20:.1f} MiB，磁盘空间不足。")
 
 
 def prepare(desktop, site, settings):
@@ -151,6 +184,7 @@ def prepare(desktop, site, settings):
         else {k: {"bottle": "B", "target_N": v, "program": VERSION} for k, v in (("X", 2.0), ("Y", 3.0))}
     )
     order = [planned(s, conditions, program=program) for s in slots]
+    _check_schedule_space(site, order)
     check_stop(site)
     install_inputs(SOURCE / "inputs", site)
     _, agent, _, _, info = assemble(
@@ -193,7 +227,7 @@ def prepare(desktop, site, settings):
     if any(lock[k] != previous[k] for k in ("safety", "settings_sha256", "calibration_sha256", "retention")):
         raise ValueError("当前配置与原 B 瓶工位不一致")
     exclusive(site / "lock.json", lock)
-    write_schedule(site, order)
+    write_schedule(site, order, program=program)
     exclusive(site / "preview.json", observed_preflight(site / "F001", agent, info))
     check_stop(site)
     print("历史输入回放通过。正在用模拟设备检查 6 组回开动作…", flush=True)
@@ -367,6 +401,17 @@ def _burst_progress(planned_events, audit):
     return f"探针计划 {len(events)} 次，已触发 {triggered} 次，已完整提交 {completed} 次。"
 
 
+def _coverage_progress(coverage):
+    def ratio(ticks, total, pct):
+        return "无有效数据" if pct is None else f"{ticks}/{total} 拍（{pct:.2f}%）"
+
+    planned = ratio(coverage["planned_ticks"], coverage["planned_feedback_ticks"], coverage["planned_pct"])
+    feedback = coverage["feedback_ticks"]
+    submitted = ratio(coverage["submitted_ticks"], feedback, coverage["submitted_pct"])
+    attributed = ratio(coverage["attributed_ticks"], feedback, coverage["attributed_pct"])
+    return f"接触后探针占比，计划 {planned}，实际提交 {submitted}，可归因 {attributed}。"
+
+
 def run_continuous(desktop, site, lock, grant, placements, abort):
     """Update only after four independently verified returns. The next group uses that exact actor."""
     program = Program(**lock["program"])
@@ -377,6 +422,7 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
     exclusive(site / "batch-001.json", {"grant": grant, "placements": placements})
     session = ContinuousTraining(site, lock, abort, evidence="physical")
     records = []
+    coverage = []
     for n, p in enumerate(placements, 1):
         slot = program.slot(n)
         session.require_running()
@@ -402,6 +448,9 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
             raise RuntimeError("本抓的完成、授权或卸载回执不匹配，停止本批。")
         audit = session.accept(slot, record)
         progress = _burst_progress(events, audit) if events else ""
+        if events:
+            progress += _coverage_progress(audit["probe_coverage"])
+            coverage.append({"number": n, **audit["probe_coverage"]})
         records.append(sha256_file(d / "record.json"))
         print(
             f"已完成 {n}/{program.total} 抓　使用 {slot.version}，已核实独立回开与空载。{progress}",
@@ -410,7 +459,10 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
         if n % GROUP == 0:
             session.update()
     session.require_running()
-    exclusive(site / "summary.json", {**session.summary(), "records": records, "unloaded": len(records)})
+    summary = {**session.summary(), "records": records, "unloaded": len(records)}
+    if coverage:
+        summary["probe_coverage"] = coverage
+    exclusive(site / "summary.json", summary)
     print(
         f"{program.total} 抓全部完成。共更新 {len(session.updates)} 次，最后使用 {slot.version}。", flush=True
     )

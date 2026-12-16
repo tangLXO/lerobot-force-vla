@@ -22,6 +22,7 @@ from fv05_history import recording, student_stream
 from fv05_sim import SIM_TEMPLATE
 
 from lerobot.force_control.trace import validate_trace
+from lerobot.force_rl import fv05_bursts
 from lerobot.force_rl.fv05_continuous import ROLE as CONTINUOUS_ROLE, RandomCycle
 from lerobot.force_rl.fv05_data import MS, WINDOW, Band, Episode, band_intervals, partition
 from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
@@ -237,6 +238,7 @@ def _burst_audit(window, rows, start, episode):
             "triggered": False,
             "decision_ticks": 0,
             "submitted_ticks": 0,
+            "submitted_deg": 0.0,
             "attributed_ticks": 0 if episode is not None else None,
         }
         for i, event in enumerate(events)
@@ -275,12 +277,53 @@ def _burst_audit(window, rows, start, episode):
             if item["write_ms"] is None:
                 item["write_ms"] = (write - start) / MS
             item["submitted_ticks"] += 1
+            item["submitted_deg"] += abs(label["perturb_deg"])
             if row["decision_anchor_ns"] in credited:
                 item["attributed_ticks"] += 1
     for item in report:
         item["complete"] = item["submitted_ticks"] == item["ticks"]
         item["success"] = item["complete"] and item["attributed_ticks"] == item["ticks"]
     return report
+
+
+def _probe_coverage(window, events, feedback_ticks, episode):
+    """Separate the 50 Hz plan from submissions and from unmodified, attributable offsets."""
+    program = window.read_program(window.program)
+    nominal = fv05_bursts.nominal_ticks(program.dwell_s)
+    planned = sum(item["ticks"] for item in events)
+    submitted = sum(item["submitted_ticks"] for item in events)
+    if submitted > feedback_ticks or submitted > planned:
+        raise ValueError("More probe submissions than valid feedback or scheduled decisions")
+    attributed = attributed_deg = None
+    if episode is not None:
+        credited = episode.attributed
+        attributed = int(credited.sum())
+        if (
+            feedback_ticks != len(episode.anchor)
+            or submitted != int(np.count_nonzero(episode.event_ids >= 0))
+            or attributed != sum(item["attributed_ticks"] for item in events)
+        ):
+            raise ValueError("Probe coverage disagrees with the submitted trajectory")
+        attributed_deg = float(np.abs(episode.sent[credited] - episode.mean[credited]).sum())
+    return {
+        "complete": episode is not None,
+        "budget_deg": program.bursts.get("budget_deg", fv05_bursts.MAX_DEG),
+        "target_pct": program.bursts.get("coverage_pct"),
+        "planned_feedback_ticks": nominal,
+        "planned_ticks": planned,
+        "planned_pct": 100 * planned / nominal,
+        "planned_deg": program.burst_total_deg(),
+        "feedback_ticks": feedback_ticks,
+        "submitted_ticks": submitted,
+        "submitted_pct": 100 * submitted / feedback_ticks if feedback_ticks else None,
+        # Nominal offsets of successfully submitted proposals, including any later clipping.
+        "submitted_deg": math.fsum(item["submitted_deg"] for item in events),
+        "attributed_ticks": attributed,
+        "attributed_pct": 100 * attributed / feedback_ticks
+        if feedback_ticks and attributed is not None
+        else None,
+        "attributed_deg": attributed_deg,
+    }
 
 
 def verify(folder, assembled, *, physical):
@@ -374,6 +417,7 @@ def verify(folder, assembled, *, physical):
     def finish(episode=None):
         if bursts:
             result["bursts"] = _burst_audit(window, rows, start, episode)
+            result["probe_coverage"] = _probe_coverage(window, result["bursts"], s["accepted"], episode)
         return result, episode
 
     if start is None or s["first_submit_ns"] is None:
@@ -499,6 +543,7 @@ def verify(folder, assembled, *, physical):
         clock,
         utility,
         bursts=bursts,
+        burst_budget_deg=window.burst_budget_deg if bursts else None,
     )
     if bursts and not np.array_equal(episode.event_ids, [p["event_index"] for p in labels]):
         raise ValueError("Recorded event index did not match the submitted trajectory")

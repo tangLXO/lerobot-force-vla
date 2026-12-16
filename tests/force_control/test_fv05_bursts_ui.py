@@ -5,8 +5,9 @@ from dataclasses import asdict
 
 import pytest
 
-from tests.force_control.test_fv05_continuous_ui import panel as continuous_panel
+from tests.force_control.test_fv05_continuous_ui import default_panel as new_panel, panel as continuous_panel
 
+default_panel = new_panel
 panel = continuous_panel
 
 
@@ -84,6 +85,7 @@ def test_fixed_targets_with_distinct_settings_per_stage(panel):
     plan = p.program()
     assert plan.bursts == {
         "seed": 89,
+        "budget_deg": 1.2,
         "counts": [1, 2, 1],
         "amplitudes": [0.04, 0.05, 0.06],
         "ticks": [3, 4, 5],
@@ -186,3 +188,117 @@ def test_independent_probe_seed_and_post_prepare_mutation_cancel(panel, monkeypa
     p.burst_fields["seed"].setText("22")
     p.start()
     assert p.worker.writes == [b"STOP\n"] and p.stopped
+
+
+def test_opening_defaults_preview_half_the_feedback_ticks(default_panel):
+    p, _ = default_panel
+    assert not p.worker.active and not p.launch.isEnabled()
+    assert p.probe_mode.currentIndex() == 2 and p.probe_mode.currentData() == "coverage"
+    assert p.burst_fields["counts"].isHidden() and not p.burst_fields["coverage_pct"].isHidden()
+    plan = p.program()
+    assert plan.bursts["counts"] == [20, 20, 25, 25]
+    assert plan.bursts["amplitudes"] == [0.04] * 4 and plan.bursts["ticks"] == [5] * 4
+    assert plan.bursts["budget_deg"] == 10.8 and plan.bursts["coverage_pct"] == 50.0
+    assert plan.burst_total_deg() == pytest.approx(10.8) and p.burst_table.rowCount() == 90
+    assert "20 → 20 → 25 → 25" in p.burst_counts.text()
+    for element in (p.probe_info, p.probe_summary, p.confirmation):
+        assert all(value in element.text() for value in ("90 次", "450/900", "50%", "10.8°"))
+    assert all(value in p.boxes["training"].text() for value in ("50%", "10.8°"))
+
+
+def test_feedback_ratio_and_manual_counts_are_mutually_exclusive(default_panel):
+    p, _ = default_panel
+    p.burst_fields["coverage_pct"].setText("20")
+    assert p.program().bursts["counts"] == [8, 8, 10, 10]
+    assert "180/900" in p.probe_summary.text()
+    p.mode.setCurrentIndex(1)
+    assert p.program().bursts["counts"] == [10, 10, 16]
+    p.burst_fields["counts"].setText("2,3,4")
+    assert p.program().bursts["counts"] == [10, 10, 16]
+    p.probe_mode.setCurrentIndex(1)
+    p.burst_fields["coverage_pct"].setText("bad")
+    assert "coverage_pct" not in p.program().bursts
+    assert p.program().bursts["counts"] == [2, 3, 4]
+    assert "45/900" in p.probe_summary.text() and "5%" in p.probe_summary.text()
+    p.burst_fields["budget_deg"].setText("1.3")
+    assert p.program().bursts["budget_deg"] == 1.3
+    assert "1.3°" in p.boxes["training"].text()
+
+
+def test_only_explicit_refit_can_change_peak_and_coverage_stays_locked(default_panel):
+    p, _ = default_panel
+    p.burst_fields["budget_deg"].setText("5.4")
+    assert "10.8" in p.probe_summary.text() and "5.4" in p.probe_summary.text()
+    assert "450/900" in p.burst_counts.text()
+    assert p.burst_fields["amplitudes"].text() == "0.04" and p.burst_table.rowCount() == 0
+    p.prepare()
+    assert not p.worker.active and p.tabs.currentIndex() == 1
+    p.burst_fit.click()
+    assert p.program().bursts["amplitudes"] == [0.02] * 4
+    p.burst_fields["budget_deg"].setText("20")
+    assert p.program().bursts["amplitudes"] == [0.02] * 4
+    assert p.program().burst_total_deg() == pytest.approx(5.4)
+    p.prepare()
+    p.read()
+    assert not p.burst_fields["budget_deg"].isEnabled() and not p.burst_fit.isEnabled()
+    assert p.worker.settings["program"] == asdict(p.program())
+    p.burst_pair.setValue(5)
+    p.person.setText("fixture")
+    p.history.setText("fixture")
+    for box in p.boxes.values():
+        box.setChecked(True)
+    p.start()
+    assert json.loads(p.worker.writes[0])["bursts_confirmed"]
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("budget_deg", "0"),
+        ("budget_deg", "inf"),
+        ("coverage_pct", "0"),
+        ("coverage_pct", "101"),
+        ("coverage_pct", "nan"),
+    ],
+)
+def test_invalid_feedback_ratio_and_limit_never_start(default_panel, key, value):
+    p, _ = default_panel
+    p.burst_fields[key].setText(value)
+    p.prepare()
+    assert p.burst_table.rowCount() == 0 and not p.worker.active
+    assert p.tabs.currentIndex() == 1 and p.status.text() == p.probe_summary.text()
+
+
+@pytest.mark.parametrize("key,value", [("budget_deg", "12"), ("coverage_pct", "20")])
+def test_mutation_of_prepared_ratio_or_limit_cancels_batch(default_panel, key, value):
+    p, _ = default_panel
+    p.prepare()
+    p.read()
+    p.person.setText("fixture")
+    p.history.setText("fixture")
+    for box in p.boxes.values():
+        box.setChecked(True)
+    p.burst_fields[key].setText(value)
+    p.start()
+    assert p.worker.writes == [b"STOP\n"] and p.stopped
+
+
+@pytest.mark.parametrize("route, key, value", [(0, "actor_interval", 7), (1, "r_steps", 25)])
+def test_coverage_keeps_route_parameters_and_read_only_paging(default_panel, route, key, value):
+    p, _ = default_panel
+    p.route.setCurrentIndex(route)
+    p.edits[key].setText(str(value))
+    p.edits["actor_lr"].setText("0.00003")
+    p.burst_fields["coverage_pct"].setText("33")
+    plan = p.program()
+    assert "33%" in p.confirmation.text() and "295/900" in p.probe_summary.text()
+    assert "32.78%" in p.boxes["training"].text()
+    p.prepare()
+    p.read()
+    assert not p.probe_controls.isEnabled() and not p.params.isEnabled()
+    assert not p.burst_fields["coverage_pct"].isEnabled() and p.burst_pair.isEnabled()
+    p.burst_pair.setValue(5)
+    p.burst_redraw.click()
+    p.burst_fit.click()
+    assert p.program() == plan and p.worker.settings == p.settings(plan)
+    assert p.worker.settings[key] == value and p.worker.settings["actor_lr"] == 0.00003

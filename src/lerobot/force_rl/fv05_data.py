@@ -191,6 +191,7 @@ class Episode:
     clock: Clock
     utility: Utility | None = None
     bursts: tuple[Burst, ...] = ()
+    burst_budget_deg: float | None = None
 
     def __post_init__(self):
         """Check one causal series of successful position increments and its integrated reward."""
@@ -222,13 +223,17 @@ class Episode:
             or (not self.sign and np.any(self.perturb))
         ):
             raise ValueError("Invalid one-grasp action ledger")
-        if not isinstance(self.bursts, tuple) or (
-            self.bursts
-            and (
-                not self.visible
-                or self.utility is None
-                or self.utility.probe != 0
-                or self.bursts[0].sign != self.sign
+        if (
+            (not self.bursts and self.burst_budget_deg is not None)
+            or not isinstance(self.bursts, tuple)
+            or (
+                self.bursts
+                and (
+                    not self.visible
+                    or self.utility is None
+                    or self.utility.probe != 0
+                    or self.bursts[0].sign != self.sign
+                )
             )
         ):
             raise ValueError("Unregistered multi-probe data")
@@ -257,7 +262,7 @@ class Episode:
                 deadlines = (
                     u.cycle.deadlines_ns if isinstance(u, RandomUtility) else (5000 * MS, 10000 * MS, HOLD_NS)
                 )
-                cursor = Cursor(self.bursts, deadlines)
+                cursor = Cursor(self.bursts, deadlines, budget_deg=self.burst_budget_deg)
                 ids = np.full(n, -1, dtype=np.int64)
                 for j in range(n):
                     event, _, offset = cursor.step(int(self.anchor[j] - self.start), int(v[j]))
@@ -339,7 +344,13 @@ class Episode:
                 return {k: encode(a) for k, a in vars(v).items()}
             return v
 
-        data = {k: encode(v) for k, v in vars(self).items() if k not in ("_burst_ids", "bursts")}
+        data = {
+            k: encode(v)
+            for k, v in vars(self).items()
+            if k not in ("_burst_ids", "bursts", "burst_budget_deg")
+        }
+        if self.burst_budget_deg is not None:
+            data["burst_budget_deg"] = self.burst_budget_deg
         if self.bursts:
             data["bursts"] = [asdict(b) for b in self.bursts]
         return data

@@ -138,3 +138,97 @@ def test_existing_single_probe_without_bursts_field_uses_original_template_and_c
         header, first, *_ = csv.reader(stream)
     assert header[5:7] == ["探针时机", "方向"]
     assert first[5:7] == ["第 2 段换力", "闭向"]
+
+
+def coverage_program(total, *, automatic=True):
+    probes = {
+        "counts": [20, 20, 25, 25],
+        "ticks": [5] * 4,
+        "amplitudes": [0.04] * 4,
+        "seed": 2026,
+        "budget_deg": 10.8,
+    }
+    if automatic:
+        probes["coverage_pct"] = 50.0
+    return Program(total, random={**RANDOM_SPEC, "dwell_s": [4.0, 4.0, 5.0, 5.0]}, bursts=probes)
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_locked_budget_and_exported_feedback_coverage(batch, pilot, automatic):
+    p = coverage_program(4, automatic=automatic)
+    site, lock, grant = continuous(batch, p)
+    lock["template"] = asdict(p.exposure())
+    grant.update(
+        approved_exposure=lock["template"], bursts_confirmed=True, lock=write(site / "lock.json", lock)
+    )
+    row = station.check_scope(site, grant, lock, 1)
+    assert len(row["bursts"]) == 90
+    wrong = deepcopy(grant)
+    wrong["program"]["bursts"]["budget_deg"] += 0.25
+    with pytest.raises(ValueError, match="program"):
+        station.check_scope(site, wrong, lock, 1)
+    pilot.write_schedule(site, lock["order"], program=p)
+    with (site / "schedule.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 4 and rows[-1]["抓后更新"] == "A4"
+    for row in rows:
+        assert float(row["每抓累计附加角度上限 (°)"]) == 10.8
+        assert float(row["计划累计附加角度 (°)"]) == pytest.approx(10.8)
+        assert int(row["计划探针拍数"]) == 450
+        assert int(row["名义反馈拍数"]) == 900
+        assert float(row["计划探针占比 (%)"]) == 50
+        assert row["目标探针占比 (%)"] == ("50.0" if automatic else "")
+
+
+def test_space_check_counts_each_copy_of_the_detailed_schedule(tmp_path, pilot, monkeypatch):
+    p = coverage_program(80)
+    order = [station.planned(slot, {}, program=p) for slot in p.slots()]
+    storage = SimpleNamespace(free=8 * 2**20)
+    monkeypatch.setattr(pilot.shutil, "disk_usage", lambda _path: storage)
+    with pytest.raises(ValueError, match="排程回执"):
+        pilot._check_schedule_space(tmp_path, order)
+    storage.free = 128 * 2**20
+    pilot._check_schedule_space(tmp_path, order)
+
+
+def test_grasp_log_and_summary_use_observed_feedback_denominator(tmp_path, pilot, monkeypatch, capsys):
+    p = coverage_program(1)
+    slot = p.slot(1)
+    item = station.planned(slot, {}, program=p)
+    coverage = {
+        "planned_feedback_ticks": 900,
+        "planned_ticks": 450,
+        "planned_pct": 50.0,
+        "feedback_ticks": 890,
+        "submitted_ticks": 440,
+        "submitted_pct": 100 * 440 / 890,
+        "attributed_ticks": 430,
+        "attributed_pct": 100 * 430 / 890,
+    }
+    audit = {
+        "bursts": [dict(e, triggered=i < 88, complete=i < 88) for i, e in enumerate(item["bursts"])],
+        "probe_coverage": coverage,
+    }
+    session = SimpleNamespace(
+        require_running=lambda: None,
+        learner=SimpleNamespace(parent="fake"),
+        accept=lambda *_args: audit,
+        updates=[],
+        summary=dict,
+    )
+    record = {"opening": "mock", "reason": "timed", "slot": asdict(slot), "evidence": "physical"}
+    outputs = {}
+    monkeypatch.setattr(pilot, "ContinuousTraining", lambda *_args, **_kwargs: session)
+    monkeypatch.setattr(pilot, "single", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(pilot, "exclusive", lambda path, data: outputs.update({path.name: data}))
+    monkeypatch.setattr(pilot, "opening_manifest", lambda _d: "mock")
+    monkeypatch.setattr(pilot, "read_json", lambda path: record if path.name == "record.json" else {})
+    monkeypatch.setattr(pilot, "sha256_file", lambda _path: "mock")
+    lock = {"program": asdict(p), "order": [item]}
+    pilot.run_continuous(tmp_path, tmp_path, lock, {}, [item], None)
+    log = capsys.readouterr().out
+    assert "450/900 拍（50.00%）" in log
+    assert "440/890 拍（49.44%）" in log
+    assert "430/890 拍（48.31%）" in log
+    assert outputs["summary.json"]["probe_coverage"] == [{"number": 1, **coverage}]
+    assert not list(tmp_path.iterdir())

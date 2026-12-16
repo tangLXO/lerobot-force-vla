@@ -81,9 +81,10 @@ def exercise(desktop, root, site, program):
                 "writes": len(episode.x),
                 "probe": int(episode.attributed.sum()),
                 "bursts": audit.get("bursts", []),
+                "probe_coverage": audit.get("probe_coverage"),
             }
         )
-        print(results[-1], flush=True)
+        print({k: v for k, v in results[-1].items() if k != "bursts"}, flush=True)
         if slot.number % GROUP == 0:
             session.update()
     receipt(site / "summary.json", {**session.summary(), "trials": results})

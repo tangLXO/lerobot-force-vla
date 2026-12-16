@@ -151,6 +151,7 @@ def match(group, scores, opt):
         or not same_schedule(a.utility, b.utility)
         or a.utility.probe < 0
         or bool(a.bursts) != bool(b.bursts)
+        or a.burst_budget_deg != b.burst_budget_deg
         or (
             a.bursts
             and (replace(a.bursts[0], sign=-a.bursts[0].sign) != b.bursts[0] or a.bursts[1:] != b.bursts[1:])

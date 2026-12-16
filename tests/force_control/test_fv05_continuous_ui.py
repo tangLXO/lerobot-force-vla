@@ -42,7 +42,7 @@ class Worker:
 
 
 @pytest.fixture
-def panel(monkeypatch, tmp_path):
+def default_panel(monkeypatch, tmp_path):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
@@ -60,6 +60,15 @@ def panel(monkeypatch, tmp_path):
         view.close()
         view.deleteLater()
         app.processEvents()
+
+
+@pytest.fixture
+def panel(default_panel):
+    """Exercise the original single-probe workflow explicitly."""
+    view, _ = default_panel
+    view.probe_mode.setCurrentIndex(0)
+    view.burst_fields["budget_deg"].setText("1.2")
+    return default_panel
 
 
 def test_every_group_and_version_preview(panel):

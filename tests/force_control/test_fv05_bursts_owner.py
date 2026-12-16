@@ -160,3 +160,93 @@ def test_previous_single_probe_record_preserves_original_schema():
     original = asdict(single)
     assert asdict(LearningWindow.from_record(original)) == original
     assert "event_index" not in attempt(single)[0]["student_prediction"]["fv05"]
+
+
+def test_coverage_separates_budget_nominal_submissions_and_attribution(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    import fv05_owner
+
+    original = window(1, [3])
+    spec = {"counts": [4], "amplitudes": [0.2], "ticks": [5], "seed": 12, "budget_deg": 3.0}
+    program = replace(Program(**original.program), bursts=spec)
+    w = replace(original, program=asdict(program), exposure=program.exposure())
+    assert w.burst_budget_deg == LearningWindow.from_record(asdict(w)).burst_budget_deg == 3.0
+    rows = attempt(w)
+    monkeypatch.setattr(fv05_owner, "successful_write", lambda row: row["decision_anchor_ns"] + MS)
+    labels = [r["student_prediction"]["fv05"] for r in rows]
+    ids = np.asarray([p["event_index"] for p in labels])
+    noise = np.asarray([p["perturb_deg"] for p in labels])
+    credited = ids >= 0
+    clipped = np.flatnonzero(credited)[0]
+    credited[clipped] = False
+    submitted = noise + 0.01
+    submitted[clipped] = 0.01
+    episode = SimpleNamespace(
+        anchor=np.array([r["decision_anchor_ns"] for r in rows]),
+        attributed=credited,
+        mean=np.full(len(rows), 0.01),
+        sent=submitted,
+        event_ids=ids,
+    )
+    audit = fv05_owner._burst_audit(w, rows, CONTACT, episode)
+    stats = fv05_owner._probe_coverage(w, audit, len(rows), episode)
+    assert stats["complete"] and stats["budget_deg"] == 3.0
+    assert stats["planned_feedback_ticks"] == 150
+    assert stats["feedback_ticks"] == 149
+    assert stats["planned_ticks"] == stats["submitted_ticks"] == 20
+    assert stats["attributed_ticks"] == 19
+    assert stats["planned_pct"] == pytest.approx(100 * 20 / 150)
+    assert stats["submitted_pct"] == pytest.approx(100 * 20 / 149)
+    assert stats["attributed_pct"] == pytest.approx(100 * 19 / 149)
+    assert stats["planned_deg"] == pytest.approx(2.4)
+    assert stats["submitted_deg"] == pytest.approx(2.4)
+    assert stats["attributed_deg"] == pytest.approx(2.4 - abs(noise[clipped]))
+    with pytest.raises(ValueError):
+        fv05_owner._probe_coverage(w, audit, 150, episode)
+
+
+def test_partial_coverage_counts_only_successful_writes(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    import fv05_owner
+
+    w = window(1)
+    first = w.bursts[0]
+    rows = attempt(w)[: first.offset_ms // 20 + 1]
+    monkeypatch.setattr(
+        fv05_owner,
+        "successful_write",
+        lambda row: None if row is rows[-1] else row["decision_anchor_ns"] + MS,
+    )
+    audit = fv05_owner._burst_audit(w, rows, CONTACT, None)
+    stats = fv05_owner._probe_coverage(w, audit, len(rows) - 1, None)
+    assert not stats["complete"] and stats["budget_deg"] == 1.2
+    assert stats["submitted_ticks"] == 1
+    assert stats["submitted_deg"] == abs(first.waveform()[0])
+    assert stats["submitted_pct"] == pytest.approx(100 / (len(rows) - 1))
+    assert stats["attributed_ticks"] is stats["attributed_pct"] is stats["attributed_deg"] is None
+    aborted = fv05_owner._burst_audit(w, [], None, None)
+    empty = fv05_owner._probe_coverage(w, aborted, 0, None)
+    assert empty["feedback_ticks"] == empty["submitted_ticks"] == 0
+    assert empty["submitted_pct"] is None
+
+
+def test_half_coverage_uses_scheduled_events_at_feedback_resolution():
+    base = window(1)
+    spec = {
+        "counts": [25, 25, 40],
+        "amplitudes": [0.04] * 3,
+        "ticks": [5] * 3,
+        "seed": 42,
+        "budget_deg": 12.0,
+        "coverage_pct": 50.0,
+    }
+    program = Program(4, bursts=spec)
+    w = replace(base, program=asdict(program), exposure=program.exposure())
+    check = LearningFeedback.verifier(SimpleNamespace(window=LearningWindow.from_record(asdict(w))))
+    rows = attempt(w, delay=11)
+    offsets = [check(row, 0.01) for row in rows]
+    assert len(rows) == 899
+    assert np.count_nonzero(offsets) == 450
+    assert sum(map(abs, offsets)) == pytest.approx(10.8)
+    with pytest.raises(ValueError):
+        replace(w, program={**w.program, "bursts": {**spec, "budget_deg": 10.7}})

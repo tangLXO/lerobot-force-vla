@@ -80,7 +80,7 @@ def test_single_tick_even_peak_and_missed_pulse_cannot_spill_or_retry():
         Cursor((events[0], replace(events[1], offset_ms=2900), events[2]), (3000 * MS, 6000 * MS))
 
 
-def pulse_episode(e, events):
+def pulse_episode(e, events, *, budget=None):
     perturb = np.zeros_like(e.perturb)
     for event in events:
         start = np.searchsorted(e.anchor, e.utility.edges[event.stage] + event.offset_ms * MS)
@@ -88,6 +88,7 @@ def pulse_episode(e, events):
     return replace(
         e,
         bursts=events,
+        burst_budget_deg=budget,
         perturb=perturb,
         sent=perturb,
         proposal=perturb,

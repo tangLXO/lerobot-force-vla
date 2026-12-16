@@ -201,6 +201,11 @@ class ContinuousWindow(LearningWindow):
         return Program(**self.program).events(self.number) if self.program.get("bursts") is not None else ()
 
     @property
+    def burst_budget_deg(self):
+        """The explicit operator limit, or None for the original multi-probe protocol."""
+        return (self.program.get("bursts") or {}).get("budget_deg")
+
+    @property
     def slot(self):
         """Reject positions beyond this operator's requested number of grasps."""
         return Program(**self.program).slot(self.number)
@@ -249,7 +254,7 @@ class Sequence:
                 or any(event.amplitude > cfg.half_width or event.ticks > cfg.ticks for event in self.events)
             ):
                 raise ValueError("Event outside the approved envelope")
-            self.cursor = Cursor(self.events, window.burst_deadlines_ns)
+            self.cursor = Cursor(self.events, window.burst_deadlines_ns, budget_deg=window.burst_budget_deg)
         self.offsets = (
             ()
             if cfg is None or self.cursor is not None
