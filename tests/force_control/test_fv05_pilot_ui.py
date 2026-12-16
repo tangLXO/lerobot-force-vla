@@ -1,0 +1,161 @@
+"""No-device checks for operator gating and stop propagation, including burst commands."""
+
+import importlib
+import json
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from tests.force_control.test_fv05_pilot_station import batch as mock_batch
+
+batch = mock_batch
+
+
+@pytest.fixture
+def pilot(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    return importlib.import_module("fv05_pilot_run")
+
+
+def test_click_bound_to_current_plan_and_opens_no_transport(batch, pilot, monkeypatch):
+    site, _, lock, grant = batch
+    monkeypatch.setattr(pilot, "verify_fixtures", lambda _site: grant["opening_rehearsal"])
+    decision = {
+        "action": "start",
+        "challenge": "token",
+        "lock": grant["lock"],
+        "study": pilot.PILOT,
+        "operator": "fixture",
+        "history": "mock",
+        "when": time.perf_counter_ns(),
+        "ready": True,
+        "supervised": True,
+        "return": True,
+        "training": True,
+    }
+    for k in (
+        "ready",
+        "supervised",
+        "return",
+        "training",
+        "history",
+        "operator",
+        "lock",
+        "challenge",
+        "when",
+    ):
+        with pytest.raises(ValueError):
+            pilot.authorization(site, lock, {**decision, k: False}, "token")
+    auth, placements = pilot.authorization(site, lock, decision, "token")
+    assert auth["version_switch"] is False and auth["training"] is True
+    assert [x["number"] for x in placements] == list(range(1, 9))
+    assert not (site / "grant.json").exists()
+    (site / "STOP").touch()
+    with pytest.raises(InterruptedError):
+        pilot.authorization(site, lock, decision, "token")
+
+
+def test_pipe_stop_or_eof_cannot_be_swallowed_by_start(pilot, monkeypatch, tmp_path):
+    for suffix in (b"STOP\n", b""):
+        data = iter(bytes([c]) for c in b'{"action":"start"}\n' + suffix)
+        with monkeypatch.context() as patch:
+            patch.setattr(pilot.os, "read", lambda _fd, n, data=data: next(data, b""))
+            event = threading.Event()
+            assert json.loads(pilot.read_command()) == {"action": "start"}
+            pilot.guard_pipe(tmp_path, event)
+            assert event.is_set() and (tmp_path / "STOP").is_file()
+
+
+def test_supervisor_stop_latched_during_return_even_without_stop_file(pilot, tmp_path):
+    from fv05_field import SupervisedStop, return_channel
+
+    d = tmp_path / "F001"
+    d.mkdir()
+    abort = threading.Event()
+    live = SupervisedStop(tmp_path, d, abort)
+    closed = {
+        "reviewed": True,
+        "disabled": True,
+        "resources_released": True,
+        "closed": True,
+        "operator_stop": False,
+    }
+    opening = return_channel(tmp_path, d, live, closed)
+    abort.set()
+    assert live.check_site_stop() and opening.check_site_stop()
+    with pytest.raises(RuntimeError):
+        return_channel(tmp_path, d, live, closed)
+
+
+@pytest.mark.parametrize("bad_slot", [None, 3, 6, 8])
+def test_grasp_grouping_and_no_retry_after_unconfirmed_unload(batch, pilot, monkeypatch, bad_slot):
+    site, _, lock, grant = batch
+    calls = []
+
+    def fake_single(_desktop, _root, site, _lock, _grant, slot, _placement, *, abort):
+        d = site / f"F{slot.number:03}"
+        d.mkdir()
+        calls.append(slot.number)
+        (d / "record.json").write_text(
+            json.dumps(
+                {
+                    "opening": "missing" if slot.number == bad_slot else "open",
+                    "slot": vars(slot),
+                    "reason": "timed",
+                    "evidence": "physical",
+                }
+            ),
+            encoding="utf8",
+        )
+
+    monkeypatch.setattr(pilot, "single", fake_single)
+    monkeypatch.setattr(pilot, "opening_manifest", lambda _: "open")
+    monkeypatch.setattr(pilot, "train_completed", lambda _, __, route: calls.append(route))
+
+    def run():
+        pilot.run_batch(
+            site,
+            site,
+            lock,
+            grant,
+            [{"target_N": item["target_N"]} for item in lock["order"]],
+            threading.Event(),
+        )
+
+    if bad_slot is None:
+        run()
+        assert calls == [1, 2, 3, 4, 5, 6, "R", 7, 8, "A"]
+        with pytest.raises(FileExistsError):
+            run()
+    else:
+        with pytest.raises(RuntimeError, match="独立卸载"):
+            run()
+        assert calls[-1] == bad_slot and "A" not in calls and ("R" in calls) == (bad_slot > 6)
+        assert not (site / "summary.json").exists()
+
+
+def test_panel_load_and_reset_never_authorize(pilot, tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    ui = importlib.import_module("fv05_pilot_ui")
+    app = ui.W.QApplication.instance() or ui.W.QApplication([])
+    p = ui.Panel(tmp_path)
+    app.processEvents()
+    assert not p.launch.isEnabled() and not p.proof.isEnabled()
+    p.start()
+    assert p.worker.state() == ui.QtCore.QProcess.ProcessState.NotRunning
+    p.edits["actor_lr"].setText("nan")
+    p.prepare()
+    assert not p.site
+    p.token = ("mock", "hash")
+    p.person.setText("fixture")
+    p.history.setText("fixture")
+    for box in p.boxes.values():
+        assert not p.launch.isEnabled()
+        box.setChecked(True)
+    assert p.launch.isEnabled()
+    p.ready_state("cancelled")
+    assert not p.launch.isEnabled() and not any(b.isChecked() for b in p.boxes.values())
+    p.close()

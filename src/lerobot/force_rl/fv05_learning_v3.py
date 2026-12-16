@@ -8,18 +8,19 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from lerobot.force_student.fv04 import load_policy
+from lerobot.force_student.fv04 import RELATIVE, load_policy, specification
 from lerobot.force_student.fv04_ds42 import DS_ID
+from lerobot.force_student.pilot_data import sha256_file
 
 from .fv05_data import MS, WIRE
 from .fv05_learning import Config, Learner, frozen, layer_report, normalized_proposal, pair_weights
-from .fv05_reward_v3 import score_grasp
+from .fv05_reward_v3 import confirm_time, score_grasp
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,36 @@ def stages(e):
     return score_grasp(u.source, u.arrival, u.force, u.edges, e.anchor, e.write, e.x)
 
 
+def diagnostics(e, scores):
+    """Physical T10/T25 start at contact or retarget, independent of the first reward write."""
+    u = e.utility
+    rows = []
+    for i, (part, interval) in enumerate(zip(scores, e.slices, strict=True)):
+        lo, hi = u.edges[i : i + 2]
+        goal = float(e.x[interval][0, 8])
+        seen = (u.source > lo) & (u.arrival <= hi)
+        t, f = u.source[seen], u.force[seen]
+        row = {
+            "stage": i,
+            "target_N": goal,
+            "utility_v3a": part.score,
+            **part.parts,
+            "directional_peak_N": part.directional_peak_N,
+            "action_rms_deg": float(np.sqrt(np.mean(e.sent[interval] ** 2))),
+        }
+        for tag, band in (("T10", 0.10), ("T25", 0.25)):
+            hit = confirm_time(t, f, goal, band)
+            value = float((hit - lo) / MS) if hit is not None else None
+            row[tag + "_ms"] = value
+            row["cap3000_" + tag + "_ms"] = 3000 if value is None else min(3000, value)
+        dt = np.maximum(0, t[1:] - np.maximum(t[:-1], hi - 2000 * MS))
+        error = abs(f[:-1] - goal)
+        row["late_mae_N"] = float(dt @ error / dt.sum())
+        row["late_band03"] = float(dt @ (error <= 0.03) / dt.sum())
+        rows.append(row)
+    return rows
+
+
 def match(group, scores, opt):
     """Compare opposite, unaltered primary interventions on shared witnessed support only."""
     if len(group) != 2:
@@ -165,9 +196,9 @@ def pairs(episodes, scores, opt):
 
 
 def replay_masks(episodes, scope):
-    """Require both signed interventions in a local bin for *additional* policy states.
+    """Require both signed interventions in a local bin for all B/C policy updates.
 
-    Historical probes stay explicit for the A/B/C comparison. Recovery does not
+    Only the A reference uses every attributable probe. Recovery does not
     become exploration. A single-grasp pulse is not independent two-sided support.
     """
     x = np.concatenate([e.x for e in episodes])
@@ -380,7 +411,7 @@ class Trainer(Learner):
         warm = c.warmup if not self.q_steps else 0
         count = round(sum(len(e.x) for e in new) * c.q_per_transition)
         if count < 1:
-            raise ValueError("Q 更新比例过低，无法执行一次更新")
+            return {"skip": "Q update budget rounds to zero"}
         qidx, aidx = minibatches(masks, c.batch, warm + count, self.sampling)
         valid, _ = pairs(eps, self.scores, self.options)
         aux = self._aux(valid)
@@ -426,6 +457,8 @@ class Trainer(Learner):
             self.temp_opt.step()
             novel.append(float(((u.detach() - action[ix]).abs() > 1).float().mean()))
         detail = {k: int(masks[k].sum()) for k in ("behavior", "recovery", "supported", "policy", "entropy")}
+        if not used:
+            detail["skip"] = "insufficient two-sided support" if not do_actor else "no scheduled actor step"
         detail.update(
             events=len(unique_events),
             td_mse=float(td.detach()),
@@ -504,6 +537,7 @@ class Trainer(Learner):
         return dict(
             new=[e.uid for e in new],
             scores={e.uid: [z.score for z in self.scores[e.uid]] for e in new},
+            observed={e.uid: diagnostics(e, self.scores[e.uid]) for e in new},
             paired={g[0].pair: meta for g, meta in valid},
             excluded=bad,
             actor_steps=self.a_steps - a,
@@ -519,9 +553,36 @@ class Trainer(Learner):
         if not self.a_steps:
             return None
         policy = folder / "candidate.pt"
-        sha = self.export(policy, len(self.experience))
+        if len(self.experience) <= self.version:
+            raise ValueError("Already exported this group")
+        identity = {
+            "source": f"fv05_{self.evidence}_{self.cfg.route}",
+            "epoch": len(self.experience),
+            "seed": self.cfg.seed,
+            "updates": self.a_steps,
+            "q_steps": self.q_steps,
+            "parent": self.parent,
+            "s0": DS_ID["sha256"],
+            "config": asdict(self.options),
+            "evidence": self.evidence,
+            "retention": self.retention_hash,
+            "training_uids": [e.uid for e in self.experience],
+            "behavior_parents": [e.parent for e in self.experience],
+            "research_only": True,
+        }
+        with policy.open("xb") as stream:
+            torch.save(
+                {
+                    "model": self.deployment().state_dict(),
+                    "specification": specification("MLP-Summary", RELATIVE),
+                    "provenance": identity,
+                },
+                stream,
+            )
+        sha = sha256_file(policy)
         loaded, _, origin = load_policy(policy)
-        if origin["s0"] != DS_ID["sha256"] or origin["evidence"] != self.evidence:
+        if origin != identity:
             raise ValueError("Candidate identity changed")
         np.testing.assert_array_equal(self.deployment().predict(check_x), loaded.predict(check_x))
+        self.parent, self.version = sha, len(self.experience)
         return sha

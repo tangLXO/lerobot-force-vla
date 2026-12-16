@@ -283,6 +283,8 @@ class Panel(W.QWidget):
                 self.proof.setEnabled(True)
                 self.status.setText(f"准备通过，批次 {checksum[:10]}。尚未连接，请逐项确认并手动启动。")
                 self.enable()
+            elif text.startswith("fixture return ") and "'valid': True" in text:
+                self.log.appendPlainText("模拟回开通过，未操作设备。")
             elif text:
                 self.log.appendPlainText(text)
                 if (

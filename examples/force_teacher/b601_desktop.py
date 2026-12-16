@@ -17,6 +17,7 @@ def main(argv=None):
         "--smoke-test", action="store_true", help="Build and close the desktop without device I/O"
     )
     parser.add_argument("--connect", action="store_true", help="Explicitly start query-only monitoring")
+    parser.add_argument("--fv05-training", action="store_true", help="Open the FV05 page without connecting")
     parser.add_argument("--calibration-file", type=Path)
     parser.add_argument("--settings-file", type=Path)
     parser.add_argument("--deployment-defaults", type=Path, default=DEFAULT_PROFILE)
@@ -40,6 +41,8 @@ def main(argv=None):
         help="Minimum asynchronous write-start interval: CLI > MOTORBRIDGE_TX_GAP_US > 120 us",
     )
     args = parser.parse_args(argv)
+    if args.fv05_training and (args.connect or args.legacy_ui):
+        parser.error("--fv05-training requires the disconnected Qt desktop")
     defaults = None
     profile_gap = False
     if not (args.no_deployment_defaults or args.demo or args.legacy_ui):
@@ -111,6 +114,8 @@ def main(argv=None):
     window.show()
     if defaults is not None:
         apply_defaults(window, defaults)
+    if args.fv05_training:
+        window.navigation.setCurrentRow(window.pages.indexOf(window.fv05.page))
     if args.smoke_test:
         QtCore.QTimer.singleShot(350, window.close)
     elif args.connect:
