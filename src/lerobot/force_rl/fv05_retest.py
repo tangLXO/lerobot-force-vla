@@ -1,9 +1,13 @@
-"""Frozen physical comparison from six shared grasps. No learning, exploration or authorization."""
+"""Registered FV05 schedules and frozen parents. No learning, exploration or authorization."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from pathlib import Path
+
 from lerobot.force_student.fv04_ds42 import DS_ID
 
+from .fv05_pilot import PILOT, pilot_plan
 from .fv05_plan import Slot, plan
 from .fv05_release import bound, read_json, resolve
 
@@ -30,6 +34,8 @@ ACTORS = {
     R: "bda7a8aed465224e3cac8006c871349e375f830a5c2ac6c9433c9afa51c85b2e",
 }
 STRENGTH = {A: 0.1, R: 10.0}
+F24_REVIEW = "12ceabe7bc2a86ea7ffb87366c47dbdb34714299abd91fdb41c5a76d93a097b9"
+F24_LOCK = "2a49e7ab69046c5a8638d6ee12e9f9890536f2ad6bdd81b1ac69c869d098826b"
 
 
 def retest_plan():
@@ -46,7 +52,9 @@ def retest_plan():
 
 
 def schedule(lock):
-    """Separate the registered retest from the unchanged ongoing-training schedule."""
+    """Keep the eight-slot pilot separate from the frozen retest and the previous schedule."""
+    if lock.get("study") == PILOT:
+        return pilot_plan()
     return retest_plan() if lock.get("study") == RETEST else plan()
 
 
@@ -57,6 +65,10 @@ def epoch(version):
 
 def select_actor(base, lock, slot):
     """Only exact pinned parents and immutable corrected actors, with no fallback in this study."""
+    if lock.get("study") == PILOT:
+        if slot not in pilot_plan() or slot.version != "S0":
+            raise ValueError("Pilot requires the registered S0 slot")
+        return resolve(base, "S0", "physical")
     if lock.get("study") != RETEST:
         return resolve(base, slot.version, "physical")
     if slot != retest_plan()[slot.number - 1]:
@@ -86,3 +98,25 @@ def prior_opening(base):
     ):
         raise ValueError("Missing F032 unload receipt")
     return PRIOR_OPEN
+
+
+def pilot_opening(history: Path) -> str:
+    """Check the last F24 receipt, never a substitute for this batch's fresh passive readings."""
+    from lerobot.force_student.fv04_station import opening_manifest
+
+    previous = history / "F24-01"
+    review = read_json(bound(previous / "review-24.json", F24_REVIEW))
+    d = previous / "F024"
+    record = read_json(bound(d / "record.json", review["records"][-1]))
+    if (
+        any((folder / marker).exists() for folder in (previous, d) for marker in ("STOP", "fault.json"))
+        or review["through"] != 24
+        or len(review["records"]) != 24
+        or review["totals"]["unloaded"] != 24
+        or record["slot"] != asdict(retest_plan()[-1])
+        or record["reason"] != "timed"
+        or record["evidence"] != "physical"
+        or record["opening"] != opening_manifest(d)
+    ):
+        raise ValueError("Missing F24 final unload receipt")
+    return record["opening"]

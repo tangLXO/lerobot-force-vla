@@ -25,9 +25,10 @@ from lerobot.force_control.runtime import ForceRuntime, RuntimeConfig
 from lerobot.force_control.safety import SafetySupervisor
 from lerobot.force_control.teacher import ForceTeacher
 from lerobot.force_rl.adaptive_ip import AdaptiveIP, AdaptiveIPConfig
-from lerobot.force_student.fv04 import CONTRACT, features
+from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.fv04_online import ClassicalFeedback, Grasp, History, Permission, Release, digest
 from lerobot.force_student.fv04_scoring import Window, bind_evidence, score_attempt
+from lerobot.force_student.fv05_online import replay_features
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.force_student.portable_feedback import (
@@ -320,7 +321,7 @@ def audit_inputs(rows, raw, policy, *, cycle=False):
         if p:
             t = r["decision_anchor_ns"]
             prefix = [a for a in raw[bisect_right(times, t - 200 * MS) : bisect_right(times, t)] if a[2] <= t]
-            x = features(history.batch(r, prefix))
+            x = replay_features(policy, history.batch(r, prefix))
             mean = float(policy.net.predict(x)[0])
             delta = mean + check(r, mean) if check else mean
             if digest(x) != p["feature_sha256"] or abs(delta - p["delta_close_deg"]) > 1e-7:

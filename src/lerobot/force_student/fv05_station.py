@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import asdict
+from pathlib import Path
 
 from lerobot.force_rl.fv05_data import Exposure
+from lerobot.force_rl.fv05_pilot import PILOT
 from lerobot.force_rl.fv05_plan import plan
 from lerobot.force_rl.fv05_release import bound, read_json
 from lerobot.force_rl.fv05_retest import (
     ACTORS,
     DESIGN,
+    F24_LOCK,
     PRIOR_LOCK,
     PRIOR_OPEN,
     RETEST,
+    pilot_opening,
     prior_opening,
     schedule,
     select_actor,
@@ -22,7 +26,7 @@ from lerobot.force_rl.fv05_retest import (
 from .fv04_ds42 import DS_ID, SOURCE_IP
 from .fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest, read_bound
 from .fv05_cycle import VERSION, cycle_for
-from .fv05_online import LearningFeedback, LearningWindow, RetestWindow
+from .fv05_online import LearningFeedback, LearningWindow, PilotWindow, RetestWindow
 from .pilot_data import sha256_file
 
 PURPOSE = "fv05_between_grasp"
@@ -69,6 +73,23 @@ def validate_lock(lock):
     if len(programs) != 1:
         raise ValueError("Mixed reward and hardware protocols")
     cycle = programs == {True}
+    if lock.get("study") == PILOT:
+        if (
+            len(lock["order"]) != len(slots)
+            or lock["mode"] != FIXED
+            or not isinstance(lock.get("history"), str)
+            or not Path(lock["history"]).is_absolute()
+            or lock["conditions"]
+            != {
+                "X": {"bottle": "B", "target_N": 2.0, "program": VERSION},
+                "Y": {"bottle": "B", "target_N": 3.0, "program": VERSION},
+            }
+            or lock["template"] not in [asdict(Exposure(w, 5, 650, 0.04, 0.85)) for w in (0.1, 0.2, 0.4)]
+            or set(lock["configs"]) != {"A", "R"}
+            or any(lock["configs"][r].get("route") != r for r in ("A", "R"))
+        ):
+            raise ValueError("Altered FV05 pilot schedule, exposure or route")
+        return
     if lock.get("study") == RETEST:
         if (
             len(lock["order"]) != 24
@@ -114,6 +135,25 @@ def check_scope(base, grant, lock, number):
     """Finite new batch, explicit start/stop, supported object and version/exploration permissions."""
     validate_lock(lock)
     retest = lock.get("study") == RETEST
+    pilot = lock.get("study") == PILOT
+    if pilot != (grant.get("study") == PILOT):
+        raise ValueError("Wrong FV05 pilot grant")
+    if pilot:
+        history = Path(lock["history"])
+        previous = read_json(bound(history / "F24-01/lock.json", F24_LOCK))
+        if (
+            grant.get("recovered") is not None
+            or grant["first"] != 1
+            or grant["through"] != len(lock["order"])
+            or grant.get("training") is not True
+            or grant.get("unit_id") != "原瓶 B"
+            or any(
+                lock[k] != previous[k]
+                for k in ("safety", "settings_sha256", "calibration_sha256", "retention")
+            )
+        ):
+            raise ValueError("Pilot requires fresh training authority with the original stationary profile")
+        pilot_opening(history)
     if retest:
         previous = read_json(bound(base.parent / "B23-04/lock.json", PRIOR_LOCK))
         reloads = read_json(bound(base / "reload.json", lock["reload"]))
@@ -166,6 +206,7 @@ def check_scope(base, grant, lock, number):
         or grant["approved_order"] != lock["order"][grant["first"] - 1 : grant["through"]]
         or grant["approved_exposure"] != lock["template"]
         or grant["approved_configs"] != digest(lock["configs"])
+        or grant.get("version_switch") is not (not pilot)
         or any(
             grant.get(k) is not True
             for k in (
@@ -175,7 +216,6 @@ def check_scope(base, grant, lock, number):
                 "stationary_arm",
                 "hands_clear",
                 "stop_ready",
-                "version_switch",
                 "separate_return",
             )
         )
@@ -209,6 +249,7 @@ def check_scope(base, grant, lock, number):
         if (
             record["slot"] != asdict(schedule(lock)[number - 2])
             or record["evidence"] != "physical"
+            or (pilot and read_json(prior / "batch.json") != grant)
             or (prior / "STOP").exists()
             or record["opening"] != opening_manifest(prior)
             or (
@@ -269,7 +310,7 @@ def verify_placement(base, item, grant, placement):
             slot["placeholder"] and previous["unit_id"] == placement["unit_id"]
         ):
             raise ValueError("Reused placement or first-use specimen")
-        other = plan()[i - 1] if slot["learn"] else None
+        other = schedule(grant)[i - 1] if slot["learn"] else None
         if (
             other is not None
             and other.block == slot["block"]
@@ -307,9 +348,10 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
         or approval["batch"] != grant["authority_id"]
         or approval["batch_lock"] != grant["lock"]
         or approval["authorization_source"] != grant["authorization_source"]
-        or (grant.get("recovered") == OBSERVED_OPEN or lock.get("study") == RETEST)
+        or (grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT))
         != (approval["fixture"] == "recorded-inputs.json")
         or isinstance(w, RetestWindow) != (lock.get("study") == RETEST)
+        or isinstance(w, PilotWindow) != (lock.get("study") == PILOT)
         or grant["code"] != info["revision"]
         or info["profile"] != PROFILE
         or info["settings_sha256"] != lock["settings_sha256"]
@@ -566,7 +608,7 @@ def recovered_first(base):
 
 
 def observed_preflight(site, policy, info):
-    """Use the actual interrupted inputs and the separately checked return. No simulated device."""
+    """Check known physical inputs and the prior return without connecting to a device."""
     import numpy as np
 
     base = site.parent
@@ -581,8 +623,25 @@ def observed_preflight(site, policy, info):
         raise ValueError("Require a fresh scheduled controller")
     if policy.identity != info["policy"] or info["supported"]["parent_sha256"] != policy.identity["sha256"]:
         raise ValueError("Changed deployment")
+    study = info["supported"].get("study")
+    history = base.parent
+    if study == PILOT:
+        lock = read_json(base / "lock.json")
+        validate_lock(lock)
+        if (
+            lock.get("study") != PILOT
+            or not policy.learned
+            or not isinstance(policy.window, PilotWindow)
+            or policy.window.evidence != "physical"
+            or asdict(policy.window) != info["supported"]
+            or site.name != lock["order"][policy.window.number - 1]["station"]
+            or info["plan"] != asdict(policy.window.slot)
+            or info["supported"]["exposure"] != lock["template"]
+        ):
+            raise ValueError("Unexpected pilot controller or contract")
+        history = Path(lock["history"])
     if policy.learned:
-        inputs = bound(base.parent / "F001_live_features.npy", OBSERVED_INPUTS)
+        inputs = bound(history / "F001_live_features.npy", OBSERVED_INPUTS)
         x = np.load(inputs, allow_pickle=False)
         if x.shape != (424, 79) or not np.isfinite(x).all() or set(x[:, 8]) != {2.0, 3.0}:
             raise ValueError("Corrupt physical input set")
@@ -598,12 +657,16 @@ def observed_preflight(site, policy, info):
         or (policy.config.kp_deg_per_N, policy.config.ki_deg_per_N_s) != SOURCE_IP
     ):
         raise ValueError("Changed I-P comparator")
+    if study == PILOT:
+        opened = pilot_opening(history)
+    elif study == RETEST:
+        opened = prior_opening(base)
+    else:
+        opened = recovered_first(base)
     return {
         "kind": "recorded_inputs_and_observed_return",
         "inputs": OBSERVED_INPUTS if policy.learned else None,
-        "recovered": prior_opening(base)
-        if info["supported"].get("study") == RETEST
-        else recovered_first(base),
+        "recovered": opened,
         "policy": policy.identity["sha256"],
         "contract": digest(info),
         "code": info["revision"],

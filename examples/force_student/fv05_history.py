@@ -20,10 +20,11 @@ from fv04_station_model import station_model
 from fv04_transfer import events
 
 from lerobot.force_rl.fv05_data import MS, Episode, band_intervals, partition
-from lerobot.force_student.fv04 import CONTRACT, features
+from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.fv04_ds42 import DS_ID, DS_SOURCE, SOURCE_IP, check_q_policy
 from lerobot.force_student.fv04_online import History, digest, successful_write
 from lerobot.force_student.fv04_scoring import first_interruption, native_limits, qualified, read_window
+from lerobot.force_student.fv05_online import replay_features
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -115,7 +116,7 @@ def student_stream(rows, raw, info, policy, *, offset=None):
                 for s in raw[bisect_right(times, t - 200 * MS) : bisect_right(times, t)]
                 if s[1] <= s[2] <= t
             ]
-            x = features(h.batch(row, prefix))
+            x = replay_features(policy, h.batch(row, prefix))
             mean = float(policy.net.predict(x)[0])
             noise = offset(p, row, x, mean) if offset else 0.0
             if (

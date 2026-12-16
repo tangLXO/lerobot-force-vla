@@ -8,13 +8,15 @@ from typing import ClassVar
 import numpy as np
 
 from lerobot.force_rl.fv05_data import MS, WINDOW, Exposure
+from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
 from lerobot.force_rl.fv05_plan import plan
 from lerobot.force_rl.fv05_retest import RETEST, SOURCE, STRENGTH, epoch, retest_plan
 
-from .fv04 import RELATIVE
+from .fv04 import RELATIVE, features
 from .fv04_ds42 import DS_ID
 from .fv04_online import FrozenFeedback, TeacherApproachWindow
 from .fv05_cycle import HOLD_NS, NS, Cycle, cycle_for
+from .fv05_online_v3 import actor_input
 
 
 @dataclass(frozen=True)
@@ -88,7 +90,7 @@ class LearningWindow(TeacherApproachWindow):
     @classmethod
     def from_record(cls, data):
         """Rebuild from the locked metadata, not a per-tick predicted offset."""
-        target = RetestWindow if data.get("study") == RETEST else cls
+        target = {PILOT: PilotWindow, RETEST: RetestWindow}.get(data.get("study"), cls)
         return target(
             **{
                 **data,
@@ -96,6 +98,32 @@ class LearningWindow(TeacherApproachWindow):
                 "cycle": Cycle(**data["cycle"]) if data.get("cycle") else None,
             }
         )
+
+
+@dataclass(frozen=True)
+class PilotWindow(LearningWindow):
+    """An independent v3a study on the registered v2 physical staircase."""
+
+    study: str = PILOT
+
+    def __post_init__(self):
+        """Use S0 only, with no exploration beyond the original five-tick envelope."""
+        super().__post_init__()
+        if (
+            self.study != PILOT
+            or self.actual_version != "S0"
+            or self.cycle is None
+            or self.exposure not in tuple(Exposure(w, 5, 650, 0.04, 0.85) for w in (0.1, 0.2, 0.4))
+        ):
+            raise ValueError("Changed pilot actor, event or exposure")
+
+    @property
+    def slot(self):
+        """Bind one exact registered pair, sign and learning route."""
+        slots = pilot_plan()
+        if not 1 <= self.number <= len(slots):
+            raise ValueError("Unregistered pilot position")
+        return slots[self.number - 1]
 
 
 @dataclass(frozen=True)
@@ -110,6 +138,14 @@ class RetestWindow(LearningWindow):
         if not 1 <= self.number <= 24:
             raise ValueError("Unregistered comparison slot")
         return retest_plan()[self.number - 1]
+
+
+def replay_features(policy, batch):
+    """Independently verify pilot inputs, retaining live +0.0 for zero-age feature digests."""
+    window = getattr(policy, "window", None)
+    if isinstance(window, PilotWindow):
+        return actor_input(batch, batch.target_n[0])[None]
+    return features(batch)
 
 
 class Sequence:

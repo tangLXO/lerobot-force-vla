@@ -1,0 +1,342 @@
+"""Bound FV05 first batch. Preparation uses only files, recorded inputs and fake return fixtures.
+
+A new local confirmation is read from the foreground UI after the schedule has been locked.
+The supervisor never sends a motor command. Each real attempt uses fv05_field.single.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+import uuid
+from dataclasses import asdict
+from pathlib import Path
+
+import torch
+from filelock import FileLock
+from fv04_bench import revision
+from fv04_regrasp import exclusive, pin_sources, unchanged
+from fv04_unload import rehearse_returns, verify_fixtures
+from fv05_field import single
+from fv05_owner import assemble
+from fv05_publish import install_inputs, verified_batch
+from fv05_train_v3 import SOURCE, pinned_inputs, train
+
+from lerobot.force_rl.fv05_data import Exposure
+from lerobot.force_rl.fv05_learning_v3 import Options
+from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
+from lerobot.force_rl.fv05_release import bound, read_json
+from lerobot.force_rl.fv05_retest import F24_LOCK, pilot_opening
+from lerobot.force_student.fv04_ds42 import DS_ID, SOURCE_IP
+from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
+from lerobot.force_student.fv05_cycle import VERSION
+from lerobot.force_student.fv05_station import (
+    FIXED,
+    PURPOSE,
+    check_scope,
+    observed_preflight,
+    planned,
+    validate_lock,
+)
+from lerobot.force_student.pilot_data import sha256_file
+
+TREES = Path.home() / ".codex/worktrees"
+FV04 = TREES / "fv04-train-eval/lerobot-force-vla/outputs/fv04"
+HISTORY = TREES / "fv05-sac-rwr/lerobot-force-vla/outputs/fv05"
+
+
+def check_stop(site):
+    if (site / "STOP").exists() or not site.is_dir():
+        raise InterruptedError("停止信号已锁定，本批不会继续。")
+
+
+def configs(settings):
+    shared = {
+        k: settings[k]
+        for k in (
+            "scope",
+            "batch",
+            "q_ratio",
+            "actor_interval",
+            "r_steps",
+            "seed",
+            "actor_lr",
+            "q_lr",
+            "match_n",
+            "match_deg",
+            "match_ms",
+        )
+    }
+    return {r: asdict(Options(route=r, steady=settings[r + "_steady"], **shared)) for r in "AR"}
+
+
+def prepare(desktop, site, settings):
+    """No device reads, grant, actuator calls, worker launch or optimizer updates."""
+    code = revision()
+    unchanged(code)
+    pin_sources(desktop, FV04)
+    pilot_opening(HISTORY)
+    pins = pinned_inputs(SOURCE)
+    opts = configs(settings)
+    exposure = Exposure(settings["half_width"], 5, 650, 0.04, 0.85)
+    slots = pilot_plan()
+    conditions = {k: {"bottle": "B", "target_N": v, "program": VERSION} for k, v in (("X", 2.0), ("Y", 3.0))}
+    order = [planned(s, conditions) for s in slots]
+    check_stop(site)
+    install_inputs(SOURCE / "inputs", site)
+    _, agent, _, _, info = assemble(
+        desktop,
+        FV04,
+        site / "preview",
+        slots[0],
+        bottle="B",
+        target=order[0]["target_N"],
+        actor_path=site / "inputs/S0.pt",
+        version="S0",
+        template=exposure,
+        evidence="physical",
+        cycle=order[0]["cycle"],
+    )
+    lock = {
+        "code": code,
+        "study": PILOT,
+        "purpose": PURPOSE,
+        "mode": FIXED,
+        "physical": False,
+        "history": HISTORY.resolve().as_posix(),
+        "conditions": conditions,
+        "order": order,
+        "schedule": digest([asdict(s) for s in slots]),
+        "configs": opts,
+        "template": asdict(exposure),
+        "return_limits": RETURN_LIMITS,
+        "teacher": list(SOURCE_IP),
+        "s0": DS_ID["sha256"],
+        "retention": pins["inputs/retention.npz"],
+        "settings_sha256": info["settings_sha256"],
+        "calibration_sha256": info["calibration_sha256"],
+        "safety": digest(info["safety"]),
+    }
+    validate_lock(lock)
+    previous = read_json(bound(HISTORY / "F24-01/lock.json", F24_LOCK))
+    if any(lock[k] != previous[k] for k in ("safety", "settings_sha256", "calibration_sha256", "retention")):
+        raise ValueError("当前配置与原 B 瓶工位不一致")
+    exclusive(site / "lock.json", lock)
+    exclusive(site / "preview.json", observed_preflight(site / "F001", agent, info))
+    check_stop(site)
+    print("历史输入回放通过。正在用模拟设备检查 6 组回开动作…", flush=True)
+    rehearse_returns(desktop, FV04, site)
+    check_stop(site)
+    return lock
+
+
+def authorization(site, lock, decision, challenge):
+    """Bind the live UI action to the exact displayed schedule, operator and independent return."""
+    if (
+        decision.get("action") != "start"
+        or decision.get("challenge") != challenge
+        or decision.get("lock") != sha256_file(site / "lock.json")
+        or decision.get("study") != PILOT
+        or read_json(site / "lock.json") != lock
+        or not isinstance(decision.get("operator"), str)
+        or not decision["operator"].strip()
+        or not isinstance(decision.get("history"), str)
+        or not decision["history"].strip()
+        or any(decision.get(k) is not True for k in ("ready", "supervised", "return", "training"))
+        or not 0 <= time.perf_counter_ns() - decision["when"] < 30_000_000_000
+    ):
+        raise ValueError("缺少与当前批次一致的现场启动或独立回开许可")
+    check_stop(site)
+    batch = uuid.uuid4().hex
+    name = "原瓶 B"
+    session = uuid.uuid4().hex
+    fixed = uuid.uuid4().hex
+    grant = {
+        "study": PILOT,
+        "purpose": PURPOSE,
+        "mode": FIXED,
+        "code": lock["code"],
+        "path": site.resolve().as_posix(),
+        "authority_id": batch,
+        "session": session,
+        "lock": decision["lock"],
+        "opening_rehearsal": verify_fixtures(site),
+        "approved_order": lock["order"],
+        "approved_configs": digest(lock["configs"]),
+        "approved_exposure": lock["template"],
+        "first": 1,
+        "through": len(pilot_plan()),
+        "unit_id": name,
+        "units": {"B": [name]},
+        "fixed_placement": fixed,
+        "independent_reposition": False,
+        "authorization_source": "现场面板 " + decision["operator"],
+        "opening_authorization": "本批每次正常结束后独立受监控回开",
+        "prior_unloaded": decision["ready"],
+        "site_ready": decision["ready"],
+        "independent_support": decision["ready"],
+        "stationary_arm": decision["ready"],
+        "hands_clear": decision["supervised"],
+        "stop_ready": decision["supervised"],
+        "attended_fixed_authorized": decision["supervised"],
+        "separate_return": decision["return"],
+        "training": decision["training"],
+        "exploration": decision["training"],
+        "version_switch": False,
+    }
+    placements = [
+        {
+            "number": item["number"],
+            "session": session,
+            "unit_id": name,
+            "bottle": "B",
+            "target_N": item["target_N"],
+            "grasp_point": "B opposing broad faces",
+            "placement_id": fixed,
+            "repositioned": False,
+            "load_history": decision["history"] + f"；本批此前 {item['number'] - 1} 抓。",
+        }
+        for item in lock["order"]
+    ]
+    check_scope(site, grant, lock, 1)
+    return grant, placements
+
+
+def train_completed(site, lock, route):
+    """Use only this route's four verified, closed and unloaded records."""
+    slots = [s for s in pilot_plan() if s.learn == route]
+    check_stop(site)
+    bound(site / "inputs/S0.pt", lock["s0"])
+    bound(site / "inputs/retention.npz", lock["retention"])
+    eps, missing, sources = verified_batch(site, slots, "physical")
+    if (
+        missing
+        or len(eps) != 4
+        or any(e.parent != lock["s0"] or e.version != 0 or e.end_reason != "timed" for e in eps)
+    ):
+        raise ValueError("抓取、回开或父权重回执不完整")
+    report = train(
+        site / "inputs",
+        site / "training" / route,
+        Options(**lock["configs"][route]),
+        eps,
+        stop=lambda: (site / "STOP").exists(),
+    )
+    return {"sources": sources, "report": report}
+
+
+def run_batch(desktop, site, lock, grant, placements, abort):
+    """One pass only. Do not retry a failure, train on it, or upgrade the next deployed S0."""
+    check_scope(site, grant, lock, 1)
+    if len(placements) != 8 or lock["study"] != PILOT:
+        raise ValueError("错误的现场排程")
+    exclusive(site / "batch-001.json", {"grant": grant, "placements": placements})
+    reports = {}
+    for slot, p in zip(pilot_plan(), placements, strict=True):
+        check_stop(site)
+        n = slot.number
+        print(
+            f"第 {n}/8 抓  {slot.learn} 路  {p['target_N']:g} N 起始  {slot.sign}  正在核对实际开位与失能状态",
+            flush=True,
+        )
+        single(desktop, FV04, site, lock, grant, slot, p, abort=abort)
+        d = site / f"F{n:03}"
+        record = read_json(d / "record.json")
+        if (
+            record["opening"] != opening_manifest(d)
+            or record["reason"] != "timed"
+            or record["slot"] != asdict(slot)
+            or record["evidence"] != "physical"
+        ):
+            raise RuntimeError("未核实本抓结束和独立卸载，已停止。")
+        check_stop(site)
+        print(f"已完成 {n}/8 抓，已核实独立回开与空载。", flush=True)
+        if n == max(s.number for s in pilot_plan() if s.learn == slot.learn):
+            print(f"{slot.learn} 路 4 抓就绪，开始抓间训练。", flush=True)
+            reports[slot.learn] = train_completed(site, lock, slot.learn)
+    check_stop(site)
+    exclusive(
+        site / "summary.json",
+        {
+            "study": PILOT,
+            "unloaded": 8,
+            "runs": reports,
+            "deployed": False,
+            "records": [sha256_file(site / f"F{i:03}/record.json") for i in range(1, 9)],
+        },
+    )
+    print("8 抓已完成，候选模型未部署。", flush=True)
+
+
+def read_command():
+    """Read one line without buffering a subsequent stop command."""
+    data = bytearray()
+    while len(data) < 16384:
+        b = os.read(0, 1)
+        if not b:
+            return b""
+        if b == b"\n":
+            return bytes(data)
+        data.extend(b)
+    raise ValueError("Invalid command")
+
+
+def guard_pipe(site, abort):
+    """EOF, a closed parent or any subsequent command latches the same batch stop channel."""
+    try:
+        os.read(0, 1)
+    finally:
+        abort.set()
+        (site / "STOP").touch(exist_ok=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--desktop", type=Path, required=True)
+    p.add_argument("--site", type=Path, required=True)
+    p.add_argument("--settings", required=True)
+    p.add_argument("--prepare-only", action="store_true")
+    args = p.parse_args()
+    desktop, site = args.desktop.resolve(), args.site.resolve()
+    torch.set_num_threads(1)
+    sys.setswitchinterval(0.003)
+    site.mkdir(parents=True, exist_ok=False)
+    with FileLock(str(desktop / "outputs/fv05_v3_station.lock"), timeout=0):
+        try:
+            print("无设备准备中，核对源代码、工位、S0 和实录。", flush=True)
+            lock = prepare(desktop, site, json.loads(args.settings))
+            if args.prepare_only:
+                print("无设备检查完成，未授权。", flush=True)
+                return
+            challenge = uuid.uuid4().hex
+            print("READY", challenge, sha256_file(site / "lock.json"), flush=True)
+            raw = read_command()
+            if not raw or raw.strip() in (b"STOP", b"CLOSE"):
+                print("已取消，本批未接入设备。", flush=True)
+                return
+            decision = json.loads(raw)
+            abort = threading.Event()
+            threading.Thread(target=guard_pipe, args=(site, abort), daemon=True).start()
+            grant, placements = authorization(site, lock, decision, challenge)
+            exclusive(site / "local-click.json", decision)
+            exclusive(site / "grant.json", grant)
+            run_batch(desktop, site, lock, grant, placements, abort)
+        except BaseException as exc:
+            (site / "STOP").touch(exist_ok=True)
+            exclusive(
+                site / "fault.json",
+                {
+                    "when": time.perf_counter_ns(),
+                    "error": repr(exc),
+                    "grant_created": (site / "grant.json").exists(),
+                },
+            )
+            raise
+
+
+if __name__ == "__main__":
+    main()

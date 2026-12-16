@@ -22,6 +22,7 @@ from fv05_sim import SIM_TEMPLATE
 
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_rl.fv05_data import MS, WINDOW, Band, Episode, band_intervals, partition
+from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
 from lerobot.force_rl.fv05_plan import Slot, plan
 from lerobot.force_rl.fv05_retest import ROLE, epoch, retest_plan
 from lerobot.force_rl.fv05_reward import Utility, recovery
@@ -30,7 +31,7 @@ from lerobot.force_student.fv04_online import ClassicalFeedback, successful_writ
 from lerobot.force_student.fv04_scoring import CycleScore, Window, first_interruption
 from lerobot.force_student.fv04_station import RETURN_LIMITS, digest
 from lerobot.force_student.fv05_cycle import HOLD_NS, NS, Cycle, cycle_for
-from lerobot.force_student.fv05_online import LearningFeedback, LearningWindow, RetestWindow
+from lerobot.force_student.fv05_online import LearningFeedback, LearningWindow, PilotWindow, RetestWindow
 from lerobot.force_student.pilot_data import sha256_file
 
 PROFILE = "fv05_supported_online_v1"
@@ -41,6 +42,9 @@ def assemble(
 ):
     """Compose FV04 hard limits, single target and verified policy. This function opens no transport."""
     retest = slot.purpose == ROLE
+    pilot = slot.purpose == PILOT_ROLE
+    if pilot and (bottle != "B" or version != "S0" or not cycle or template is None):
+        raise ValueError("Unexpected pilot configuration")
     if retest and (
         bottle != "B"
         or version != slot.version
@@ -49,8 +53,8 @@ def assemble(
         or not cycle
     ):
         raise ValueError("Unexpected frozen comparison configuration")
-    registered = retest_plan() if retest else plan()
-    if slot != registered[slot.number - 1] or bottle not in ("A", "B") or target not in (2.0, 3.0):
+    registered = pilot_plan() if pilot else retest_plan() if retest else plan()
+    if slot not in registered or bottle not in ("A", "B") or target not in (2.0, 3.0):
         raise ValueError("Unknown FV05 slot, contact profile or target")
     classic = slot.method == "T"
     if classic != (actor_path is None) or (classic and version != "T"):
@@ -85,7 +89,7 @@ def assemble(
         cfg = replace(cfg, student=replace(cfg.student, checkpoint=actor_path, checkpoint_sha256=sha))
     cfg = replace(cfg, teacher=teacher, runtime=runtime)
     cfg.validate()
-    window_type = RetestWindow if retest else LearningWindow
+    window_type = PilotWindow if pilot else RetestWindow if retest else LearningWindow
     win = window_type(
         **{
             **asdict(protection),

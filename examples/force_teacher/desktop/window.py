@@ -24,6 +24,7 @@ from .widgets import CollapsibleBox, MetricCard, PreviewDecoder, PreviewLabel, c
 
 require_package("PySide6", "force-teacher-ui")
 
+from .fv05_page import FV05Page  # noqa: E402
 from .rl_pages import RLTeacherPage  # noqa: E402
 from .student_pages import StudentDeploymentPage, StudentTrainingPage  # noqa: E402
 
@@ -294,7 +295,16 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.navigation.setObjectName("navigation")
         self.navigation.setFixedWidth(162)
         self.navigation.addItems(
-            ("遥操与录制", "调参", "设备与配置", "诊断与记录", "学生训练", "学生部署", "RL Teacher")
+            (
+                "遥操与录制",
+                "调参",
+                "设备与配置",
+                "诊断与记录",
+                "学生训练",
+                "学生部署",
+                "RL Teacher",
+                "FV05 自动训练",
+            )
         )
         body.addWidget(self.navigation)
         self.pages = QtWidgets.QStackedWidget()
@@ -313,6 +323,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.pages.addWidget(self.student_deployment.page)
         self.rl_teacher = RLTeacherPage(self)
         self.pages.addWidget(self.rl_teacher.page)
+        self.fv05 = FV05Page(self)
+        self.pages.addWidget(self.fv05.page)
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.currentRowChanged.connect(self._page_changed)
         self.navigation.setCurrentRow(0)
@@ -1522,6 +1534,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
 
     def dispatch(self, action, payload=None, *, update=True):
         try:
+            if self.fv05.field_active:
+                raise RuntimeError("现场训练窗口正在使用设备控制入口，请先结束该窗口。")
             if action == "verify_dataset" and self._verification_start_error_dialog is not None:
                 self._verification_start_error_dialog.close()
             if callable(payload):
@@ -1541,6 +1555,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 self._hydrated = False
                 self._form_dirty = self._arm_dirty = False
             request_id = self.controller.request(action, payload)
+            self.fv05.pending.add(request_id)
             if preview_started_ns is not None:
                 self._binding_seen.clear()
                 self._binding_started_ns = preview_started_ns
@@ -1728,6 +1743,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
 
     def stop(self):
         try:
+            if self.fv05.field_active:
+                self.fv05.request_stop()
+                return
             self.controller.stop()
             self.confirmed.setChecked(False)
             self.feedback.setText("停止信号已发送；正在等待退出与资源关闭结果。")
@@ -1745,6 +1763,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         try:
             snapshot = self.controller.snapshot()
             self._snapshot = snapshot
+            self.fv05.refresh(snapshot)
             if self._last_revision != snapshot.revision:
                 self._last_revision = snapshot.revision
                 self._render_snapshot(snapshot)
@@ -2423,7 +2442,11 @@ class DesktopWindow(QtWidgets.QMainWindow):
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(directory)))
 
     def closeEvent(self, event):  # noqa: N802 - Qt virtual method.
-        jobs = (self.student_training.job, self.student_deployment.job, *self.rl_teacher.jobs)
+        if self.fv05.field_active:
+            self.fv05.request_stop(closing=True)
+            event.ignore()
+            return
+        jobs = self.fv05.offline_jobs
         for job in jobs:
             job.cancel()
         if not self.controller.closed:

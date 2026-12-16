@@ -35,6 +35,7 @@ from fv05_publish import install_inputs
 
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_learning import Config
+from lerobot.force_rl.fv05_pilot import PILOT
 from lerobot.force_rl.fv05_plan import plan
 from lerobot.force_rl.fv05_release import bound, read_json
 from lerobot.force_rl.fv05_retest import RETEST, prior_opening, schedule, select_actor
@@ -220,6 +221,19 @@ def notify(stage, message):
     print(stage, message, flush=True)
 
 
+class SupervisedStop(StopChannel):
+    """Latch operator disconnection even if writing the STOP file failed."""
+
+    def __init__(self, site, d, abort):
+        super().__init__(d / "STOP", batch_stop=site / "STOP")
+        self.abort = abort
+
+    def check_site_stop(self):
+        if self.abort is not None and self.abort.is_set():
+            self.request_local_stop("operator_channel_lost")
+        return super().check_site_stop()
+
+
 def return_channel(site, d, live, closed):
     if (
         live.observed_stop_ns is not None
@@ -230,16 +244,18 @@ def return_channel(site, d, live, closed):
         or not closed["closed"]
     ):
         raise RuntimeError("External stop or unverified handoff")
-    channel = StopChannel(d / "STOP", batch_stop=site / "STOP")
+    channel = SupervisedStop(site, d, getattr(live, "abort", None))
     stop_pending(site, d, channel)
     return channel
 
 
-def single(desktop, root, site, lock, grant, slot, placement):
+def single(desktop, root, site, lock, grant, slot, placement, *, abort=None):
     """Execute one fresh granted slot and its separately authorized monitored return."""
     start = time.monotonic()
     n = slot.number
     item = check_scope(site, grant, lock, n)
+    if lock.get("study") == PILOT and (abort is None or abort.is_set()):
+        raise ValueError("A connected pilot supervisor is required")
     unchanged(lock["code"])
     probe, _ = pin_sources(desktop, root)
     d = site / item["station"]
@@ -269,7 +285,7 @@ def single(desktop, root, site, lock, grant, slot, placement):
         or info["calibration_sha256"] != lock["calibration_sha256"]
     ):
         raise ValueError("Changed physical profile")
-    if grant.get("recovered") == OBSERVED_OPEN or lock.get("study") == RETEST:
+    if grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT):
         proof = d / "recorded-inputs.json"
         exclusive(proof, observed_preflight(d, agent, info))
         evidence_key = "observed"
@@ -283,7 +299,7 @@ def single(desktop, root, site, lock, grant, slot, placement):
         proof = mock / "execution.json"
         evidence_key = "mock"
         fixture_name = mock.name
-    live = StopChannel(d / "STOP", batch_stop=site / "STOP")
+    live = SupervisedStop(site, d, abort)
     clicked = placement_confirm(site, item, grant, placement)
     verify_start(clicked, item, site, grant)
     exclusive(d / "local-ready.json", clicked)
@@ -406,6 +422,8 @@ def attended(desktop, root, site, grant, placements):
     """Explicitly scoped batch only. Never clear a stop or silently replace a missing slot."""
     lock = read_json(site / "lock.json")
     first = grant["first"]
+    if lock.get("study") == PILOT:
+        raise ValueError("The v3a pilot requires its own paired training entry")
     check_scope(site, grant, lock, first)
     bound(site / "inputs/retention.npz", lock["retention"])
     retest = lock.get("study") == RETEST

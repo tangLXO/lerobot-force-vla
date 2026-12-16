@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
+
 NS = 1_000_000_000
 HOLD_NS = 18 * NS
 VERSION = "fv05.staircase.5-5-8.precision03.v2"
@@ -51,6 +53,10 @@ class Cycle:
 
 def cycle_for(slot, initial):
     """Same action opportunity for the two members of a pair, none on test slots."""
+    if getattr(slot, "purpose", None) == PILOT_ROLE:
+        if slot not in pilot_plan() or initial != (2.0 if slot.condition == "X" else 3.0):
+            raise ValueError("Unregistered pilot slot or target")
+        return Cycle(initial, "build")
     probe = "none"
     if slot.learn:
         if slot.block == "C1":
