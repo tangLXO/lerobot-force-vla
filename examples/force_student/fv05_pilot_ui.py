@@ -550,7 +550,7 @@ class Panel(W.QWidget):
         self.table.setFixedHeight(
             (last - first + 1) * self.table.verticalHeader().defaultSectionSize()
             + self.table.horizontalHeader().sizeHint().height()
-            + 14
+            + 2
             + self.table.horizontalScrollBar().sizeHint().height()
         )
         method = ROUTES[plan.route]
@@ -600,6 +600,7 @@ class Panel(W.QWidget):
                 else "稳态探针在第 3 段开始后 3.00–3.65 秒内、双指均力距目标不超过 0.25 N 时触发。"
             )
         self.explanation.setText("\n".join(notes))
+        self.explanation.setMinimumHeight(self.explanation.fontMetrics().lineSpacing() * len(notes) + 4)
 
     def ready_state(self, msg):
         self.status.setText(msg)
