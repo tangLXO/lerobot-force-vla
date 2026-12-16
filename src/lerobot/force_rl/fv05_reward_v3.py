@@ -10,6 +10,8 @@ from numpy.lib.stride_tricks import sliding_window_view
 
 from lerobot.force_student.fv05_cycle_v3 import HOLD_NS, Cycle
 
+from .fv05_continuous import RandomCycle
+
 MS = 1_000_000
 SEC = 1000 * MS
 BIN = 20 * MS
@@ -194,6 +196,11 @@ class Score:
 
 
 def score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta=0.006):
+    """Keep the original complete-stage minimum for callers without a planned contact schedule."""
+    return _score(t, arrival, force, goal, start, stop, anchors, initial_force, eta=eta, minimum=3 * SEC)
+
+
+def _score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta, minimum):
     """Score one stage, from first feedback write or effective retarget to the next boundary.
 
     Supply the complete mean-force stream and only this stage's decision anchors. Use
@@ -208,7 +215,7 @@ def score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta=0
         or not np.isfinite([goal, initial_force, eta]).all()
         or goal <= 0
         or eta < 0
-        or stop - start < 3 * SEC
+        or stop - start < minimum
         or not anchors[0] <= start < (anchors[1] if len(anchors) > 1 else stop)
         or anchors[-1] >= stop
         or np.any(np.diff(anchors) <= 0)
@@ -249,23 +256,27 @@ def reward(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta=
     return score(t, arrival, force, goal, start, stop, anchors, initial_force, eta=eta).increments
 
 
-def score_grasp(t, arrival, force, edges, anchors, writes, x) -> list[Score]:
-    """Reconstruct a complete 1/3/4-stage grasp from actual timed receipts and native inputs.
+def score_grasp(t, arrival, force, edges, anchors, writes, x, *, program=None) -> list[Score]:
+    """Reconstruct the exact registered grasp from actual timed receipts and native inputs.
 
-    Edges start at contact, include each first retarget decision and end at 18 s.
+    Edges start at contact, include each first retarget decision and end at the declared time.
     The first reward begins at the first write. The remaining stages begin at the
     first decision at/after their scheduled edge. Histories are not reset here.
     """
     edges, anchors, writes = map(_series, (edges, anchors, writes))
     x = np.asarray(x)
+    if program is not None and not isinstance(program, RandomCycle):
+        raise ValueError("Missing registered randomized program")
+    eligible = (len(program.goals) + 1,) if program else (2, 4, 5)
+    total = program.duration_ns if program else HOLD_NS
     if (
-        len(edges) not in (2, 4, 5)
+        len(edges) not in eligible
         or not len(anchors)
         or len(writes) != len(anchors)
         or x.shape != (len(anchors), 79)
         or not np.isfinite(x).all()
         or np.any(np.diff(edges) <= 0)
-        or int(edges[-1]) - int(edges[0]) != HOLD_NS
+        or int(edges[-1]) - int(edges[0]) != total
         or not 0 <= anchors[0] - edges[0] <= 40 * MS
         or np.any(np.diff(anchors) <= 0)
         or np.any(writes < anchors)
@@ -275,11 +286,11 @@ def score_grasp(t, arrival, force, edges, anchors, writes, x) -> list[Score]:
     ix = np.searchsorted(anchors, edges)
     if np.any(np.diff(ix) <= 0) or not np.array_equal(anchors[ix[1:-1]], edges[1:-1]):
         raise ValueError("Unobserved retarget decision")
-    goals = tuple(float(g) for g in x[ix[:-1], 8])
-    cycle = Cycle(goals, tuple(round(ns / SEC) for ns in np.diff(edges)))
+    goals = program.goals if program else tuple(float(g) for g in x[ix[:-1], 8])
+    cycle = program or Cycle(goals, tuple(round(ns / SEC) for ns in np.diff(edges)))
     deadlines = edges[0] + np.asarray(cycle.deadlines_ns)
     if not np.array_equal(np.searchsorted(anchors, deadlines), ix[1:]) or not np.array_equal(
-        np.repeat(goals, np.diff(ix)), x[:, 8]
+        np.repeat(goals, np.diff(ix)).astype(np.float32), x[:, 8]
     ):
         raise ValueError("Late, early or unregistered target switch")
     results = []
@@ -287,8 +298,19 @@ def score_grasp(t, arrival, force, edges, anchors, writes, x) -> list[Score]:
         lo, hi = ix[i : i + 2]
         start = writes[0] if i == 0 else edges[i]
         results.append(
-            score(
-                t, arrival, force, goal, start, edges[i + 1], anchors[lo:hi], x[lo, :2].mean(dtype=np.float64)
+            _score(
+                t,
+                arrival,
+                force,
+                goal,
+                start,
+                edges[i + 1],
+                anchors[lo:hi],
+                x[lo, :2].mean(dtype=np.float64),
+                eta=0.006,
+                # A planned 3 s interval loses the first decision/write latency.
+                # The full declared timeline, all retargets and write deadlines are verified above.
+                minimum=3 * SEC - (80 if i == 0 else 40) * MS if program else 3 * SEC,
             )
         )
     return results

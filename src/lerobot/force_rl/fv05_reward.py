@@ -8,6 +8,8 @@ import numpy as np
 
 from lerobot.force_student.fv05_cycle import HOLD_NS, NS, Cycle
 
+from .fv05_continuous import RandomCycle
+
 MS = 1_000_000
 BIN = 20 * MS
 PRECISION = 0.03
@@ -100,7 +102,7 @@ class Utility:
 
     def component(self, index, *, after=None, until=None):
         """Return integrated scores and the time of each contribution for decision_v3."""
-        cycle = Cycle(self.target, "none")
+        cycle = self.cycle if isinstance(self, RandomUtility) else Cycle(self.target, "none")
         goal = cycle.at(index)
         sign = cycle.direction(index)
         begin, end = self.edges[index : index + 2]
@@ -172,9 +174,9 @@ class Utility:
         """Split each plateau's utility at successive causal anchors. No cross-goal bootstrap."""
         ends = np.r_[anchors[1:], self.edges[-1]]
         out = np.zeros(len(anchors))
-        for i in range(3):
+        for i in range(len(self.edges) - 1):
             _, acc = self.component(i)
-            out += (acc(ends) - acc(anchors)) / 3
+            out += (acc(ends) - acc(anchors)) / (len(self.edges) - 1)
         return np.maximum(0, out)
 
     def score_after(self, relative, until):
@@ -185,7 +187,58 @@ class Utility:
 
     def metrics(self):
         """Return one summary per actual plateau."""
-        return [self.component(k)[0] for k in range(3)]
+        return [self.component(k)[0] for k in range(len(self.edges) - 1)]
+
+
+@dataclass(frozen=True)
+class RandomUtility(Utility):
+    """Bind a variable-length contact ledger to a predeclared list of targets and durations."""
+
+    goals: np.ndarray
+    dwell_s: np.ndarray
+
+    @property
+    def cycle(self):
+        """The per-stage trigger kind is immaterial to the independent integral."""
+        return RandomCycle(self.goals.tolist(), self.dwell_s.tolist(), "build")
+
+    def __post_init__(self):
+        """Reject missing edges, excessive delays, truncated holds or noncausal raw timestamps."""
+        cycle = self.cycle
+        n = len(cycle.goals)
+        if (
+            self.edges.shape != (n + 1,)
+            or self.edges.dtype.kind != "i"
+            or self.edges[-1] - self.edges[0] != cycle.duration_ns
+            or self.target != cycle.initial
+            or not 0 <= self.probe < n
+            or not self.edges[0] < self.first_write < self.edges[0] + NS
+            or self.source.ndim != 1
+            or len(self.source) == 0
+            or self.force.shape != self.source.shape
+            or self.arrival.shape != self.source.shape
+            or np.any(np.diff(self.source) <= 0)
+            or np.any(self.source > self.arrival)
+            or not np.isfinite(self.force).all()
+        ):
+            raise ValueError("Invalid randomized contact trace")
+        delay = self.edges[1:] - self.edges[0] - np.asarray(cycle.deadlines_ns)
+        if np.any((delay < 0) | (delay > 40 * MS)):
+            raise ValueError("Incorrect randomized target boundaries")
+        for i in range(n):
+            self.samples(i)
+
+
+def same_schedule(left, right):
+    """Compare the entire scheduled trajectory, allowing normal decision-time jitter."""
+    if isinstance(left, RandomUtility) or isinstance(right, RandomUtility):
+        return (
+            isinstance(left, RandomUtility)
+            and isinstance(right, RandomUtility)
+            and np.array_equal(left.goals, right.goals)
+            and np.array_equal(left.dwell_s, right.dwell_s)
+        )
+    return left.target == right.target
 
 
 def recovery(t, arrival, f, goal, on, off, *, source):

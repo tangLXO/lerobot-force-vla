@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
+
+from lerobot.force_rl.fv05_continuous import RANDOM, RandomCycle
 
 from .fv04 import CONTRACT, INPUT, NORMALIZATION, RELATIVE, SHARED, UNIT
 from .fv04_online import successful_write, valid_observation
@@ -50,9 +52,30 @@ class CycleScore(Window):
             raise ValueError("Wrong scoring program")
 
 
+@dataclass(frozen=True)
+class RandomCycleScore(Window):
+    """A complete schedule, including every requested decimal value and nominal duration."""
+
+    cycle: RandomCycle
+    program: str = RANDOM
+
+    def __post_init__(self):
+        """A scoring window cannot reinterpret a registered legacy staircase."""
+        super().__post_init__()
+        if (
+            self.program != RANDOM
+            or not isinstance(self.cycle, RandomCycle)
+            or self.duration_ns != self.cycle.duration_ns
+            or self.target_n != self.cycle.initial
+        ):
+            raise ValueError("Invalid random force scoring window")
+
+
 def force_passed(primary, threshold):
     """Require sustained success and the prescribed band time separately on every target."""
-    if "segments" in primary and len(primary["segments"]) != 3:
+    if "segments" in primary and (
+        not primary["segments"] or len(primary["segments"]) != primary.get("expected_segments", 3)
+    ):
         return False
     return all(
         bool(part["settled_ns"] and part["in_band"] >= threshold)
@@ -62,10 +85,19 @@ def force_passed(primary, threshold):
 
 def read_window(data):
     """Decode a registered score without upgrading a historical three-second attempt."""
+    if data.get("program") == RANDOM:
+        if not isinstance(data.get("cycle"), dict) or data["cycle"].get("protocol") != RANDOM:
+            raise ValueError("Missing random scoring target sequence")
+        return RandomCycleScore(**{**data, "cycle": RandomCycle(**data["cycle"])})
     return (CycleScore if "program" in data else Window)(**data)
 
 
 def _goal(window, row):
+    if isinstance(window, RandomCycleScore):
+        version = row.get("target_version")
+        if type(version) is not int or not 0 <= version < len(window.cycle.goals):
+            return None
+        return window.cycle.at(version)
     if isinstance(window, CycleScore):
         version = row.get("target_version")
         if version not in (0, 1, 2):
@@ -191,16 +223,23 @@ def qualified(row, method, sha, window, alignment):
 
 def _cycle_integral(samples, start, end, stop, window, switches):
     """Separate plateau integrals. Never bridge a sample across an effective reference change."""
-    if not isinstance(window, CycleScore) or start is None or end is None or not start < end:
+    if (
+        not isinstance(window, (CycleScore, RandomCycleScore))
+        or start is None
+        or end is None
+        or not start < end
+    ):
         return _integrate(samples, start, end, stop, window)
     parts = []
     for i, (lo, hi) in enumerate(zip([start, *switches], [*switches, end], strict=True)):
         if not lo < hi:
             continue
-        target = 5.0 - window.target_n if i == 1 else window.target_n
-        item = _integrate(samples, lo, hi, stop, replace(window, target_n=target))
+        target = _goal(window, {"target_version": i})
+        item = _integrate(samples, lo, hi, stop, window, target=target)
         parts.append({**item, "target_N": target})
     out = dict(parts[0])
+    if isinstance(window, RandomCycleScore):
+        out["expected_segments"] = len(window.cycle.goals)
     time = end - start
     support = [(part["end_ns"] - part["start_ns"]) * part["coverage"] for part in parts]
     out.update(
@@ -222,8 +261,10 @@ def _cycle_integral(samples, start, end, stop, window, switches):
     return out
 
 
-def _integrate(samples, start, end, stop, window):
+def _integrate(samples, start, end, stop, window, *, target=None):
     """Integrate measured force on the fixed clock; no credit for gaps or unobserved tails."""
+    if target is None:
+        target = window.target_n
     summary = {
         "start_ns": start,
         "end_ns": end,
@@ -267,7 +308,7 @@ def _integrate(samples, start, end, stop, window):
             stable = None
         mean = (left + r) / 2
         peaks = [max(old, new) for old, new in zip(peaks, (left, r, mean), strict=True)]
-        error = abs(mean - window.target_n)
+        error = abs(mean - target)
         # Do not infer through gaps: only integrate an actually bracketed interval.
         following = valid[i + 1][0] if i + 1 < len(valid) else t
         dt = following - t if 0 <= following - t <= window.max_gap_ns else 0
@@ -290,9 +331,7 @@ def _integrate(samples, start, end, stop, window):
             stable = None
         previous = t
     if valid:
-        summary.update(
-            peak_left_N=peaks[0], peak_right_N=peaks[1], overshoot_N=max(0.0, peaks[2] - window.target_n)
-        )
+        summary.update(peak_left_N=peaks[0], peak_right_N=peaks[1], overshoot_N=max(0.0, peaks[2] - target))
     summary.update(
         coverage=support / horizon,
         in_band=band / horizon,
@@ -430,7 +469,12 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     failures = []
     timeline = []
     switches = []
-    cycle = Cycle(window.target_n, "none") if isinstance(window, CycleScore) else None
+    if isinstance(window, RandomCycleScore):
+        cycle = window.cycle
+        edges = cycle.deadlines_ns[:-1]
+    else:
+        cycle = Cycle(window.target_n, "none") if isinstance(window, CycleScore) else None
+        edges = (5 * NS, 10 * NS) if cycle else ()
     early_intervention = False
     for row in rows:
         t = row["decision_anchor_ns"]
@@ -469,10 +513,10 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                         stage != len(switches) + 1
                         or g.get("target_effective_ns") != t
                         or row.get("feedback_stage") != "force_feedback"
-                        or t - start - stage * 5 * NS > window.max_control_gap_ns
+                        or t - start - edges[stage - 1] > window.max_control_gap_ns
                     ):
                         issues.append("wrong staircase edge")
-                    elif len(switches) < 2:
+                    elif len(switches) < len(edges):
                         switches.append(t)
             if g.get("normalization") != identity.get("normalization") or not _eligible(
                 row, method, sha, cycle.at(stage) if cycle else window.target_n
@@ -617,7 +661,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         first
         and q_after
         and stop >= until
-        and (cycle is None or len(switches) == 2)
+        and len(switches) == len(edges)
         and diagnostic["first_force_ns"] is not None
         and primary["longest_gap_ns"] <= window.max_gap_ns
         and diagnostic["longest_gap_ns"] <= window.max_gap_ns

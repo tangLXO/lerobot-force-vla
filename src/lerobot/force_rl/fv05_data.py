@@ -10,7 +10,8 @@ import numpy as np
 from lerobot.force_student.fv04 import WIDTH
 from lerobot.force_student.fv05_cycle import HOLD_NS
 
-from .fv05_reward import Utility
+from .fv05_continuous import RandomCycle
+from .fv05_reward import RandomUtility, Utility, same_schedule
 
 MS = 1_000_000
 WINDOW = 3000 * MS
@@ -81,11 +82,18 @@ class Band:
 
 def band_intervals(times, arrivals, force, target, start, stop, *, cycle_segment=False):
     """Match FV04 left-hold integration, including its strict first-sample and arrival rules."""
+    duration = (
+        cycle_segment.duration_ns
+        if isinstance(cycle_segment, RandomCycle)
+        else HOLD_NS
+        if cycle_segment
+        else WINDOW
+    )
     if not (
         len(times) == len(arrivals) == len(force)
         and np.ndim(force) == 2
         and force.shape[1] == 2
-        and start <= stop <= start + (HOLD_NS if cycle_segment else WINDOW)
+        and start <= stop <= start + duration
         and math.isfinite(target)
         and target > 0
     ):
@@ -185,6 +193,11 @@ class Episode:
     def __post_init__(self):
         """Check one causal series of successful position increments and its integrated reward."""
         n = len(self.anchor)
+        horizon = (
+            self.utility.cycle.duration_ns
+            if isinstance(self.utility, RandomUtility)
+            else (HOLD_NS if self.utility is not None else WINDOW)
+        )
         values = (self.before, self.mean, self.perturb, self.proposal, self.sent, self.write)
         if (
             not self.uid
@@ -197,10 +210,7 @@ class Episode:
             or not np.isfinite(self.x).all()
             or any(v.shape != (n,) or not np.isfinite(v).all() for v in values)
             or not np.array_equal(self.anchor, self.clock.anchor_ns)
-            or not self.start
-            <= self.anchor[0]
-            < self.stop
-            <= self.start + (HOLD_NS if self.utility is not None else WINDOW)
+            or not self.start <= self.anchor[0] < self.stop <= self.start + horizon
             or self.clock.reward_end_ns[-1] != self.stop
             or np.any(self.write < self.anchor)
             or np.any(self.write >= self.clock.reward_end_ns)
@@ -213,7 +223,14 @@ class Episode:
         if self.utility is not None:
             u = self.utility
             v = np.searchsorted(u.edges[1:-1], self.anchor, side="right")
-            expected = np.where(v == 1, 5 - u.target, u.target)
+            if isinstance(u, RandomUtility):
+                expected = u.goals[v].astype(np.float32)
+                nominal = self.start + np.asarray(u.cycle.deadlines_ns[:-1])
+                indices = np.searchsorted(self.anchor, nominal)
+                if np.any(indices >= n) or not np.array_equal(self.anchor[indices], u.edges[1:-1]):
+                    raise ValueError("Retarget was not the first eligible decision")
+            else:
+                expected = np.where(v == 1, 5 - u.target, u.target)
             if (
                 self.start != u.edges[0]
                 or self.stop != u.edges[-1]
@@ -237,7 +254,11 @@ class Episode:
         edges = self.utility.edges
         stage = np.searchsorted(edges[1:-1], self.anchor, side="right")
         # Use scheduled deadlines, not the as-yet unknown next actual decision time.
-        deadlines = np.array([self.start + 5000 * MS, self.start + 10000 * MS, self.stop])
+        deadlines = (
+            self.start + np.asarray(self.utility.cycle.deadlines_ns)
+            if isinstance(self.utility, RandomUtility)
+            else np.array([self.start + 5000 * MS, self.start + 10000 * MS, self.stop])
+        )
         return (deadlines[stage] - self.anchor) / (deadlines[stage] - edges[stage])
 
     @property
@@ -297,7 +318,11 @@ class Episode:
                 **arrays(data),
                 "band": Band(**arrays(data["band"])),
                 "clock": Clock(**arrays(data["clock"])),
-                "utility": Utility(**arrays(data["utility"])) if data.get("utility") else None,
+                "utility": (RandomUtility if "goals" in data["utility"] else Utility)(
+                    **arrays(data["utility"])
+                )
+                if data.get("utility")
+                else None,
             }
         )
 
@@ -319,7 +344,12 @@ def matched(a: Episode, b: Episode):
     if not all(e.attributed.any() and e.clock.terminal[-1] and e.clock.usable.all() for e in (a, b)):
         raise ValueError("Unmatched, unobservable or rewritten exploration")
     if a.utility is not None or b.utility is not None:
-        if a.utility is None or b.utility is None or a.utility.probe != b.utility.probe:
+        if (
+            a.utility is None
+            or b.utility is None
+            or a.utility.probe != b.utility.probe
+            or not same_schedule(a.utility, b.utility)
+        ):
             raise ValueError("Different reward or event")
         stage = a.utility.probe
         relative = max(int(e.write[e.attributed][0] - e.utility.edges[stage]) for e in (a, b))

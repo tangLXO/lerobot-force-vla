@@ -25,7 +25,7 @@ _OFFSETS = _TEMPLATE.offset(np.arange(_TEMPLATE.ticks), 1)
 def actor_input(batch, goal):
     """Audit a single 79-vector against the training encoder, including on target switches."""
     x = live_features(batch)
-    if x.shape != (1, 79) or x[0, TARGET] != goal or not np.array_equal(x, features(batch)):
+    if x.shape != (1, 79) or x[0, TARGET] != np.float32(goal) or not np.array_equal(x, features(batch)):
         raise ValueError("Unexpected v3a feedback features")
     return x[0]
 

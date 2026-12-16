@@ -6,6 +6,7 @@ import argparse
 import gc
 import hashlib
 import json
+import math
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -21,28 +22,77 @@ from fv05_history import recording, student_stream
 from fv05_sim import SIM_TEMPLATE
 
 from lerobot.force_control.trace import validate_trace
+from lerobot.force_rl.fv05_continuous import ROLE as CONTINUOUS_ROLE, RandomCycle
 from lerobot.force_rl.fv05_data import MS, WINDOW, Band, Episode, band_intervals, partition
 from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
 from lerobot.force_rl.fv05_plan import Slot, plan
 from lerobot.force_rl.fv05_retest import ROLE, epoch, retest_plan
-from lerobot.force_rl.fv05_reward import Utility, recovery
+from lerobot.force_rl.fv05_reward import RandomUtility, Utility, recovery
 from lerobot.force_student.fv04_ds42 import DS_SOURCE, SOURCE_IP
 from lerobot.force_student.fv04_online import ClassicalFeedback, successful_write
-from lerobot.force_student.fv04_scoring import CycleScore, Window, first_interruption
+from lerobot.force_student.fv04_scoring import CycleScore, RandomCycleScore, Window, first_interruption
 from lerobot.force_student.fv04_station import RETURN_LIMITS, digest
 from lerobot.force_student.fv05_cycle import HOLD_NS, NS, Cycle, cycle_for
-from lerobot.force_student.fv05_online import LearningFeedback, LearningWindow, PilotWindow, RetestWindow
+from lerobot.force_student.fv05_online import (
+    ContinuousWindow,
+    LearningFeedback,
+    LearningWindow,
+    PilotWindow,
+    RetestWindow,
+)
 from lerobot.force_student.pilot_data import sha256_file
 
 PROFILE = "fv05_supported_online_v1"
 
 
+def _scoring_window(base, cycle):
+    if cycle is None:
+        return base
+    if isinstance(cycle, RandomCycle):
+        return RandomCycleScore(**asdict(replace(base, duration_ns=cycle.duration_ns)), cycle=cycle)
+    return CycleScore(**asdict(replace(base, duration_ns=HOLD_NS)))
+
+
 def assemble(
-    desktop, root, folder, slot: Slot, *, bottle, target, actor_path, version, template, evidence, cycle=None
+    desktop,
+    root,
+    folder,
+    slot: Slot,
+    *,
+    bottle,
+    target,
+    actor_path,
+    version,
+    template,
+    evidence,
+    cycle=None,
+    program=None,
 ):
     """Compose FV04 hard limits, single target and verified policy. This function opens no transport."""
     retest = slot.purpose == ROLE
     pilot = slot.purpose == PILOT_ROLE
+    continuous = slot.purpose == CONTINUOUS_ROLE
+    registered_cycle = None
+    if continuous:
+        window_type = ContinuousWindow
+        user_program = ContinuousWindow.read_program(program)
+        if (
+            bottle != "B"
+            or version != slot.version
+            or not cycle
+            or template is None
+            or slot != user_program.slot(slot.number)
+        ):
+            raise ValueError("Unexpected continuous configuration")
+        if user_program.random is not None:
+            registered_cycle = user_program.cycle(slot.number)
+    else:
+        if program is not None:
+            raise ValueError("Unexpected program for a non-continuous study")
+        window_type = PilotWindow if pilot else RetestWindow if retest else LearningWindow
+        registered = pilot_plan() if pilot else retest_plan() if retest else plan()
+        if slot not in registered:
+            raise ValueError("Unknown FV05 slot, contact profile or target")
     if pilot and (bottle != "B" or version != "S0" or not cycle or template is None):
         raise ValueError("Unexpected pilot configuration")
     if retest and (
@@ -53,26 +103,34 @@ def assemble(
         or not cycle
     ):
         raise ValueError("Unexpected frozen comparison configuration")
-    registered = pilot_plan() if pilot else retest_plan() if retest else plan()
-    if slot not in registered or bottle not in ("A", "B") or target not in (2.0, 3.0):
+    if registered_cycle is not None:
+        if target != registered_cycle.initial or cycle != asdict(registered_cycle):
+            raise ValueError("Continuous cycle differs from its approved pair")
+        cycle = registered_cycle
+    elif bottle not in ("A", "B") or target not in (2.0, 3.0):
         raise ValueError("Unknown FV05 slot, contact profile or target")
+    elif cycle is not None:
+        cycle = Cycle(**cycle)
+        if cycle != cycle_for(slot, target):
+            raise ValueError("Unscheduled target or intervention")
     classic = slot.method == "T"
     if classic != (actor_path is None) or (classic and version != "T"):
         raise ValueError("Choose exactly one feedback source")
     cfg, _, score, protection, info = profile(
         desktop, root, folder, teacher_limits=True, model=None if classic else DS_SOURCE
     )
-    score = replace(score, target_n=float(target))
+    score = _scoring_window(replace(score, target_n=float(target)), cycle)
     if cycle is not None:
-        cycle = Cycle(**cycle)
-        if cycle != cycle_for(slot, target):
-            raise ValueError("Unscheduled target or intervention")
-        score = CycleScore(**asdict(replace(score, duration_ns=HOLD_NS)))
-        protection = replace(protection, duration_ns=HOLD_NS)
+        if isinstance(cycle, RandomCycle):
+            for goal in cycle.goals:
+                cfg.teacher.validate_target(goal)
+        protection = replace(protection, duration_ns=score.duration_ns)
+        duration_s = (protection.approach_ns + score.duration_ns) / NS + 1.0
         cfg = replace(
             cfg,
-            duration_s=(protection.approach_ns + HOLD_NS) / NS + 1.0,
-            raw_queue_capacity=max(16384, cfg.raw_queue_capacity),
+            duration_s=duration_s,
+            queue_capacity=max(cfg.queue_capacity, math.ceil(duration_s * cfg.runtime.control_hz)),
+            raw_queue_capacity=max(16384, cfg.raw_queue_capacity, math.ceil(duration_s * 400)),
         )
     runtime = replace(
         cfg.runtime,
@@ -89,12 +147,12 @@ def assemble(
         cfg = replace(cfg, student=replace(cfg.student, checkpoint=actor_path, checkpoint_sha256=sha))
     cfg = replace(cfg, teacher=teacher, runtime=runtime)
     cfg.validate()
-    window_type = PilotWindow if pilot else RetestWindow if retest else LearningWindow
     win = window_type(
         **{
             **asdict(protection),
             "last_slot_min_ns": 10 * MS,
             "scoring_sha256": hashlib.sha256(json.dumps(asdict(score), sort_keys=True).encode()).hexdigest(),
+            **({"program": program} if continuous else {}),
         },
         number=slot.number,
         actual_version=version,
@@ -190,11 +248,7 @@ def verify(folder, assembled, *, physical):
         or s["evidence_errors"]
         or s["window"] != asdict(expected)
         or expected
-        != (
-            CycleScore(target, HOLD_NS, 400 * MS, 0.25, 10 * MS, 0.1, 40 * MS)
-            if window.cycle
-            else Window(target, WINDOW, 400 * MS, 0.25, 10 * MS, 0.1, 40 * MS)
-        )
+        != _scoring_window(Window(target, WINDOW, 400 * MS, 0.25, 10 * MS, 0.1, 40 * MS), window.cycle)
         or not validate_trace(folder / "trace", require_complete=False)["valid"]
     ):
         raise ValueError("Mismatched FV05 scope, controller, clock or trace")
@@ -272,9 +326,23 @@ def verify(folder, assembled, *, physical):
             for r in rows
             if r.get("feedback_stage") == "force_feedback" and successful_write(r) is not None
         )
-        utility = Utility(edges, target, window.cycle.probe_stage, write, ts, arr, force.mean(axis=1))
+        args = (edges, target, window.cycle.probe_stage, write, ts, arr, force.mean(axis=1))
+        if isinstance(window.cycle, RandomCycle):
+            utility = RandomUtility(
+                *args, goals=np.asarray(window.cycle.goals), dwell_s=np.asarray(window.cycle.dwell_s)
+            )
+        else:
+            utility = Utility(*args)
         bands = [
-            band_intervals(ts, arr, force, x["target_N"], x["start_ns"], x["end_ns"], cycle_segment=True)
+            band_intervals(
+                ts,
+                arr,
+                force,
+                x["target_N"],
+                x["start_ns"],
+                x["end_ns"],
+                cycle_segment=window.cycle if isinstance(window.cycle, RandomCycle) else True,
+            )
             for x in segments
         ]
         band = Band(*(np.concatenate([getattr(b, key) for b in bands]) for key in ("left", "right", "gaps")))
@@ -378,9 +446,19 @@ def verify(folder, assembled, *, physical):
             raise ValueError("Decision rewards do not conserve the integrated score")
         if window.cycle.probe == "hold" and episode.attributed.sum() == window.exposure.ticks:
             stamps = episode.write[episode.attributed]
-            result["action_response"] = recovery(
-                ts, arr, force.mean(axis=1), target, stamps[0], stamps[-1] + 20 * MS, source="action_probe"
-            )
+            off = stamps[-1] + 20 * MS
+            if isinstance(window.cycle, RandomCycle) and off + 3400 * MS > end:
+                result.update(action_response=None, action_response_missing="less than 3400 ms after probe")
+            else:
+                result["action_response"] = recovery(
+                    ts,
+                    arr,
+                    force.mean(axis=1),
+                    window.cycle.at(window.cycle.probe_stage),
+                    stamps[0],
+                    off,
+                    source="action_probe",
+                )
     result["clock_error_ms"] = result["score_ms"] - result["reward_ms"] - result["prefix_ms"]
     return result, episode
 

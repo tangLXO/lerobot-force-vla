@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from typing import ClassVar
 
 import numpy as np
 
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, RANDOM, Program, RandomCycle
 from lerobot.force_rl.fv05_data import MS, WINDOW, Exposure
 from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
 from lerobot.force_rl.fv05_plan import plan
@@ -30,15 +31,20 @@ class LearningWindow(TeacherApproachWindow):
     parent_sha256: str = ""
     evidence: str = ""
     exposure: Exposure | None = None
-    cycle: Cycle | None = None
+    cycle: Cycle | RandomCycle | None = None
 
     def __post_init__(self):
         """Reject version, source, time or visibility mismatches before the first action."""
         super().__post_init__()
+        random_cycle = isinstance(self.cycle, RandomCycle)
+        if random_cycle and not isinstance(self, ContinuousWindow):
+            raise ValueError("Random cycles require a continuous study")
+        duration = self.cycle.duration_ns if random_cycle else HOLD_NS if self.cycle is not None else WINDOW
         if (
             type(self.number) is not int
-            or not 1 <= self.number <= 336
-            or self.duration_ns != (HOLD_NS if self.cycle is not None else WINDOW)
+            or self.number < 1
+            or (not isinstance(self, ContinuousWindow) and self.number > 336)
+            or self.duration_ns != duration
             or self.last_slot_min_ns != 10 * MS
             or self.evidence not in ("mock", "physical")
             or len(self.parent_sha256) != 64
@@ -56,8 +62,10 @@ class LearningWindow(TeacherApproachWindow):
             or self.exposure is not None
         ):
             raise ValueError("The fixed retest admits only the exact frozen controller and force sequence")
-        if self.cycle is not None and (
-            not isinstance(self.cycle, Cycle) or self.cycle != cycle_for(row, self.cycle.initial)
+        if (
+            self.cycle is not None
+            and not random_cycle
+            and (not isinstance(self.cycle, Cycle) or self.cycle != cycle_for(row, self.cycle.initial))
         ):
             raise ValueError("Unregistered probe or target sequence")
         if (
@@ -90,12 +98,18 @@ class LearningWindow(TeacherApproachWindow):
     @classmethod
     def from_record(cls, data):
         """Rebuild from the locked metadata, not a per-tick predicted offset."""
-        target = {PILOT: PilotWindow, RETEST: RetestWindow}.get(data.get("study"), cls)
+        target = {PILOT: PilotWindow, RETEST: RetestWindow, CONTINUOUS: ContinuousWindow}.get(
+            data.get("study"), cls
+        )
+        if ("program" in data) != (target is ContinuousWindow):
+            raise ValueError("Continuous program does not match the study")
+        cycle_data = data.get("cycle")
+        cycle_type = RandomCycle if cycle_data and cycle_data.get("protocol") == RANDOM else Cycle
         return target(
             **{
                 **data,
                 "exposure": Exposure(**data["exposure"]) if data["exposure"] else None,
-                "cycle": Cycle(**data["cycle"]) if data.get("cycle") else None,
+                "cycle": cycle_type(**cycle_data) if cycle_data else None,
             }
         )
 
@@ -127,6 +141,50 @@ class PilotWindow(LearningWindow):
 
 
 @dataclass(frozen=True)
+class ContinuousWindow(LearningWindow):
+    """Single-route program. Every position requires its exact group parent."""
+
+    study: str = CONTINUOUS
+    program: dict = field(default_factory=dict, hash=False)
+
+    @staticmethod
+    def read_program(data):
+        """Require the complete program without silently filling defaults."""
+        if not isinstance(data, dict):
+            raise ValueError("Missing continuous training program")
+        try:
+            registered = Program(**data)
+        except TypeError as exc:
+            raise ValueError("Missing or unknown program field") from exc
+        if data != asdict(registered):
+            raise ValueError("Incomplete continuous training program")
+        return registered
+
+    def __post_init__(self):
+        """Retain an independent copy of the displayed program, including both event types."""
+        if self.study != CONTINUOUS:
+            raise ValueError("Wrong continuous training study")
+        registered = self.read_program(self.program)
+        object.__setattr__(self, "program", asdict(registered))
+        super().__post_init__()
+        if (
+            self.actual_version != self.slot.version
+            or self.cycle is None
+            or self.cycle.probe != registered.probe(self.number)
+            or (registered.random is not None) != isinstance(self.cycle, RandomCycle)
+            or (registered.random is not None and self.cycle != registered.cycle(self.number))
+            or self.exposure not in tuple(Exposure(w, 5, 650, 0.04, 0.85) for w in (0.1, 0.2, 0.4))
+            or (self.actual_version != "S0" and self.parent_sha256 == DS_ID["sha256"])
+        ):
+            raise ValueError("Changed continuous actor, event or exposure")
+
+    @property
+    def slot(self):
+        """Reject positions beyond this operator's requested number of grasps."""
+        return Program(**self.program).slot(self.number)
+
+
+@dataclass(frozen=True)
 class RetestWindow(LearningWindow):
     """Distinct protocol tag keeps all existing LearningWindow trace records unchanged."""
 
@@ -141,9 +199,9 @@ class RetestWindow(LearningWindow):
 
 
 def replay_features(policy, batch):
-    """Independently verify pilot inputs, retaining live +0.0 for zero-age feature digests."""
+    """Independently verify v3 inputs, retaining live +0.0 for zero-age feature digests."""
     window = getattr(policy, "window", None)
-    if isinstance(window, PilotWindow):
+    if isinstance(window, (PilotWindow, ContinuousWindow)):
         return actor_input(batch, batch.target_n[0])[None]
     return features(batch)
 
@@ -158,6 +216,7 @@ class Sequence:
         self.sign = {"": 0, "+": 1, "-": -1}[self.slot.sign]
         self.index = -1
         self.last = None
+        self.stable_since = None
         cfg = window.exposure
         self.offsets = () if cfg is None else tuple(cfg.offset(np.arange(cfg.ticks), self.sign).tolist())
 
@@ -166,6 +225,8 @@ class Sequence:
         stamp = row["decision_anchor_ns"]
         if self.last is not None and stamp <= self.last:
             raise ValueError("Repeated or out-of-order attempt to explore")
+        if self.last is not None and stamp - self.last > 40 * MS:
+            self.stable_since = None
         self.last = stamp
         end = row["fv04"]["supported_end_ns"]
         elapsed = stamp - (end - self.window.duration_ns)
@@ -178,7 +239,7 @@ class Sequence:
         stage = cycle.stage(elapsed) if cycle else 0
         extra = {}
         if cycle:
-            edge = row["fv04"]["target_effective_ns"] if stage else end - HOLD_NS
+            edge = row["fv04"]["target_effective_ns"] if stage else end - self.window.duration_ns
             if (
                 row["force_target_effective_N"] != cycle.at(stage)
                 or row["target_version"] != stage
@@ -189,6 +250,20 @@ class Sequence:
         if cfg is not None and (cycle is None or cycle.probe_stage == stage):
             if cycle is None:
                 fire = cfg.trigger(error, elapsed)
+            elif isinstance(cycle, RandomCycle) and cycle.probe == "hold":
+                # Witness a continuous 400 ms dwell on this plateau before the
+                # five-tick event. An expired opportunity is never made up.
+                target = cycle.at(stage)
+                if not target - 0.10 <= row["force_mean_N"] <= target + 0.10:
+                    self.stable_since = None
+                elif self.stable_since is None:
+                    self.stable_since = stamp
+                fire = (
+                    stamp - edge >= NS
+                    and self.stable_since is not None
+                    and stamp - self.stable_since >= 400 * MS
+                    and cycle.deadlines_ns[stage] - elapsed >= 1500 * MS
+                )
             elif cycle.probe == "hold":
                 # A single signed template only after a witnessed three seconds of tracking.
                 fire = 3 * NS <= stamp - edge < 3 * NS + cfg.until_ms * MS and abs(error) <= 0.25
@@ -225,6 +300,26 @@ class LearningFeedback(FrozenFeedback):
         self.sequence = Sequence(window)
         v = window.actual_version
         origin = self.origin
+        continuous = isinstance(window, ContinuousWindow)
+        if continuous and v != "S0":
+            route = window.slot.method
+            evidence = f"v3a_{window.evidence}_replay"
+            if (
+                origin.get("continuous_study") != CONTINUOUS
+                or not isinstance(origin.get("lock_sha256"), str)
+                or len(origin["lock_sha256"]) != 64
+                or any(c not in "0123456789abcdef" for c in origin["lock_sha256"])
+                or origin.get("research_only") is not True
+                or origin.get("evidence") != evidence
+                or origin.get("source") != f"fv05_{evidence}_{route}"
+                or origin.get("config", {}).get("route") != route
+                or origin.get("s0") != DS_ID["sha256"]
+                or origin.get("epoch") != epoch(v)
+                or origin.get("frozen_only")
+            ):
+                raise ValueError("Wrong continuous learner, version or evidence")
+        elif "continuous_study" in origin or str(origin.get("evidence", "")).startswith("v3a_"):
+            raise ValueError("Unregistered v3a checkpoint for this study")
         if (
             self.identity["sha256"] != window.parent_sha256
             or self.net.method != "MLP-Summary"
@@ -233,6 +328,7 @@ class LearningFeedback(FrozenFeedback):
             or (v == "S0" and any(self.identity.get(k) != val for k, val in DS_ID.items()))
             or (
                 v != "S0"
+                and not continuous
                 and (
                     origin.get("s0") != DS_ID["sha256"]
                     or origin["epoch"] != epoch(v)

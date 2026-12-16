@@ -1,4 +1,4 @@
-"""Supervised first-batch panel. Opening the panel has no connection or motion side effects."""
+"""Continuous FV05 training. Opening the panel has no connection or motion side effects."""
 
 from __future__ import annotations
 
@@ -6,13 +6,17 @@ import argparse
 import json
 import math
 import os
+import secrets
+import shutil
 import sys
 import threading
 import time
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.utils.import_utils import _pyside6_available, require_package
 
 if _pyside6_available:
@@ -20,28 +24,108 @@ if _pyside6_available:
 
 require_package("PySide6", "force-teacher-ui")
 
-from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan  # noqa: E402
-
+ROUTES = {"A": "SAC", "R": "RWR"}
+GOALS = {"X": "2 → 3 → 2 N", "Y": "3 → 2 → 3 N"}
+PROBES = {
+    "build": "首触建力",
+    "step": "第 2 段换力",
+    "return_step": "末段换力",
+    "hold": "末段稳态",
+}
 FIELDS = {
     "actor_lr": ("策略学习率", "1e-5"),
     "q_lr": ("Q 学习率", "1e-4"),
     "batch": ("批量大小", "64"),
     "q_ratio": ("每条转移 Q 更新数", "0.25"),
-    "actor_interval": ("策略更新间隔", "4"),
+    "actor_interval": ("每次策略更新间隔（Q 步）", "4"),
     "r_steps": ("RWR 更新步数", "64"),
     "A_steady": ("SAC 稳态约束", "0.1"),
     "R_steady": ("RWR 稳态约束", "10"),
-    "seed": ("随机种子", "42"),
+    "seed": ("训练随机种子", "42"),
     "match_n": ("配对力差 (N)", "0.25"),
     "match_deg": ("配对角差 (°)", "0.5"),
     "match_ms": ("配对时差 (ms)", "40"),
 }
 ACK = {
     "ready": "原 B 瓶完好封闭、独立承托，宽面对夹，机械臂静止。夹爪已卸载，设备就绪。",
-    "supervised": "我会全程在场，双手远离夹点，急停可用。允许固定摆位连续执行上表 8 抓。",
+    "supervised": "我会全程在场，双手远离夹点，急停可用。允许固定摆位连续执行本批计划。",
     "return": "逐抓正常结束后，允许独立受监控回开至 −252°，核实双指空载后继续。",
-    "training": "允许按表施加一次探针并抓间训练。8 抓始终使用 S0，候选只保存，不切换上机。",
+    "training": "允许按预览计划执行探针并训练，每抓最多触发一次探针。",
+    "range_confirmed": "已在本样件验证并授权全部目标档位、首触目标、换力跳幅、各段时长及回开行程。",
+    "version_switch": "同意每满 4 抓自动更新权重，校验通过后从下一抓起自动用新权重继续真机训练。",
 }
+
+
+def random_spec(values, total, free_bytes):
+    """Validate typed ranges before allocating any repeated durations."""
+    try:
+        count = int(values["stages"])
+        if count < 1:
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError("每抓段数须为正整数") from exc
+    # Every stage requires at least 3 s of 400 Hz, two-finger float32 samples.
+    if count * total * 3 * 400 * 2 * 4 > free_bytes:
+        raise ValueError("仅双指样本就超出磁盘可用空间，请核对总抓数和每抓段数")
+    # Each duration would need at least four characters in the Windows command line.
+    if os.name == "nt" and 4 * count >= 32767:
+        raise ValueError("每抓段数过多，Windows 无法传递这么长的参数，请核对段数")
+    try:
+        seed = int(values["seed"])
+        if not 0 <= seed < 2**32:
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError("排程种子须为 0 至 4294967295 的整数") from exc
+    spec = {"seed": seed}
+    for key, title in (
+        ("min_n", "最小力"),
+        ("max_n", "最大力"),
+        ("step_n", "档位步长"),
+        ("max_jump_n", "最大跳幅"),
+    ):
+        try:
+            number = float(values[key])
+            if not math.isfinite(number) or number <= 0:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError(f"{title}须为正数，单位为 N") from exc
+        spec[key] = number
+    span = spec["max_n"] - spec["min_n"]
+    if span < 0:
+        raise ValueError("最小力不能高于最大力")
+    if not span and count != 1:
+        raise ValueError("多段换力至少需要两个力档。固定一个力值时，请把每抓段数设为 1")
+    steps = span / spec["step_n"]
+    if (
+        not math.isfinite(steps)
+        or (span and steps < 0.5)
+        or not math.isclose(steps, round(steps), abs_tol=1e-9)
+    ):
+        raise ValueError("最大力与最小力之差须为档位步长的整数倍")
+    if count > 1 and spec["max_jump_n"] < spec["step_n"]:
+        raise ValueError("多段换力的最大跳幅不能小于档位步长")
+    try:
+        durations = [float(item) for item in values["dwell_s"].replace("，", ",").split(",")]
+        if any(not math.isfinite(seconds) or seconds < 3 for seconds in durations):
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError("每段至少 3 秒。统一时长填一个数字，分段时长请用逗号隔开") from exc
+    if len(durations) not in (1, count):
+        raise ValueError(f"当前为 {count} 段。请填写一个统一时长，或用逗号分隔 {count} 个时长")
+    spec["dwell_s"] = durations * count if len(durations) == 1 else durations
+    if not math.isfinite(sum(spec["dwell_s"])) or sum(spec["dwell_s"]) * total * 400 * 2 * 4 > free_bytes:
+        raise ValueError("时长过大，磁盘不足以保存双指样本，请核对设置")
+    return spec
+
+
+def numeric(text, label):
+    edit = W.QLineEdit(text)
+    edit.setAccessibleName(label)
+    return edit
+
+
+def sequence_text(values):
+    return " → ".join(str(float(x)).removesuffix(".0") for x in values)
 
 
 def parse_settings(values):
@@ -62,7 +146,40 @@ def parse_settings(values):
         result[k] = v
     if values["half_width"] not in (0.1, 0.2, 0.4) or values["scope"] not in ("A", "B", "C"):
         raise ValueError("请重新选择幅度和策略更新范围")
-    return {**result, "half_width": values["half_width"], "scope": values["scope"]}
+    return {
+        **result,
+        "half_width": values["half_width"],
+        "scope": values["scope"],
+        "program": asdict(Program(**values["program"])),
+    }
+
+
+def choice(items, label):
+    box = W.QComboBox()
+    box.setAccessibleName(label)
+    for value, caption in items.items():
+        box.addItem(caption, value)
+    return box
+
+
+def caption(text="", *, accent=False):
+    label = W.QLabel(text)
+    label.setWordWrap(True)
+    label.setStyleSheet("color:#056e61;font-weight:600" if accent else "color:#4d6476")
+    return label
+
+
+def tab(tabs, title):
+    scroller = W.QScrollArea()
+    scroller.setWidgetResizable(True)
+    scroller.setFrameShape(W.QFrame.Shape.NoFrame)
+    body = W.QWidget()
+    scroller.setWidget(body)
+    tabs.addTab(scroller, title)
+    layout = W.QVBoxLayout(body)
+    layout.setContentsMargins(8, 6, 8, 6)
+    layout.setSpacing(8)
+    return layout
 
 
 class Panel(W.QWidget):
@@ -80,11 +197,11 @@ class Panel(W.QWidget):
         self.worker.errorOccurred.connect(self.problem)
         self.parent_command.connect(self.parent_requested)
         self.site = None
+        self.available = shutil.disk_usage(self.desktop).free
         self.started = self.stopped = self.closing = False
         self.token = None
         self.pending = b""
-        self.setWindowTitle("Force-VLA · FV05 现场采集与自动训练")
-        self.resize(1030, 865)
+        self.setWindowTitle("Force-VLA · FV05 现场采集与连续训练")
         self.setStyleSheet(
             """
           QWidget {font: 10pt 'Microsoft YaHei UI'; color:#1d3445; background:#f4f7fa}
@@ -92,7 +209,12 @@ class Panel(W.QWidget):
                      margin-top:10px; padding:14px 9px 7px}
           QGroupBox::title {subcontrol-origin:margin;left:10px; padding:0 6px}
           QLabel,QCheckBox {background:transparent}
-          QLineEdit,QComboBox,QPlainTextEdit {background:white;border:1px solid #cdd8e0;border-radius:4px;padding:4px}
+          QLineEdit,QComboBox,QPlainTextEdit,QSpinBox {background:white;border:1px solid #cdd8e0;border-radius:4px;padding:4px}
+          QTabWidget::pane {border:1px solid #dce3e9}
+          QTabBar::tab {background:#e6edf3;padding:8px 18px;margin-right:4px}
+          QTabBar::tab:selected {background:white;color:#067766;font-weight:600}
+          QTableWidget {background:white;alternate-background-color:#f2f6f9;border:0}
+          QHeaderView::section {background:#deeaf1;border:0;padding:6px;font-weight:600}
           QPushButton {padding:9px 14px;background:white;border:1px solid #b9cbd4;border-radius:6px;font-weight:600}
           QPushButton#start:enabled {background:#067766;color:white}
           QPushButton#stop:enabled {background:#bd343e;color:white}
@@ -109,7 +231,7 @@ class Panel(W.QWidget):
         outer = W.QVBoxLayout(self)
         outer.setContentsMargins(16, 12, 16, 14)
         top = W.QHBoxLayout()
-        top.addWidget(W.QLabel("<b style='font-size:19px'>FV05 现场训练</b>　原 B 瓶 · 静臂 · 单夹爪"))
+        top.addWidget(W.QLabel("<b style='font-size:19px'>FV05 连续训练</b>　原 B 瓶 · 静臂 · 单夹爪"))
         top.addStretch()
         self.stop_button = W.QPushButton("停止本批   Esc", objectName="stop")
         self.stop_button.clicked.connect(self.stop)
@@ -127,45 +249,186 @@ class Panel(W.QWidget):
         warn.setStyleSheet("color:#9b391c")
         warn.setWordWrap(True)
         outer.addWidget(warn)
-        scroll = W.QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(W.QFrame.Shape.NoFrame)
-        body = W.QWidget()
-        scroll.setWidget(body)
-        outer.addWidget(scroll, 1)
-        layout = W.QVBoxLayout(body)
-        layout.setContentsMargins(1, 0, 6, 0)
-        self.params = W.QGroupBox("1   本批参数　·　每段 5 / 5 / 8 秒，首触建力时最多 1 次探针")
+        self.tabs = W.QTabWidget()
+        outer.addWidget(self.tabs, 1)
+        self._plan(tab(self.tabs, "抓取计划与预览"))
+        self._training(tab(self.tabs, "训练参数"))
+        self._confirmation(tab(self.tabs, "现场确认与日志"))
+        actions = W.QHBoxLayout()
+        self.files = W.QPushButton("查看本批文件")
+        self.files.clicked.connect(self.open_folder)
+        actions.addWidget(self.files)
+        actions.addStretch()
+        self.prepare_button = W.QPushButton("无设备准备")
+        self.prepare_button.clicked.connect(self.prepare)
+        actions.addWidget(self.prepare_button)
+        self.launch = W.QPushButton(objectName="start")
+        self.launch.clicked.connect(self.start)
+        actions.addWidget(self.launch)
+        outer.addLayout(actions)
+        self.render()
+        self.ready_state("未连接设备。核对抓取计划与训练参数后，点击「无设备准备」。")
+        screen = self.screen().availableGeometry()
+        self.resize(min(1030, screen.width() - 30), min(850, screen.height() - 60))
+
+    def _plan(self, layout):
+        self.plan_controls = W.QGroupBox("本批设置")
+        layout.addWidget(self.plan_controls)
+        grid = W.QGridLayout(self.plan_controls)
+        self.total = numeric("20", "总抓数")
+        self.route = choice(ROUTES, "训练方法")
+        self.mode = choice({"random": "按范围随机", "fixed": "固定三段"}, "目标设定")
+        self.width = choice(
+            {v: f"峰值 {v:g}° / 拍　5 拍合计 {3 * v:g}°" for v in (0.4, 0.2, 0.1)}, "实物探针"
+        )
+        grid.addWidget(W.QLabel("总抓数"), 0, 0)
+        grid.addWidget(self.total, 0, 1)
+        grid.addWidget(W.QLabel("训练方法"), 0, 2)
+        grid.addWidget(self.route, 0, 3)
+        grid.addWidget(W.QLabel("目标设定"), 0, 4)
+        grid.addWidget(self.mode, 0, 5)
+        self.random_fields = {}
+        self.random_widgets = []
+        for i, (key, label, value) in enumerate(
+            (
+                ("min_n", "最小力 (N)", "2"),
+                ("max_n", "最大力 (N)", "3"),
+                ("step_n", "档位步长 (N)", "0.5"),
+                ("stages", "每抓段数", "4"),
+                ("dwell_s", "每段时长 (s)", "4,4,5,5"),
+                ("max_jump_n", "最大跳幅 (N)", "1"),
+                ("seed", "排程种子", str(secrets.randbits(32))),
+            )
+        ):
+            row, col = divmod(i, 3)
+            title = W.QLabel(label)
+            edit = numeric(value, label)
+            self.random_fields[key] = edit
+            self.random_widgets.extend((title, edit))
+            grid.addWidget(title, row + 1, col * 2)
+            grid.addWidget(edit, row + 1, col * 2 + 1)
+        self.random_fields["dwell_s"].setToolTip("至少 3 秒。可填一个时长，或用逗号依次填每段的时长。")
+        self.random_fields["max_jump_n"].setToolTip("同一抓内相邻目标的最大变化量")
+        self.fixed_seed = W.QCheckBox("固定种子")
+        self.fixed_seed.setToolTip("勾选后本窗口保留当前排程种子。未勾选时，下一批会生成新的种子。")
+        self.redraw = W.QPushButton("重新抽取")
+        self.redraw.clicked.connect(self.reroll)
+        self.fixed_seed.toggled.connect(self.redraw.setDisabled)
+        duration_help = caption("时长可填一个数或用逗号分段，至少 3 秒。")
+        self.random_widgets.extend((self.fixed_seed, self.redraw, duration_help))
+        grid.addWidget(self.fixed_seed, 3, 2)
+        grid.addWidget(self.redraw, 3, 3)
+        grid.addWidget(duration_help, 3, 4, 1, 2)
+        self.first = choice(GOALS, "第一对目标力")
+        self.second = choice(GOALS, "第二对目标力")
+        self.second.setCurrentIndex(1)
+        self.probe1 = choice(PROBES, "第一对探针时机")
+        self.probe2 = choice(PROBES, "第二对探针时机")
+        self.fixed_widgets = []
+        for col, (title, goal) in enumerate((("第 1 对目标", self.first), ("第 2 对目标", self.second))):
+            label = W.QLabel(title)
+            self.fixed_widgets.extend((label, goal))
+            grid.addWidget(label, 4, col * 2)
+            grid.addWidget(goal, 4, col * 2 + 1)
+        for col, (label, widget) in enumerate(
+            (("第 1 对探针", self.probe1), ("第 2 对探针", self.probe2), ("实物探针", self.width))
+        ):
+            grid.addWidget(W.QLabel(label), 5, col * 2)
+            grid.addWidget(widget, 5, col * 2 + 1)
+        for col in (1, 3, 5):
+            grid.setColumnStretch(col, 1)
+        self.schedule = caption(accent=True)
+        grid.addWidget(self.schedule, 6, 0, 1, 6)
+
+        preview = W.QGroupBox("逐抓预览")
+        layout.addWidget(preview)
+        box = W.QVBoxLayout(preview)
+        nav = W.QHBoxLayout()
+        self.previous = W.QPushButton("上一组")
+        self.next_group = W.QPushButton("下一组")
+        self.group = W.QSpinBox()
+        self.group.setAccessibleName("预览第几组")
+        self.group.setRange(1, 1)
+        self.group.setPrefix("第 ")
+        self.group.setSuffix(" 组")
+        self.group.setKeyboardTracking(False)
+        self.page_count = W.QLabel()
+        self.transition = caption(accent=True)
+        nav.addWidget(self.previous)
+        nav.addWidget(self.group)
+        nav.addWidget(self.page_count)
+        nav.addWidget(self.next_group)
+        nav.addSpacing(10)
+        nav.addWidget(self.transition, 1)
+        box.addLayout(nav)
+        self.dwell = caption()
+        box.addWidget(self.dwell)
+        self.table = W.QTableWidget(4, 6)
+        self.table.setHorizontalHeaderLabels(
+            ["抓次", "使用权重", "各段目标力 (N)", "探针时机", "探针方向", "回开后"]
+        )
+        self.table.verticalHeader().hide()
+        self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
+        self.table.setEditTriggers(W.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(W.QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        self.table.horizontalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setMinimumSectionSize(94)
+        self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.ResizeMode.ResizeToContents)
+        self.table.setHorizontalScrollMode(W.QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.table.setWordWrap(False)
+        self.table.verticalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
+        box.addWidget(self.table)
+        self.explanation = caption()
+        box.addWidget(self.explanation)
+        layout.addStretch()
+        self.total.textChanged.connect(self.render)
+        for edit in self.random_fields.values():
+            edit.textChanged.connect(self.render)
+        for control in (self.mode, self.first, self.second, self.probe1, self.probe2, self.route, self.width):
+            control.currentIndexChanged.connect(self.render)
+        self.group.valueChanged.connect(self.render)
+        self.previous.clicked.connect(self.group.stepDown)
+        self.next_group.clicked.connect(self.group.stepUp)
+
+    def reroll(self):
+        if not self.fixed_seed.isChecked() and self.plan_controls.isEnabled():
+            self.random_fields["seed"].setText(str(secrets.randbits(32)))
+
+    def _training(self, layout):
+        self.params = W.QGroupBox("训练参数")
         layout.addWidget(self.params)
         grid = W.QGridLayout(self.params)
         self.scope = W.QComboBox()
-        for key, caption in (
+        for key, title in (
             ("B", "B　双向支持的探针和恢复段"),
             ("A", "A　仅探针"),
             ("C", "C　所有双向支持阶段"),
         ):
-            self.scope.addItem(caption, key)
-        self.width = W.QComboBox()
-        for v in (0.4, 0.2, 0.1):
-            self.width.addItem(f"峰值 {v:g}° / 拍　5 拍合计 {3 * v:g}°", v)
-        grid.addWidget(W.QLabel("实物探针"), 0, 0)
-        grid.addWidget(self.width, 0, 1, 1, 2)
-        grid.addWidget(W.QLabel("SAC 更新范围"), 0, 3)
-        grid.addWidget(self.scope, 0, 4, 1, 2)
+            self.scope.addItem(title, key)
+        self.scope.setAccessibleName("SAC 更新范围")
+        grid.addWidget(W.QLabel("SAC 更新范围"), 0, 0)
+        grid.addWidget(self.scope, 0, 1, 1, 3)
         self.edits = {}
         for i, (k, (label, default)) in enumerate(FIELDS.items()):
             edit = W.QLineEdit(default)
+            edit.setAccessibleName(label)
             self.edits[k] = edit
-            r, c = divmod(i, 3)
+            r, c = divmod(i, 2)
             grid.addWidget(W.QLabel(label), r + 1, c * 2)
             grid.addWidget(edit, r + 1, c * 2 + 1)
-        self.schedule = W.QLabel()
-        self.schedule.setWordWrap(True)
-        self.schedule.setStyleSheet("color:#056e61;padding:5px")
-        grid.addWidget(self.schedule, 5, 0, 1, 6)
-        self.width.currentIndexChanged.connect(self.render)
-        self.render()
-        self.proof = W.QGroupBox("2   无设备准备通过后，由现场操作者确认本批")
+        layout.addWidget(
+            caption(
+                "每 4 抓训练一次。SAC 的策略更新间隔以 Q 更新步数计，改变这个值不会改变抓取次数。\n配对力差、角差与时差只用于筛选可比较的正负探针。训练参数不改变现场保护。"
+            )
+        )
+        layout.addStretch()
+
+    def _confirmation(self, layout):
+        self.confirmation = caption(accent=True)
+        layout.addWidget(self.confirmation)
+        self.proof = W.QGroupBox("无设备准备通过后，由现场操作者确认本批")
         layout.addWidget(self.proof)
         form = W.QVBoxLayout(self.proof)
         fields = W.QHBoxLayout()
@@ -189,36 +452,160 @@ class Panel(W.QWidget):
         self.log.setMaximumBlockCount(1000)
         self.log.setMinimumHeight(115)
         layout.addWidget(self.log, 1)
-        actions = W.QHBoxLayout()
-        self.files = W.QPushButton("查看本批文件")
-        self.files.clicked.connect(self.open_folder)
-        actions.addWidget(self.files)
-        actions.addStretch()
-        self.prepare_button = W.QPushButton("无设备准备")
-        self.prepare_button.clicked.connect(self.prepare)
-        actions.addWidget(self.prepare_button)
-        self.launch = W.QPushButton("现场启动 8 抓并训练", objectName="start")
-        self.launch.clicked.connect(self.start)
-        actions.addWidget(self.launch)
-        outer.addLayout(actions)
-        self.ready_state("未连接设备。先核对参数，点击「无设备准备」。")
-        screen = self.screen().availableGeometry()
-        self.resize(min(1030, screen.width() - 30), min(865, screen.height() - 60))
+
+    def program(self):
+        """Only the shared scheduler decides signs, slots and versions."""
+        value = self.total.text().strip()
+        try:
+            total = int(value)
+            if not value.isdecimal() or total < 1:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError("总抓数须为正整数") from exc
+        spec = None
+        if self.mode.currentData() == "random":
+            spec = random_spec(
+                {k: w.text().strip() for k, w in self.random_fields.items()}, total, self.available
+            )
+        elif total * 18 * 400 * 2 * 4 > self.available:
+            raise ValueError("仅双指样本就超出磁盘可用空间，请核对总抓数")
+        try:
+            return Program(
+                total=total,
+                route=self.route.currentData(),
+                first=self.first.currentData() if spec is None else "X",
+                second=self.second.currentData() if spec is None else "Y",
+                probe1=self.probe1.currentData(),
+                probe2=self.probe2.currentData(),
+                random=spec,
+            )
+        except ArithmeticError as exc:
+            raise ValueError("目标力数值或精度超出计算范围，请重新填写") from exc
 
     def render(self):
-        rows = pilot_plan()
-        lines = []
-        for group in (rows[:4], rows[4:]):
-            order = "　".join(f"{s.number}. {'SAC' if s.method == 'A' else 'RWR'} {s.sign}" for s in group)
-            target = "2 → 3 → 2" if group[0].condition == "X" else "3 → 2 → 3"
-            lines.append(f"{target} N　　{order}")
-        self.schedule.setText(
-            "\n".join(lines) + "\n+ 闭向，− 开向。每路累计 4 抓完成回开后更新，最多各一次。"
+        self.table.clearContents()
+        random_mode = self.mode.currentData() == "random"
+        for widget in self.random_widgets:
+            widget.setVisible(random_mode)
+        for widget in self.fixed_widgets:
+            widget.setVisible(not random_mode)
+        self.boxes["range_confirmed"].setVisible(random_mode)
+        try:
+            plan = self.program()
+        except ValueError as exc:
+            self.page_count.clear()
+            self.transition.clear()
+            self.dwell.clear()
+            self.explanation.clear()
+            self.schedule.setText(str(exc))
+            self.confirmation.setText(str(exc))
+            self.launch.setText("现场启动")
+            return
+        complete, tail = divmod(plan.total, GROUP)
+        count = complete + bool(tail)
+        with QtCore.QSignalBlocker(self.group):
+            self.group.setMaximum(min(count, 2**31 - 1))
+        page = self.group.value()
+        self.previous.setEnabled(page > 1)
+        self.next_group.setEnabled(page < count)
+        self.page_count.setText(f"/ 共 {count} 组")
+        first = GROUP * (page - 1) + 1
+        last = min(page * GROUP, plan.total)
+        if last % GROUP:
+            result = "尾组只保存"
+            span = str(first) if first == last else f"{first}–{last}"
+            transition = f"第 {span} 抓只保存记录，不补抓、不更新。"
+        else:
+            version = f"{plan.route}{last}"
+            result = f"更新为 {version}"
+            transition = (
+                f"核验通过后，第 {last + 1} 抓切换到 {version}。"
+                if last < plan.total
+                else f"第 {last} 抓后保存 {version}，本批结束。"
+            )
+        self.transition.setText(transition)
+        for i in range(GROUP):
+            self.table.setRowHidden(i, first + i > last)
+        dwell = plan.cycle(first).dwell_s if random_mode else (5, 5, 8)
+        durations = f"各段时长（秒）　{sequence_text(dwell)}　　每抓合计 {sum(dwell):g} 秒"
+        self.dwell.setText(durations)
+        for i, num in enumerate(range(first, last + 1)):
+            row = plan.slot(num)
+            values = (
+                str(num),
+                row.version,
+                sequence_text(plan.cycle(num).goals)
+                if random_mode
+                else GOALS[row.condition].removesuffix(" N"),
+                PROBES[plan.probe(num)],
+                "+ 闭向" if row.sign == "+" else "− 开向",
+                result if num == last else "保存",
+            )
+            for col, value in enumerate(values):
+                item = W.QTableWidgetItem(value)
+                item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+                if col == 1 or (num == last and col == 5):
+                    item.setForeground(QtGui.QColor("#056e61"))
+                self.table.setItem(i, col, item)
+        self.table.setFixedHeight(
+            (last - first + 1) * self.table.verticalHeader().defaultSectionSize()
+            + self.table.horizontalHeader().sizeHint().height()
+            + 14
+            + self.table.horizontalScrollBar().sizeHint().height()
         )
+        method = ROUTES[plan.route]
+        self.params.setTitle(f"{method} 训练参数")
+        sac = plan.route == "A"
+        self.scope.setEnabled(sac)
+        for name in ("q_lr", "q_ratio", "actor_interval", "A_steady"):
+            self.edits[name].setEnabled(sac)
+        for name in ("r_steps", "R_steady"):
+            self.edits[name].setEnabled(not sac)
+        info = f"{method} · {plan.total} 抓，每 4 抓更新一次，计划更新 {complete} 次。"
+        if tail:
+            info += f"末尾 {tail} 抓只保存记录。"
+        self.schedule.setText(info + "无有效更新或重载失败会停止本批。")
+        self.launch.setText(f"现场启动 {plan.total} 抓")
+        summary = [info + f"从 S0 开始，探针峰值 {self.width.currentData():g}° / 拍。"]
+        if random_mode:
+            spec = plan.random
+            summary.append(
+                f"目标 {spec['min_n']}–{spec['max_n']} N，步长 {spec['step_n']} N，最大跳幅 {spec['max_jump_n']} N，排程种子 {spec['seed']}。"
+            )
+            probes = " / ".join(PROBES[plan.probe(n)] for n in (1, 3) if n <= plan.total)
+            summary.append(f"{durations}　　每组探针　{probes}")
+        else:
+            for number, label in ((1, "第 1 对"), (3, "第 2 对")):
+                if number <= plan.total:
+                    summary.append(
+                        f"{label}　{GOALS[plan.slot(number).condition]}　{PROBES[plan.probe(number)]}"
+                    )
+            summary.append(durations)
+        self.confirmation.setText("\n".join(summary))
+        notes = [
+            "每抓独立接触，正常结束后回开并核实空载。第 1、2 抓为一对，第 3、4 抓为一对。同对目标相同。",
+            "＋ 表示额外闭合，− 表示额外打开。相邻组对调探针顺序。每抓最多触发一次，持续 5 拍，过期不追补。",
+        ]
+        if random_mode:
+            notes[0] = (
+                "每组第 1、2 抓和第 3、4 抓各成一对。每对随机抽取一条序列，两抓共用，邻段不重复。每抓正常结束后回开并核实空载。"
+            )
+        selected = {plan.probe(n) for n in (1, 3) if n <= plan.total}
+        if selected - {"hold"}:
+            notes.append("建力或换力探针在所选段前 650 ms 内，沿指令方向还差 0.04–0.85 N 时触发。")
+        if "hold" in selected:
+            notes.append(
+                "稳态探针在末段满 1 秒、连续 400 ms 误差不超过 0.10 N、距段尾至少 1.5 秒时触发。"
+                if random_mode
+                else "稳态探针在第 3 段开始后 3.00–3.65 秒内、双指均力距目标不超过 0.25 N 时触发。"
+            )
+        self.explanation.setText("\n".join(notes))
 
     def ready_state(self, msg):
         self.status.setText(msg)
         self.token = None
+        self.prepared = None
+        self.plan_controls.setEnabled(True)
         self.params.setEnabled(True)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(True)
@@ -230,19 +617,34 @@ class Panel(W.QWidget):
         self.person.clear()
         self.history.clear()
 
+    def settings(self, program):
+        """Only route-relevant controls enter the prepared optimizer configuration."""
+        return parse_settings(
+            {
+                **{
+                    k: w.text() if w.isEnabledTo(self.params) else FIELDS[k][1] for k, w in self.edits.items()
+                },
+                "scope": self.scope.currentData(),
+                "half_width": self.width.currentData(),
+                "program": asdict(program),
+            }
+        )
+
     def prepare(self):
         if self.worker.state() != QtCore.QProcess.ProcessState.NotRunning:
             return
         try:
-            settings = parse_settings(
-                {
-                    **{k: w.text() for k, w in self.edits.items()},
-                    "scope": self.scope.currentData(),
-                    "half_width": self.width.currentData(),
-                }
-            )
+            self.available = shutil.disk_usage(self.desktop).free
+            program = self.program()
+        except (ValueError, OSError) as exc:
+            self.status.setText(str(exc))
+            self.tabs.setCurrentIndex(0)
+            return
+        try:
+            settings = self.settings(program)
         except ValueError as exc:
             self.status.setText(str(exc))
+            self.tabs.setCurrentIndex(1)
             return
         self.site = (
             self.desktop / "outputs/fv05_v3/field" / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}"
@@ -250,13 +652,17 @@ class Panel(W.QWidget):
         self.pending = b""
         self.started = self.stopped = False
         self.token = None
+        self.prepared = settings
         self.log.setPlainText(str(self.site))
+        self.log.appendPlainText(self.confirmation.text())
         self.status.setText("仅检查本地文件与模拟回开，尚未连接设备…")
+        self.plan_controls.setEnabled(False)
         self.params.setEnabled(False)
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(False)
         self.stop_button.setEnabled(True)
         self.files.setEnabled(False)
+        self.tabs.setCurrentIndex(2)
         self.worker.start(
             sys.executable,
             [
@@ -267,7 +673,7 @@ class Panel(W.QWidget):
                 "--site",
                 str(self.site),
                 "--settings",
-                json.dumps(settings),
+                json.dumps(settings, separators=(",", ":")),
             ],
         )
 
@@ -290,7 +696,7 @@ class Panel(W.QWidget):
                 if (
                     self.started
                     and not self.stopped
-                    and text.startswith(("第 ", "已完成 ", "正在", "A 路", "R 路"))
+                    and text.startswith(("第 ", "已完成 ", "正在", "已更新 ", "SAC ", "RWR ", "A 路", "R 路"))
                 ):
                     self.status.setText(text)
 
@@ -301,13 +707,24 @@ class Panel(W.QWidget):
             and not self.started
             and self.person.text().strip()
             and self.history.text().strip()
-            and all(w.isChecked() for w in self.boxes.values())
+            and all(
+                w.isChecked()
+                for k, w in self.boxes.items()
+                if k != "range_confirmed" or self.mode.currentData() == "random"
+            )
         )
         self.launch.setEnabled(bool(ok))
 
     def start(self):
         self.enable()
         if not self.launch.isEnabled():
+            return
+        try:
+            if self.settings(self.program()) != self.prepared:
+                raise ValueError("计划或参数已变化")
+        except ValueError as exc:
+            self.stop()
+            self.log.appendPlainText(f"本批未启动，请重新准备。{exc}")
             return
         challenge, checksum = self.token
         self.token = None
@@ -318,7 +735,7 @@ class Panel(W.QWidget):
         decision = {
             "action": "start",
             "challenge": challenge,
-            "study": PILOT,
+            "study": CONTINUOUS,
             "lock": checksum,
             "when": time.perf_counter_ns(),
             "operator": self.person.text().strip(),
@@ -361,18 +778,40 @@ class Panel(W.QWidget):
                 and status == QtCore.QProcess.ExitStatus.NormalExit
                 and (self.site / "summary.json").is_file()
             ):
-                result = json.loads((self.site / "summary.json").read_bytes())
-                trained = [
-                    ("SAC" if r == "A" else "RWR")
-                    for r, d in result["runs"].items()
-                    if d["report"]["candidate"]
-                ]
-                msg = "8 抓已回开。已保存候选 " + ("、".join(trained) or "无，见训练记录") + "。未部署。"
+                try:
+                    result = json.loads((self.site / "summary.json").read_bytes())
+                    updates = result["updates"]
+                    plan = self.program()
+                    if (
+                        result["study"] != CONTINUOUS
+                        or result["evidence"] != "physical"
+                        or result["program"] != asdict(plan)
+                        or result["unloaded"] != plan.total
+                        or len(updates) != plan.total // GROUP
+                        or result["last_used"] != plan.slot(plan.total).version
+                    ):
+                        raise ValueError("本批汇总与计划不一致")
+                    msg = (
+                        f"本批完成并回开 {result['unloaded']} 抓，更新 {len(updates)} 次。"
+                        f"最后一抓使用 {result['last_used']}。"
+                    )
+                    if updates:
+                        msg += f"最新保存 {result['last_version']}。"
+                except (OSError, ValueError, KeyError, TypeError):
+                    msg = "汇总文件无法核实。请查看本批日志并在现场确认设备状态。"
             else:
                 msg = "本批已中断，程序已退出。设备状态及卸载未确认，请现场核实。"
         else:
             msg = "准备已取消，未连接设备。" if self.stopped else "准备未通过，未连接设备。请查看日志。"
         self.ready_state(msg)
+        if (
+            self.started
+            and self.mode.currentData() == "random"
+            and not self.fixed_seed.isChecked()
+            and not self.closing
+        ):
+            self.reroll()
+            self.log.appendPlainText("已为下一批生成新种子。上一批的种子和参数保存在本批目录。")
         if self.closing:
             QtCore.QTimer.singleShot(0, self.close)
 

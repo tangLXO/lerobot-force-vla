@@ -1,4 +1,4 @@
-"""Bound FV05 first batch. Preparation uses only files, recorded inputs and fake return fixtures.
+"""Supervised FV05 batches. Preparation uses only files, recorded inputs and fake return fixtures.
 
 A new local confirmation is read from the foreground UI after the schedule has been locked.
 The supervisor never sends a motor command. Each real attempt uses fv05_field.single.
@@ -7,8 +7,10 @@ The supervisor never sends a motor command. Each real attempt uses fv05_field.si
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -21,11 +23,13 @@ from filelock import FileLock
 from fv04_bench import revision
 from fv04_regrasp import exclusive, pin_sources, unchanged
 from fv04_unload import rehearse_returns, verify_fixtures
+from fv05_between import ContinuousTraining
 from fv05_field import single
 from fv05_owner import assemble
 from fv05_publish import install_inputs, verified_batch
 from fv05_train_v3 import SOURCE, pinned_inputs, train
 
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_learning_v3 import Options
 from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
@@ -71,7 +75,37 @@ def configs(settings):
             "match_ms",
         )
     }
-    return {r: asdict(Options(route=r, steady=settings[r + "_steady"], **shared)) for r in "AR"}
+    route = Program(**settings["program"]).route
+    return {route: asdict(Options(route=route, steady=settings[route + "_steady"], **shared))}
+
+
+def write_schedule(site, order):
+    """Export the registered rows for inspection. Execution only uses the locked plan."""
+    with (site / "schedule.csv").open("x", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            ["抓次", "配对", "权重", "目标力 (N)", "各段时长 (s)", "探针时机", "方向", "抓后更新"]
+        )
+        for row in order:
+            n, slot, cycle = row["number"], row["plan"], row["cycle"]
+            g = row["target_N"]
+            writer.writerow(
+                [
+                    n,
+                    (n + 1) // 2,
+                    slot["version"],
+                    " → ".join(map(str, cycle.get("goals", [g, 5 - g, g]))),
+                    " → ".join(map(str, cycle.get("dwell_s", [5, 5, 8]))),
+                    {
+                        "build": "首触建力",
+                        "step": "第 2 段换力",
+                        "return_step": "末段换力",
+                        "hold": "末段稳态",
+                    }[cycle["probe"]],
+                    "闭向" if slot["sign"] == "+" else "开向",
+                    f"{slot['method']}{n}" if n % GROUP == 0 else "",
+                ]
+            )
 
 
 def prepare(desktop, site, settings):
@@ -83,9 +117,19 @@ def prepare(desktop, site, settings):
     pins = pinned_inputs(SOURCE)
     opts = configs(settings)
     exposure = Exposure(settings["half_width"], 5, 650, 0.04, 0.85)
-    slots = pilot_plan()
-    conditions = {k: {"bottle": "B", "target_N": v, "program": VERSION} for k, v in (("X", 2.0), ("Y", 3.0))}
-    order = [planned(s, conditions) for s in slots]
+    program = Program(**settings["program"])
+    # A copy of the approved order accompanies every attempt. Reject obviously
+    # impossible allocations before materializing a very large mistyped count.
+    min_bytes = len(json.dumps(asdict(program.slot(1)), ensure_ascii=False).encode())
+    if program.total**2 * min_bytes > shutil.disk_usage(site).free:
+        raise ValueError("当前磁盘连本批排程回执也无法容纳，请检查总抓数和剩余空间。")
+    slots = program.slots()
+    conditions = (
+        {}
+        if program.random
+        else {k: {"bottle": "B", "target_N": v, "program": VERSION} for k, v in (("X", 2.0), ("Y", 3.0))}
+    )
+    order = [planned(s, conditions, program=program) for s in slots]
     check_stop(site)
     install_inputs(SOURCE / "inputs", site)
     _, agent, _, _, info = assemble(
@@ -100,10 +144,12 @@ def prepare(desktop, site, settings):
         template=exposure,
         evidence="physical",
         cycle=order[0]["cycle"],
+        program=asdict(program),
     )
     lock = {
         "code": code,
-        "study": PILOT,
+        "study": CONTINUOUS,
+        "program": asdict(program),
         "purpose": PURPOSE,
         "mode": FIXED,
         "physical": False,
@@ -126,6 +172,7 @@ def prepare(desktop, site, settings):
     if any(lock[k] != previous[k] for k in ("safety", "settings_sha256", "calibration_sha256", "retention")):
         raise ValueError("当前配置与原 B 瓶工位不一致")
     exclusive(site / "lock.json", lock)
+    write_schedule(site, order)
     exclusive(site / "preview.json", observed_preflight(site / "F001", agent, info))
     check_stop(site)
     print("历史输入回放通过。正在用模拟设备检查 6 组回开动作…", flush=True)
@@ -136,11 +183,16 @@ def prepare(desktop, site, settings):
 
 def authorization(site, lock, decision, challenge):
     """Bind the live UI action to the exact displayed schedule, operator and independent return."""
+    continuous = lock["study"] == CONTINUOUS
+    randomized = continuous and lock["program"].get("random") is not None
     if (
         decision.get("action") != "start"
         or decision.get("challenge") != challenge
         or decision.get("lock") != sha256_file(site / "lock.json")
-        or decision.get("study") != PILOT
+        or lock["study"] not in (PILOT, CONTINUOUS)
+        or decision.get("study") != lock["study"]
+        or decision.get("version_switch", False) is not continuous
+        or (randomized and decision.get("range_confirmed") is not True)
         or read_json(site / "lock.json") != lock
         or not isinstance(decision.get("operator"), str)
         or not decision["operator"].strip()
@@ -156,7 +208,8 @@ def authorization(site, lock, decision, challenge):
     session = uuid.uuid4().hex
     fixed = uuid.uuid4().hex
     grant = {
-        "study": PILOT,
+        "study": lock["study"],
+        **({"program": lock["program"]} if continuous else {}),
         "purpose": PURPOSE,
         "mode": FIXED,
         "code": lock["code"],
@@ -169,7 +222,7 @@ def authorization(site, lock, decision, challenge):
         "approved_configs": digest(lock["configs"]),
         "approved_exposure": lock["template"],
         "first": 1,
-        "through": len(pilot_plan()),
+        "through": len(lock["order"]),
         "unit_id": name,
         "units": {"B": [name]},
         "fixed_placement": fixed,
@@ -186,7 +239,8 @@ def authorization(site, lock, decision, challenge):
         "separate_return": decision["return"],
         "training": decision["training"],
         "exploration": decision["training"],
-        "version_switch": False,
+        "version_switch": continuous,
+        **({"range_confirmed": True} if randomized else {}),
     }
     placements = [
         {
@@ -230,8 +284,10 @@ def train_completed(site, lock, route):
 
 
 def run_batch(desktop, site, lock, grant, placements, abort):
-    """One pass only. Do not retry a failure, train on it, or upgrade the next deployed S0."""
+    """Run one authorized plan. The archived eight-position pilot stays S0-only."""
     check_scope(site, grant, lock, 1)
+    if lock["study"] == CONTINUOUS:
+        return run_continuous(desktop, site, lock, grant, placements, abort)
     if len(placements) != 8 or lock["study"] != PILOT:
         raise ValueError("错误的现场排程")
     exclusive(site / "batch-001.json", {"grant": grant, "placements": placements})
@@ -270,6 +326,50 @@ def run_batch(desktop, site, lock, grant, placements, abort):
         },
     )
     print("8 抓已完成，候选模型未部署。", flush=True)
+
+
+def run_continuous(desktop, site, lock, grant, placements, abort):
+    """Update only after four independently verified returns. The next group uses that exact actor."""
+    program = Program(**lock["program"])
+    if len(placements) != program.total or [p["number"] for p in placements] != list(
+        range(1, program.total + 1)
+    ):
+        raise ValueError("排程与现场许可不一致")
+    exclusive(site / "batch-001.json", {"grant": grant, "placements": placements})
+    session = ContinuousTraining(site, lock, abort, evidence="physical")
+    records = []
+    for n, p in enumerate(placements, 1):
+        slot = program.slot(n)
+        session.require_running()
+        initial = p["target_N"]
+        goals = program.cycle(n).goals if program.random is not None else [initial, 5 - initial, initial]
+        description = "→".join(str(v) for v in goals)
+        print(
+            f"第 {n}/{program.total} 抓　{slot.version}　{description} N　"
+            f"探针 {slot.sign}　正在核对开位和失能状态",
+            flush=True,
+        )
+        single(desktop, FV04, site, lock, grant, slot, p, abort=abort, expected_parent=session.learner.parent)
+        d = site / f"F{n:03}"
+        record = read_json(d / "record.json")
+        if (
+            record["opening"] != opening_manifest(d)
+            or record["reason"] != "timed"
+            or record["slot"] != asdict(slot)
+            or record["evidence"] != "physical"
+            or read_json(d / "batch.json") != grant
+        ):
+            raise RuntimeError("本抓的完成、授权或卸载回执不匹配，停止本批。")
+        session.accept(slot, record)
+        records.append(sha256_file(d / "record.json"))
+        print(f"已完成 {n}/{program.total} 抓　使用 {slot.version}，已核实独立回开与空载。", flush=True)
+        if n % GROUP == 0:
+            session.update()
+    session.require_running()
+    exclusive(site / "summary.json", {**session.summary(), "records": records, "unloaded": len(records)})
+    print(
+        f"{program.total} 抓全部完成。共更新 {len(session.updates)} 次，最后使用 {slot.version}。", flush=True
+    )
 
 
 def read_command():

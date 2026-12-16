@@ -14,7 +14,7 @@ import numpy as np
 from lerobot.force_control.hardware_types import valid_write_timing
 from lerobot.force_control.types import FeedbackStage
 
-from .fv04 import CONTRACT, INPUT, UNIT, WIDTH, features, load_policy
+from .fv04 import CONTRACT, INPUT, TARGET, UNIT, WIDTH, features, load_policy
 from .fv05_live import live_features
 from .multiscale_feedback import FeedbackBatch
 from .pilot_data import sha256_file
@@ -1076,7 +1076,7 @@ class FrozenFeedback(SingleTarget):
         x = live_features(self.batch) if self.cycle else features(self.batch)
         encoded = time.perf_counter_ns()
         target = self.feedback.input_value(self.context.target)
-        if self.batch.target_n[0] != target:
+        if self.batch.target_n[0] != target or x[0, TARGET] != np.float32(target):
             raise ValueError("Network target differs from authority")
         value = float(self.net.predict(x)[0])
         predicted = time.perf_counter_ns()

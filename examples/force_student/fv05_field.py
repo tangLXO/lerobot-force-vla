@@ -33,6 +33,7 @@ from fv05_loop import record, train_after
 from fv05_owner import assemble, rehearsal, verify
 from fv05_publish import install_inputs
 
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, RandomCycle
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_learning import Config
 from lerobot.force_rl.fv05_pilot import PILOT
@@ -249,12 +250,22 @@ def return_channel(site, d, live, closed):
     return channel
 
 
-def single(desktop, root, site, lock, grant, slot, placement, *, abort=None):
+def _fixed_condition(item, cycle):
+    """Describe the realized target schedule separately from its pair identifier."""
+    if isinstance(cycle, RandomCycle):
+        steps = "-".join(
+            f"{goal}N_{duration}s" for goal, duration in zip(cycle.goals, cycle.dwell_s, strict=True)
+        )
+        return f"{item['slot']}-fixed-{steps}"
+    return f"{item['slot']}-{item['target_N']:g}N-fixed" + ("-5-5-8" if cycle else "")
+
+
+def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, expected_parent=None):
     """Execute one fresh granted slot and its separately authorized monitored return."""
     start = time.monotonic()
     n = slot.number
     item = check_scope(site, grant, lock, n)
-    if lock.get("study") == PILOT and (abort is None or abort.is_set()):
+    if lock.get("study") in (PILOT, CONTINUOUS) and (abort is None or abort.is_set()):
         raise ValueError("A connected pilot supervisor is required")
     unchanged(lock["code"])
     probe, _ = pin_sources(desktop, root)
@@ -276,8 +287,13 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None):
         template=envelope,
         evidence="physical",
         cycle=item.get("cycle"),
+        **({"program": lock["program"]} if lock.get("study") == CONTINUOUS else {}),
     )
     cfg, agent, w, g, info = parts
+    if lock.get("study") == CONTINUOUS and (
+        version != slot.version or agent.identity["sha256"] != expected_parent
+    ):
+        raise ValueError("抓前权重与当前训练进程不一致，未接入设备。")
     if (
         info["revision"] != lock["code"]
         or digest(info["safety"]) != lock["safety"]
@@ -285,7 +301,7 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None):
         or info["calibration_sha256"] != lock["calibration_sha256"]
     ):
         raise ValueError("Changed physical profile")
-    if grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT):
+    if grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT, CONTINUOUS):
         proof = d / "recorded-inputs.json"
         exclusive(proof, observed_preflight(d, agent, info))
         evidence_key = "observed"
@@ -400,9 +416,7 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None):
     if grant["mode"] == FIXED:
         # X and Y are scheduling positions here. Do not call them independent physical conditions.
         a["plan_condition"] = a["condition"]
-        a["condition"] = f"{item['slot']}-{item['target_N']:g}N-fixed"
-        if g.cycle:
-            a["condition"] += "-5-5-8"
+        a["condition"] = _fixed_condition(item, g.cycle)
         if episode is not None:
             episode = replace(episode, condition=a["condition"])
     record(
@@ -422,8 +436,8 @@ def attended(desktop, root, site, grant, placements):
     """Explicitly scoped batch only. Never clear a stop or silently replace a missing slot."""
     lock = read_json(site / "lock.json")
     first = grant["first"]
-    if lock.get("study") == PILOT:
-        raise ValueError("The v3a pilot requires its own paired training entry")
+    if lock.get("study") in (PILOT, CONTINUOUS):
+        raise ValueError("The v3a study requires its own paired training entry")
     check_scope(site, grant, lock, first)
     bound(site / "inputs/retention.npz", lock["retention"])
     retest = lock.get("study") == RETEST

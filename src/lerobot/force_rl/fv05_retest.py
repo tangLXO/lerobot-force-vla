@@ -7,6 +7,7 @@ from pathlib import Path
 
 from lerobot.force_student.fv04_ds42 import DS_ID
 
+from .fv05_continuous import CONTINUOUS, Program, resolve_actor
 from .fv05_pilot import PILOT, pilot_plan
 from .fv05_plan import Slot, plan
 from .fv05_release import bound, read_json, resolve
@@ -52,7 +53,9 @@ def retest_plan():
 
 
 def schedule(lock):
-    """Keep the eight-slot pilot separate from the frozen retest and the previous schedule."""
+    """Resolve only the schedule registered for this study."""
+    if lock.get("study") == CONTINUOUS:
+        return Program(**lock["program"]).slots()
     if lock.get("study") == PILOT:
         return pilot_plan()
     return retest_plan() if lock.get("study") == RETEST else plan()
@@ -65,6 +68,8 @@ def epoch(version):
 
 def select_actor(base, lock, slot):
     """Only exact pinned parents and immutable corrected actors, with no fallback in this study."""
+    if lock.get("study") == CONTINUOUS:
+        return resolve_actor(base, lock, slot)
     if lock.get("study") == PILOT:
         if slot not in pilot_plan() or slot.version != "S0":
             raise ValueError("Pilot requires the registered S0 slot")

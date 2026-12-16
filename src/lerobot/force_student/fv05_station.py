@@ -6,6 +6,8 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
+from lerobot.force_control.config import SafetyConfig, TeacherConfig, validate_profile
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_pilot import PILOT
 from lerobot.force_rl.fv05_plan import plan
@@ -26,7 +28,7 @@ from lerobot.force_rl.fv05_retest import (
 from .fv04_ds42 import DS_ID, SOURCE_IP
 from .fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest, read_bound
 from .fv05_cycle import VERSION, cycle_for
-from .fv05_online import LearningFeedback, LearningWindow, PilotWindow, RetestWindow
+from .fv05_online import ContinuousWindow, LearningFeedback, LearningWindow, PilotWindow, RetestWindow
 from .pilot_data import sha256_file
 
 PURPOSE = "fv05_between_grasp"
@@ -34,17 +36,26 @@ PROFILE = "fv05_supported_online_v1"
 FIXED = "fv05_attended_fixed"
 
 
-def planned(slot, conditions):
+def planned(slot, conditions, *, program: Program | None = None):
     """Only resolve an explicitly registered condition. An order cannot supply a real specimen."""
-    group = conditions[slot.condition]
-    bottle, target = group["bottle"], group["target_N"]
-    if bottle not in ("A", "B") or type(target) not in (float, int) or target not in (2.0, 3.0):
-        raise ValueError("Unverified contact or target")
-    program = group.get("program")
-    if program not in (None, VERSION):
-        raise ValueError("Unrecognized target program")
+    if program is not None and program.random is not None:
+        if conditions != {} or program.slot(slot.number) != slot:
+            raise ValueError("Unregistered random training slot or conflicting condition")
+        cycle = program.cycle(slot.number)
+        bottle, target = "B", cycle.initial
+    else:
+        if slot.condition not in conditions:
+            raise ValueError("No registered condition for this slot")
+        group = conditions[slot.condition]
+        bottle, target = group["bottle"], group["target_N"]
+        if bottle not in ("A", "B") or type(target) not in (float, int) or target not in (2.0, 3.0):
+            raise ValueError("Unverified contact or target")
+        protocol = group.get("program")
+        if protocol not in (None, VERSION):
+            raise ValueError("Unrecognized target program")
+        cycle = cycle_for(slot, target) if protocol else None
     return {
-        **({"cycle": asdict(cycle_for(slot, target))} if program else {}),
+        **({"cycle": asdict(cycle)} if cycle is not None else {}),
         "station": f"F{slot.number:03}",
         "number": slot.number,
         "slot": bottle,
@@ -54,9 +65,27 @@ def planned(slot, conditions):
     }
 
 
+def _validate_random_profile(lock, teacher, safety, close_sign):
+    """Check both configured endpoints and every drawn target against the pinned live profile."""
+    validate_profile(teacher, safety, close_sign)
+    spec = lock["program"]["random"]
+    teacher.validate_target(spec["min_n"])
+    teacher.validate_target(spec["max_n"])
+    for row in lock["order"]:
+        for goal in row["cycle"]["goals"]:
+            teacher.validate_target(goal)
+            if not spec["min_n"] <= goal <= spec["max_n"]:
+                raise ValueError("Target outside the requested random range")
+
+
 def validate_lock(lock):
     """Bind learning visibility, order, enrollment and exact approved limits. This never grants access."""
-    slots = schedule(lock)
+    program = None
+    if lock.get("study") == CONTINUOUS:
+        program = ContinuousWindow.read_program(lock.get("program"))
+        if len(lock["order"]) != program.total:
+            raise ValueError("Changed continuous program or trial count")
+    slots = program.slots() if program is not None else schedule(lock)
     if (
         lock["purpose"] != PURPOSE
         or lock["s0"] != DS_ID["sha256"]
@@ -64,8 +93,9 @@ def validate_lock(lock):
         or lock["return_limits"] != RETURN_LIMITS
         or lock["schedule"] != digest([asdict(s) for s in slots])
         or len(lock["code"]) != 40
-        or not 1 <= len(lock["order"]) <= 336
-        or lock["order"] != [planned(s, lock["conditions"]) for s in slots[: len(lock["order"])]]
+        or not 1 <= len(lock["order"]) <= len(slots)
+        or lock["order"]
+        != [planned(s, lock["conditions"], program=program) for s in slots[: len(lock["order"])]]
         or lock.get("physical") is not False
     ):
         raise ValueError("Modified protocol or starting point")
@@ -73,22 +103,30 @@ def validate_lock(lock):
     if len(programs) != 1:
         raise ValueError("Mixed reward and hardware protocols")
     cycle = programs == {True}
-    if lock.get("study") == PILOT:
+    if program is not None or lock.get("study") == PILOT:
+        routes = {program.route} if program is not None else {"A", "R"}
+        if program is not None and program.random is not None:
+            conditions = {}
+            if any(
+                lock["order"][i - 1]["cycle"] != lock["order"][i]["cycle"] for i in range(1, len(slots), 2)
+            ):
+                raise ValueError("Random training pair has different targets or times")
+        else:
+            conditions = {
+                "X": {"bottle": "B", "target_N": 2.0, "program": VERSION},
+                "Y": {"bottle": "B", "target_N": 3.0, "program": VERSION},
+            }
         if (
             len(lock["order"]) != len(slots)
             or lock["mode"] != FIXED
             or not isinstance(lock.get("history"), str)
             or not Path(lock["history"]).is_absolute()
-            or lock["conditions"]
-            != {
-                "X": {"bottle": "B", "target_N": 2.0, "program": VERSION},
-                "Y": {"bottle": "B", "target_N": 3.0, "program": VERSION},
-            }
+            or lock["conditions"] != conditions
             or lock["template"] not in [asdict(Exposure(w, 5, 650, 0.04, 0.85)) for w in (0.1, 0.2, 0.4)]
-            or set(lock["configs"]) != {"A", "R"}
-            or any(lock["configs"][r].get("route") != r for r in ("A", "R"))
+            or set(lock["configs"]) != routes
+            or any(lock["configs"][r].get("route") != r for r in routes)
         ):
-            raise ValueError("Altered FV05 pilot schedule, exposure or route")
+            raise ValueError("Altered FV05 training schedule, exposure or route")
         return
     if lock.get("study") == RETEST:
         if (
@@ -136,9 +174,16 @@ def check_scope(base, grant, lock, number):
     validate_lock(lock)
     retest = lock.get("study") == RETEST
     pilot = lock.get("study") == PILOT
+    continuous = lock.get("study") == CONTINUOUS
+    if continuous != (grant.get("study") == CONTINUOUS) or (
+        continuous and grant.get("program") != lock["program"]
+    ):
+        raise ValueError("Wrong continuous study or approved program")
+    if continuous and lock["program"]["random"] is not None and grant.get("range_confirmed") is not True:
+        raise ValueError("Missing local confirmation of the calibrated target range and jumps")
     if pilot != (grant.get("study") == PILOT):
         raise ValueError("Wrong FV05 pilot grant")
-    if pilot:
+    if pilot or continuous:
         history = Path(lock["history"])
         previous = read_json(bound(history / "F24-01/lock.json", F24_LOCK))
         if (
@@ -152,7 +197,7 @@ def check_scope(base, grant, lock, number):
                 for k in ("safety", "settings_sha256", "calibration_sha256", "retention")
             )
         ):
-            raise ValueError("Pilot requires fresh training authority with the original stationary profile")
+            raise ValueError("FV05 requires fresh training authority with the original stationary profile")
         pilot_opening(history)
     if retest:
         previous = read_json(bound(base.parent / "B23-04/lock.json", PRIOR_LOCK))
@@ -243,13 +288,17 @@ def check_scope(base, grant, lock, number):
         or grant["units"] != {item["slot"]: [grant["unit_id"]]}
     ):
         raise ValueError("Unapproved fixed-position batch")
-    if number > 1:
-        prior = base / f"F{number - 1:03}"
+    # Continuous training uses the previous four-grasp group at each switch and
+    # the immediately preceding opening between switches. The version resolver
+    # independently verifies the complete chain of released training groups.
+    previous_count = GROUP if continuous and number > 1 and (number - 1) % GROUP == 0 else 1
+    for i in range(max(1, number - previous_count), number):
+        prior = base / f"F{i:03}"
         record = read_json(prior / "record.json")
         if (
-            record["slot"] != asdict(schedule(lock)[number - 2])
+            record["slot"] != lock["order"][i - 1]["plan"]
             or record["evidence"] != "physical"
-            or (pilot and read_json(prior / "batch.json") != grant)
+            or ((pilot or continuous) and read_json(prior / "batch.json") != grant)
             or (prior / "STOP").exists()
             or record["opening"] != opening_manifest(prior)
             or (
@@ -264,7 +313,7 @@ def check_scope(base, grant, lock, number):
             )
         ):
             raise ValueError("Prior stop, missing independent unload or incomplete attempt")
-        if (number - 1) % 48 in (32, 0):
+        if not continuous and (number - 1) % 48 in (32, 0):
             review = read_json(base / f"review-{number - 1}.json")
             if (
                 review["through"] != number - 1
@@ -304,13 +353,23 @@ def verify_placement(base, item, grant, placement):
         or placement["unit_id"] != grant["confirmation_units"][slot["placeholder"]]
     ):
         raise ValueError("Unregistered first-use specimen")
-    for i in range(1, item["number"]):
+    # A continuous pair is consecutive. Fixed placement and the study grant
+    # bind every other opportunity, so only its own partner is relevant here.
+    if grant.get("study") == CONTINUOUS:
+        program = ContinuousWindow.read_program(grant.get("program"))
+        if slot != asdict(program.slot(item["number"])):
+            raise ValueError("Unregistered continuous placement")
+        previous_n = item["number"] - 1
+        previous_slots = () if item["number"] % 2 else ((previous_n, program.slot(previous_n)),)
+    else:
+        slots = schedule(grant) if slot["learn"] else ()
+        previous_slots = ((i, slots[i - 1] if slots else None) for i in range(1, item["number"]))
+    for i, other in previous_slots:
         previous = read_json(base / f"F{i:03}" / "record.json")["placement"]
         if (grant.get("mode") != FIXED and previous["placement_id"] == placement["placement_id"]) or (
             slot["placeholder"] and previous["unit_id"] == placement["unit_id"]
         ):
             raise ValueError("Reused placement or first-use specimen")
-        other = schedule(grant)[i - 1] if slot["learn"] else None
         if (
             other is not None
             and other.block == slot["block"]
@@ -333,6 +392,8 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
     path, version = select_actor(base, lock, slot)
     w = context.supported
     check_return_read(pre, info["settings_sha256"], ending=True)
+    if lock.get("study") == CONTINUOUS and lock["program"]["random"] is not None:
+        _validate_random_profile(lock, config.teacher, config.safety, config.close_sign)
     if (
         site.name != item["station"]
         or ready["item"] != item
@@ -348,10 +409,12 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
         or approval["batch"] != grant["authority_id"]
         or approval["batch_lock"] != grant["lock"]
         or approval["authorization_source"] != grant["authorization_source"]
-        or (grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT))
+        or (grant.get("recovered") == OBSERVED_OPEN or lock.get("study") in (RETEST, PILOT, CONTINUOUS))
         != (approval["fixture"] == "recorded-inputs.json")
         or isinstance(w, RetestWindow) != (lock.get("study") == RETEST)
         or isinstance(w, PilotWindow) != (lock.get("study") == PILOT)
+        or isinstance(w, ContinuousWindow) != (lock.get("study") == CONTINUOUS)
+        or (isinstance(w, ContinuousWindow) and w.program != lock["program"])
         or grant["code"] != info["revision"]
         or info["profile"] != PROFILE
         or info["settings_sha256"] != lock["settings_sha256"]
@@ -390,6 +453,12 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
         or config.student is None
         or config.student.checkpoint.resolve() != path.resolve()
         or config.student.checkpoint_sha256 != sha256_file(path)
+        or config.student.checkpoint_sha256 != policy.identity["sha256"]
+        or (
+            isinstance(w, ContinuousWindow)
+            and version != "S0"
+            and policy.origin.get("lock_sha256") != grant["lock"]
+        )
     ):
         raise ValueError("Unpublished or wrong-route weights")
 
@@ -625,21 +694,46 @@ def observed_preflight(site, policy, info):
         raise ValueError("Changed deployment")
     study = info["supported"].get("study")
     history = base.parent
-    if study == PILOT:
+    if study in (PILOT, CONTINUOUS):
         lock = read_json(base / "lock.json")
         validate_lock(lock)
         if (
-            lock.get("study") != PILOT
+            lock.get("study") != study
             or not policy.learned
-            or not isinstance(policy.window, PilotWindow)
+            or not isinstance(policy.window, ContinuousWindow if study == CONTINUOUS else PilotWindow)
+            or (study == CONTINUOUS and policy.window.program != lock["program"])
+            or (
+                study == CONTINUOUS
+                and policy.window.actual_version != "S0"
+                and policy.origin.get("lock_sha256") != sha256_file(base / "lock.json")
+            )
             or policy.window.evidence != "physical"
             or asdict(policy.window) != info["supported"]
             or site.name != lock["order"][policy.window.number - 1]["station"]
             or info["plan"] != asdict(policy.window.slot)
             or info["supported"]["exposure"] != lock["template"]
         ):
-            raise ValueError("Unexpected pilot controller or contract")
+            raise ValueError(
+                "Unexpected continuous controller or contract"
+                if study == CONTINUOUS
+                else "Unexpected pilot controller or contract"
+            )
         history = Path(lock["history"])
+        if study == CONTINUOUS and lock["program"]["random"] is not None:
+            item = lock["order"][policy.window.number - 1]
+            if (
+                info["supported"]["cycle"] != item["cycle"]
+                or info["target_N"] != item["target_N"]
+                or info["teacher"]["force_target_N"] != item["target_N"]
+                or info["revision"] != lock["code"]
+                or info["settings_sha256"] != lock["settings_sha256"]
+                or info["calibration_sha256"] != lock["calibration_sha256"]
+                or digest(info["safety"]) != lock["safety"]
+            ):
+                raise ValueError("Random training profile or trajectory detached from the batch lock")
+            _validate_random_profile(
+                lock, TeacherConfig(**info["teacher"]), SafetyConfig(**info["safety"]), 1
+            )
     if policy.learned:
         inputs = bound(history / "F001_live_features.npy", OBSERVED_INPUTS)
         x = np.load(inputs, allow_pickle=False)
@@ -657,7 +751,7 @@ def observed_preflight(site, policy, info):
         or (policy.config.kp_deg_per_N, policy.config.ki_deg_per_N_s) != SOURCE_IP
     ):
         raise ValueError("Changed I-P comparator")
-    if study == PILOT:
+    if study in (PILOT, CONTINUOUS):
         opened = pilot_opening(history)
     elif study == RETEST:
         opened = prior_opening(base)

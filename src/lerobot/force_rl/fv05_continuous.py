@@ -1,0 +1,282 @@
+"""A single, fixed-grasp training lineage. Scheduling is separate from device authorization."""
+
+from __future__ import annotations
+
+import math
+from bisect import bisect_right
+from dataclasses import dataclass
+from decimal import Decimal
+from itertools import accumulate, pairwise
+from random import Random
+
+from .fv05_plan import Slot
+
+CONTINUOUS = "fv05.b23.continuous.v3a"
+ROLE = "v3a连续训练"
+GROUP = 4
+PROBES = ("build", "step", "return_step", "hold")
+RANDOM = "fv05.random.paired.v3a"
+NS = 1_000_000_000
+
+
+def _number(x):
+    return type(x) in (int, float) and math.isfinite(x) and x > 0
+
+
+def _deadlines(seconds):
+    if not isinstance(seconds, list) or not seconds or any(not _number(v) or v < 3 for v in seconds):
+        raise ValueError("请填写各段时长，每段至少 3 秒，以保留 v3a 评分窗。")
+    if sum(seconds) > 2**62 / NS:
+        raise ValueError("计划时长超出计时范围")
+    return tuple(accumulate(round(v * NS) for v in seconds))
+
+
+@dataclass(frozen=True)
+class RandomCycle:
+    """One concrete paired target schedule. Keep JSON round trips lossless."""
+
+    goals: list[float]
+    dwell_s: list[float]
+    probe: str
+    protocol: str = RANDOM
+
+    def __post_init__(self):
+        """Validate a whole schedule before any decision can address a stage."""
+        deadlines = _deadlines(self.dwell_s)
+        if (
+            self.protocol != RANDOM
+            or not isinstance(self.goals, list)
+            or len(self.goals) != len(deadlines)
+            or any(not _number(g) for g in self.goals)
+            or any(a == b for a, b in pairwise(self.goals))
+            or self.probe not in PROBES
+            or (len(deadlines) == 1 and self.probe in ("step", "return_step"))
+        ):
+            raise ValueError("单段只可使用首触建力或稳态探针，连续两段目标必须不同。")
+        object.__setattr__(self, "goals", list(self.goals))
+        object.__setattr__(self, "dwell_s", list(self.dwell_s))
+        object.__setattr__(self, "_deadlines", deadlines)
+
+    @property
+    def initial(self):
+        """Target used when registering the grasp."""
+        return self.goals[0]
+
+    @property
+    def deadlines_ns(self):
+        """Nominal times relative to contact, including the final stop."""
+        return self._deadlines
+
+    @property
+    def duration_ns(self):
+        """Time from contact to the final stop."""
+        return self.deadlines_ns[-1]
+
+    @property
+    def probe_stage(self):
+        """Zero-based index of the single selected intervention."""
+        return {"build": 0, "step": 1, "return_step": len(self.goals) - 1, "hold": len(self.goals) - 1}[
+            self.probe
+        ]
+
+    def stage(self, elapsed_ns):
+        """Only targets whose scheduled start has arrived may be selected."""
+        if not 0 <= elapsed_ns < self.duration_ns:
+            raise ValueError("Outside the registered contact interval")
+        return bisect_right(self.deadlines_ns, elapsed_ns)
+
+    def at(self, stage):
+        """Return the positive setpoint of one active stage."""
+        if not 0 <= stage < len(self.goals):
+            raise ValueError("Invalid target stage")
+        return self.goals[stage]
+
+    def direction(self, stage):
+        """Use the direction of the step for the probe trigger."""
+        return 1 if stage == 0 or self.at(stage) > self.at(stage - 1) else -1
+
+
+def _grid(spec):
+    if (
+        not isinstance(spec, dict)
+        or set(spec) != {"min_n", "max_n", "step_n", "dwell_s", "seed", "max_jump_n"}
+        or type(spec["seed"]) is not int
+        or not 0 <= spec["seed"] < 2**32
+    ):
+        raise ValueError("随机参数不完整，种子须为 0 到 4294967295 的整数。")
+    _deadlines(spec["dwell_s"])
+    raw = [spec[key] for key in ("min_n", "max_n", "step_n", "max_jump_n")]
+    if not all(_number(v) for v in raw):
+        raise ValueError("目标范围、步长、最大跳幅必须为正数。0 N 仅供释放使用。")
+    low, high, step, jump = (Decimal(str(x)) for x in raw)
+    if low > high or (high - low) % step:
+        raise ValueError("上限须不低于下限，力值范围应为步长的整数倍。")
+    if len(spec["dwell_s"]) > 1 and (low == high or jump < step):
+        raise ValueError("多段至少需要两个力档，最大跳幅不能小于步长。")
+    if high != low and step <= high * Decimal("0.00000012"):
+        raise ValueError("力值步长过小，79 维输入无法区分相邻力档。")
+    return low, step, int((high - low) / step), int(jump / step)
+
+
+@dataclass(frozen=True)
+class Program:
+    """One selected route, a user-sized budget and two predeclared opposite-sign pairs."""
+
+    total: int
+    route: str = "A"
+    first: str = "X"
+    second: str = "Y"
+    probe1: str = "build"
+    probe2: str = "build"
+    random: dict | None = None
+
+    def __post_init__(self):
+        """Only the registered B23 contact programs are supported on this station."""
+        if (
+            type(self.total) is not int
+            or self.total < 1
+            or self.route not in ("A", "R")
+            or self.first not in ("X", "Y")
+            or self.second not in ("X", "Y")
+            or self.probe1 not in PROBES
+            or self.probe2 not in PROBES
+        ):
+            raise ValueError("Invalid continuous schedule")
+        if self.random is not None:
+            _grid(self.random)
+            if len(self.random["dwell_s"]) == 1 and any(
+                p in ("step", "return_step")
+                for p in ([self.probe1, self.probe2] if self.total > 2 else [self.probe1])
+            ):
+                raise ValueError("单段没有换力，请改选首触建力或末段稳态。")
+            object.__setattr__(self, "random", {**self.random, "dwell_s": list(self.random["dwell_s"])})
+
+    def _position(self, number):
+        if type(number) is not int or not 1 <= number <= self.total:
+            raise ValueError("Trial outside the approved schedule")
+        return divmod(number - 1, GROUP)
+
+    def probe(self, number):
+        """Keep both signs of an event in the same stage."""
+        _, offset = self._position(number)
+        return self.probe1 if offset < 2 else self.probe2
+
+    def cycle(self, number):
+        """Derive the sequence from a pair key, independent of preview order and training RNG."""
+        self._position(number)
+        spec = self.random
+        if spec is None:
+            raise ValueError("Fixed plans use the original B23 cycle")
+        low, step, last, jump = _grid(spec)
+        rng = Random(f"{RANDOM}/{spec['seed']}/{(number - 1) // 2}")
+        count = len(spec["dwell_s"])
+        # As in the four-stage design, cover every available level when it fits.
+        # If the grid is wider, sample only reachable neighbors without replacement
+        # of the current value. No force outside the approved grid can enter a pair.
+        if last + 1 <= count:
+            indices = list(range(last + 1))
+            if jump >= last:
+                rng.shuffle(indices)
+            elif rng.randrange(2):
+                indices.reverse()
+        else:
+            indices = [rng.randrange(last + 1)]
+        while len(indices) < count:
+            i = indices[-1]
+            lo, hi = max(0, i - jump), min(last, i + jump)
+            pick = rng.randrange(lo, hi)
+            indices.append(pick + int(pick >= i))
+        if rng.randrange(2):
+            indices.reverse()
+        return RandomCycle([float(low + j * step) for j in indices], spec["dwell_s"], self.probe(number))
+
+    def slot(self, number: int) -> Slot:
+        """Alternate sign order by pair and group without exposing a future target."""
+        group, offset = self._position(number)
+        pair = offset // 2
+        signs = "+--+" if group % 2 == 0 else "-++-"
+        return Slot(
+            number,
+            group + 1,
+            offset + 1,
+            ROLE,
+            f"G{group + 1}P{pair + 1}-{self.probe(number)}",
+            f"pair{(number + 1) // 2}" if self.random is not None else (self.first, self.second)[pair],
+            self.route,
+            f"{self.route}{group * GROUP}" if group else "S0",
+            signs[offset],
+            self.route,
+        )
+
+    def slots(self) -> tuple[Slot, ...]:
+        """Return exactly the requested number of opportunities, without padding a partial group."""
+        return tuple(self.slot(n) for n in range(1, self.total + 1))
+
+
+def resolve_actor(base, lock, slot, *, evidence="physical"):
+    """Verify the chain of four-grasp receipts, then open only the exact policy for this position."""
+    from lerobot.force_student.fv04_ds42 import DS_ID
+    from lerobot.force_student.pilot_data import sha256_file
+
+    from .fv05_release import bound, read_json
+
+    program = Program(**lock["program"])
+    if (
+        lock.get("study") != CONTINUOUS
+        or slot != program.slot(slot.number)
+        or evidence not in ("mock", "physical")
+        or lock["s0"] != DS_ID["sha256"]
+    ):
+        raise ValueError("Unregistered continuous policy request")
+    path = bound(base / "inputs/S0.pt", lock["s0"])
+    if slot.version == "S0":
+        return path, slot.version
+    lock_path = base / "lock.json"
+    if read_json(lock_path) != lock:
+        raise ValueError("Changed continuous lock")
+    lock_sha = sha256_file(lock_path)
+    parent = lock["s0"]
+    previous = None
+    for n in range(GROUP, slot.number, GROUP):
+        label = f"{program.route}{n}"
+        folder = base / "training" / label
+        receipt = folder / "release.json"
+        doc = read_json(receipt)
+        if (
+            doc["study"] != CONTINUOUS
+            or doc["lock"] != lock_sha
+            or doc["evidence"] != evidence
+            or doc["version"] != label
+            or doc["route"] != program.route
+            or doc["parent"] != parent
+            or doc["previous"] != previous
+            or doc["actor_steps"] <= 0
+            or doc["sha256"] == parent
+            or doc["reload_max_deg"] != 0
+            or doc["changed_outputs"] <= 0
+            or doc["sources"]
+            != {f"F{i:03}": sha256_file(base / f"F{i:03}" / "record.json") for i in range(n - 3, n + 1)}
+        ):
+            raise ValueError("Broken update lineage or different physical records")
+        previous = sha256_file(receipt)
+        parent = doc["sha256"]
+        path = folder / "candidate.pt"
+    bound(folder / "update.json", doc["update_sha256"])
+    deployed = bound(path, parent)
+    from lerobot.force_student.fv04 import load_policy
+
+    _, _, identity = load_policy(deployed)
+    if (
+        identity.get("continuous_study") != CONTINUOUS
+        or identity["lock_sha256"] != lock_sha
+        or identity["epoch"] != n
+        or identity["parent"] != doc["parent"]
+        or identity["config"] != lock["configs"][program.route]
+        or identity["s0"] != lock["s0"]
+        or identity["evidence"] != f"v3a_{evidence}_replay"
+        or identity["updates"] != doc["cumulative_actor"]
+        or identity["training_uids"][-GROUP:] != doc["uids"]
+        or identity["behavior_parents"][-GROUP:] != [doc["parent"]] * GROUP
+    ):
+        raise ValueError("Wrong model, training scope or parent in continuous checkpoint")
+    return deployed, slot.version

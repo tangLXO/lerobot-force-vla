@@ -18,8 +18,10 @@ from lerobot.force_student.fv04 import RELATIVE, load_policy, specification
 from lerobot.force_student.fv04_ds42 import DS_ID
 from lerobot.force_student.pilot_data import sha256_file
 
+from .fv05_continuous import CONTINUOUS
 from .fv05_data import MS, WIRE
 from .fv05_learning import Config, Learner, frozen, layer_report, normalized_proposal, pair_weights
+from .fv05_reward import RandomUtility, same_schedule
 from .fv05_reward_v3 import confirm_time, score_grasp
 
 
@@ -94,7 +96,16 @@ def stages(e):
     u = e.utility
     if u is None or not e.clock.usable.all() or e.end_reason != "timed":
         raise ValueError("Missing complete staircase evidence")
-    return score_grasp(u.source, u.arrival, u.force, u.edges, e.anchor, e.write, e.x)
+    return score_grasp(
+        u.source,
+        u.arrival,
+        u.force,
+        u.edges,
+        e.anchor,
+        e.write,
+        e.x,
+        program=u.cycle if isinstance(u, RandomUtility) else None,
+    )
 
 
 def diagnostics(e, scores):
@@ -103,7 +114,7 @@ def diagnostics(e, scores):
     rows = []
     for i, (part, interval) in enumerate(zip(scores, e.slices, strict=True)):
         lo, hi = u.edges[i : i + 2]
-        goal = float(e.x[interval][0, 8])
+        goal = float(u.goals[i]) if isinstance(u, RandomUtility) else float(e.x[interval][0, 8])
         seen = (u.source > lo) & (u.arrival <= hi)
         t, f = u.source[seen], u.force[seen]
         row = {
@@ -137,7 +148,7 @@ def match(group, scores, opt):
         or a.sign * b.sign != -1
         or any(getattr(a, k) != getattr(b, k) for k in ("condition", "parent", "version", "visible", "pair"))
         or a.utility.probe != b.utility.probe
-        or a.utility.target != b.utility.target
+        or not same_schedule(a.utility, b.utility)
         or a.utility.probe < 0
     ):
         raise ValueError("different parents, target sequence or primary event")
@@ -211,7 +222,7 @@ def replay_masks(episodes, scope):
     for i, e in enumerate(episodes):
         s = slice(pos, pos + len(e.x))
         stage = np.searchsorted(e.utility.edges[1:-1], e.anchor, side="right")
-        segment[s] = stage + 4 * i
+        segment[s] = stage + pos
         indices = np.flatnonzero(e.attributed)
         if len(indices):
             j = indices[0]
@@ -548,7 +559,7 @@ class Trainer(Learner):
             **info,
         )
 
-    def save_candidate(self, folder, check_x):
+    def save_candidate(self, folder, check_x, *, continuous_lock=None):
         """Write a research candidate and verify its output after reloading."""
         if not self.a_steps:
             return None
@@ -570,6 +581,8 @@ class Trainer(Learner):
             "behavior_parents": [e.parent for e in self.experience],
             "research_only": True,
         }
+        if continuous_lock is not None:
+            identity.update(continuous_study=CONTINUOUS, lock_sha256=continuous_lock)
         with policy.open("xb") as stream:
             torch.save(
                 {

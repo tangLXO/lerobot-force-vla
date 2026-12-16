@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from lerobot.force_rl.fv05_continuous import ROLE as CONTINUOUS_ROLE, Program
 from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
 
 NS = 1_000_000_000
@@ -53,6 +54,14 @@ class Cycle:
 
 def cycle_for(slot, initial):
     """Same action opportunity for the two members of a pair, none on test slots."""
+    if getattr(slot, "purpose", None) == CONTINUOUS_ROLE:
+        # The full slot is bound to the user's program at assembly and on replay.
+        # Keep its probe in the pair identifier so planned() can reconstruct it.
+        probe = slot.block.partition("-")[2]
+        same_pair = Program(slot.number, slot.method, slot.condition, slot.condition, probe, probe)
+        if slot != same_pair.slot(slot.number) or initial != (2.0 if slot.condition == "X" else 3.0):
+            raise ValueError("Unregistered continuous target or intervention")
+        return Cycle(initial, probe)
     if getattr(slot, "purpose", None) == PILOT_ROLE:
         if slot not in pilot_plan() or initial != (2.0 if slot.condition == "X" else 3.0):
             raise ValueError("Unregistered pilot slot or target")
