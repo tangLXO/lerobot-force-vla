@@ -5,10 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from .fv04 import CONTRACT, INPUT, NORMALIZATION, RELATIVE, SHARED, UNIT
 from .fv04_online import successful_write, valid_observation
+from .fv05_cycle import HOLD_NS, NS, VERSION, Cycle
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,43 @@ class Window:
             or not all(math.isfinite(v) and v > 0 for v in (self.target_n, self.band_n, self.min_effect_n))
         ):
             raise ValueError("Invalid scoring contract")
+
+
+@dataclass(frozen=True)
+class CycleScore(Window):
+    """Keep the original single-target score contract byte-compatible."""
+
+    program: str = VERSION
+
+    def __post_init__(self):
+        """Check the complete three-plateau clock and the registered force pair."""
+        super().__post_init__()
+        if self.program != VERSION or self.duration_ns != HOLD_NS or self.target_n not in (2.0, 3.0):
+            raise ValueError("Wrong scoring program")
+
+
+def force_passed(primary, threshold):
+    """Require sustained success and the prescribed band time separately on every target."""
+    if "segments" in primary and len(primary["segments"]) != 3:
+        return False
+    return all(
+        bool(part["settled_ns"] and part["in_band"] >= threshold)
+        for part in primary.get("segments", [primary])
+    )
+
+
+def read_window(data):
+    """Decode a registered score without upgrading a historical three-second attempt."""
+    return (CycleScore if "program" in data else Window)(**data)
+
+
+def _goal(window, row):
+    if isinstance(window, CycleScore):
+        version = row.get("target_version")
+        if version not in (0, 1, 2):
+            return None
+        return 5.0 - window.target_n if version == 1 else window.target_n
+    return window.target_n
 
 
 def bind_evidence(rows, samples, window, *, native_guard=None):
@@ -102,7 +140,7 @@ ACCEPTED_SCALES = (NORMALIZATION, SHARED, RELATIVE)
 def qualified(row, method, sha, window, alignment):
     """Require physical-clock freshness, source, output convention and a real per-axis receipt."""
     if (
-        not _eligible(row, method, sha, window.target_n)
+        not _eligible(row, method, sha, _goal(window, row))
         or row.get("phase") != "FORCE_TRACK"
         or row.get("feedback_stage") != "force_feedback"
         or row["fv04"]["shadow"]
@@ -135,7 +173,7 @@ def qualified(row, method, sha, window, alignment):
         and p.get("input") == INPUT
         and p.get("normalization") in ACCEPTED_SCALES
         and p.get("normalization") == row["fv04"].get("normalization")
-        and p.get("target_N") == window.target_n
+        and p.get("target_N") == _goal(window, row)
         and p.get("decision_ns") == row["decision_anchor_ns"]
         and p.get("candidate_deg") == row["q_candidate_deg"]
         and p.get("delta_close_deg") == row["delta_student_deg"] == row["delta_raw_deg"]
@@ -149,6 +187,39 @@ def qualified(row, method, sha, window, alignment):
             rel_tol=0,
         )
     )
+
+
+def _cycle_integral(samples, start, end, stop, window, switches):
+    """Separate plateau integrals. Never bridge a sample across an effective reference change."""
+    if not isinstance(window, CycleScore) or start is None or end is None or not start < end:
+        return _integrate(samples, start, end, stop, window)
+    parts = []
+    for i, (lo, hi) in enumerate(zip([start, *switches], [*switches, end], strict=True)):
+        if not lo < hi:
+            continue
+        target = 5.0 - window.target_n if i == 1 else window.target_n
+        item = _integrate(samples, lo, hi, stop, replace(window, target_n=target))
+        parts.append({**item, "target_N": target})
+    out = dict(parts[0])
+    time = end - start
+    support = [(part["end_ns"] - part["start_ns"]) * part["coverage"] for part in parts]
+    out.update(
+        end_ns=end,
+        coverage=sum(support) / time,
+        in_band=sum(part["in_band"] * (part["end_ns"] - part["start_ns"]) for part in parts) / time,
+        observed_mae_N=sum((part["observed_mae_N"] or 0) * s for part, s in zip(parts, support, strict=True))
+        / sum(support)
+        if sum(support)
+        else None,
+        segments=parts,
+    )
+    for key in ("longest_gap_ns", "peak_left_N", "peak_right_N", "overshoot_N"):
+        out[key] = max((part[key] for part in parts if part[key] is not None), default=None)
+    out["excursions"] = sum(x["excursions"] for x in parts)
+    out["recoveries"] = sum(x["recoveries"] for x in parts)
+    out["recovery_ms"] = [t for x in parts for t in x["recovery_ms"]]
+    out["initial_3s"] = _integrate(samples, start, min(start + 3 * NS, end), stop, window)
+    return out
 
 
 def _integrate(samples, start, end, stop, window):
@@ -358,6 +429,8 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     initial = align = first = q_after = until = start = granted = None
     failures = []
     timeline = []
+    switches = []
+    cycle = Cycle(window.target_n, "none") if isinstance(window, CycleScore) else None
     early_intervention = False
     for row in rows:
         t = row["decision_anchor_ns"]
@@ -382,8 +455,27 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                     issues.append("invalid startup or hidden intervention")
                 if successful_write(row) is None:
                     issues.append("bad Owner receipt")
+            stage = cycle.stage(t - start) if cycle and start is not None and t >= start else 0
+            changed = stage != len(switches)
+            if cycle:
+                if (
+                    row.get("target_version") != stage
+                    or g.get("target_sequence") != stage + 1
+                    or g.get("target_N") != cycle.at(stage)
+                ):
+                    issues.append("wrong staircase target/version")
+                if changed:
+                    if (
+                        stage != len(switches) + 1
+                        or g.get("target_effective_ns") != t
+                        or row.get("feedback_stage") != "force_feedback"
+                        or t - start - stage * 5 * NS > window.max_control_gap_ns
+                    ):
+                        issues.append("wrong staircase edge")
+                    elif len(switches) < 2:
+                        switches.append(t)
             if g.get("normalization") != identity.get("normalization") or not _eligible(
-                row, method, sha, window.target_n
+                row, method, sha, cycle.at(stage) if cycle else window.target_n
             ):
                 issues.append("wrong identity, observation or target")
             if timeline:
@@ -401,6 +493,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
                     issues.append("wrong reference predecessor")
                 if any(
                     g[key] != prev["fv04"][key]
+                    and not (changed and key in ("target_effective_ns", "target_sequence"))
                     for key in (
                         "attempt",
                         "target_origin",
@@ -512,8 +605,8 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         first = q_after = None
         accepted = []
     origin = first["send_end_ns"] if first else None
-    primary = _integrate(raw, start, until, stop, window)
-    diagnostic = _integrate(raw, origin, until, min([stop, *intrusions]), window)
+    primary = _cycle_integral(raw, start, until, stop, window, switches)
+    diagnostic = _cycle_integral(raw, origin, until, min([stop, *intrusions]), window, switches)
     # A teacher-only window never earns successful learner tracking time.
     if first is None or intervention:
         primary["in_band"] = 0.0
@@ -524,6 +617,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
         first
         and q_after
         and stop >= until
+        and (cycle is None or len(switches) == 2)
         and diagnostic["first_force_ns"] is not None
         and primary["longest_gap_ns"] <= window.max_gap_ns
         and diagnostic["longest_gap_ns"] <= window.max_gap_ns

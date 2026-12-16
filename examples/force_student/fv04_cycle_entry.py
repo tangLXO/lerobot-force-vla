@@ -6,7 +6,7 @@ def main():
     from pathlib import Path
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["check-prior", "preview", "supervise"])
+    p.add_argument("mode", choices=["check-prior", "preview", "supervise", "release-Q07"])
     p.add_argument("--desktop", required=True, type=Path)
     p.add_argument("--frozen", required=True, type=Path)
     p.add_argument("--site", required=True, type=Path)
@@ -43,6 +43,7 @@ def main():
         args.frozen.resolve(),
         args.site.resolve(),
         preview=args.mode == "preview",
+        release=args.mode == "release-Q07",
     )
 
 

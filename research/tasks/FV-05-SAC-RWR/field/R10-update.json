@@ -1,0 +1,186 @@
+{
+  "release": {
+    "requested": "R10",
+    "actual": "R10",
+    "route": "R",
+    "evidence": "physical",
+    "offered": [
+      19,
+      20,
+      21,
+      22
+    ],
+    "sources": {
+      "F019": "ec69151dfc6aee49ed3e8fccf6bfb8a3145320213ce25ca36149864e3ba40b91",
+      "F020": "e1113cc741106c1b76e63358782a747abc483e152ddb57b48f180ffdc9343226",
+      "F021": "77505b865d204e7100f871d52b792cb9085405b4b4da2c323abee900f2789468",
+      "F022": "b1524bcd25ea623269834b9c264c6aa9fbec8413440c4a3f514170ff058bb61d"
+    },
+    "parent": "58f1489071149d7c5208f5b11b317f7b274c128ebcdec3be329cc6b7f1fba6f0",
+    "s0": "eb993a49f04c43075ea9788cd06504e06aa759b399603471ce66faf236f1b31f",
+    "sha256": "be7b0123b385331e9ec46bf01d4bb21af80027dd462906acb5592d2b11f7f665",
+    "previous_release": "7b76b7b7d5a5e6e908e055160c93bf52c6efed8d2a93254ae3237adadac77b4f",
+    "published": true,
+    "actor_steps": 64,
+    "q_steps": 0,
+    "reload_max_deg": 0.0,
+    "resume_sha256": "821728aff7263f6983acb0ddb1b1bfc19033555d884becf0125647b8ae790555",
+    "update_sha256": "b1cade75f0e367a88d43ffff005060bfc1d4026680edbcd356bfe2abb6b0a40b"
+  },
+  "update": {
+    "route": "R",
+    "parent": "58f1489071149d7c5208f5b11b317f7b274c128ebcdec3be329cc6b7f1fba6f0",
+    "version": 6,
+    "evidence": "physical",
+    "eligible": 4,
+    "new_valid": 3592,
+    "actor_steps": 64,
+    "q_steps": 0,
+    "cumulative_actor": 128,
+    "cumulative_q": 0,
+    "seconds": 0.21679970005061477,
+    "device": "cuda",
+    "change": {
+      "action.0.weight": {
+        "n": 10112,
+        "changed": 2816,
+        "l2": 0.02590128965675831,
+        "max": 0.001095726154744625
+      },
+      "action.0.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.003996515180915594,
+        "max": 0.0008921027183532715
+      },
+      "action.2.weight": {
+        "n": 16384,
+        "changed": 16384,
+        "l2": 0.06988104432821274,
+        "max": 0.0010546259582042694
+      },
+      "action.2.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.003903117263689637,
+        "max": 0.0004162546247243881
+      },
+      "action.4.weight": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.005121000576764345,
+        "max": 0.00102199986577034
+      },
+      "action.4.bias": {
+        "n": 1,
+        "changed": 1,
+        "l2": 0.00033830851316452026,
+        "max": 0.00033830851316452026
+      }
+    },
+    "drift_rms_deg": 0.009404885582625866,
+    "from_s0_rms_deg": 0.020338555797934532,
+    "new_pairs": 2,
+    "unpaired": {},
+    "history_pairs": 0,
+    "pairs": [
+      {
+        "pair": "P6-Y1",
+        "parent": "58f1489071149d7c5208f5b11b317f7b274c128ebcdec3be329cc6b7f1fba6f0",
+        "version": 6,
+        "condition": "B-3N-fixed-5-5-8",
+        "uids": [
+          "30f311ca-e684-4996-afd7-4a5962274ad5",
+          "685b064f-8c9a-449a-b9dc-a36049a17b09"
+        ],
+        "sign": [
+          -1,
+          1
+        ],
+        "common_ns": 3003555900,
+        "event_utilities": [
+          0.5008631995467386,
+          0.4469625652374372
+        ],
+        "weights": [
+          0.857745265947247,
+          0.14225473405275313
+        ],
+        "labels": [
+          5,
+          5
+        ]
+      },
+      {
+        "pair": "P6-X1",
+        "parent": "58f1489071149d7c5208f5b11b317f7b274c128ebcdec3be329cc6b7f1fba6f0",
+        "version": 6,
+        "condition": "B-2N-fixed-5-5-8",
+        "uids": [
+          "faf7ddfc-5d85-4445-9a8b-e596bbe21398",
+          "c8622293-b895-4451-869a-88c681788a3d"
+        ],
+        "sign": [
+          1,
+          -1
+        ],
+        "common_ns": 3003239400,
+        "event_utilities": [
+          0.5560239280007753,
+          0.5369283433849767
+        ],
+        "weights": [
+          0.6539662627235296,
+          0.3460337372764704
+        ],
+        "labels": [
+          5,
+          5
+        ]
+      }
+    ],
+    "non_equal": 2,
+    "ess": 3.0689566068190177,
+    "weighted_fit": 0.4331100583076477,
+    "penalty": 5.1738566980930045e-05,
+    "changed_wire": 3583,
+    "wire_n": 3592,
+    "max_wire_deg": 0.039779021726133124,
+    "reload_max_deg": 0.0,
+    "reload_sha256": "ebe08c7e4d894e894aeb31e03c984d88fd13b7ac0b1188eb65dd05308ded3949",
+    "config": {
+      "route": "R",
+      "width": 0.4,
+      "seed": 42,
+      "device": "cuda",
+      "actor_lr": 9.999999999999999e-06,
+      "retention": 0.05,
+      "q_per_transition": 0.5,
+      "actor_interval": 4,
+      "q_lr": 0.0001,
+      "polyak": 0.005,
+      "warmup": 32,
+      "batch": 64,
+      "entropy": 0.25,
+      "alpha": 0.001,
+      "shuffle": false,
+      "mc_mix": 0.0,
+      "horizon_prior": false,
+      "focus": false,
+      "stratify_q": false,
+      "stable_weight": 2.0,
+      "pair_aux": 0.0,
+      "fixed_gap_ms": 0.0,
+      "r_steps": 64,
+      "utility": true,
+      "tau_utility": 0.03,
+      "tie_utility": 0.003,
+      "tau_ms": 30,
+      "tie_ms": 10,
+      "weight": "return",
+      "replay_pairs": 0,
+      "max_shift": 0.5
+    },
+    "missing": {}
+  }
+}

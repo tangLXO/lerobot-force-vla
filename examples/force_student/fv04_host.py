@@ -109,7 +109,7 @@ def trace_evidence(directory, net, window):
     if guard is not None:
         identity["native_guard"] = guard
     score = score_attempt(rows, raw, window, identity)
-    checks = audit_inputs(rows, raw, net)
+    checks = audit_inputs(rows, raw, net, cycle=hasattr(window, "program"))
     held = [
         r for r in rows if r.get("gripper_action_source") == net.source and r["send_status"] == "submitted"
     ]

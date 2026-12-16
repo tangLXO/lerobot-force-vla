@@ -24,8 +24,10 @@ from fv04_regrasp import (
 )
 from fv04_unload import local_return_request, return_after_grasp, review_opening
 
+from lerobot.force_student.fv04_ds42 import Q_PROFILE, Q_PURPOSE
 from lerobot.force_student.fv04_station import (
     DEMO_PURPOSE,
+    EMPTY_RETURN,
     FIXED_PLACEMENT,
     INITIAL_CODE,
     STOP_SCOPES,
@@ -41,6 +43,7 @@ from lerobot.force_student.fv04_station import (
     cycle_order,
     digest,
     opening_manifest,
+    reviewed_low_force,
     validate_recheck,
 )
 from lerobot.force_student.pilot_data import sha256_file
@@ -153,13 +156,13 @@ def prior_six(root):
     d = prev / "V14"
     release = d / "opening-01"
     closed = read(d / "closed.json")
-    token = sha256_file(d / "closed.json")
+    closed_sha256 = sha256_file(d / "closed.json")
     if (
         sha256_file(prev / "fault.json") != V14_STOP
         or not (prev / "STOP").is_file()
         or sha256_file(prev / "onsite.json")
         != "abec99db66cebae29031290e5ca497aad1125adf55304617e1d43116f80203d9"
-        or token != "26402a8d4cfdedaf7d187e57a9d0003b0411b3b59583531e74ce0f750eaf9e6e"
+        or closed_sha256 != "26402a8d4cfdedaf7d187e57a9d0003b0411b3b59583531e74ce0f750eaf9e6e"
         or f["row"] != row
         or f["stage"] != "hold"
         or batch["order"][3] != row
@@ -190,7 +193,7 @@ def prior_six(root):
         "batch": batch["authority_id"],
         "checked_ns": f["when"],
         "machine_verified": False,
-        "closed_sha256": token,
+        "closed_sha256": closed_sha256,
     }
     fields.update(handoff(d, row, batch, interrupted_hold=history))
     if (
@@ -254,12 +257,16 @@ def inspect(root, site, item, batch):
         item["method"],
         item["cycle"],
         physical=True,
-        development="demonstration" if batch.get("purpose") == DEMO_PURPOSE else True,
+        development={DEMO_PURPOSE: "demonstration", Q_PURPOSE: Q_PROFILE}.get(batch.get("purpose"), True),
     )
     fields.update(handoff(d, item, batch))
     fields.update(review_opening(d))
+    if not fields["complete"] and batch.get("purpose") == Q_PURPOSE:
+        closed = read(d / "closed.json")
+        if reviewed_low_force(d, batch, closed, read(d / "physical-01/execution.json")):
+            fields["continuation_reason"] = closed["continuation_reason"]
     if (
-        not fields["complete"]
+        (not fields["complete"] and not fields.get("continuation_reason"))
         or fields["accepted"] <= 0
         or fields["version"] != batch["code"]
         or fields["accepted"] != fields["ip_verified"] + fields["student_verified"]
@@ -281,6 +288,10 @@ def completed_cycle_files(root, slot):
 
 def checkpoint(root, base, batch, count):
     """Re-read each source stream. Do not select methods or gains by performance."""
+    if batch.get("purpose") == Q_PURPOSE:
+        from fv04_q_fixed import review_segment
+
+        return review_segment(root, base, batch, count)
     slot = batch["fixed_slot"]
     if (slot, count) not in (("B", 24), ("A", 32), ("A", 48)):
         raise ValueError("Wrong cumulative total")
@@ -320,6 +331,10 @@ def checkpoint(root, base, batch, count):
 def verify_launch(desktop, root, frozen, base):
     """Check exactly one supported bottle and a single immutable authority before allowing the clock to run."""
     batch = readiness(base, frozen / "lock.json", True)
+    if batch["purpose"] == Q_PURPOSE:
+        from fv04_q_fixed import verify_fixed
+
+        return verify_fixed(desktop, root, frozen, base, batch)
     lock = read(frozen / "lock.json")
     slot = batch["fixed_slot"]
     if (
@@ -460,6 +475,10 @@ class Supervisor:
         slot = batch["fixed_slot"]
         base = self.base
         try:
+            if batch.get("purpose") == Q_PURPOSE and batch.get("empty_start_return") == EMPTY_RETURN:
+                from fv04_q_fixed import prepare_open
+
+                prepare_open(self)
             if slot == "B" and batch.get("prior_sha256") in STOP_SCOPES:
                 self.guard()
                 self.state = "recheck"
@@ -515,7 +534,10 @@ class Supervisor:
                 self.guard()
                 self.notify("verified", {"elapsed": i + 1, "deg": ended["deg"], "force": ended["mean_N"]})
                 self.live = None
-                if batch.get("purpose") != DEMO_PURPOSE and slot == "A" and i == 7:
+                paired = batch.get("purpose") == Q_PURPOSE
+                if (paired and row["number"] == 32) or (
+                    not paired and batch.get("purpose") != DEMO_PURPOSE and slot == "A" and i == 7
+                ):
                     self.notify("phase", "累计 32 次，等待原始记录核验。请勿触碰。")
                     checkpoint(self.root, base, batch, 32)
                     self.guard()
@@ -528,6 +550,8 @@ class Supervisor:
                 from fv04_teacher_station import checkpoint_demo
 
                 summary = checkpoint_demo(self.root, base, batch)
+            elif batch.get("purpose") == Q_PURPOSE:
+                summary = checkpoint(self.root, base, batch, batch["last"])
             else:
                 summary = checkpoint(self.root, base, batch, 24 if slot == "B" else 48)
             self.guard()
@@ -549,11 +573,15 @@ class Supervisor:
                 self.notify("error", interruption_text(err))
 
 
-def display(desktop, root, frozen, base, *, preview=False, demo=False):
+def display(desktop, root, frozen, base, *, preview=False, demo=False, release=False):
     """Run only the separately authorized object. Closing or Esc latches a stop, never a continuation."""
     import tkinter as tk
 
-    if preview:
+    if release:
+        from fv04_q_release import Release, verify_release
+
+        batch = verify_release(desktop, root, frozen, base)
+    elif preview:
         batch = {"fixed_slot": "B", "order": [i for i in plan() if i["slot"] == "B" and i["number"] > 1]}
     elif demo:
         from fv04_teacher_station import verify_demo
@@ -561,9 +589,10 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
         batch = verify_demo(desktop, root, frozen, base)
     else:
         batch = verify_launch(desktop, root, frozen, base)
-    control = Supervisor(desktop, root, frozen, base, batch)
+    control = (Release if release else Supervisor)(desktop, root, frozen, base, batch)
     slot = batch["fixed_slot"]
     total = len(batch["order"])
+    paired = batch.get("purpose") == Q_PURPOSE
     win = tk.Tk()
     win.title("Force-VLA 04    |    驻场连续核验    ·    " + slot + ("    ·    离线预览" if preview else ""))
     win.geometry("720x485")
@@ -603,6 +632,9 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
         "#142d40",
     )
     note = label("自动抓取与回开位   ·   全程禁止接近夹爪", 21, "#a2251c")
+    if release:
+        title.config(text=batch["order"][0]["station"] + "   |   原 A 瓶   ·   单次独立受保护回位")
+        note.config(text="仅向外回开位，不补抓   ·   请勿接近夹爪")
     progress = label("固定瓶身，保持独立承托、撤手、急停值守", 18, "#00695d")
     label(
         "请勿把短暂停顿当作结束。换瓶必须等待本批结束提示。\n如有异常，请立即使用现场急停。软件停止不能代替现场急停。",
@@ -617,6 +649,8 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
         note.config(text="七轴失能及空载均已复核" if success else "本批中断。失能后仍可能夹持，请勿靠近夹点")
         cancel.config(text="关闭窗口", command=win.destroy, bg="#425d71")
         win.bell()
+        if success and (release or paired):
+            win.after(8000, win.destroy)
 
     def stop():
         if finished:
@@ -658,11 +692,18 @@ def display(desktop, root, frozen, base, *, preview=False, demo=False):
             if k == "error":
                 finish(v, False)
             elif k == "done":
-                finish(f"{slot} 瓶已结束，累计 {v} 次。不会自动重启。", True)
+                finish(
+                    "Q07 独立回位完成，后续 Q08 另窗启动，请保持净空。"
+                    if release
+                    else f"{slot} 瓶已结束，累计 {v} 次。不会自动重启。",
+                    True,
+                )
             elif not control.abort.is_set():
                 if k == "index":
+                    row = batch["order"][v[0] - 1]
+                    suffix = f"  {row['station']}  {row['method']}" if paired else ""
                     title.config(
-                        text=f"{slot}   ·   固定摆位     |     {v[0]} / {v[1]}     |     目标 {v[2]:.0f} N"
+                        text=f"{slot}   ·   固定摆位     |     {v[0]} / {v[1]}     |     目标 {v[2]:.0f} N{suffix}"
                     )
                 elif k == "verified":
                     progress.config(

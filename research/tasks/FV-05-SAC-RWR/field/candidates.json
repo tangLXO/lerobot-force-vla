@@ -1,0 +1,168 @@
+{
+  "A": {
+    "key": "A_real_20_all",
+    "research_only": true,
+    "real_rollouts": 0,
+    "s0": "eb993a49f04c43075ea9788cd06504e06aa759b399603471ce66faf236f1b31f",
+    "sha256": "8fb325acb4b7e59a641a45b867bf803864f03affec115123b2cdfe34e48ba39a",
+    "sources": {
+      "F003": "df1e50127fd8d93cf0431a999997409bc3ffe07d477c4997580d29c8aa2be348",
+      "F004": "6f26f17b1210f9e51700539c0145ecfba115eeaaf6f767e1bbc5c1af826a65e1",
+      "F005": "ec3a2bd5bcbb23e0e6758886958d008e648ba73036bd3a294fc1ffbd8cfd8b2f",
+      "F006": "cb0a8c90d484549371ca33baeb3c21494c80d3fae719b0362e0687926129d3d0",
+      "F007": "9951a94daee64d1d800428758bbae5e2b0182eb6753949796ec8f1a66595309f",
+      "F008": "f0c7316122ebcdb28f58356b465800a74f13466d75318f3c58ac809fa9af7bcc"
+    },
+    "changes": {
+      "action.0.weight": {
+        "n": 10112,
+        "changed": 2816,
+        "l2": 0.22572891414165497,
+        "max": 0.009738165885210037
+      },
+      "action.0.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.023587362840771675,
+        "max": 0.007012743502855301
+      },
+      "action.2.weight": {
+        "n": 16384,
+        "changed": 16384,
+        "l2": 0.5461330413818359,
+        "max": 0.007628558203577995
+      },
+      "action.2.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.02167223021388054,
+        "max": 0.004226457327604294
+      },
+      "action.4.weight": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.04935687780380249,
+        "max": 0.006645180284976959
+      },
+      "action.4.bias": {
+        "n": 1,
+        "changed": 1,
+        "l2": 0.0003187619149684906,
+        "max": 0.0003187619149684906
+      }
+    },
+    "coefficient": 0.1,
+    "states": 5391,
+    "pred_vs_saved_batch_max_deg": 1.1920928955078125e-07,
+    "original_action_changes": 5364,
+    "optimizer_seeds": [
+      42,
+      43,
+      44
+    ],
+    "low_open": [
+      0,
+      0,
+      0
+    ],
+    "low_open_before": [
+      76,
+      80,
+      80
+    ],
+    "steady_before": [
+      0.0936757400631904,
+      0.0940490886569023,
+      0.1026517674326896
+    ],
+    "steady_after": [
+      0.008218522183597,
+      0.007788120303303,
+      0.0090396245941519
+    ],
+    "relative_reward_contrast": 0.8361304149140624
+  },
+  "R": {
+    "key": "R_real_200_all",
+    "research_only": true,
+    "real_rollouts": 0,
+    "s0": "eb993a49f04c43075ea9788cd06504e06aa759b399603471ce66faf236f1b31f",
+    "sha256": "56f842f409b61ff79a7b2adb631061218abbfe152252460199d5b8af2b17a07c",
+    "sources": {
+      "F003": "df1e50127fd8d93cf0431a999997409bc3ffe07d477c4997580d29c8aa2be348",
+      "F004": "6f26f17b1210f9e51700539c0145ecfba115eeaaf6f767e1bbc5c1af826a65e1",
+      "F005": "ec3a2bd5bcbb23e0e6758886958d008e648ba73036bd3a294fc1ffbd8cfd8b2f",
+      "F006": "cb0a8c90d484549371ca33baeb3c21494c80d3fae719b0362e0687926129d3d0",
+      "F007": "9951a94daee64d1d800428758bbae5e2b0182eb6753949796ec8f1a66595309f",
+      "F008": "f0c7316122ebcdb28f58356b465800a74f13466d75318f3c58ac809fa9af7bcc"
+    },
+    "changes": {
+      "action.0.weight": {
+        "n": 10112,
+        "changed": 2816,
+        "l2": 0.03326789289712906,
+        "max": 0.0008073220960795879
+      },
+      "action.0.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.0066673713736236095,
+        "max": 0.0008030235767364502
+      },
+      "action.2.weight": {
+        "n": 16384,
+        "changed": 16384,
+        "l2": 0.07676991075277328,
+        "max": 0.0008249860256910324
+      },
+      "action.2.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.006628340110182762,
+        "max": 0.0006062537431716919
+      },
+      "action.4.weight": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.006964387372136116,
+        "max": 0.0008037984371185303
+      },
+      "action.4.bias": {
+        "n": 1,
+        "changed": 1,
+        "l2": 0.0005890391767024994,
+        "max": 0.0005890391767024994
+      }
+    },
+    "coefficient": 10.0,
+    "states": 5391,
+    "pred_vs_saved_batch_max_deg": 1.1920928955078125e-07,
+    "original_action_changes": 5389,
+    "optimizer_seeds": [
+      42,
+      43,
+      44
+    ],
+    "low_open": [
+      0,
+      0,
+      0
+    ],
+    "low_open_before": [
+      0,
+      0,
+      0
+    ],
+    "steady_before": [
+      0.0135248946025967,
+      0.0135246897116303,
+      0.0135249141603708
+    ],
+    "steady_after": [
+      0.0113499453291296,
+      0.0113502191379666,
+      0.0113505981862545
+    ],
+    "relative_reward_contrast": 0.8606762321794487
+  }
+}

@@ -1,0 +1,311 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Force-VLA ｜ 纠偏 SAC 与 RWR 真机冻结复测</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f4f6f6;color:#182b36;font:16px/1.8 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;letter-spacing:.005em} main,header>div{max-width:1160px;margin:auto;padding:0 33px}header{background:#122a37;color:white;padding:34px 0 40px}header p{color:#d1dfdf;max-width:870px;margin:13px 0 4px}h1{font-size:clamp(27px,4vw,41px);line-height:1.37;letter-spacing:.01em;margin:18px 0 8px;font-weight:670} h2{font-size:clamp(21px,3vw,26px);line-height:1.5;margin:7px 0 15px}h3{font-size:18px;line-height:1.55;margin:21px 0 7px}p{margin:7px 0 12px}a{color:#075d71;text-underline-offset:4px}a:hover{color:#be4820}strong{color:#112d3a} small,.small,figcaption{font-size:13px;line-height:1.7;color:#536a76}header small{color:#8de1cc;letter-spacing:.09em;font-weight:650}.status{display:inline-block;float:right;letter-spacing:0;border-radius:5px;background:#264552;color:#d7ece4;padding:3px 10px;font-size:12px}nav{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;padding:19px 0 0}nav a{text-decoration:none;font-weight:bold}section{margin:22px 0;padding:25px 29px;border:1px solid #d7e0e1;background:white;border-radius:14px;box-shadow:0 4px 16px #1f495405;scroll-margin-top:15px}.mark{display:block;color:#046956;font-weight:700;font-size:13px;letter-spacing:.09em} .callout{border-left:4px solid #0f8973;padding:10px 15px;background:#eef8f5;margin:14px 0;font-size:15px;border-radius:0 7px 7px 0}.amber{background:#fff5e8;border-color:#cb671f}.metrics,.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:#f2f6f7;border-radius:9px;padding:14px 17px;font-size:14px}.card h3{margin:0 0 5px}.card b{font-size:26px;display:block;font-variant-numeric:tabular-nums;color:#075d60;margin-bottom:2px}.scroll{overflow:auto;margin:14px 0 7px}table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}td,th{padding:11px 12px;text-align:left;border-bottom:1px solid #e2e9ea;vertical-align:top}th{background:#edf3f4;color:#39515e;white-space:nowrap}tr:last-child td{border-bottom:none}td:first-child{color:#113e4b;font-weight:600;white-space:nowrap}.num td,.num th{text-align:right;white-space:nowrap}.num td:first-child,.num th:first-child{text-align:left}.wrap td{min-width:150px}.wrap td:first-child{min-width:84px} .wrap tr:nth-child(even){background:#f9fbfb}button,select{cursor:pointer;padding:7px 12px;font:inherit;font-size:14px;line-height:1.65;color:#244552;background:#fff;border:1px solid #bed1d3;border-radius:7px;}button[aria-pressed=true],button:hover{background:#0a6060;color:white;border-color:#0a6060}select{min-width:210px;max-width:100%;font-weight:550}.ctrl,.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.line{justify-content:flex-start}.ctrl{margin:18px 0 4px}canvas{min-width:0;width:100%;height:304px;display:block;touch-action:pan-y;cursor:crosshair}#tip{min-height:26px;text-align:center;font-variant-numeric:tabular-nums}#key{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:14px;margin-top:8px}i{display:inline-block;width:19px;height:3px;vertical-align:middle;margin-right:6px} .panel{border:1px solid #d7e3e5;padding:15px;border-radius:10px;margin:15px 0} .bar{display:flex;height:36px;overflow:hidden;gap:3px;border-radius:7px;color:white;text-align:center;font-weight:550;font-size:14px;margin-top:7px}.bar span{flex:1;line-height:36px;background:#176376}.bar span.high{background:#b7531c} .bar span.neutral{background:#617783;flex:.85} .math{font-family:"Cascadia Mono","Microsoft YaHei",monospace;font-size:14px;background:#f1f5f6;padding:12px 16px;overflow-wrap:anywhere;border-radius:6px;color:#134657;margin:10px 0} .range{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px;margin:6px 0 12px}.range input{flex:1;min-width:100px;accent-color:#087668} output{font-weight:700;color:#0b595b}.pink{color:#b54319}.teal{color:#006855}details{margin:14px 0}summary{cursor:pointer;font-weight:600;color:#0d5961} li{margin:6px 0}ol,ul{padding-left:1.5em} .links li{font-size:14px;margin-bottom:10px}code{overflow-wrap:anywhere;background:#edf3f4;padding:2px 5px;border-radius:4px;font-size:.89em} footer{padding:8px 0 45px} :focus-visible{outline:3px solid #ea9a37;outline-offset:3px}#scenario{margin:5px 0}
+@media(max-width:700px){main,header>div{padding:0 13px}header{padding:21px 0 25px}.status{float:none;margin-left:4px}.metrics,.cols{grid-template-columns:1fr;gap:7px}.metrics .card b{font-size:22px;display:inline;margin-right:8px}.card{padding:12px 13px}section{padding:18px 13px;margin:14px 0}body{font-size:15px}.panel{padding:10px}nav{gap:7px 16px}canvas{height:264px}.bar{font-size:12px}select{width:100%}td,th{padding:8px 9px}.range input{width:100%;flex-basis:100%} .ctrl{gap:8px}button{font-size:13px;padding:7px 9px}}
+@media print{header{background:#fff;color:#0b3947;padding:8px}header p,header small{color:#263b4a}body{font-size:12px;background:white}main{max-width:100%;padding:0}section{break-inside:auto;box-shadow:none;margin:14px 0;padding:12px}nav,.status{display:none}.panel,.scroll,table,canvas{break-inside:avoid}td,th{font-size:11px}*{print-color-adjust:exact}}
+
+ .badge{font-size:13px;font-weight:600;color:#0a6964}.good{font-weight:650;color:#00705b}.bad{color:#b34718}
+ .legend{display:flex;flex-wrap:wrap;gap:6px 21px;justify-content:center}.legend span{font-size:14px}.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.half canvas{height:250px}
+ #short,#choice{min-width:0}.compact{max-height:480px;overflow:auto}thead th{position:sticky;top:0}td{font-variant-numeric:tabular-nums}.compact td,.compact th{padding:7px 9px}#force{height:320px}#action{height:195px}@media(max-width:750px){.half{grid-template-columns:minmax(0,1fr)}}
+#comparison td,#comparison th,#plateau td,#plateau th{font-size:13px;padding:10px 6px}#tip span{white-space:nowrap}#tip{min-height:38px}.num th{background:#e8eff1}#trendDetail{min-height:35px;text-align:center;padding:7px 0 0;font-size:13px;color:#4b6166}#trendDetail span{white-space:nowrap;display:inline-block}.legend>span{white-space:nowrap}
+@media(max-width:700px){.scroll .num tr th:first-child,.scroll .num tr td:first-child{position:sticky;left:0;background:#f1f6f7;z-index:1}.scroll .num tr th:first-child{z-index:2}.scroll .num{font-size:13px}#tip{min-height:78px}#trendDetail{min-height:66px}}
+
+.metrics .card:nth-child(1){background:#fdf2eb}.metrics .card:nth-child(1) b{color:#a83c11}.metrics .card:nth-child(2){background:#e7f5f1}.metrics .card:nth-child(3) b{color:#40365f}
+.card b{font-size:23px;line-height:1.55;padding:4px 0}.card strong{font-size:15px}button{font-weight:550}button:focus-visible,select:focus-visible{outline:2px solid #df900b}.rail{display:flex;align-items:center;gap:8px;justify-content:flex-start}.rail>span{height:8px;display:block;min-width:1.5px;border-radius:2px}a.pick{text-underline-offset:3px;font-weight:600}.navtabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}.sectionTitle{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center}
+.pairg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.pairg canvas{height:222px}.pairg h3{margin:5px 0}
+#choice,#setBlock,#metric,#modeSel,#short{min-width:100px}#key{display:flex;flex-wrap:wrap;gap:5px 15px;margin:13px 0}#key label{cursor:pointer;font-size:14px}#key input{vertical-align:middle;cursor:pointer}
+#sequence{height:236px}#action{height:213px}#tip,#seqTip{font-variant-numeric:tabular-nums;min-height:35px;text-align:center} #tip span{display:inline-block;margin:0 5px}.num th,.num td{font-size:13px;padding:9px 7px}#plateau td,#plateau th{padding:10px 6px}.guide{display:block;margin:12px 0 2px;font-size:14px;color:#435b66}#limits{line-height:1.8}.keyline{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 20px;margin-top:3px;font-size:13px}code{white-space:normal}nav{gap:9px 24px}
+h3.tiny{font-size:16px}
+@media(max-width:760px){.pairg{grid-template-columns:minmax(0,1fr)}#tip{min-height:69px}.card b{display:block!important}.num{font-size:13px}#seqTip{min-height:47px}#key{justify-content:flex-start}#choice,#setBlock,#short,#modeSel,#metric{width:100%}#force{height:290px}.legend{justify-content:flex-start}.num th{font-size:12px}}
+</style></head><body><header><div><small>FORCE-VLA　/　05　 ·　 2026-12-16</small><span class="status">B601　·　原 B 瓶固定承托</span>
+<h1>纠偏后，真机力控精度改善了吗？</h1>
+<p>一批 24 抓，6 种控制器。每种控制器做两次 2 → 3 → 2 N、两次 3 → 2 → 3 N。每抓保持 5、5、8 秒，随后独立张开，确认卸载再开始下一抓。全批权重冻结，探索关闭。</p></div></header>
+<main><nav><a href="#summary">四组对照</a><a href="#actual">力与动作</a><a href="#quality">建力与跟踪</a><a href="#list">24 抓明细</a><a href="#limits">权重与证据</a></nav>
+<section id="summary"><span class="mark">01　/　冻结复测</span><h2 id="headline"></h2>
+<p id="overview"></p><div class="metrics" id="high"></div>
+<div class="line" id="filter"><button data-group="all">全部顺序</button><button data-group="2">2 → 3 → 2 N</button><button data-group="3">3 → 2 → 3 N</button></div>
+<div class="scroll"><table class="num" id="comparison"></table></div>
+<p class="small">稳态取每段末两秒。MAE 为双指法向力均值与目标的平均绝对误差，偏差按实测减目标计算，负值为欠力。σ 表示去掉均值后的波动。三段在每抓内等权，再按重抓等权。精度带为 ±0.03 N，宽带为 ±0.25 N。全程在带统计末窗内所有有效时刻均在精度带内的段数。通过需每段连续 400 ms 在宽带内，且段内宽带占比 ≥80%。</p>
+<div class="sectionTitle"><h3>逐组比较纠偏前后</h3><select id="metric" aria-label="逐组比较指标"><option value="late_mae_N">稳态 MAE（N）</option><option value="late_band03">±0.03 N 时间占比（%）</option><option value="late_bias_N">稳态偏差（N）</option><option value="late_sd_N">稳态波动 σ（N）</option><option value="first3_ms">首 3 秒宽带时间（ms）</option><option value="peak_over_first_s_N">过冲峰值均值（N）</option></select></div>
+<div class="pairg"><div><h3 class="tiny">SAC</h3><canvas id="ac"></canvas></div><div><h3 class="tiny">RWR</h3><canvas id="rc"></canvas></div></div>
+<div class="keyline"><span>空心圆　原版</span><span>实心圆　纠偏版</span><span style="color:#55418e">◆　I-P Teacher</span><span style="color:#3171af">▴　S0</span></div>
+<div id="pairTip" class="guide">点选任意一行，查看同组力曲线与下发动作。</div><div id="detailsPairs" class="scroll"><table class="num" id="pairs"></table></div>
+<div id="summaryNote" class="callout"></div></section>
+<section id="actual"><span class="mark">02　/　真机曲线</span><h2>查看实测力和夹爪动作</h2>
+<div class="ctrl"><select id="setBlock" aria-label="选择实测组"></select>
+<select id="choice" aria-label="选择比较对象"><option value="main">纠偏双路、S0 与 I-P</option><option value="a">SAC 纠偏前后与 I-P</option><option value="r">RWR 纠偏前后与 I-P</option><option value="all">同时查看六种控制器</option><option value="custom" disabled>自选曲线</option></select>
+<select id="short" aria-label="选择时间窗口"><option value="0">完整轨迹</option><option value="1">首次建力</option><option value="2">第一次换力</option><option value="3">第二次换力</option><option value="4">末段放大</option><option value="5">首段末两秒</option><option value="6">第二段末两秒</option></select></div>
+<div id="key" class="legend"></div>
+<div class="sectionTitle"><h3 class="tiny">双指法向力均值（N）</h3><select id="forceType" aria-label="选择力序列"><option value="raw">原生传感器读数 · 400 Hz</option><option value="force">决策时可用的读数 · 50 Hz</option></select></div>
+<canvas id="force"></canvas><div class="small" id="tip"></div>
+<div class="sectionTitle"><h3 class="tiny">夹爪反馈动作</h3><select id="modeSel" aria-label="选择动作视图"><option value="a">成功提交增量（°/拍）</option><option value="q">实测夹角（°）</option><option value="s">提交目标位置（°）</option></select></div>
+<canvas id="action"></canvas>
+<p class="small">时间从本抓首次接触开始，虚线按所选第一抓的目标生效时刻绘制，绿色带为 ±0.03 N。实际换力时刻可能相差一拍。光标显示各流中最近的记录。角增量为相邻两次成功提交的角度差，正值闭合，负值张开。实测夹角独立读取。图表使用取整显示，统计直接使用原始记录。</p>
+<div class="scroll"><table class="num" id="plateau"></table></div>
+<p class="small">初入时间为首次进入 ±0.25 N，确认时间包含连续满足 400 ms。前五拍对应约 100 ms。首拍的实测力和夹角可能不同，需结合记录解读动作差异。</p></section>
+<section id="quality"><span class="mark">03　/　建力、接触与换力</span><h2>追踪速度、过冲和持续误差</h2>
+<div class="scroll"><table class="num" id="stages"></table></div>
+<p class="small">这张表覆盖全部四组。初触 t90 计到首次达到目标的 90%。换力后沿变化方向计算过冲，降力时取低于新目标的偏差。过冲按各段第一秒取峰值再平均。加载速度用相邻 20 ms 均力的最大正向变化换算。缺少持续达标的段不参与填补，确认不足时列出次数。每种控制器的 2 N 和 3 N 误差分别对相应 6 个实测末窗等权计算。换目标时的跟踪与恒定目标下的外扰恢复需要分别评价，本批未施加外扰。</p>
+<div id="diag24" class="callout"></div>
+<h3>稳态误差来自偏差还是振荡？</h3><div class="scroll"><table class="num" id="readback"></table></div>
+<p class="small">“偏差占比”把每段末窗的均方误差分解为偏差平方与方差，再对 12 段等权汇总。精确达标计数要求段内曾连续 400 ms 在 ±0.03 N 内。动作差取本批 S0 的 4 抓实录观测，每段 1 秒后已在精度带内且数据有效，每种力先取每抓相对 S0 的输出差中位数，再按 4 抓等权。负值表示更偏张开。只对固定输入做前向计算，实测闭环在上方单列。</p>
+<details><summary>去掉任意一组，结论是否变化？</summary><div class="scroll"><table id="omitted" class="num"></table></div><p class="small">每次去掉一个区组，再对其余三组取配对差值的平均。列出四个平均值中的最小值和最大值。负值表示第一种控制器误差更小。这是对单组影响的检查，区间没有统计置信度含义。</p></details></section>
+<section id="list"><span class="mark">04　/　抓取顺序</span><h2>24 次独立开合，按实际顺序排列</h2>
+<div id="legend" class="legend"></div><canvas id="sequence"></canvas><div class="small" id="seqTip">点选图中的任一抓，可查看这次实测。</div>
+<div class="scroll compact"><table id="records" class="num"></table></div>
+<p class="small">柱高为每抓稳态 MAE，单位 N。灰色区分相邻组别。第一、三组同为 2→3→2 N，第二、四组同为 3→2→3 N。两次同序比较反向安排控制器。每一抓单独卸载，再从开位重新抓取。固定承托同一原瓶，接触点和物体加载史存在相关性。配对按组比较，不把各段或各拍当作独立样本。</p></section>
+<section id="limits"><span class="mark">05　/　记录核验</span><h2>用的是哪一份权重</h2>
+<div class="scroll"><table class="num" id="models"></table></div>
+<p>两路原版和纠偏版分别来自同一份实录 S0 和同样的六次训练抓。纠偏版在训练时对已精确保持的 2 N、3 N 观测增加输出保留项。此次只转换部署格式，另一个进程核对全部输入对应的输出，未训练。I-P 使用固定 2/25，切换目标时的首段配置不同，对应两个控制器标识。学生控制期间无任务级 I-P 叠加。</p>
+<div class="callout" id="clockStats"></div>
+<p class="small">本批仅验证固定承托的力控。没有搬运、外部加载或换新样件。末窗 MAE 与原三秒宽带时长同时列出，分别反映精度和达标时长。四个配对区组仅做描述性比较，不能据此宣布普遍优劣。</p>
+<div class="line"><a href="methods.csv">方法汇总</a><a href="effects.csv">平均配对差</a><a href="contrasts.csv">各组差值</a><a href="grasps.csv">逐抓记录</a><a href="plateaus.csv">目标段</a><a href="submissions.csv">逐拍动作</a><a href="same_input.csv">同输入动作</a><a href="error_breakdown.csv">误差分解</a><a href="leave_one_block.csv">留组复核</a><a href="evidence.json">权重与原始证据索引</a></div>
+</section>
+<footer class="small">Force-VLA　/　FV05　 ·　 实测数据只读查看器，不连接设备。</footer></main>
+<script>
+"use strict";
+const D=__DATA__, $=id=>document.getElementById(id), show=(id,html)=>$(id).innerHTML=html;
+
+const A="A_real_20_all",R="R_real_200_all",order=["T","S0","A6",A,"R6",R];
+const col={[A]:"#bc420b",[R]:"#007d64",A6:"#a66545",R6:"#66877b",S0:"#2069b8",T:"#55418e",Z:"#667583"};
+const names={[A]:"纠偏 SAC",[R]:"纠偏 RWR",A6:"原版 SAC",R6:"原版 RWR",S0:"S0",T:"I-P Teacher"};
+const tag=n=>"F"+String(n).padStart(3,"0"), fmt=(x,k=3)=>x==null||!Number.isFinite(+x)?"—":Number(x).toFixed(k), pct=(x,k=1)=>x==null?"—":fmt(x*100,k)+"%", avg=(a,key)=>a.length&&a.every(v=>v[key]!=null)?a.reduce((t,v)=>t+v[key],0)/a.length:null;
+function table(id,h,body){show(id,"<thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody>")}
+function badge(s,title){return '<span style="color:'+col[s]+';font-weight:650">'+(title||names[s]||s)+'</span>'}
+function key(s,title){return '<span><i style="background:'+col[s]+'"></i>'+(title||names[s]||s)+'</span>'}
+function canvas(id){
+ const el=$(id), d=window.devicePixelRatio||1, w=el.clientWidth,h=el.clientHeight, c=el.getContext("2d");
+ el.width=Math.round(w*d);el.height=Math.round(h*d);c.setTransform(d,0,0,d,0,0);c.font='12px "Microsoft YaHei UI",sans-serif';
+ c.lineJoin="round";c.lineCap="round";return {el,c,w,h}
+}
+function line(c,x0,y0,x1,y1,color,width=1,dash=[]){
+ c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.setLineDash([])
+}
+function txt(c,x,y,s,align="center",color="#516572"){
+ c.textAlign=align;c.textBaseline="middle";c.fillStyle=color;c.fillText(s,x,y)
+}
+function dot(c,x,y,k,r=4){c.beginPath();c.fillStyle=k;c.arc(x,y,r,0,Math.PI*2);c.fill();c.strokeStyle="white";c.lineWidth=1.2;c.stroke()}
+
+const blocks=[...new Set(D.rows.map(v=>v.block))], bname=b=>"组 "+(blocks.indexOf(b)+1)+" · "+(b.includes("X")?"2 → 3 → 2 N":"3 → 2 → 3 N");
+const frozen=D.rows, V=Object.fromEntries(D.versions.map(x=>[x.version,x]));
+const inBlock=(b,key)=>frozen.find(r=>r.block===b&&r.version===key);
+const chunks=b=>frozen.filter(r=>r.block===b), same=(x,y)=>D.effects.find(z=>z.policy===x&&z.control===y);
+const signed=(v,k=4)=>v==null?"—":(v>0?"+":"")+fmt(v,k);
+const rowsum=(rs,k)=>rs.reduce((t,r)=>t+r[k],0);
+let filter="all",cursor=null,active=[],selected=0,metric="late_mae_N";
+const compared=(x,y,k)=>{let d=V[x][k]-V[y][k];return (d<0?"低 ":"高 ")+fmt(Math.abs(d),4)+" N"};
+const card=(v,old)=>'<div class="card"><strong>'+names[v]+' · 稳态 MAE</strong><b>'+fmt(V[old].late_mae_N,5)+' → '+fmt(V[v].late_mae_N,5)+' N</b>优于原版的组数为 '+same(v,old).better_mae+' / 4</div>';
+show("high",card(A,"A6")+card(R,"R6")+'<div class="card"><strong>I-P Teacher · 稳态 MAE</strong><b>'+fmt(V.T.late_mae_N,5)+' N</b>±0.03 N 时间率为 '+pct(V.T.late_band03)+'</div>');
+show("headline",D.summary);
+show("overview",D.overview);
+const trip=v=>frozen.filter(r=>r.version===v&&(filter==="all"||r.initial_N===+filter));
+function compare(){
+ const keys=blocks.filter(b=>filter==="all"||chunks(b)[0].initial_N===+filter);
+ document.querySelectorAll("#filter button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.group===filter));
+ table("comparison",["策略","通过","稳态 MAE · N","±0.03 N","全程在带","偏差 · N","σ · N","首 3 s 带内 ms","18 s 带内 ms","过冲 · N"],order.map(v=>{
+   let rs=trip(v),m=k=>avg(rs,k);
+   return [badge(v),rowsum(rs,"pass_all")+"/"+rs.length,fmt(m("late_mae_N"),5),pct(m("late_band03")),rowsum(rs,"uninterrupted_count")+"/"+(3*rs.length),fmt(m("late_bias_N"),4),fmt(m("late_sd_N"),4),fmt(m("first3_ms"),1),fmt(m("submitted_protocol_ms"),1),fmt(m("peak_over_first_s_N"))]
+ }));
+ const dif=(v,w,k="late_mae_N")=>avg(trip(v),k)-avg(trip(w),k);
+ show("summaryNote","在所选顺序中，纠偏 SAC、纠偏 RWR 的稳态 MAE 相对 I-P 分别为 <strong>"+signed(dif(A,"T"),5)+" N、"+signed(dif(R,"T"),5)+" N</strong>。相对 S0 分别为 "+signed(dif(A,"S0"),5)+" N、"+signed(dif(R,"S0"),5)+" N。负值表示误差减少。");
+ metric=$("metric").value;
+ let vals=keys.flatMap(b=>chunks(b).map(r=>r[metric])), p=metric==="late_band03",ms=metric=="first3_ms",dec=ms?0:p?1:3;
+ const str=v=>fmt(p?v*100:v,dec)+(p?"%":""),delta=v=>signed(p?v*100:v,dec)+(p?" 个百分点":"");
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ if(!ms)lo=Math.min(0,lo);
+ if(p){lo=0;hi=1}
+ if(metric==="late_bias_N")hi=Math.max(0,hi);
+ let step=ms?100:p?0.2:hi-lo<.07?0.01:hi-lo<.16?0.025:0.05;
+ lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi==lo)hi=lo+step;
+ for(let [id,v,orig]of [["ac",A,"A6"],["rc",R,"R6"]]){
+   let {c,w,h,el}=canvas(id),left=56,right=w-26,top=13,bottom=h-33,rowH=(bottom-top)/keys.length;
+   let xx=n=>left+(n-lo)/(hi-lo)*(right-left);
+   let tick=Math.max(1,Math.ceil((hi-lo)/step/(w<390?4:6)));
+   for(let i=0;i<=(hi-lo)/step+.001;i+=tick){let z=lo+i*step;line(c,xx(z),top,xx(z),bottom,Math.abs(z)<1e-8?"#8b9ba2":"#dbe6e8");txt(c,xx(z),bottom+16,p?fmt(z*100,0)+"%":fmt(z,ms?0:step===.025?3:2))}
+   let rows=[];
+   keys.forEach((b,i)=>{
+     let y=top+rowH*(i+.5),x=k=>xx(inBlock(b,k)[metric]),color=col[v];
+     rows.push([y,b]);txt(c,left-10,y,"组 "+(blocks.indexOf(b)+1),"right");
+     line(c,x(orig),y,x(v),y,color,2.6);
+     dot(c,x(orig),y,color,6);dot(c,x(orig),y,"white",2.6);dot(c,x(v),y,color,5.2);
+     txt(c,x("T"),y-11,"◆","center",col.T);txt(c,x("S0"),y+11,"▲","center",col.S0)
+   });
+   el.onclick=e=>{let b=rows.reduce((a,p)=>Math.abs(a[0]-e.offsetY)<Math.abs(p[0]-e.offsetY)?a:p)[1];go(b,v===A?"a":"r")};
+ }
+ table("pairs",["区组","SAC 原版","纠偏 SAC","差值","RWR 原版","纠偏 RWR","差值","I-P","S0"],keys.map(b=>{
+  let get=k=>inBlock(b,k)[metric],ds=(k,y)=>delta(get(k)-get(y));
+  return ['<a class="pick" data-block="'+b+'" href="#actual">'+bname(b)+'</a>',str(get("A6")),badge(A,str(get(A))),ds(A,"A6"),str(get("R6")),badge(R,str(get(R))),ds(R,"R6"),str(get("T")),str(get("S0"))]
+ }));
+ document.querySelectorAll("[data-block]").forEach(el=>el.onclick=()=>go(el.dataset.block,"main"));
+}
+document.querySelectorAll("#filter button").forEach(b=>b.onclick=()=>{filter=b.dataset.group;compare()});
+$("metric").onchange=compare;
+show("setBlock",blocks.map((b,i)=>'<option value="'+i+'">'+bname(b)+'</option>').join(""));
+function current(){return active.map(k=>D.curves[inBlock(blocks[selected],k).number-1])}
+function go(block,kind,solo){
+ $("setBlock").value=blocks.indexOf(block);$("choice").value=kind;$("short").value="0";showTraces(solo);$("actual").scrollIntoView({behavior:"instant"})
+}
+function bounds(){return [[0,18],[0,1.3],[4.75,6.25],[9.75,11.25],[16,18],[3,5],[8,10]][+$("short").value]}
+function showTraces(solo){
+ selected=+$("setBlock").value;const block=blocks[selected];
+ active=solo?[solo]:[...({main:[A,R,"T","S0"],a:[A,"A6","T"],r:[R,"R6","T"],all:order})[$("choice").value]];
+ show("key",order.map(v=>'<label><input data-series="'+v+'" type="checkbox" '+(active.includes(v)?"checked":"")+' style="accent-color:'+col[v]+'">'+badge(v,tag(inBlock(block,v).number)+" "+names[v])+'</label>').join("")+key("Z","目标力"));
+ document.querySelectorAll("[data-series]").forEach(box=>box.onchange=()=>{
+    if(!box.checked&&active.length===1){box.checked=true;return}
+    if(box.checked)active.push(box.dataset.series);else active=active.filter(v=>v!==box.dataset.series);
+    $("choice").value="custom";view()
+ });view();
+}
+function view(){
+ const dat=current();cursor=null;
+ let body=[];
+ for(const v of dat)for(const p of D.parts.filter(p=>p.number===v.n)){
+   body.push([badge(v.version,tag(v.n)+" "+names[v.version]),p.kind+" "+p.target_N+" N",fmt(p.first_force_N),fmt(p.first_in_ms,0),
+    p.confirmed_ms==null?"未达":fmt(p.confirmed_ms,0),fmt(p.peak_over_first_s_N),fmt(p.late_mae_N,4),
+    pct(p.late_band03),fmt(p.late_max_error_N,4),fmt(p.first5_submitted_deg),fmt(p.measured_after5_deg),
+    p.stage_complete?pct(p.band25):"中断"])
+ }
+ table("plateau",["抓次","事件","首拍力 N","初入 ms","确认 ms","过冲 N","末窗 MAE N","±0.03 N","末窗最大误差 N","前五拍提交 °","约 100 ms 实测 Δ°","宽带占比"],body);
+ render();
+}
+
+function nearestIndex(a,t){
+ if(t===null||t<a[0]-.015||t>a.at(-1)+.015)return -1;
+ let l=0,h=a.length-1;while(h>l){let m=(l+h)>>1;if(a[m]<t)l=m+1;else h=m}return l&&Math.abs(t-a[l-1])<Math.abs(t-a[l])?l-1:l
+}
+function render(){
+ const dat=current(),[t0,t1]=bounds(),fkey=$("forceType").value,akey=$("modeSel").value,native=fkey==="raw";
+ let tags=[];
+ for(const id of ["force","action"]){
+  const {el,c,w,h}=canvas(id),isF=id=="force",arr=isF?fkey:akey,tk=isF&&native?"nt":"t",ax=isF?46:(akey=="a"?50:66),bx=w-18,y0=23,y1=h-30;
+  const nearest=dat.map(v=>nearestIndex(v[tk],cursor));tags.push(nearest);
+  const vals=dat.flatMap(v=>v[arr].filter((z,i)=>v[tk][i]>=t0&&v[tk][i]<=t1));
+  if(isF)for(const v of dat)vals.push(...v.target.filter((z,i)=>v.t[i]>=t0&&v.t[i]<=t1));
+  const span=Math.max(...vals)-Math.min(...vals);
+  let lo,hi,step;
+  if(isF&&[0,1].includes(+$("short").value)){lo=Math.min(0,Math.floor(Math.min(...vals)*2)/2);hi=Math.max(3.5,Math.ceil(Math.max(...vals)*2)/2);step=.5}
+  else if(isF){
+    let pad=Math.max(span*.07,.046);
+    step=span<.12?0.05:span<.45?0.1:span<1?0.2:0.4;
+    lo=Math.floor((Math.min(...vals)-pad)/step)*step;hi=Math.ceil((Math.max(...vals)+pad)/step)*step;
+  }else if(akey!="a"){
+    step=span<.3?0.1:span<1?0.25:span<2?0.5:span<5?1:span<9?2:5;
+    lo=Math.floor((Math.min(...vals)-.03)/step)*step;hi=Math.ceil((Math.max(...vals)+.03)/step)*step;
+  }else{
+    let max=Math.max(.03,...vals.map(Math.abs));
+    step=[.01,.02,.05,.1,.2,.25,.5,1,2].find(s=>s*2>=max)||Math.ceil(max/2);
+    hi=step*2;lo=-hi;
+  }
+  const xx=v=>ax+(v-t0)*(bx-ax)/(t1-t0),yy=v=>y1-(v-lo)*(y1-y0)/(hi-lo);
+  el._chart={ax,bx,t0,t1};
+  for(let i=0;i<=Math.round((hi-lo)/step);i++){
+   let v=lo+i*step;line(c,ax,yy(v),bx,yy(v),Math.abs(v)<1e-7?"#adbec4":"#e4ecef");
+   txt(c,ax-7,yy(v),fmt(v,step<.1||step===.25?2:1),"right");
+  }
+  txt(c,ax-7,10,isF?"N":akey==="a"?"°/拍":"°","right");
+  const count=w<520?4:8;
+  for(let i=0;i<=count;i++){
+    let t=t0+(t1-t0)*i/count;txt(c,xx(t),y1+18,fmt(t,t1-t0<3?2:1)+(i===count?" s":""),i===count?"right":"center")
+  }
+  c.save();c.beginPath();c.rect(ax,y0,bx-ax,y1-y0);c.clip();
+  let first=dat[0];
+  let tn=first.t[0],goal=first.target[0];
+  for(let i=1;i<=first.t.length;i++){
+    if(i<first.t.length&&first.target[i]===goal)continue;
+    let finish=first.t[i]??first.t.at(-1);
+    if(isF){
+     c.fillStyle="#b9dacc7d";
+     c.fillRect(xx(tn),yy(goal+.03),xx(finish)-xx(tn),yy(goal-.03)-yy(goal+.03));
+     line(c,xx(tn),yy(goal),xx(finish),yy(goal),"#60737c",1.4,[5,3]);
+    }
+    if(i<first.t.length){
+      line(c,xx(finish),y0,xx(finish),y1,"#8fa0ab",1,[3,3]);
+      if(isF)line(c,xx(finish),yy(goal),xx(finish),yy(first.target[i]),"#62757f",1.4,[4,3]);
+    }
+    tn=finish;goal=first.target[i]
+  }
+  for(const v of dat){
+    c.beginPath();c.strokeStyle=col[v.version];c.lineWidth=dat.length===1?1.7:1.35;c.globalAlpha=.92;
+    const times=v[tk];let start=0;while(start<times.length-1&&times[start+1]<t0)start++;for(let i=start;i<times.length;i++){if(i>start&&times[i-1]>t1)break;
+     const x=xx(times[i]),y=yy(v[arr][i]);
+     if(i==start||times[i]-times[i-1]>(tk==='nt'?0.0101:0.042))c.moveTo(x,y);else c.lineTo(x,y)
+    }
+    c.stroke();c.globalAlpha=1;
+  }
+  if(cursor!=null){
+    line(c,xx(cursor),y0,xx(cursor),y1,"#1a3542",1,[4,2]);
+    dat.forEach((v,k)=>{let j=nearest[k];if(j>=0)dot(c,xx(v[tk][j]),yy(v[arr][j]),col[v.version],3.5)})
+  }
+  c.restore()
+ }
+
+ show("tip",cursor==null?"移动指针或触摸曲线，同时读取最接近的实测力和动作记录。":fmt(cursor,3)+" s　"+dat.map((v,k)=>{
+  let j=tags[0][k],i=tags[1][k];return badge(v.version,names[v.version]+" "+(j<0?"—":fmt(v[fkey][j])+" N")+" / "+(i<0?"—":fmt(v[akey][i],akey=="a"?4:3)+"°"))
+ }).join(" "))
+}
+for(const id of ["force","action"]){
+ let el=$(id);
+ el.onpointermove=el.onpointerdown=e=>{
+  let {ax,bx,t0,t1}=el._chart;
+  cursor=t0+Math.max(0,Math.min(1,(e.clientX-el.getBoundingClientRect().left-ax)/(bx-ax)))*(t1-t0);
+  render()
+ };
+ el.onpointerleave=e=>{if(e.pointerType=="mouse"){cursor=null;render()}}
+}
+
+$("choice").onchange=$("setBlock").onchange=()=>{if($("choice").value==="custom")$("choice").value="main";showTraces()};
+$("short").onchange=$("forceType").onchange=$("modeSel").onchange=()=>{cursor=null;render()};
+
+function sequence(){
+ let{el,c,w,h}=canvas("sequence"),x0=40,x1=w-11,y0=18,y1=h-33,bin=(x1-x0)/D.rows.length;
+ let top=Math.ceil((Math.max(...D.rows.map(r=>r.late_mae_N))+.007)/.05)*.05;
+ const yy=z=>y1-(y1-y0)*z/top;
+ for(let group=0;group<blocks.length;group++){
+   let left=x0+group*6*bin;
+   if(group%2===0){c.fillStyle="#f2f6f7";c.fillRect(left,y0,bin*6,y1-y0)}
+   txt(c,left+bin*3,y0-9,"组 "+(group+1))
+ }
+ for(let j=0;j<=Math.round(top/.05);j++){const y=yy(j*.05);line(c,x0,y,x1,y,"#d5dfe1");txt(c,x0-5,y,fmt(j*.05,2),"right")}
+ for(let [j,r]of D.rows.entries()){
+   const x=x0+(j+.5)*bin,y=yy(r.late_mae_N);
+   line(c,x,y,x,y1,col[r.version],Math.min(11,bin*.42));dot(c,x,y,col[r.version],Math.min(bin*.42,5));
+   if(w>550||j%2===0)txt(c,x,y1+14,r.number)
+ }
+ txt(c,x0-7,8,"N","right");
+ function index(e){return Math.max(0,Math.min(D.rows.length-1,Math.floor((e.offsetX-x0)/bin)))}
+ el.onpointermove=e=>{
+    const r=D.rows[index(e)];
+    show("seqTip",badge(r.version,tag(r.number)+" · "+names[r.version])+"　MAE "+fmt(r.late_mae_N,5)+" N　±0.03 N "+pct(r.late_band03)+"　"+(r.pass_all?"三段通过":"部分段未通过"))
+ };
+ el.onclick=e=>{const r=D.rows[index(e)];go(r.block,"custom",r.version)}
+}
+function quality(){
+ if(D.readback?.length){
+  table("readback",["控制器","偏差占比","波动 RMS · N","精确达标段数","2 N 动作差 °/拍","3 N 动作差 °/拍"],D.readback.map(v=>[badge(v.version),pct(v.bias),fmt(v.sigma,5),v.tight+"/12",signed(v.residual[0],5),signed(v.residual[1],5)]));
+  table("omitted",["控制器","对照","最小 MAE 差 · N","最大 MAE 差 · N"],D.omitted.map(v=>[badge(v.treatment),badge(v.control),signed(v.min,5),signed(v.max,5)]))
+ }
+ table("stages",["控制器","初触 t90 ms","初触确认 ms","首秒峰差 N","加载 N/s","升力确认 ms","降力确认 ms","2 N 误差 N","3 N 误差 N","稳态动作 RMS °"],order.map(k=>{
+    const v=V[k],parts=D.parts.filter(p=>p.version==k),confirm=n=>{let group=parts.filter(p=>p.kind===n),valid=group.filter(p=>p.confirmed_ms!=null);return valid.length===group.length?fmt(avg(group,"confirmed_ms"),0):valid.length+"/"+group.length+" 达标"};
+    return [badge(k),fmt(v.contact_t90_ms,0),confirm("接触"),fmt(v.contact_peak_N),fmt(v.contact_rise_N_s,1),confirm("升力"),confirm("降力"),fmt(v.mae_2_N,5),fmt(v.mae_3_N,5),fmt(v.late_action_rms_deg,4)]
+ }));
+ show("diag24",D.quality);
+ show("legend",order.map(v=>key(v)).join(""));
+ table("records",["抓号","控制器","组别","顺序 N","通过段数","MAE N","±0.03 N","偏差 N","提交数","左峰 N","右峰 N","卸载 N","七轴"],D.rows.map(r=>[
+  '<a class="pick" href="#actual" data-slot="'+r.number+'">'+tag(r.number)+'</a>',badge(r.version),blocks.indexOf(r.block)+1,r.initial_N==2?"2→3→2":"3→2→3",'<span class="'+(r.pass_all?"good":"bad")+'">'+r.pass_segments+'/3</span>',fmt(r.late_mae_N,4),pct(r.late_band03),fmt(r.late_bias_N,4),r.accepted,fmt(r.max_left_N),fmt(r.max_right_N),fmt(r.unload_N,4),r.disabled?"失能":"未核验"
+ ]));
+ document.querySelectorAll("[data-slot]").forEach(a=>a.onclick=()=>{let r=D.rows[+a.dataset.slot-1];go(r.block,"custom",r.version)});
+ table("models",["控制器","来源","部署标识 · SHA-256 前 12 位","本批实测","重载差 °"],order.map(v=>{
+   let rs=frozen.filter(r=>r.version===v),sha=[...new Set(rs.map(r=>r.sha256.slice(0,12)))];
+   const src={T:"固定 I-P",S0:"实录学生",A6:"SAC · 6 抓",R6:"RWR · 6 抓",[A]:"SAC · 6 抓 · 纠偏 0.1",[R]:"RWR · 6 抓 · 纠偏 10"}[v];
+   return [badge(v),src,sha.join(" / "),rs.map(g=>g.number).join("、"),v==="T"?"不适用":"0"]
+ }));
+ const max=k=>Math.max(...frozen.map(r=>r[k]||0)),last=frozen.at(-1);
+ show("clockStats",D.acted.toLocaleString("en-US")+" 次成功提交，核对 "+D.raw.toLocaleString("en-US")+" 条原生力记录。学生探索量均为零。反馈提议与实发增量的最大差为 "+fmt(max("max_command_rounding_deg"),7)+"°。实测推理最长 "+fmt(max("max_inference_ms"))+" ms。决策时刻至提交检查最长 "+fmt(max("max_commit_ms"))+" ms。最后一抓回位后的 "+last.unload_pairs+" 对原始力读数均值为 "+fmt(last.unload_N,5)+" N，夹爪 "+fmt(last.final_deg,2)+"°。失能依据为独立被动读回，停机指令本身没有硬件确认。")
+}
+compare();quality();showTraces();sequence();
+let raf=null;
+function resize(){if(raf!==null)cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{compare();sequence();render();raf=null})}
+addEventListener("resize",resize);
+addEventListener("beforeprint",()=>{compare();render();sequence()});
+</script></body></html>

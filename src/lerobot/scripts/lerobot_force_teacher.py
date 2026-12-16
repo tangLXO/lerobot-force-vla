@@ -110,7 +110,21 @@ class StudentDeploymentConfig:
 
             torch.set_num_threads(1)
             runtime.trace.metadata["student_cpu_threads"] = torch.get_num_threads()
-        student = load_inference(self.checkpoint, history_contract=self.history_contract)
+        from lerobot.force_student.fv05_online import LearningFeedback, LearningWindow
+
+        window = getattr(fv04_context, "supported", None)
+        if isinstance(window, LearningWindow):
+            if (
+                self.history_contract != "b601.fv04.delta/1"
+                or self.mode != "student"
+                or (runtime.trace.metadata["backend"] == "b601" and window.evidence != "physical")
+            ):
+                raise ValueError("FV05 window, backend or deployment mode mismatch")
+            student = LearningFeedback(self.checkpoint, window)
+        else:
+            student = load_inference(self.checkpoint, history_contract=self.history_contract)
+            if getattr(student, "origin", {}).get("source", "").startswith("fv05_"):
+                raise ValueError("FV05 weights need an explicit FV05 scope")
         if self.checkpoint_sha256 is not None and student.identity["sha256"] != self.checkpoint_sha256:
             raise ValueError("Student checkpoint changed after model inspection")
         if self.history_contract == "b601.fv04.delta/1":
@@ -668,6 +682,13 @@ def run(
         and config.runtime.object_id in ("development_bottle_A", "development_bottle_B")
         and fv04
     )
+    if supported and config.backend == "b601":
+        from lerobot.force_student.fv05_online import LearningWindow
+
+        if isinstance(fv04_context.supported, LearningWindow) and (
+            not development or fv04_context.supported.evidence != "physical"
+        ):
+            raise ValueError("A mock or unscoped FV05 session cannot be deployed")
     if (
         development
         and fv04_comparison is None

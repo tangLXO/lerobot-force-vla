@@ -14,7 +14,6 @@ from fv04_approach import StopChannel, profile
 from fv04_bench import revision, save_json
 from fv04_observed import read
 from fv04_regrasp import exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
-from fv04_station_model import MODERATE
 
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.opening import OpeningGuard, OpeningPosition
@@ -41,7 +40,7 @@ MOCK_STARTS = (
 
 
 def config(desktop, root, dest, start, *, physical):
-    base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=MODERATE)
+    base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
     move = OpeningPosition(measured_deg=start, **RETURN_LIMITS)
     cfg = replace(
         base,
@@ -382,14 +381,11 @@ def local_return_request(site, item, auth, *, ordinal=None):
 
 def return_after_grasp(desktop, root, frozen, site, item, request, notify, live):
     """Independent operator request, pre-read, one Owner, stop and post-read. No retry or force target."""
-    from lerobot.force_student.fv04_station import opening_manifest
-
     auth = readiness(site, frozen / "lock.json", request)
     unchanged(auth["code"])
     check_cycle_return(site, auth, read(frozen / "lock.json"), request, item)
     d = site / item["station"]
     result = read(d / "closed.json")
-    dest = d / "opening-01"
     if (
         request["batch"] != auth["authority_id"]
         or request["site"] != site.resolve().as_posix()
@@ -410,6 +406,15 @@ def return_after_grasp(desktop, root, frozen, site, item, request, notify, live)
         or item["number"] > auth["through"]
     ):
         raise ValueError("No live post-stop permission for this return")
+    return outward_once(desktop, root, site, d, result, request, notify, live)
+
+
+def outward_once(desktop, root, site, d, result, request, notify, live):
+    """Shared guarded trajectory. The physical Owner checks each type of grant before opening a port."""
+    from lerobot.force_student.fv04_station import opening_manifest
+
+    item = request["item"]
+    dest = d / "opening-01"
     probe, _ = pin_sources(desktop, root)
     stop_pending(site, d, live)
     dest.mkdir(exist_ok=False)
@@ -418,7 +423,12 @@ def return_after_grasp(desktop, root, frozen, site, item, request, notify, live)
     stop_pending(site, d, live)
     pre, _ = local_read(probe, desktop, dest / "unload-before.json")
     state = check_return_read(pre, request["settings_sha256"])
-    if abs(state["deg"] - result["after_deg"]) > RETURN_LIMITS["tolerance_deg"]:
+    reference = result["after_deg"]
+    if request.get("trigger") == "fv05_step_separate_open":
+        from lerobot.force_student.fv05_station import rechecked_start
+
+        reference = rechecked_start(site, request, pre)
+    if abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]:
         raise ValueError("Gripper position changed since the independent stop readback")
     cfg, move, info = config(desktop, root, dest, state["deg"], physical=True)
     exclusive(dest / "profile.json", info)

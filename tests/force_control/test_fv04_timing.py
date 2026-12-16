@@ -51,6 +51,17 @@ def test_no_delay_in_ordinary_or_ungranted_conditions():
             target(100_000_000, invalid)
 
 
+def test_q07_short_slot_is_watched_without_an_extra_submission():
+    end = 334867456557400
+    entry = 334867451278100
+    assert target(end, 5_000_000).terminal_boundary(entry, entry) is None
+    controller = target(end)
+    assert controller.terminal_boundary(entry, entry) == end
+    assert controller.terminal_watch["available_ns"] == 5_279_300
+    assert controller.terminal_watch["accepted_before"] == 148
+    assert target(end).terminal_boundary(end - 10_000_000, end - 11_000_000) is None
+
+
 @pytest.mark.parametrize(
     "case",
     [

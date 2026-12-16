@@ -27,13 +27,16 @@ from fv04_evaluate import checkpoint
 from fv04_observed import passive, read
 from fv04_owner import audit_inputs
 from fv04_station_compare import ip_at_observations
+from fv04_station_model import station_model
 from fv04_station_study import summarize
 from fv04_transfer import events
 
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_student.fv04 import CONTRACT
+from lerobot.force_student.fv04_ds42 import DS_RUN, DS_SOURCE, Q_PROFILE, SOURCE_IP, check_q_policy
 from lerobot.force_student.fv04_online import successful_write
-from lerobot.force_student.fv04_scoring import Window, native_limits
+from lerobot.force_student.fv04_scoring import Window, first_interruption, native_limits
+from lerobot.force_student.fv04_station import digest as contract_digest
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -122,7 +125,15 @@ def signed_ip(rows, info, gains=None):
     pre = resets[0]
     f = np.asarray([q["force_mean_N"] for q in active])
     dt = np.asarray([q["dt_control_s"] for q in active])
-    nominal = ip_at_observations(f, dt, pre["force_mean_N"], info["target_N"], kp, ki)
+    if info.get("supported", {}).get("cycle") is not None:
+        targets = np.asarray([q["force_target_effective_N"] for q in active])
+        if k["integral_deadband_N"] != 0.03 or k["p_force_filter_tau_s"] != 0.0:
+            raise ValueError("Changed comparator dynamics")
+        step = k["setpoint_gain_deg_per_N"] * np.diff(targets, prepend=info["target_N"])
+        np.testing.assert_allclose([q["delta_setpoint_deg"] for q in active], step, rtol=0, atol=1e-10)
+        nominal = ip_at_observations(f, dt, pre["force_mean_N"], targets, kp, ki) + step
+    else:
+        nominal = ip_at_observations(f, dt, pre["force_mean_N"], info["target_N"], kp, ki)
     if not all(
         r["controller_algorithm"] == mode
         and r["gripper_action_source"] == mode
@@ -163,6 +174,25 @@ def signed_ip(rows, info, gains=None):
         estimates = 0
     proposals = np.asarray([r["delta_raw_deg"] for r in active])
     np.testing.assert_allclose(proposals, nominal * mult, atol=1e-10, rtol=0)
+    delta, lower, upper, actual, before = check_limited_writes(active, pre, info, proposals)
+    changed = (np.abs(actual - np.clip(before + nominal, lower, upper)) > 1e-4) & (abs(mult - 1) > 1e-10)
+    return {
+        "ip_verified": len(active),
+        "estimates": estimates,
+        "usable": int(usable.sum()),
+        "scaled": int((abs(mult - 1) > 1e-10).sum()),
+        "changed_after_limits": int(changed.sum()),
+        "fallback": int((~usable).sum()) if is_adapt else 0,
+        "min_multiplier": mult.min(),
+        "max_multiplier": mult.max(),
+        "formula_diff_deg": abs(proposals - nominal * mult).max(),
+        "wire_error_deg": delta.max(),
+    }
+
+
+def check_limited_writes(active, pre, info, proposals):
+    """Reconstruct each reference from the last success, measured angle and active Safety limits."""
+    dt = np.asarray([q["dt_control_s"] for q in active])
     before = np.asarray([r["q_prev_sent_deg"] for r in active])
     measured = np.asarray([r["q_measured_deg"] for r in active])
     actual = np.asarray([r["q_sent_deg"] for r in active])
@@ -188,18 +218,68 @@ def signed_ip(rows, info, gains=None):
     delta = np.abs(effective - actual)
     if np.any(delta > 0.0001):
         raise ValueError("Unexplained difference in submitted position")
-    changed = (np.abs(actual - np.clip(before + nominal, lower, upper)) > 1e-4) & (abs(mult - 1) > 1e-10)
+    return delta, lower, upper, actual, before
+
+
+def ds_writes(rows, info, net):
+    """Predictions are not submissions. Only evaluate commands backed by a successful axis receipt."""
+    active = [
+        r for r in rows if r.get("feedback_stage") == "force_feedback" and successful_write(r) is not None
+    ]
+    if not active:
+        return {"submitted_verified": 0}
+    resets = [r for r in rows if r.get("feedback_stage") == "reset" and successful_write(r) is not None]
+    if len(resets) != 1 or not all(
+        r["close_sign"] == 1
+        and r.get("gripper_action_source") == r.get("controller_algorithm") == "student"
+        and not r["teacher_active"]
+        and not r.get("adaptive_ip")
+        and r.get("student_prediction")
+        and all(r["student_prediction"].get(k) == v for k, v in net.identity.items())
+        and r["student_prediction"]["target_N"] == info["target_N"]
+        and r["delta_i_deg"] == r["delta_p_deg"] == r["delta_setpoint_deg"] == 0
+        for r in active
+    ):
+        raise ValueError("Wrong DS42 source or reset")
+    proposals = np.asarray([r["student_prediction"]["delta_close_deg"] for r in active])
+    delta, *_ = check_limited_writes(active, resets[0], info, proposals)
+    return {"submitted_verified": len(active), "wire_error_deg": float(delta.max())}
+
+
+def feedback_summary(rows, raw, guard, v):
+    """Separate control grant, first accepted action, later readbacks and any scoring cutoff."""
+    s = v["score"]
+    q = s["primary"]
+    start, end = q["start_ns"], q["end_ns"]
+
+    def ms(t):
+        return None if start is None or t is None else (t - start) / 1e6
+
+    first = next((r for r in rows if r["tick_id"] == s["first_tick"]), None)
+    force = next((r for r in raw if r[1] == s["diagnostic"]["first_force_ns"]), None)
+    cut, _ = first_interruption(rows, raw, guard, start, end, s["reset_ns"])
+    cut = cut if end is not None and cut is not None and cut < end else None
+    writes = [
+        r["send_end_ns"]
+        for r in rows
+        if r.get("feedback_stage") == "force_feedback" and successful_write(r) is not None
+    ]
     return {
-        "ip_verified": len(active),
-        "estimates": estimates,
-        "usable": int(usable.sum()),
-        "scaled": int((abs(mult - 1) > 1e-10).sum()),
-        "changed_after_limits": int(changed.sum()),
-        "fallback": int((~usable).sum()) if is_adapt else 0,
-        "min_multiplier": mult.min(),
-        "max_multiplier": mult.max(),
-        "formula_diff_deg": abs(proposals - nominal * mult).max(),
-        "wire_error_deg": delta.max(),
+        "source": s["first_source"],
+        "grant_ms": ms(s["control_granted_ns"]),
+        "reset_ms": ms(s["reset_ns"]),
+        "first_submit_ms": ms(s["first_submit_ns"]),
+        "first_delta_deg": first["q_sent_deg"] - first["q_prev_sent_deg"] if first else None,
+        "first_sent_deg": first["q_sent_deg"] if first else None,
+        "first_read_deg": s["first_read_deg"],
+        "first_angle_ms": ms(s["first_angle_ns"]),
+        "next_force_ms": ms(s["diagnostic"]["first_force_ns"]),
+        "next_left_N": force[3] if force else None,
+        "next_right_N": force[4] if force else None,
+        "overshoot_N": q["overshoot_N"],
+        "score_cut_ms": ms(cut),
+        "submitted_after_cut": sum(t >= cut for t in writes) if cut is not None else 0,
+        "shutdown_ms": ms((v.get("shutdown") or {}).get("completed_ns")),
     }
 
 
@@ -207,7 +287,25 @@ def window_checks(root, d, slot, target, method, cycle, *, physical, development
     v = read(d / "execution.json")
     info = v["controller"]
     gains = None
-    if development == "demonstration":
+    paired = development == Q_PROFILE
+    if paired:
+        from fv04_regrasp import GAP, ONSET, STIFF
+
+        check_q_policy(method, info)
+        gains = SOURCE_IP
+        slope, start = STIFF[slot], ONSET[slot] - GAP[cycle]
+        tune = contract_digest([Q_PROFILE, DS_RUN, SOURCE_IP])
+        if (
+            target not in (2.0, 3.0)
+            or info["fixture_contact"] != ONSET[slot]
+            or info["tune_sha256"] != tune
+            or info["required_band"] != 0.8
+            or info["minimum_coverage"] != 0.95
+            or Window(**info["score"])
+            != Window(target, 3_000_000_000, 400_000_000, 0.25, 10_000_000, 0.1, 40_000_000)
+        ):
+            raise ValueError("Different Q conditions")
+    elif development == "demonstration":
         from fv04_regrasp import STIFF
 
         from lerobot.force_student.fv04_station import DEMO_LAW, DEMO_PROFILE, RETURN_LIMITS, digest
@@ -288,11 +386,23 @@ def window_checks(root, d, slot, target, method, cycle, *, physical, development
     ):
         raise ValueError("Recomputed decision or score mismatch")
     details = {"ip_verified": 0, "student_verified": 0}
-    if method in WEIGHTS:
-        weight, digest = checkpoint(root / "aligned_clock/aligned/open_b", method + "_s42", "best")
-        if digest != WEIGHTS[method][1] or digest != info["policy"]["sha256"]:
-            raise ValueError("Mismatched student identity")
-        net = load_inference(weight, history_contract=CONTRACT)
+    if method in WEIGHTS or (paired and method == "DS"):
+        if paired:
+            _, _, net = station_model(root, DS_SOURCE)
+            if (
+                info["policy"] != net.identity
+                or any(v["identity"].get(k) != val for k, val in net.identity.items())
+                or manifest["metadata"].get("fv04_comparison") is not None
+                or not cfg["student"]
+                or cfg["student"]["checkpoint_sha256"] != net.identity["sha256"]
+            ):
+                raise ValueError("Mismatched D-Summary weights")
+            details.update(ds_writes(rows, info, net))
+        else:
+            weight, digest = checkpoint(root / "aligned_clock/aligned/open_b", method + "_s42", "best")
+            if digest != WEIGHTS[method][1] or digest != info["policy"]["sha256"]:
+                raise ValueError("Mismatched student identity")
+            net = load_inference(weight, history_contract=CONTRACT)
         details["student_verified"] = len(audit_inputs(rows, raw, net))
         if (
             details["student_verified"] != v["replay_equal"]
@@ -300,9 +410,15 @@ def window_checks(root, d, slot, target, method, cycle, *, physical, development
         ):
             raise ValueError("Mismatched prediction ledger")
     else:
-        if manifest["metadata"]["fv04_comparison"] != info["policy"] or cfg["student"] is not None:
+        if (
+            manifest["metadata"]["fv04_comparison"] != info["policy"]
+            or cfg["student"] is not None
+            or (paired and manifest["metadata"].get("student_checkpoint") is not None)
+        ):
             raise ValueError("Classical role not separate")
         details.update(signed_ip(rows, info, gains))
+        if paired:
+            details["submitted_verified"] = details["ip_verified"]
         if method == "adaptive":
             details["estimator_replayed"] = replay_adaptive(rows, raw, info)
             if v["window_pass"] and details["estimator_replayed"] != s["accepted"]:
@@ -316,7 +432,11 @@ def window_checks(root, d, slot, target, method, cycle, *, physical, development
         np.testing.assert_allclose(check["band"], s["primary"]["in_band"], atol=1e-10)
         if s["accepted"] != details["ip_verified"] + details["student_verified"] or s["intervention"]:
             raise ValueError("Different control opportunities")
+        if paired and s["accepted"] != details["submitted_verified"]:
+            raise ValueError("Different number of accepted Q commands")
     q = s["primary"]
+    if paired:
+        details.update(feedback_summary(rows, raw, guard, v))
     return {
         "name": d.parent.name if physical else d.name,
         "physical": physical,

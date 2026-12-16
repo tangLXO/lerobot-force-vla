@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 import time
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from lerobot.force_control.hardware_types import valid_write_timing
 from lerobot.force_control.types import FeedbackStage
 
 from .fv04 import CONTRACT, INPUT, UNIT, WIDTH, features, load_policy
+from .fv05_live import live_features
 from .multiscale_feedback import FeedbackBatch
 from .pilot_data import sha256_file
 from .portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp, SupportEvidence
@@ -51,6 +53,8 @@ class SupportedWindow:
 class TeacherApproachWindow(SupportedWindow):
     """Use the Teacher entry threshold during an approach. Keep the first raw edge for scoring."""
 
+    stop_on_loss: ClassVar[bool] = False
+    minimum_write_ns: ClassVar[int] = 0
     contact_policy: str = "teacher_approach"
 
     def __post_init__(self):
@@ -249,6 +253,12 @@ class History:
         self.start = None
         self.identity = None
 
+    def target_edge(self, version):
+        """Advance only the registered target version, keeping measured pre-step history."""
+        if self.identity is None or self.identity[-1] + 1 != version:
+            raise ValueError("Skipped or replayed target transition")
+        self.identity = (*self.identity[:-1], version)
+
     def observe(self, row):
         """Take a fresh position before selecting the action. A cached packet retains its original age."""
         anchor = row["decision_anchor_ns"]
@@ -397,6 +407,8 @@ class SingleTarget:
         self.accepted_feedback = 0
         self.approach_deadline_ns = None
         self.terminal_watch = None
+        self.cycle = None
+        self.plateau = 0
 
     def bind_context(self, context):
         """A context must name the already loaded policy by digest."""
@@ -406,7 +418,53 @@ class SingleTarget:
             or context.checkpoint_sha256 != self.identity["sha256"]
         ):
             raise ValueError("Bind one new target and its exact policy digest")
+        if getattr(context.supported, "cycle", None) is not None:
+            from .fv05_online import LearningWindow
+
+            w = context.supported
+            if (
+                not isinstance(w, LearningWindow)
+                or w.cycle.initial != context.target.target_force_N
+                or context.stamp.sequence != 1
+                or w.parent_sha256 != self.identity["sha256"]
+            ):
+                raise ValueError("Unbound FV05 staircase")
+            self.cycle = w.cycle
         self.context = context
+
+    def advance_target(self, owner, anchor):
+        """Consume an internal scheduled edge before proposal, with no rearm or renewal."""
+        c = self.context
+        if self.cycle is None or not self.accepted_feedback:
+            return
+        self.guard_live(anchor)
+        elapsed = anchor - (self.end_ns - c.supported.duration_ns)
+        stage = self.cycle.stage(elapsed)
+        ctrl = owner.controller
+        if (
+            self.opening
+            or not self.aligned
+            or self.consumed is not self.permission
+            or ctrl.target_version != self.plateau
+            or ctrl.config.force_target_N != self.cycle.at(self.plateau)
+            or c.target.target_force_N != ctrl.config.force_target_N
+            or stage not in (self.plateau, self.plateau + 1)
+        ):
+            raise ValueError("Discontinuous FV05 target program")
+        if stage == self.plateau:
+            return
+        goal = self.cycle.at(stage)
+        owner._check_validation_target(target=goal)
+        updated = replace(
+            c,
+            target=replace(c.target, target_force_N=goal),
+            stamp=replace(c.stamp, sequence=stage + 1),
+            received_ns=anchor,
+        )
+        self.history.target_edge(stage)
+        ctrl.set_target(goal)
+        self.context = updated
+        self.plateau = stage
 
     def authorize(self, permission: Permission):
         """Accept a decision on the Owner thread; a revoked permission cannot start a grasp."""
@@ -675,7 +733,7 @@ class SingleTarget:
                     self.deadline_ns = self.end_ns
                     self._publish_contact(owner)
                 return
-            if isinstance(w, TeacherApproachWindow):
+            if isinstance(w, TeacherApproachWindow) and not w.stop_on_loss:
                 # The Teacher latches FORCE_TRACK. Never resume the approach after the reset.
                 # Keep low pairs in the trace and in the original strict independent score.
                 return
@@ -784,6 +842,16 @@ class SingleTarget:
         self.guard_live(now)
         if self.decision != row["tick_id"]:
             raise ValueError("Unmatched FV04 decision")
+        w = self.context.supported
+        if (
+            isinstance(w, TeacherApproachWindow)
+            and w.minimum_write_ns
+            and row.get("feedback_stage") == "force_feedback"
+            # The reserve is for the terminal window, not for ordinary 20 ms freshness deadlines.
+            and row["effective_send_deadline_ns"] == self.end_ns
+            and self.end_ns - now < w.minimum_write_ns
+        ):
+            raise TimeoutError("Insufficient remaining FV05 submission time")
         if (
             self.context.supported
             and not isinstance(self.context.supported, TeacherApproachWindow)
@@ -916,6 +984,8 @@ class SingleTarget:
         else:
             raise ValueError("Unexpected FV04 command path")
         row["fv04"]["expires_ns"] = self.deadline_ns
+        if self.cycle is not None and row["target_version"] != self.plateau:
+            raise ValueError("Unexpected FV05 target version")
         self.history.observe(row)
         self.decision = row["tick_id"]
         if stage == FeedbackStage.FORCE_FEEDBACK:
@@ -1003,11 +1073,13 @@ class FrozenFeedback(SingleTarget):
         if self.batch is None or self.decision != row["tick_id"]:
             raise ValueError("No decision-matched FV04 history")
         start = time.perf_counter_ns()
-        x = features(self.batch)
+        x = live_features(self.batch) if self.cycle else features(self.batch)
+        encoded = time.perf_counter_ns()
         target = self.feedback.input_value(self.context.target)
         if self.batch.target_n[0] != target:
             raise ValueError("Network target differs from authority")
         value = float(self.net.predict(x)[0])
+        predicted = time.perf_counter_ns()
         action = FeedbackAction(value)
         candidate = action.absolute_target(row["q_prev_sent_deg"], row["close_sign"])
         return {
@@ -1019,6 +1091,11 @@ class FrozenFeedback(SingleTarget):
             "delta_close_deg": value,
             "candidate_deg": candidate,
             "rate_deg_s": value / row["dt_control_s"],
+            **(
+                {"features_ms": (encoded - start) / 1e6, "forward_ms": (predicted - encoded) / 1e6}
+                if self.cycle
+                else {}
+            ),
             "inference_ms": (time.perf_counter_ns() - start) / 1e6,
         }
 

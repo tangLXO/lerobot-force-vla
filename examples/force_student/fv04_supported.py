@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import time
 import uuid
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import patch
@@ -21,7 +22,7 @@ from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_student.fv04 import CONTRACT
 from lerobot.force_student.fv04_online import ClassicalFeedback, Grasp, Permission, SupportedWindow
-from lerobot.force_student.fv04_scoring import Window
+from lerobot.force_student.fv04_scoring import Window, force_passed
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 from lerobot.force_student.portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp
@@ -194,6 +195,19 @@ def inspect_passive(record, contract):
     }
 
 
+@contextmanager
+def cycle_timing(protection):
+    """Defer automatic cyclic GC during one finite staircase only. Keep all timing checks."""
+    defer = getattr(protection, "cycle", None) is not None and gc.isenabled()
+    if defer:
+        gc.disable()
+    try:
+        yield
+    finally:
+        if defer:
+            gc.enable()
+
+
 def session(cfg, net, window, protection, contract, *, physical=False, live=None):
     """Caller must supply contemporaneous placement and permission evidence before a physical run."""
     if physical:
@@ -234,7 +248,11 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
         raise ValueError("One explicit policy is required")
     identity = Attempt("fv04_supported_external", 1, uuid.uuid4().hex, 0, cfg.runtime.object_id)
     t = time.perf_counter_ns()
-    stamp = SourceStamp(identity, 1, t, t + 12 * NS + (protection.approach_ns or 0), "external_correct_goal")
+    # Budget the authorized approach, one whole program and the same startup reserve.
+    hold_ns = protection.duration_ns if getattr(protection, "cycle", None) is not None else 3 * NS
+    stamp = SourceStamp(
+        identity, 1, t, t + 9 * NS + hold_ns + (protection.approach_ns or 0), "external_correct_goal"
+    )
     permission = Permission(
         replace(stamp, producer="station_operator" if physical else "software_fixture"), t, True
     )
@@ -256,7 +274,7 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
         "controller": contract,
     }
     try:
-        with seam:
+        with seam, cycle_timing(protection):
             result = runner.run(
                 cfg,
                 live=live,
@@ -285,9 +303,7 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
         and q["coverage"] >= contract["minimum_coverage"]
         and not output.get("failure")
     )
-    output["force_pass"] = bool(
-        output["window_pass"] and q["settled_ns"] and q["in_band"] >= contract["required_band"]
-    )
+    output["force_pass"] = bool(output["window_pass"] and force_passed(q, contract["required_band"]))
     output["outcome"] = score.get("status", "incomplete")
     save_json(cfg.trace_root.parent / "execution.json", output)
     print(

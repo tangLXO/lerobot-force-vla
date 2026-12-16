@@ -7,6 +7,7 @@ import json
 import math
 import time
 import uuid
+from bisect import bisect_right
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -301,23 +302,28 @@ def startup(method, path, root, case, *, window=WINDOW):
     return runtime, policy, plant, clock, seven
 
 
-def audit_inputs(rows, raw, policy):
+def audit_inputs(rows, raw, policy, *, cycle=False):
     """Independently replay the decision stream. No policy output, future event or current write is an input."""
     history = History()
+    times = [s[1] for s in raw]
+    if any(a > b for a, b in zip(times, times[1:], strict=False)):
+        raise ValueError("Nonmonotonic native stream")
+    check = policy.verifier() if hasattr(policy, "verifier") else None
     checked = []
     for r in rows:
         if "fv04" not in r:
             continue
+        if cycle and history.identity and r["target_version"] != history.identity[-1]:
+            history.target_edge(r["target_version"])
         history.observe(r)
         p = r.get("student_prediction")
         if p:
             t = r["decision_anchor_ns"]
-            prefix = [a for a in raw if t - 200 * MS < a[1] <= t and a[2] <= t]
+            prefix = [a for a in raw[bisect_right(times, t - 200 * MS) : bisect_right(times, t)] if a[2] <= t]
             x = features(history.batch(r, prefix))
-            if (
-                digest(x) != p["feature_sha256"]
-                or abs(float(policy.net.predict(x)[0]) - p["delta_close_deg"]) > 1e-7
-            ):
+            mean = float(policy.net.predict(x)[0])
+            delta = mean + check(r, mean) if check else mean
+            if digest(x) != p["feature_sha256"] or abs(delta - p["delta_close_deg"]) > 1e-7:
                 raise AssertionError("Owner and offline policy disagree")
             checked.append(r["tick_id"])
         if r["phase"] != "FAULT":

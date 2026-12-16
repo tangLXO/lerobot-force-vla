@@ -1,0 +1,262 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Force-VLA ｜ 多段换力与持续学习实测</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f4f6f6;color:#182b36;font:16px/1.8 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;letter-spacing:.005em} main,header>div{max-width:1090px;margin:auto;padding:0 33px}header{background:#122a37;color:white;padding:34px 0 40px}header p{color:#d1dfdf;max-width:870px;margin:13px 0 4px}h1{font-size:clamp(27px,4vw,41px);line-height:1.37;letter-spacing:.01em;margin:18px 0 8px;font-weight:670} h2{font-size:clamp(21px,3vw,26px);line-height:1.5;margin:7px 0 15px}h3{font-size:18px;line-height:1.55;margin:21px 0 7px}p{margin:7px 0 12px}a{color:#075d71;text-underline-offset:4px}a:hover{color:#be4820}strong{color:#112d3a} small,.small,figcaption{font-size:13px;line-height:1.7;color:#536a76}header small{color:#8de1cc;letter-spacing:.09em;font-weight:650}.status{display:inline-block;float:right;letter-spacing:0;border-radius:5px;background:#264552;color:#d7ece4;padding:3px 10px;font-size:12px}nav{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;padding:19px 0 0}nav a{text-decoration:none;font-weight:bold}section{margin:22px 0;padding:25px 29px;border:1px solid #d7e0e1;background:white;border-radius:14px;box-shadow:0 4px 16px #1f495405;scroll-margin-top:15px}.mark{display:block;color:#046956;font-weight:700;font-size:13px;letter-spacing:.09em} .callout{border-left:4px solid #0f8973;padding:10px 15px;background:#eef8f5;margin:14px 0;font-size:15px;border-radius:0 7px 7px 0}.amber{background:#fff5e8;border-color:#cb671f}.metrics,.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:#f2f6f7;border-radius:9px;padding:14px 17px;font-size:14px}.card h3{margin:0 0 5px}.card b{font-size:26px;display:block;font-variant-numeric:tabular-nums;color:#075d60;margin-bottom:2px}.scroll{overflow:auto;margin:14px 0 7px}table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}td,th{padding:11px 12px;text-align:left;border-bottom:1px solid #e2e9ea;vertical-align:top}th{background:#edf3f4;color:#39515e;white-space:nowrap}tr:last-child td{border-bottom:none}td:first-child{color:#113e4b;font-weight:600;white-space:nowrap}.num td,.num th{text-align:right;white-space:nowrap}.num td:first-child,.num th:first-child{text-align:left}.wrap td{min-width:150px}.wrap td:first-child{min-width:84px} .wrap tr:nth-child(even){background:#f9fbfb}button,select{cursor:pointer;padding:7px 12px;font:inherit;font-size:14px;line-height:1.65;color:#244552;background:#fff;border:1px solid #bed1d3;border-radius:7px;}button[aria-pressed=true],button:hover{background:#0a6060;color:white;border-color:#0a6060}select{min-width:210px;max-width:100%;font-weight:550}.ctrl,.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.line{justify-content:flex-start}.ctrl{margin:18px 0 4px}canvas{min-width:0;width:100%;height:304px;display:block;touch-action:pan-y;cursor:crosshair}#tip{min-height:26px;text-align:center;font-variant-numeric:tabular-nums}#key{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:14px;margin-top:8px}i{display:inline-block;width:19px;height:3px;vertical-align:middle;margin-right:6px} .panel{border:1px solid #d7e3e5;padding:15px;border-radius:10px;margin:15px 0} .bar{display:flex;height:36px;overflow:hidden;gap:3px;border-radius:7px;color:white;text-align:center;font-weight:550;font-size:14px;margin-top:7px}.bar span{flex:1;line-height:36px;background:#176376}.bar span.high{background:#b7531c} .bar span.neutral{background:#617783;flex:.85} .math{font-family:"Cascadia Mono","Microsoft YaHei",monospace;font-size:14px;background:#f1f5f6;padding:12px 16px;overflow-wrap:anywhere;border-radius:6px;color:#134657;margin:10px 0} .range{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px;margin:6px 0 12px}.range input{flex:1;min-width:100px;accent-color:#087668} output{font-weight:700;color:#0b595b}.pink{color:#b54319}.teal{color:#006855}details{margin:14px 0}summary{cursor:pointer;font-weight:600;color:#0d5961} li{margin:6px 0}ol,ul{padding-left:1.5em} .links li{font-size:14px;margin-bottom:10px}code{overflow-wrap:anywhere;background:#edf3f4;padding:2px 5px;border-radius:4px;font-size:.89em} footer{padding:8px 0 45px} :focus-visible{outline:3px solid #ea9a37;outline-offset:3px}#scenario{margin:5px 0}
+@media(max-width:700px){main,header>div{padding:0 13px}header{padding:21px 0 25px}.status{float:none;margin-left:4px}.metrics,.cols{grid-template-columns:1fr;gap:7px}.metrics .card b{font-size:22px;display:inline;margin-right:8px}.card{padding:12px 13px}section{padding:18px 13px;margin:14px 0}body{font-size:15px}.panel{padding:10px}nav{gap:7px 16px}canvas{height:264px}.bar{font-size:12px}select{width:100%}td,th{padding:8px 9px}.range input{width:100%;flex-basis:100%} .ctrl{gap:8px}button{font-size:13px;padding:7px 9px}}
+@media print{header{background:#fff;color:#0b3947;padding:8px}header p,header small{color:#263b4a}body{font-size:12px;background:white}main{max-width:100%;padding:0}section{break-inside:auto;box-shadow:none;margin:14px 0;padding:12px}nav,.status{display:none}.panel,.scroll,table,canvas{break-inside:avoid}td,th{font-size:11px}*{print-color-adjust:exact}}
+
+ .badge{font-size:13px;font-weight:600;color:#0a6964}.good{font-weight:650;color:#00705b}.bad{color:#b34718}
+ .legend{display:flex;flex-wrap:wrap;gap:6px 21px;justify-content:center}.legend span{font-size:14px}.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.half canvas{height:250px}
+ #short,#choice{min-width:0}.compact{max-height:480px;overflow:auto}thead th{position:sticky;top:0}td{font-variant-numeric:tabular-nums}.compact td,.compact th{padding:7px 9px}#force{height:320px}#action{height:195px}@media(max-width:750px){.half{grid-template-columns:minmax(0,1fr)}}
+#comparison td,#comparison th,#plateau td,#plateau th{font-size:13px;padding:10px 6px}#tip span{white-space:nowrap}#tip{min-height:38px}.num th{background:#e8eff1}#trendDetail{min-height:35px;text-align:center;padding:7px 0 0;font-size:13px;color:#4b6166}#trendDetail span{white-space:nowrap;display:inline-block}.legend>span{white-space:nowrap}
+@media(max-width:700px){.scroll .num tr th:first-child,.scroll .num tr td:first-child{position:sticky;left:0;background:#f1f6f7;z-index:1}.scroll .num tr th:first-child{z-index:2}.scroll .num{font-size:13px}#tip{min-height:78px}#trendDetail{min-height:66px}}
+</style></head><body><header><div><small>FORCE-VLA　/　05　　·　　2026-12-16</small><span class="status">B601 实测　·　固定承托 B 瓶</span>
+<h1>换力后，小脑能否比 Teacher 更精确？</h1>
+<p>初触后先持力 5 秒，换力保持 5 秒，再回到起始目标 8 秒。双指均力按原始 400 Hz 数据积分，每抓固定权重，独立张开后再抓。评测流程为固定摆位开发对照。</p></div></header>
+<main><nav><a href="#summary">冻结复测</a><a href="#actual">真机曲线</a><a href="#net">网络更新</a><a href="#error">故障与证据</a><a href="#list">全部抓次</a></nav>
+<section id="summary"><span class="mark">01　/　判据与结果</span><h2 id="headline"></h2>
+<p id="overview"></p><div class="metrics" id="high"></div>
+<p>稳态误差和精确保持率均取各段最后 2 秒。先对每抓的三个目标段等权，再对同轮同方法的两种顺序等权。三段同属一次抓取。初触从原始接触开始计时，换力从目标实际生效的决策计时。第 1 抓失败不纳入冻结窗口，仍在全部 32 个机会的分母内。</p>
+<div class="line" id="filter"><button data-group="all">两种顺序</button><button data-group="2">2 → 3 → 2 N</button><button data-group="3">3 → 2 → 3 N</button></div>
+<div class="scroll"><table class="num" id="comparison"></table></div>
+<div class="half"><div><h3>稳态 MAE 越低越好（N）</h3><canvas id="trend1"></canvas></div><div><h3>±0.03 N 内占比越高越好（%）</h3><canvas id="trend2"></canvas></div></div>
+<div class="legend" id="legend"></div><div id="trendDetail"></div>
+<p class="small">横轴为各路累计训练机会数。两个节点各有同轮独立实测的 S0 和 I-P 对照，图中以虚线表示。每路只有两次更新，来自一次训练和同一个瓶子。线段只连接已有观测，不表示中间时刻的性能。每个版本每种顺序只测了一抓。</p>
+<div class="callout" id="summaryNote"></div></section>
+<section id="actual"><span class="mark">02　/　实测曲线</span><h2>对齐同一目标顺序，逐段查看</h2>
+<div class="ctrl"><select id="choice" aria-label="控制曲线组合"></select><select id="short" aria-label="时段"><option value="0">完整轨迹</option><option value="1">首次建力</option><option value="2">第一次换力</option><option value="3">第二次换力</option><option value="4">末段放大</option></select></div>
+<div id="key" class="legend"></div><canvas id="force"></canvas><div class="small" id="tip"></div>
+<h3>实际成功提交的角增量（°/拍）</h3><canvas id="action"></canvas>
+<p class="small">图使用约 50 Hz 决策时已到达的双指均力与相邻成功提交角度差。角增量为正表示向闭合方向，负表示向张开方向。力目标见虚线，色带表示 ±0.03 N。角增量表的首拍力取该段首次决策时的观测。图中目标线采用同组第一抓的实际换力时刻，各抓切换时刻可相差一拍。确认时间含连续 400 ms。实测夹角变化取头五拍前后读数的差。未下发的故障拍不绘制为动作。</p>
+<div class="scroll"><table class="num" id="plateau"></table></div></section>
+<section id="net"><span class="mark">03　/　学习证据</span><h2>比较每份发布权重和它的父本</h2>
+<p>第 3–8 抓由两路共享。第 17–24 抓各自使用本路的四抓，训练和冻结复测分离。SAC 用真实时间积分的分段回报与双 Q，RWR 在同父本、同目标顺序、同一事件内比较正负模板，从共同可辨时刻计到共同实测终点。两路均在 RTX 5070 上更新原有网络。</p>
+<div class="scroll"><table class="num" id="weights"></table></div>
+<p class="small">“提交差”表示在同一批已记录的输入上，换版后通过相同提交编码得到的角度差超过 0.0001° 的行数。它用于验证部署变化，真实执行与回读见上方曲线和逐拍表。四次导出均经独立进程重载。SAC 和 RWR 的优化步数按各自算法记录，不能按步数比较样本效率。</p>
+<div id="limits" class="callout"></div><div id="diagnosis"></div>
+<h3>在恒定目标下施加动作偏差</h3><div class="scroll"><table class="num" id="responses"></table></div>
+<p class="small">第 17–24 抓在末段保持时加正负五拍动作模板。等待时间从末次扰动写入后约一拍算起，至首次开始连续 400 ms 回到 ±0.25 N。动作探针来自策略探索，这批没有独立外部加载或持物复测，不能据此宣布外扰恢复能力。外扰项缺失，不计满分。</p></section>
+
+<section id="error"><span class="mark">04　/　故障与核验</span><h2>第 1 抓按失败计，后续从第 2 抓继续</h2>
+<p>第一抓的 2 N 段完成，3 N 段第 434 拍发生决策超时，故障拍无写入。本抓计 423 次反馈提交。独立读回确认七轴失能时仍有 2.895 N。后续起点发生变化，首次回位复读即停，没有发出动作。现场重新确认后，另行双读一致才执行向外回位，实测 −251.89°、0.0044 N，确认失能。</p>
+<p>第 2–32 抓用真实记录做预检。修复前先用已有 2,058 次真实决策检验特征等价性。批后复核本批全部 24,678 次学生决策，含首抓故障拍，79 维特征的新旧编码与实录哈希全部一致。20 ms 决策期限、原生力守护与独立回位流程保留。无法仅凭一次故障隔离调度、传感到达和推理的因果贡献。</p>
+<div class="callout" id="clockStats"></div><p class="small">底层关闭日志只记录请求提交和通信关闭，硬件确认字段未知。失能和卸载结论来自每次回位后另外的被动读回。第一抓关断后仍有夹持力的情况也通过这种读回发现。底层在支持物体模式下将固定窗口结束统一写为终止状态 FAULT，通过实际结束原因、窗口完整性和回位证据区分正常到时与异常。</p>
+</section>
+<section id="list"><span class="mark">05　/　逐抓记录</span><h2>尝试、失败与回位</h2>
+<div class="scroll compact"><table class="num" id="records"></table></div>
+<p class="small">“通过”要求三个目标段分别连续 400 ms 达标，同时各段至少 80% 的时间在 ±0.25 N 内。它与 ±0.03 N 稳态精度分别计算。缺段按未完成保留。逐抓表的两个峰值来自左右单指，力控和过冲计算取双指均力。</p>
+<div class="line"><a href="grasps.csv">抓次表</a><a href="plateaus.csv">各段计分</a><a href="submissions.csv">逐拍动作</a><a href="weights.csv">更新表</a><a href="contrasts.csv">冻结差值</a><a href="evidence.json">原始证据索引</a><a href="output_shift.csv">同输入动作差</a><a href="features.json">编码与限制</a><a href="frozen.csv">冻结汇总</a><a href="paired_utility.csv">配对奖励拆分</a></div></section>
+<footer class="small">Force-VLA　/　真实记录复算。展示与数据文件无设备操作能力。</footer></main>
+<script>
+"use strict";
+const D=__DATA__, $=id=>document.getElementById(id), show=(id,html)=>$(id).innerHTML=html;
+const col={A:"#b54416",R:"#107966",S:"#316dc4",T:"#45235e",Z:"#697a82"}, names={A:"SAC",R:"RWR",S:"S0",T:"I-P Teacher"};
+const tag=n=>"F"+String(n).padStart(3,"0"), fmt=(x,k=3)=>x==null||!Number.isFinite(+x)?"—":Number(x).toFixed(k), pct=(x,k=1)=>x==null?"—":fmt(x*100,k)+"%", avg=(a,key)=>a.length&&a.every(v=>v[key]!=null)?a.reduce((t,v)=>t+v[key],0)/a.length:null;
+function table(id,h,body){show(id,"<thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody>")}
+function badge(s,title){return '<span style="color:'+col[s[0]]+';font-weight:650">'+(title||s)+'</span>'}
+function key(s,title){return '<span><i style="background:'+col[s[0]]+'"></i>'+(title||s)+'</span>'}
+const frozen=D.rows.filter(r=>r.block.startsWith("E")), order=["T","S","R","A"], rnd=r=>r.block.startsWith("E6-")?6:10;
+let group="all", points={},selected=2, cursor=null;
+const first=D.rows[0], last=D.rows.at(-1), total=D.rows.reduce((z,r)=>z+r.accepted,0), best=frozen.filter(x=>x.method=="T"), tparts=D.parts.filter(x=>x.version=="T");
+show("headline","两次更新后，SAC 和 RWR 都未超过同源 I-P");
+show("overview","网络参数和发到夹爪的动作都发生了变化。SAC 在 2 N 段持续欠力，RWR 也有较小的欠力。两路从第 6 到第 10 个训练机会的稳态误差都增大了。第二轮 S0 的平均误差小于 I-P，第一轮顺序相反。每轮每种方法各有两次重抓，无法判定哪种算法长期占优。");
+show("high",[[D.rows.filter(x=>x.complete).length+" / 32","完整执行三段，25 抓三段都通过"],[total.toLocaleString("en-US"),"成功提交的反馈动作，0 次人工接管"],[fmt(avg(best,"late_mae_N"),4)+" N","I-P 四抓稳态 MAE，"+pct(avg(best,"late_band03"))+" 时间在精度带内"]].map(([n,s])=>'<div class="card"><b>'+n+'</b>'+s+'</div>').join(""));
+show("legend",order.map(k=>key(k,names[k])).join(""));
+function canvas(id){
+ const el=$(id), d=window.devicePixelRatio||1, w=el.clientWidth,h=el.clientHeight, c=el.getContext("2d");
+ el.width=Math.round(w*d);el.height=Math.round(h*d);c.setTransform(d,0,0,d,0,0);c.font='12px "Microsoft YaHei UI",sans-serif';
+ c.lineJoin="round";c.lineCap="round";return {el,c,w,h}
+}
+function line(c,x0,y0,x1,y1,color,width=1,dash=[]){
+ c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.setLineDash([])
+}
+function txt(c,x,y,s,align="center",color="#516572"){
+ c.textAlign=align;c.textBaseline="middle";c.fillStyle=color;c.fillText(s,x,y)
+}
+function dot(c,x,y,k,r=4){c.beginPath();c.fillStyle=k;c.arc(x,y,r,0,Math.PI*2);c.fill();c.strokeStyle="white";c.lineWidth=1.2;c.stroke()}
+function trend(id,measure){
+ let {c,w,h}=canvas(id),isErr=measure=="late_mae_N",a=43,b=w-32,top=19,base=h-41,max=isErr?0.25:1;
+ function cx(n){return a+(b-a)*(.2+.6*n)}
+ function cy(v){return base-(base-top)*v/max}
+ for(let i=0;i<=5;i++){let v=max*i/5,y=cy(v);line(c,a,y,b+15,y,"#e0e8eb");txt(c,a-6,y,fmt(isErr?v:v*100,isErr?2:0),"right")}
+ [0,1].forEach(n=>{txt(c,cx(n),base+21,"第 "+(n?10:6)+" 个训练机会");line(c,cx(n),base,cx(n),top,"#dde6e9",1,[3,4])});
+ for(const k of order){
+  const vs=[6,10].map(n=>avg(points[n][k],measure)),color=col[k];
+  line(c,cx(0),cy(vs[0]),cx(1),cy(vs[1]),color,2.3,k=="S"||k=="T"?[5,4]:[]);
+  vs.forEach((v,i)=>dot(c,cx(i),cy(v),color));
+ }
+ for(let i=0;i<2;i++){
+  const vs=order.map(k=>({k,v:avg(points[i?10:6][k],measure)})).sort((x,y)=>y.v-x.v);
+  let last=top-18;for(const r of vs){r.y=Math.max(cy(r.v),last+15);last=r.y}
+  for(let j=3;j>=0;j--){vs[j].y=Math.min(vs[j].y,j==3?base:vs[j+1].y-15)}
+  for(const {k,v,y} of vs){
+   let side=i?1:-1;
+   line(c,cx(i)+side*5,cy(v),cx(i)+side*12,y,col[k],.8);
+   txt(c,cx(i)+side*15,y,fmt(isErr?v:v*100,isErr?3:1),i?"left":"right",col[k])
+  }
+ }
+}
+function comparison(){
+ let body=[];
+ for(const n of [6,10]){
+  points[n]={};
+  for(const k of order){
+   const data=frozen.filter(x=>rnd(x)===n&&x.method===k&&(group==="all"||x.initial_N===+group));
+   points[n][k]=data;
+   const parts=D.parts.filter(p=>data.some(r=>r.number==p.number));
+   body.push([badge(k,n+" 抓 · "+names[k]),data.map(v=>v.number).join(" / "),
+   fmt(avg(data,"late_mae_N"),5),pct(avg(data,"late_band03")),parts.filter(p=>p.late_max_error_N<=.03).length+"/"+parts.length,
+   fmt(avg(data,"late_bias_N"),4),fmt(avg(data,"late_sd_N")),fmt(avg(data,"peak_over_first_s_N")),fmt(avg(data,"first3_ms"),0),
+   fmt(avg(data,"submitted_protocol_ms"),0),data.filter(v=>v.pass_all).length+"/"+data.length]);
+  }
+ }
+ table("comparison",["轮次与策略","抓号","MAE · N","±0.03 N","全程在带","偏差 · N","波动 σ · N","过冲 · N","首 3 s · ms","全窗 · ms","通过"],body);
+ document.querySelectorAll("#filter button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.group===group));
+ trend("trend1","late_mae_N");trend("trend2","late_band03");
+ show("trendDetail","点选学习曲线的左侧或右侧，查看该轮的四方实测值。");
+ let gap=k=>avg(points[10][k],"late_mae_N")-avg(points[10].T,"late_mae_N");
+ show("summaryNote","本筛选下，第 10 个机会后 SAC 比 I-P 的稳态 MAE 高 <strong>"+fmt(gap("A"),4)+" N</strong>，RWR 高 <strong>"+fmt(gap("R"),4)+" N</strong>。全部 4 抓 I-P 的 12 个末窗中，"+tparts.filter(x=>x.late_max_error_N<=.03).length+" 个在有数据的整个两秒都满足 ±0.03 N。表中偏差按实际力减目标力计算，负值为欠力。过冲按每段首秒的目标方向取峰值。两个计时均用 ±0.25 N。全窗按 18 秒统计，“全程在带”按末两秒计数。");
+}
+document.querySelectorAll("#filter button").forEach(b=>b.onclick=()=>{group=b.dataset.group;comparison()});
+for(const id of ["trend1","trend2"]){
+ let el=$(id);
+ el.onpointermove=el.onpointerdown=e=>{
+   let n=e.clientX-el.getBoundingClientRect().left<el.clientWidth/2?6:10;
+   show("trendDetail","第 "+n+" 个训练机会　"+order.map(k=>badge(k,names[k]+" "+fmt(avg(points[n][k],"late_mae_N"),5)+" N · "+pct(avg(points[n][k],"late_band03")))).join("　"))
+ };
+}
+
+const packs=[[9,10,11,12],[16,15,14,13],[28,27,26,25],[29,30,31,32],...D.rows.map(r=>[r.number])];
+let opts=["第 6 抓后 · 2 → 3 → 2 N","第 6 抓后 · 3 → 2 → 3 N","第 10 抓后 · 2 → 3 → 2 N","第 10 抓后 · 3 → 2 → 3 N",...D.rows.map(r=>tag(r.number)+"　"+r.version+"　"+r.purpose+"　"+r.initial_N+" N 起"+(r.complete?"":" · 中断"))];
+show("choice",opts.map((a,i)=>'<option value="'+i+'">'+a+'</option>').join(""));$("choice").value="2";
+function current(){return packs[selected].map(n=>D.curves[n-1])}
+function bounds(){
+ const end=selected===4?8.6:18;
+ return [[0,end],[0,1.3],[4.75,6.25],[9.75,11.25],[16,18]][+$("short").value]
+}
+function showTraces(){
+ selected=+$("choice").value;
+ const dat=current();cursor=null;
+ if(selected==4&&+$("short").value>=3)$("short").value="0";
+ [...$("short").options].forEach(o=>o.disabled=selected==4&&+o.value>=3);
+ show("key",dat.map(v=>key(v.version,tag(v.n)+" "+v.version)).join("")+key("Z","目标力"));
+ let body=[];
+ for(const v of dat)for(const p of D.parts.filter(p=>p.number===v.n)){
+   body.push([badge(v.version,tag(v.n)+" · "+v.version),p.kind+" "+p.target_N+" N",fmt(p.first_force_N),fmt(p.first_in_ms,0),
+    p.confirmed_ms==null?"未达":fmt(p.confirmed_ms,0),fmt(p.peak_over_first_s_N),fmt(p.late_mae_N,4),
+    pct(p.late_band03),fmt(p.late_max_error_N,4),fmt(p.first5_submitted_deg),fmt(p.measured_after5_deg),
+    p.stage_complete?pct(p.band25):"中断"])
+ }
+ table("plateau",["抓次","事件","首拍力 N","初入 ms","确认 ms","过冲 N","末窗 MAE N","±0.03 N","末窗最大误差 N","前五拍提交 °","约 100 ms 实测 Δ°","宽带占比"],body);
+ render();
+}
+function render(){
+ const dat=current(),[t0,t1]=bounds();
+ const nearest=dat.map(v=>{
+  if(cursor==null||cursor<v.t[0]-.02||cursor>v.t.at(-1)+.02)return -1;
+  let j=0;for(let i=1;i<v.t.length;i++)if(Math.abs(v.t[i]-cursor)<Math.abs(v.t[j]-cursor))j=i;
+  return j
+ });
+ for(const id of ["force","action"]){
+  const {el,c,w,h}=canvas(id),isF=id=="force",arr=isF?"force":"a",ax=46,bx=w-16,y0=23,y1=h-30;
+  const vals=dat.flatMap(v=>v[arr].filter((z,i)=>v.t[i]>=t0&&v.t[i]<=t1));
+  if(isF)for(const v of dat)vals.push(...v.target.filter((z,i)=>v.t[i]>=t0&&v.t[i]<=t1));
+  const span=Math.max(...vals)-Math.min(...vals);
+  let lo,hi,step;
+  if(isF&&[0,1].includes(+$("short").value)){lo=0;hi=3.5;step=.5}
+  else if(isF){
+    let pad=Math.max(span*.07,.046);
+    step=span<.12?0.05:span<.45?0.1:span<1?0.2:0.4;
+    lo=Math.floor((Math.min(...vals)-pad)/step)*step;hi=Math.ceil((Math.max(...vals)+pad)/step)*step;
+  }else{
+    let max=Math.max(.03,...vals.map(Math.abs));
+    step=[.01,.02,.05,.1,.2,.25,.5,1,2].find(s=>s*2>=max)||Math.ceil(max/2);
+    hi=step*2;lo=-hi;
+  }
+  const xx=v=>ax+(v-t0)*(bx-ax)/(t1-t0),yy=v=>y1-(v-lo)*(y1-y0)/(hi-lo);
+  el._chart={ax,bx,t0,t1};
+  for(let i=0;i<=Math.round((hi-lo)/step);i++){
+   let v=lo+i*step;line(c,ax,yy(v),bx,yy(v),Math.abs(v)<1e-7?"#adbec4":"#e4ecef");
+   txt(c,ax-7,yy(v),fmt(v,step<.1||step===.25?2:1),"right");
+  }
+  txt(c,ax-7,10,isF?"N":"°/拍","right");
+  const count=w<520?4:8;
+  for(let i=0;i<=count;i++){
+    let t=t0+(t1-t0)*i/count;txt(c,xx(t),y1+18,fmt(t,t1-t0<3?2:1)+(i===count?" s":""),i===count?"right":"center")
+  }
+  c.save();c.beginPath();c.rect(ax,y0,bx-ax,y1-y0);c.clip();
+  let first=dat[0];
+  let tn=first.t[0],goal=first.target[0];
+  for(let i=1;i<=first.t.length;i++){
+    if(i<first.t.length&&first.target[i]===goal)continue;
+    let finish=first.t[i]??first.t.at(-1);
+    if(isF){
+     c.fillStyle="#b9dacc7d";
+     c.fillRect(xx(tn),yy(goal+.03),xx(finish)-xx(tn),yy(goal-.03)-yy(goal+.03));
+     line(c,xx(tn),yy(goal),xx(finish),yy(goal),"#60737c",1.4,[5,3]);
+    }
+    if(i<first.t.length){
+      line(c,xx(finish),y0,xx(finish),y1,"#8fa0ab",1,[3,3]);
+      if(isF)line(c,xx(finish),yy(goal),xx(finish),yy(first.target[i]),"#62757f",1.4,[4,3]);
+    }
+    tn=finish;goal=first.target[i]
+  }
+  for(const v of dat){
+    c.beginPath();c.strokeStyle=col[v.version[0]];c.lineWidth=dat.length===1?1.7:1.35;c.globalAlpha=.92;
+    for(let i=0;i<v.t.length;i++){
+     const x=xx(v.t[i]),y=yy(v[arr][i]);
+     if(i==0||v.t[i]-v.t[i-1]>.042)c.moveTo(x,y);else c.lineTo(x,y)
+    }
+    c.stroke();c.globalAlpha=1;
+  }
+  if(cursor!=null){
+    line(c,xx(cursor),y0,xx(cursor),y1,"#1a3542",1,[4,2]);
+    dat.forEach((v,k)=>{let j=nearest[k];if(j>=0)dot(c,xx(v.t[j]),yy(v[arr][j]),col[v.version[0]],3.5)})
+  }
+  c.restore()
+ }
+ show("tip",cursor==null?"移动指针或轻触图表，可同时读取实测力和下发动作。":fmt(cursor,3)+" s　"+dat.map((v,k)=>{
+  let j=nearest[k];return badge(v.version,v.version+"　"+(j<0?"无记录":fmt(v.force[j])+" N　"+fmt(v.a[j],4)+"°"))
+ }).join("　"))
+}
+for(const id of ["force","action"]){
+ let el=$(id);
+ el.onpointermove=el.onpointerdown=e=>{
+  let {ax,bx,t0,t1}=el._chart;
+  cursor=t0+Math.max(0,Math.min(1,(e.clientX-el.getBoundingClientRect().left-ax)/(bx-ax)))*(t1-t0);
+  render()
+ };
+ el.onpointerleave=e=>{if(e.pointerType=="mouse"){cursor=null;render()}}
+}
+$("choice").onchange=$("short").onchange=showTraces;
+
+table("weights",["版本","训练抓号","有效转移","策略步","Q 步","变化参数","提交差 / 总数","重载差 °","耗时 s"],Object.entries(D.versions).map(([k,v])=>[badge(k),v.offered.join("、"),v.valid,v.actor_steps,v.q_steps,v.total_changed,v.changed+" / "+v.wire,v.max_reload_deg,fmt(v.seconds,2)]));
+const shifts=D.shift, diag=D.diagnostic;
+show("limits","<strong>控制输出有多大？</strong> 学生原始动作实测范围 "+fmt(D.max_min_actions[0],4)+" 至 +"+fmt(D.max_min_actions[1],4)+"°/拍。±0.40° 是训练模板的峰值。实际记录的关节软范围为 −270° 到 0°，双向速度上限为 3,000°/s，跟踪及相对目标差上限为 100°。这些是本次配置值。28,272 拍成功提交中没有检测到额外裁剪，最大编码差 "+fmt(D.features.max_encoding_deg,7)+"°。夹爪实测角度与提交位置仍有跟踪差。");
+show("diagnosis",'<h3>为什么越学越欠力？</h3><p>在前 6 抓共享的实测输入上，分别加载各版策略，去掉探索扰动。每段开始至少 1 秒且误差不超过 0.03 N 时，四版的动作中位数均向张开偏移。SAC 首次用六抓训练后，在欠力至少 0.10 N 的 108 条后段观测中，有 76 条仍输出张开指令。这种动作方向与真机上的持续欠力相符。它不能单独确定因果关系。</p><div class="scroll"><table class="num" id="shift"></table></div>'+
+ '<p>在第二轮实际 3 → 2 N 切换后，头五拍累计下发增量的平均值为 SAC −3.005°、RWR −2.034°、S0 −1.921°、I-P −2.075°。各自两抓的起始状态不同。实际夹角变化与累计提交量分列在实测曲线下方。</p>'+
+ '<p>共享的 5,391 个转移中，只有 30 拍带明确探索。RWR 的前三对都提高了负向模板的权重。SAC 第一版对本路随后两对抓次的总价值次序预测命中 0/2，动作优势次序命中 1/2。样本量不足以排除正常波动。</p>'+
+ '<p>将保持段配对的计分截止点缩短至共同起点后 1 秒，仅作敏感性检查。四对中有两对的优选方向改变。后续应把动作生效后短时改善和持续稳态表现分开，避免将整个后段差异归给五拍动作。已有结果未改分。</p>'+
+ '<details><summary>展开本批实际奖励与比较口径</summary><div class="math">c(x, b) = b / (b + |x|)　　U = 三段平均 [(建力 + 接触 + 稳态) / 3]</div>'+
+ '<p>建力项取首秒沿目标变化方向还差多少力，按 c(滞后, 0.25 N) 做时间平均。接触项用 40% 的越过目标量时间分、40% 的过冲峰值分和 20% 的最大方向性 20 ms 力增量分，尺度均为 0.25 N。首段从首个反馈写入后开始赚取奖励，换力从实际生效计。降力时相应反转方向。</p>'+
+ '<p>稳态项从每段 1 秒后开始。它由 50% 的 c(误差, 0.03 N)、25% 的 ±0.03 N 时间占比和 25% 的 c(相邻 20 ms 平均力之差, 0.02 N) 构成。评价表的末两秒窗口单独用于检验保持精度。宽带三秒时长仍单列。RWR 只比较该次探索生效后的共同区间。外扰项需要单独的起止标记，本批未启用。</p></details>'+
+ '<h3>在真机训练样本上检验一种纠偏方法</h3>'+
+ '<p>每次从同一 S0 重新开始。保留原训练损失，另加一项，只在 2 N 和 3 N 的精确保持状态惩罚相对 S0 的角增量漂移。每个目标选取等量实测输入，不修改部署结构、动作限幅或控制规则。每轮从 C1、C2、C3 留出一整对重抓，用其余两对训练，轮流检查没有参加这次拟合的状态。</p><div class="scroll"><table class="num" id="diag"></table></div>'+
+ '<p class="small">单位均为 °/拍。稳态与探索列为三轮留出对各自的均方根差，再等权平均。方向列为稳态阶段欠力至少 0.10 N 时仍向外给指令的计数。最后一列额外用全部六抓拟合，在 30 个探索状态上比较真实奖励和各自对照的输出，SAC 打乱奖励，RWR 等权。保留强度为附加损失的绝对系数。两路原保留项不同。<a href="anchors_summary.csv">下载对照表</a></p>'+
+ '<div class="callout amber" id="anchorNote"></div><details open><summary>三个随机种子的复验</summary><div id="seeds"></div></details>');
+table("shift",["版本","2 N 同输入中位差 °/拍","3 N 同输入中位差 °/拍","2 N 样本","3 N 样本"],Object.keys(D.versions).map(k=>{
+  let [a,b]=shifts.filter(x=>x.policy===k);
+  return [badge(k),fmt(a.median_delta_deg,5),fmt(b.median_delta_deg,5),a.decisions,b.decisions]
+}));
+table("diag",["方法","附加强度","留出稳态漂移","留出探索漂移","欠力仍张开","有无奖励差异"],diag.map(r=>[badge(r.route,names[r.route]),r.coefficient||"原版",fmt(r.cv_steady,5),fmt(r.cv_probe,5),r.low_open+"/"+r.low_n,fmt(r.control_gap,5)]));
+show("anchorNote","两种方法都能减小稳态动作漂移。加强保留也会削弱一部分由回报带来的动作差异。即便打乱奖励，原版 SAC 在共享精确保持输入上的动作偏移仍达 0.0848°/拍，真实奖励下为 0.0937°/拍。这些是离线网络检查，无法证明改善了真实力控。候选权重独立保存，均未部署。");
+show("seeds","<p>在共享的六抓上从头重训，两路各选一个稳态漂移相近、仍保留回报差异的配置。SAC 附加系数 0.1，RWR 为 10。只改变优化随机种子 42、43、44，S0、输入和训练步数保持固定。三次都用这批训练数据检查，不增加真机样本。</p><div class=\"scroll\"><table class=\"num\" id=\"seedtable\"></table></div><p class=\"small\">每列内按种子顺序排列。最后一列比较训练后在 30 个探索输入上真实奖励与对照的输出之差，取三个种子的均方根差均值之比。它不衡量真机收益。<a href=\"candidates.json\">候选版本核验</a>　<a href=\"candidate_compare_draft.csv\">未执行的配对复测草案</a></p>");
+table("seedtable",["方法","原漂移 °/拍","新漂移 °/拍","原欠力张开 / 108","新欠力张开 / 108","奖励差异保留"],Object.entries(D.candidates).map(([route,v])=>[badge(route,names[route]),v.steady_before.map(n=>fmt(n,4)).join(" · "),v.steady_after.map(n=>fmt(n,4)).join(" · "),v.low_open_before.join(" · "),v.low_open.join(" · "),pct(v.relative_reward_contrast)]));
+table("responses",["抓号","版本","目标 N","方向","峰差 N","±0.25 等待 ms","此前 ±0.03 稳定","±0.03 等待 ms","后 3 s 精度带内"],D.response.map(r=>[tag(r.n),badge(r.version),r.goal,r.sign,fmt(r.peak_error_N),fmt(r.delay_ms,1),r.tight_before?"是":"否",r.tight_delay===null?"未达":fmt(r.tight_delay,1),pct(r.tight_after)]));
+show("clockStats","后续 31 抓全部完成，记录中最慢推理 "+fmt(Math.max(...D.rows.slice(1).map(r=>r.max_inference_ms||0)),3)+" ms，决策锚点到最后提交检查最大 "+fmt(Math.max(...D.rows.slice(1).map(r=>r.max_commit_ms||0)),3)+" ms。32 抓都确认卸载。最后一抓回位至 "+fmt(last.final_deg,2)+"°，双指均力 "+fmt(last.unload_N,4)+" N，七轴均失能。这里记录批次结束时的读回值。");
+table("records",["抓号","任务","版本","顺序 N","三段","提交数","MAE N","±0.03 N","左峰 N","右峰 N","卸载 N","失能"],D.rows.map(r=>['<a href="#actual" data-trace="'+r.number+'">'+tag(r.number)+'</a>',r.purpose+" "+r.sign,badge(r.version),r.initial_N==2?"2→3→2":"3→2→3",r.pass_all?'<span class="good">通过</span>':'<span class="bad">'+(r.complete?"未达":"超时")+'</span>',r.accepted,fmt(r.late_mae_N,4),pct(r.late_band03),fmt(r.max_left_N),fmt(r.max_right_N),fmt(r.unload_N,4),r.disabled?"是":"未核验"]));
+document.querySelectorAll("[data-trace]").forEach(a=>a.onclick=()=>{$("choice").value=String(3+Number(a.dataset.trace));$("short").value="0";showTraces()});
+comparison();showTraces();
+window.addEventListener("resize",()=>{comparison();render()});
+window.addEventListener("beforeprint",()=>{comparison();render()});
+</script></body></html>

@@ -1,0 +1,39 @@
+{
+  "count": 24678,
+  "matched": 24678,
+  "submitted": 28272,
+  "max_encoding_deg": 1.366036849503871e-05,
+  "p50_p99_ms": {
+    "old": [
+      0.5208,
+      1.5555299999999996
+    ],
+    "new": [
+      0.0784,
+      0.22351499999999977
+    ]
+  },
+  "settings": {
+    "q_min_deg": -300.0,
+    "q_max_deg": 0.0,
+    "max_relative_target_deg": 100.0,
+    "max_command_tracking_error_deg": 100.0,
+    "max_close_speed_deg_s": 3000.0,
+    "max_open_speed_deg_s": 3000.0,
+    "acceleration_limit_deg_s2": null,
+    "hard_force_limit_left_N": 14.709975,
+    "hard_force_limit_right_N": 14.709975,
+    "force_max_age_ms": 50.0,
+    "joint_feedback_max_age_ms": 50.0,
+    "decision_max_age_ms": 20.0,
+    "max_dt_s": 0.06,
+    "fault_action": "stop",
+    "supported_object_bench": true,
+    "soft_q_min_deg": -270.0,
+    "soft_q_max_deg": 0.0,
+    "max_total_travel_deg": null,
+    "max_run_time_s": null,
+    "stall_position_tolerance_deg": 100.0,
+    "stall_timeout_s": 100.0
+  }
+}

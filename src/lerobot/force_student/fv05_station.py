@@ -1,0 +1,611 @@
+"""FV05-specific checks on top of the existing station, stop channel and guarded return."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import asdict
+
+from lerobot.force_rl.fv05_data import Exposure
+from lerobot.force_rl.fv05_plan import plan
+from lerobot.force_rl.fv05_release import bound, read_json
+from lerobot.force_rl.fv05_retest import (
+    ACTORS,
+    DESIGN,
+    PRIOR_LOCK,
+    PRIOR_OPEN,
+    RETEST,
+    prior_opening,
+    schedule,
+    select_actor,
+)
+
+from .fv04_ds42 import DS_ID, SOURCE_IP
+from .fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest, read_bound
+from .fv05_cycle import VERSION, cycle_for
+from .fv05_online import LearningFeedback, LearningWindow, RetestWindow
+from .pilot_data import sha256_file
+
+PURPOSE = "fv05_between_grasp"
+PROFILE = "fv05_supported_online_v1"
+FIXED = "fv05_attended_fixed"
+
+
+def planned(slot, conditions):
+    """Only resolve an explicitly registered condition. An order cannot supply a real specimen."""
+    group = conditions[slot.condition]
+    bottle, target = group["bottle"], group["target_N"]
+    if bottle not in ("A", "B") or type(target) not in (float, int) or target not in (2.0, 3.0):
+        raise ValueError("Unverified contact or target")
+    program = group.get("program")
+    if program not in (None, VERSION):
+        raise ValueError("Unrecognized target program")
+    return {
+        **({"cycle": asdict(cycle_for(slot, target))} if program else {}),
+        "station": f"F{slot.number:03}",
+        "number": slot.number,
+        "slot": bottle,
+        "method": slot.method,
+        "target_N": target,
+        "plan": asdict(slot),
+    }
+
+
+def validate_lock(lock):
+    """Bind learning visibility, order, enrollment and exact approved limits. This never grants access."""
+    slots = schedule(lock)
+    if (
+        lock["purpose"] != PURPOSE
+        or lock["s0"] != DS_ID["sha256"]
+        or lock["teacher"] != list(SOURCE_IP)
+        or lock["return_limits"] != RETURN_LIMITS
+        or lock["schedule"] != digest([asdict(s) for s in slots])
+        or len(lock["code"]) != 40
+        or not 1 <= len(lock["order"]) <= 336
+        or lock["order"] != [planned(s, lock["conditions"]) for s in slots[: len(lock["order"])]]
+        or lock.get("physical") is not False
+    ):
+        raise ValueError("Modified protocol or starting point")
+    programs = {"cycle" in item for item in lock["order"]}
+    if len(programs) != 1:
+        raise ValueError("Mixed reward and hardware protocols")
+    cycle = programs == {True}
+    if lock.get("study") == RETEST:
+        if (
+            len(lock["order"]) != 24
+            or not cycle
+            or lock["mode"] != FIXED
+            or lock["conditions"]
+            != {
+                "X": {"bottle": "B", "target_N": 2.0, "program": VERSION},
+                "Y": {"bottle": "B", "target_N": 3.0, "program": VERSION},
+            }
+            or lock["template"] is not None
+            or lock["configs"] != {}
+            or lock["actors"] != ACTORS
+            or lock["design"] != DESIGN
+            or lock["prior_lock"] != PRIOR_LOCK
+            or lock["opening"] != PRIOR_OPEN
+        ):
+            raise ValueError("Altered frozen retest")
+        return
+    cfg = Exposure(**lock["template"])
+    for route in ("A", "R"):
+        settings = lock["configs"][route]
+        if (
+            settings["route"] != route
+            or settings.get("utility", False) is not cycle
+            or (cycle and settings["horizon_prior"])
+            or settings["width"] != cfg.half_width
+            or settings["shuffle"]
+            or settings["weight"] != "return"
+            or settings["fixed_gap_ms"]
+        ):
+            raise ValueError("Control ablation or wrong learning arm")
+    if len(lock["order"]) > 288:
+        prereg = lock.get("confirmation")
+        if not prereg or not all(
+            prereg.get(k)
+            for k in ("methods", "benefit_ms", "cost_bounds", "n_blocks", "pilot", "interval_method")
+        ):
+            raise ValueError("Independent confirmation design not locked")
+
+
+def check_scope(base, grant, lock, number):
+    """Finite new batch, explicit start/stop, supported object and version/exploration permissions."""
+    validate_lock(lock)
+    retest = lock.get("study") == RETEST
+    if retest:
+        previous = read_json(bound(base.parent / "B23-04/lock.json", PRIOR_LOCK))
+        reloads = read_json(bound(base / "reload.json", lock["reload"]))
+        if (
+            grant.get("study") != RETEST
+            or grant.get("recovered") is not None
+            or grant["first"] != 1
+            or grant["through"] != 24
+            or grant.get("training") is not False
+            or grant.get("exploration") is not False
+            or grant.get("actors") != ACTORS
+            or grant.get("design") != DESIGN
+            or grant.get("unit_id") != "原瓶 B"
+            or grant.get("opening_rehearsal") != PRIOR_OPEN
+            or any(
+                lock[k] != previous[k]
+                for k in ("safety", "settings_sha256", "calibration_sha256", "retention")
+            )
+            or any(
+                reloads[v]["sha256"] != sha or reloads[v]["n"] != 5391 or reloads[v]["max_delta_deg"] != 0
+                for v, sha in ACTORS.items()
+            )
+        ):
+            raise ValueError("No authorized, matching physical retest")
+    if (
+        grant.get("purpose") != PURPOSE
+        or grant.get("mode") not in ("attended_reposition", FIXED)
+        or grant.get("mode") != lock.get("mode", "attended_reposition")
+        or grant["code"] != lock["code"]
+        or grant["path"] != base.resolve().as_posix()
+        or grant["lock"] != sha256_file(base / "lock.json")
+        or read_json(base / "lock.json") != lock
+        or grant["opening_rehearsal"]
+        != (
+            PRIOR_OPEN
+            if retest
+            else OBSERVED_OPEN
+            if grant.get("recovered") == OBSERVED_OPEN
+            else sha256_file(base / "opening.json")
+        )
+        or not all(
+            isinstance(grant.get(k), str) and grant[k].strip()
+            for k in ("authority_id", "authorization_source", "opening_authorization", "session")
+        )
+        or uuid.UUID(grant["authority_id"]).hex != grant["authority_id"]
+        or type(number) is not int
+        or type(grant["first"]) is not int
+        or type(grant["through"]) is not int
+        or not 1 <= grant["first"] <= number <= grant["through"] <= len(lock["order"])
+        or grant["approved_order"] != lock["order"][grant["first"] - 1 : grant["through"]]
+        or grant["approved_exposure"] != lock["template"]
+        or grant["approved_configs"] != digest(lock["configs"])
+        or any(
+            grant.get(k) is not True
+            for k in (
+                "prior_unloaded",
+                "site_ready",
+                "independent_support",
+                "stationary_arm",
+                "hands_clear",
+                "stop_ready",
+                "version_switch",
+                "separate_return",
+            )
+        )
+        or (
+            any(row["plan"]["learn"] for row in grant["approved_order"])
+            and grant.get("exploration") is not True
+        )
+        or (base / "STOP").exists()
+        or (base / "fault.json").exists()
+    ):
+        raise ValueError("No fresh, matching FV05 batch grant")
+    item = lock["order"][number - 1]
+    if grant["mode"] == FIXED and (
+        grant.get("attended_fixed_authorized") is not True
+        or grant.get("independent_reposition") is not False
+        or not grant.get("unit_id")
+        or not grant.get("fixed_placement")
+        or any(
+            row["slot"] != item["slot"]
+            or ("cycle" in row) != ("cycle" in item)
+            or ("cycle" not in item and row["target_N"] != item["target_N"])
+            or row["plan"]["purpose"] in ("旧能力", "独立确认")
+            for row in grant["approved_order"]
+        )
+        or grant["units"] != {item["slot"]: [grant["unit_id"]]}
+    ):
+        raise ValueError("Unapproved fixed-position batch")
+    if number > 1:
+        prior = base / f"F{number - 1:03}"
+        record = read_json(prior / "record.json")
+        if (
+            record["slot"] != asdict(schedule(lock)[number - 2])
+            or record["evidence"] != "physical"
+            or (prior / "STOP").exists()
+            or record["opening"] != opening_manifest(prior)
+            or (
+                record["reason"] != "timed"
+                and not (
+                    number == 2
+                    and grant["first"] == 2
+                    and grant.get("recovered") == OBSERVED_OPEN
+                    and "cycle" in item
+                    and recovered_first(base) == OBSERVED_OPEN
+                )
+            )
+        ):
+            raise ValueError("Prior stop, missing independent unload or incomplete attempt")
+        if (number - 1) % 48 in (32, 0):
+            review = read_json(base / f"review-{number - 1}.json")
+            if (
+                review["through"] != number - 1
+                or review["code"] != lock["code"]
+                or review["records"]
+                != [sha256_file(base / f"F{i:03}" / "record.json") for i in range(1, number)]
+            ):
+                raise ValueError("Unreviewed or altered 32/48 checkpoint")
+    return item
+
+
+def verify_placement(base, item, grant, placement):
+    """Check placement, pairing, loading history and first-use identity."""
+    slot = item["plan"]
+    if (
+        placement.get("session") != grant["session"]
+        or placement.get("number") != item["number"]
+        or placement.get("bottle") != item["slot"]
+        or placement.get("target_N") != item["target_N"]
+        or placement.get("repositioned") is not (grant.get("mode") != FIXED)
+        or (
+            grant.get("mode") == FIXED
+            and (
+                placement.get("placement_id") != grant["fixed_placement"]
+                or placement.get("unit_id") != grant["unit_id"]
+            )
+        )
+        or not all(
+            isinstance(placement.get(k), str) and placement[k].strip()
+            for k in ("unit_id", "load_history", "grasp_point", "placement_id")
+        )
+        or placement["unit_id"] not in grant["units"][item["slot"]]
+    ):
+        raise ValueError("Missing independently witnessed actual placement or wrong specimen")
+    if slot["placeholder"] and (
+        placement.get("first_use") is not True
+        or placement["unit_id"] != grant["confirmation_units"][slot["placeholder"]]
+    ):
+        raise ValueError("Unregistered first-use specimen")
+    for i in range(1, item["number"]):
+        previous = read_json(base / f"F{i:03}" / "record.json")["placement"]
+        if (grant.get("mode") != FIXED and previous["placement_id"] == placement["placement_id"]) or (
+            slot["placeholder"] and previous["unit_id"] == placement["unit_id"]
+        ):
+            raise ValueError("Reused placement or first-use specimen")
+        other = plan()[i - 1] if slot["learn"] else None
+        if (
+            other is not None
+            and other.block == slot["block"]
+            and other.method == slot["method"]
+            and any(previous[k] != placement[k] for k in ("session", "unit_id", "grasp_point"))
+        ):
+            raise ValueError("Exploration pair changed session, instance or grasp point")
+
+
+def verify_learning(site, approval, info, config, policy, context, live, pre, now):
+    """Called by the physical Owner before any connection, in addition to FV04 checks."""
+    base = site.parent
+    grant = read_bound(site, approval, "batch.json", "batch_sha256")
+    lock = read_bound(base, grant, "lock.json", "lock")
+    n = approval["number"]
+    item = check_scope(base, grant, lock, n)
+    ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
+    verify_placement(base, item, grant, ready["placement"])
+    slot = schedule(lock)[n - 1]
+    path, version = select_actor(base, lock, slot)
+    w = context.supported
+    check_return_read(pre, info["settings_sha256"], ending=True)
+    if (
+        site.name != item["station"]
+        or ready["item"] != item
+        or ready["site"] != base.resolve().as_posix()
+        or ready["id"] != approval["authority_id"]
+        or ready["decision"] != (FIXED if grant["mode"] == FIXED else "explicit_local_click")
+        or (
+            grant["mode"] == FIXED
+            and (ready["scope"] != digest(grant) or ready["batch"] != grant["authority_id"])
+        )
+        or ready["safety_confirmed"] is not True
+        or not 0 < now - ready["when"] < 30_000_000_000
+        or approval["batch"] != grant["authority_id"]
+        or approval["batch_lock"] != grant["lock"]
+        or approval["authorization_source"] != grant["authorization_source"]
+        or (grant.get("recovered") == OBSERVED_OPEN or lock.get("study") == RETEST)
+        != (approval["fixture"] == "recorded-inputs.json")
+        or isinstance(w, RetestWindow) != (lock.get("study") == RETEST)
+        or grant["code"] != info["revision"]
+        or info["profile"] != PROFILE
+        or info["settings_sha256"] != lock["settings_sha256"]
+        or info["calibration_sha256"] != lock["calibration_sha256"]
+        or digest(info["safety"]) != lock["safety"]
+        or info["plan"] != item["plan"]
+        or approval["grasp_point"] != ready["placement"]["grasp_point"]
+        or any(info[k] != item[k] for k in ("method", "slot", "target_N"))
+        or not isinstance(w, LearningWindow)
+        or w.evidence != "physical"
+        or (asdict(w.cycle) if w.cycle else None) != item.get("cycle")
+        or w.number != n
+        or w.actual_version != version
+        or w.parent_sha256 != policy.identity["sha256"]
+        or info["supported"].get("exposure") != (lock["template"] if slot.learn else None)
+        or live.batch_stop != base / "STOP"
+        or live.stop.is_set()
+        or config.runtime.object_id != "development_bottle_" + item["slot"]
+        or config.runtime.joint_names != ("gripper",)
+        or config.close_sign != 1
+        or config.teacher.force_target_N != item["target_N"]
+    ):
+        raise ValueError("Unbound FV05 supervised trial")
+    if path is None:
+        if (
+            policy.learned
+            or policy.source != "fixed_ip"
+            or config.student
+            or policy.adaptive
+            or (config.teacher.kp_deg_per_N, config.teacher.ki_deg_per_N_s) != SOURCE_IP
+        ):
+            raise ValueError("T must be an independent fixed 2/25 comparator")
+    elif (
+        not isinstance(policy, LearningFeedback)
+        or policy.window != w
+        or config.student is None
+        or config.student.checkpoint.resolve() != path.resolve()
+        or config.student.checkpoint_sha256 != sha256_file(path)
+    ):
+        raise ValueError("Unpublished or wrong-route weights")
+
+
+def check_learning_return(base, grant, lock, user, row, grip, closed, hold):
+    """Only the normal, just-completed, separately scoped return. No failure recovery."""
+    item = check_scope(base, grant, lock, row["number"])
+    if (
+        item != row
+        or user.get("trigger") != "fv05_batch_return"
+        or user["scope"] != digest(grant)
+        or grip["purpose"] != PURPOSE
+        or grip["batch_sha256"] != sha256_file(base / row["station"] / "batch.json")
+        or closed["batch_sha256"] != digest(grant)
+        or not closed.get("reviewed")
+        or not hold["window_pass"]
+        or hold["score"]["within_window_fault"]
+        or hold["score"]["intervention"]
+        or hold["controller"]["plan"] != item["plan"]
+        or hold["controller"]["profile"] != PROFILE
+        or hold["identity"]["sha256"] != hold["controller"]["policy"]["sha256"]
+    ):
+        raise ValueError("Unmatched FV05 return")
+    bound(base / row["station"] / "physical-01/execution.json", closed["receipt"])
+
+
+F001_GRASP = "e9901f4ab80c46a8b2bcaf4c83089babf23c77cf58d50e729007cac5c8cb0df3"
+F001_FAULT = "78af2f0ab562f6d44bca96c2952ad4fc2708022f8ec0c6bd2eb16838d8255178"
+F001_BATCH = "a696242e107db36e027046ab63d613a795a2f37975ff185442dba60cf71e66ac"
+
+
+def separate_return(base, user):
+    """Bind one new site confirmation exclusively to the verified but unopened F001."""
+    source = base.parent / "B2-01" / "F001"
+    grant = read_json(base / "separate-return.json")
+    prior = read_json(bound(source / "batch.json", F001_BATCH))
+    closed = read_json(bound(source / "closed.json", F001_GRASP))
+    fault = read_json(bound(source.parent / "fault.json", F001_FAULT))
+    hold = read_bound(source, closed, "physical-01/execution.json", "receipt")
+    if (
+        base.name != "B2-02"
+        or not (source.parent / "STOP").is_file()
+        or (source / "opening-01").exists()
+        or (source / "STOP").exists()
+        or fault["number"] != 1
+        or not closed["reviewed"]
+        or closed["operator_stop"]
+        or not closed["window"]
+        or not closed["disabled"]
+        or not closed["resources_released"]
+        or not hold["physical"]
+        or not hold["window_pass"]
+        or hold["score"]["within_window_fault"]
+        or hold["score"]["intervention"]
+        or hold["identity"]["sha256"] != DS_ID["sha256"]
+        or hold["score"]["accepted"] != 148
+        or prior["purpose"] != PURPOSE
+        or grant["site"] != base.resolve().as_posix()
+        or user["site"] != grant["site"]
+        or digest(grant["authorization"])
+        != "bd3c3e1c944273a2ec0536247b75941d3990163ed197c0db2e3c589de8f0f0ac"
+        or grant["grasp"] != F001_GRASP
+        or grant["fault"] != F001_FAULT
+        or user["grasp"] != F001_GRASP
+        or user["scope"] != digest(grant)
+        or user["batch"] != grant["id"]
+        or user["item"] != closed["item"]
+        or user["trigger"] != "fv05_F001_return"
+        or user["rehearsal"] != grant["rehearsal"]
+        or grant["rehearsal"] != sha256_file(source.parent / "opening.json")
+        or grant["limits"] != RETURN_LIMITS
+        or user["limits"] != RETURN_LIMITS
+        or not fault["when"] < grant["when"] <= user["when"]
+    ):
+        raise ValueError("Wrong separate F001 return evidence")
+    return source, prior, grant["code"]
+
+
+# Original interrupted hold and site records are immutable. A recovery requires a new
+# explicit on-site instruction, separate one-shot outward Owner and two passive reads.
+STEP_STOP_GRASP = "86520979f4ff71852218514de28ead46271ab1fff8ab06fb246d3e1134da857f"
+STEP_STOP_REASON = "3a493f1a450e3d94a375e93467579af428ed97b2479881079fa2525a246bc62c"
+STEP_STOP_BATCH = "135e7fe616e7980672b548bc85e7bdbeea13b314abb2336109af2fc7ad6fb7c2"
+
+
+def interrupted_opening(base, user):
+    """Validate a separate attended opening for B23-02, without validating the failed grasp."""
+    source = base.parent / "B23-02" / "F001"
+    prior = read_json(bound(source / "batch.json", STEP_STOP_BATCH))
+    closed = read_json(bound(source / "closed.json", STEP_STOP_GRASP))
+    fault = read_json(bound(source.parent / "fault.json", STEP_STOP_REASON))
+    hold = read_bound(source, closed, "physical-01/execution.json", "receipt")
+    grant = read_json(base / "separate-return.json")
+    if (
+        base.name != "B23-04"
+        or digest(grant["authorization"])
+        != "0b7a52468a7a2def5bfa5e48fb67b1e47094cac10b33d163f2d009be89ce3bf4"
+        or grant["reference"] != sha256_file(base / "fresh-start.json")
+        or not (base.parent / "B23-03/STOP").is_file()
+        or (base.parent / "B23-03/F001/opening-01/owner-claimed.json").exists()
+        or (base.parent / "B23-03/F001/opening-01/return.json").exists()
+        or not (source.parent / "STOP").is_file()
+        or (source / "opening-01").exists()
+        or (source / "STOP").exists()
+        or fault["number"] != 1
+        or closed["operator_stop"]
+        or not closed["disabled"]
+        or not closed["resources_released"]
+        or not hold["physical"]
+        or hold["window_pass"]
+        or hold["score"]["intervention"]
+        or hold["last_fault"] != ["decision_expired"]
+        or hold["identity"]["sha256"] != DS_ID["sha256"]
+        or hold["score"]["accepted"] != 423
+        or hold["validation"]["errors"] != ["Run is incomplete"]
+        or grant["site"] != base.resolve().as_posix()
+        or user["site"] != grant["site"]
+        or grant["grasp"] != STEP_STOP_GRASP
+        or grant["fault"] != STEP_STOP_REASON
+        or user["grasp"] != STEP_STOP_GRASP
+        or user["item"] != closed["item"]
+        or grant["limits"] != RETURN_LIMITS
+        or user["limits"] != RETURN_LIMITS
+        or grant["scope"] != "attended_outward_only"
+        or grant["site_confirmed"] is not True
+        or not grant["authorization"].strip()
+        or user["batch"] != grant["id"]
+        or user["trigger"] != "fv05_step_separate_open"
+        or user["scope"] != digest(grant)
+        or user["rehearsal"] != grant["rehearsal"]
+        or grant["rehearsal"] != sha256_file(source.parent / "opening.json")
+        or not fault["when"] < grant["when"] <= user["when"]
+    ):
+        raise ValueError("No one-shot attended opening for the interrupted staircase")
+    return source, prior, grant["code"]
+
+
+def rechecked_start(base, user, before):
+    """Compare independently disabled observations under the new explicit site confirmation."""
+    interrupted_opening(base, user)
+    grant = read_json(base / "separate-return.json")
+    start = read_bound(base, grant, "fresh-start.json", "reference")
+    previous = read_json(
+        bound(
+            base.parent / "B23-03/fault.json",
+            "7129a325b668c81aec0e8c77b92b7d72054c8bc84b0ea8bcbefda0c7a0b9c8d1",
+        )
+    )
+    first = check_return_read(start, user["settings_sha256"])
+    second = check_return_read(before, user["settings_sha256"])
+    if not (
+        previous["when"]
+        < start["angle_batches"][0]["started_ns"]
+        < start["raw_force"][-1]["arrival_timestamp_ns"]
+        < grant["when"]
+        <= user["when"]
+        < before["angle_batches"][0]["started_ns"]
+        and before["raw_force"][-1]["arrival_timestamp_ns"] - start["angle_batches"][0]["started_ns"]
+        < 30_000_000_000
+    ):
+        raise ValueError("Require two new, consecutive disabled readings")
+    initial = {q["name"]: q["position_deg"] for q in start["angle_batches"][-1]["feedback"]}
+    if any(
+        abs(q["position_deg"] - initial[q["name"]]) > RETURN_LIMITS["tolerance_deg"]
+        for read in (start, before)
+        for packet in read["angle_batches"]
+        for q in packet["feedback"]
+    ):
+        raise ValueError("Axis changed across independent checks")
+    for finger in ("left.normal_force", "right.normal_force"):
+        means = [
+            sum(r["values"][finger] for r in record["raw_force"]) / len(record["raw_force"])
+            for record in (start, before)
+        ]
+        if abs(means[1] - means[0]) > RETURN_LIMITS["unloaded_n"]:
+            raise ValueError("Inconsistent force across independent checks")
+    if abs(first["deg"] - second["deg"]) > RETURN_LIMITS["tolerance_deg"]:
+        raise ValueError("Opening origin changed")
+    return first["deg"]
+
+
+OBSERVED_OPEN = "899e4b3fb20b26586d2d478e77c9bea4cfd813ca2157f887f660f081865d8099"
+OBSERVED_INPUTS = "e102c563d1406b64f58787c147841b658fd153393d4679326007873ca7e7f19b"
+
+
+def recovered_first(base):
+    """Check the actual failed first opportunity and separately witnessed outward return."""
+    d = base / "F001"
+    previous = base.parent / "B23-02" / "F001"
+    first = read_json(bound(previous / "closed.json", STEP_STOP_GRASP))
+    opened = read_json(
+        bound(base / "F001-returned.json", "f18dc1e6ac18c09d1f525909ae7e57cf21087a743fb2eaa630619cb5f14ee261")
+    )
+    original = read_json(
+        bound(
+            previous / "interrupted.json", "59b079c7f225b950467780dc91982f07c21a744bc5c2c1fec3391a571524b860"
+        )
+    )
+    record = read_json(d / "record.json")
+    audit = read_bound(d, record, "audit.json", "audit")
+    if (
+        base.name != "B23-04"
+        or record.get("original_station") != previous.resolve().as_posix()
+        or not opened["returned"]
+        or opened["actual_hold"] != first["receipt"]
+        or not opened["state"]["observed_seven_disabled"]
+        or not opened["opening"] == record["opening"] == OBSERVED_OPEN == opening_manifest(d)
+        or record["slot"] != asdict(plan()[0])
+        or record["evidence"] != "physical"
+        or record["reason"] != "decision_expired"
+        or record["episode"] is not None
+        or audit != {**original, "unloaded": True, "actual_end": "decision_expired", "separate_return": True}
+    ):
+        raise ValueError("Unverified interruption or independent unload")
+    return OBSERVED_OPEN
+
+
+def observed_preflight(site, policy, info):
+    """Use the actual interrupted inputs and the separately checked return. No simulated device."""
+    import numpy as np
+
+    base = site.parent
+    if (
+        policy.ended
+        or policy.aligned is not None
+        or policy.accepted_feedback != 0
+        or policy.history.last_tick is not None
+        or not info["supported"].get("cycle")
+        or (policy.context is not None and (not policy.learned or policy.context.supported != policy.window))
+    ):
+        raise ValueError("Require a fresh scheduled controller")
+    if policy.identity != info["policy"] or info["supported"]["parent_sha256"] != policy.identity["sha256"]:
+        raise ValueError("Changed deployment")
+    if policy.learned:
+        inputs = bound(base.parent / "F001_live_features.npy", OBSERVED_INPUTS)
+        x = np.load(inputs, allow_pickle=False)
+        if x.shape != (424, 79) or not np.isfinite(x).all() or set(x[:, 8]) != {2.0, 3.0}:
+            raise ValueError("Corrupt physical input set")
+        y = policy.net.predict(x)
+        if y.shape != (424,) or not np.isfinite(y).all():
+            raise ValueError("Invalid physical input replay")
+        for one in x[-16:]:
+            if not np.isfinite(policy.net.predict(one[None])).all():
+                raise ValueError("Invalid single-decision forward")
+    elif (
+        policy.source != "fixed_ip"
+        or policy.adaptive is not None
+        or (policy.config.kp_deg_per_N, policy.config.ki_deg_per_N_s) != SOURCE_IP
+    ):
+        raise ValueError("Changed I-P comparator")
+    return {
+        "kind": "recorded_inputs_and_observed_return",
+        "inputs": OBSERVED_INPUTS if policy.learned else None,
+        "recovered": prior_opening(base)
+        if info["supported"].get("study") == RETEST
+        else recovered_first(base),
+        "policy": policy.identity["sha256"],
+        "contract": digest(info),
+        "code": info["revision"],
+        "trial": site.name,
+    }

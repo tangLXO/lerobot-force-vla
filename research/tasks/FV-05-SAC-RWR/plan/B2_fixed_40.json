@@ -1,0 +1,84 @@
+{
+  "status": "proposal_only",
+  "mode": "fv05_attended_fixed",
+  "conditions": {
+    "X": {
+      "bottle": "B",
+      "target_N": 2.0
+    },
+    "Y": {
+      "bottle": "B",
+      "target_N": 2.0
+    }
+  },
+  "through": 280,
+  "configs": {
+    "A": {
+      "route": "A",
+      "width": 0.4,
+      "seed": 42,
+      "device": "cuda",
+      "actor_lr": 9.999999999999999e-06,
+      "retention": 0.005,
+      "q_per_transition": 0.5,
+      "actor_interval": 4,
+      "q_lr": 0.0001,
+      "polyak": 0.005,
+      "warmup": 32,
+      "batch": 64,
+      "entropy": 0.25,
+      "alpha": 0.001,
+      "shuffle": false,
+      "mc_mix": 0.5,
+      "horizon_prior": true,
+      "focus": true,
+      "stratify_q": true,
+      "stable_weight": 20,
+      "pair_aux": 0.5,
+      "fixed_gap_ms": 0.0,
+      "r_steps": 8,
+      "tau_ms": 30.0,
+      "tie_ms": 10.0,
+      "weight": "return",
+      "replay_pairs": 0,
+      "max_shift": 0.5
+    },
+    "R": {
+      "route": "R",
+      "width": 0.4,
+      "seed": 42,
+      "device": "cuda",
+      "actor_lr": 9.999999999999999e-06,
+      "retention": 0.05,
+      "q_per_transition": 0.5,
+      "actor_interval": 4,
+      "q_lr": 0.0001,
+      "polyak": 0.005,
+      "warmup": 32,
+      "batch": 64,
+      "entropy": 0.25,
+      "alpha": 0.001,
+      "shuffle": false,
+      "mc_mix": 0.0,
+      "horizon_prior": false,
+      "focus": false,
+      "stratify_q": false,
+      "stable_weight": 50,
+      "pair_aux": 0.0,
+      "fixed_gap_ms": 0.0,
+      "r_steps": 64,
+      "tau_ms": 30,
+      "tie_ms": 10,
+      "weight": "return",
+      "replay_pairs": 0,
+      "max_shift": 0.5
+    }
+  },
+  "template": {
+    "half_width": 0.4,
+    "ticks": 5,
+    "until_ms": 650.0,
+    "error_min": 0.04,
+    "error_max": 0.85
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import queue
 import threading
+import time
 import traceback
 from contextlib import suppress
 
@@ -13,8 +14,8 @@ from fv04_regrasp import (
     next_row,
     one_attended,
     operator_record,
-    plan,
     read,
+    registered_order,
     report_unload,
     verify_ready,
 )
@@ -45,8 +46,12 @@ class Station:
         self.pending = False
         self.stage = "ready"
         self.item = None
-        self.limit = 48 if preview else read(base / "onsite.json")["through"]
-        self.return_enabled = preview or bool(read(base / "onsite.json").get("opening_authorization"))
+        lock = read(frozen / "lock.json") if (frozen / "lock.json").is_file() else {}
+        self.order = registered_order(lock)
+        batch = {} if preview else read(base / "onsite.json")
+        self.placements = batch.get("placements", [])
+        self.limit = len(self.order) if preview else batch["through"]
+        self.return_enabled = preview or bool(batch.get("opening_authorization"))
         win.title("Force-VLA   |   04    ·    静臂承托逐次核验" + ("   ·   仅预览" if preview else ""))
         win.geometry(f"680x{min(636, win.winfo_screenheight() - 80)}")
         win.minsize(650, 590)
@@ -106,7 +111,7 @@ class Station:
             bg=PALE,
         )
         self.warning.pack(fill="x", padx=27, pady=(7, 6))
-        self.present(plan()[0] if preview else verify_ready(*self.args))
+        self.present(self.order[0] if preview else verify_ready(*self.args))
         win.after(80, self.process)
 
     def label(self, box, text, size, fg, *, bold=False, bg=WHITE):
@@ -154,15 +159,21 @@ class Station:
             return
         self.stage = "ready"
         print("awaiting local confirmation", item["station"], item["slot"], item["target_N"], flush=True)
+        self.presented_ns = time.perf_counter_ns()
         slot = item["slot"]
         self.heading.config(
             text=("离线预览   /   " if self.preview else "FORCE-VLA    04    /    ")
             + f"{item['number']:02d}  /  {self.limit}       ·       第 {item['cycle']} 轮       ·       仅操作夹爪"
         )
         self.name.config(text="A   原瓶 · 瓶身原抓点" if slot == "A" else "B   装水扁瓶 · 两宽面相对")
-        self.goal.config(
-            text=f"目标均力 {item['target_N']:.0f} N      |      静臂独立承托     |     首触起 3 秒"
-        )
+        title = "静臂独立承托"
+        if item["station"].startswith("Q"):
+            from lerobot.force_student.fv04_ds42 import DS_ID
+
+            title = f"DS 实录 42 · {DS_ID['sha256'][:8]}" if item["method"] == "DS" else "T 固定 I-P 2/25"
+            unit = self.placements[item["number"] - 1]["unit_id"] if self.placements else "预览"
+            self.name.config(text=f"{item['station']}   {slot} 瓶   ·   {unit}")
+        self.goal.config(text=f"目标均力 {item['target_N']:.0f} N      |      {title}     |     首触起 3 秒")
         self.show(
             "请独立重摆，逐项确认后再启动",
             "同一瓶也须重新摆放。保持相同抓点、朝向和水量。\n变形、滑移、漏水、失接触、承托变化或干预时立即停止。",
@@ -216,6 +227,8 @@ class Station:
                 return
             current = self.item.copy()
             clicked = operator_record(self.base, current)
+            if current["station"].startswith("Q"):
+                clicked["presented_ns"] = self.presented_ns
             self.live = StopChannel(self.base / current["station"] / "STOP", batch_stop=self.base / "STOP")
 
             def worker():
@@ -235,7 +248,7 @@ class Station:
             self.finish("卸载已记录，本批已停止。")
             return
         if self.preview:
-            self.present(plan()[current["number"]] if current["number"] < self.limit else None)
+            self.present(self.order[current["number"]] if current["number"] < self.limit else None)
             return
         self.show("核对本次卸载和控制记录", "核对结束后需要独立重摆并重新勾选，设备不会自动启动。")
         self.stage = "checking"
@@ -399,6 +412,17 @@ class Station:
         self.pending = True
         after = r["after_N"]
         clean = r["reviewed"] and not self.halt
+        if not self.preview and self.item["station"].startswith("Q"):
+            print(self.item["station"], "Q evidence", r.get("evidence", r.get("review_error")), flush=True)
+            if not clean:
+                self.request_stop()
+                self.show(
+                    f"本批已暂停，停后均力 {after:.2f} N，未确认卸载",
+                    "保留本次回执。请按现场规程核实状态并记录观察。",
+                    RED,
+                )
+                self.cancel.config(text="记录现场观察并结束", state="normal")
+                return
         if self.return_enabled and clean:
             self.offer_opening(after)
             return

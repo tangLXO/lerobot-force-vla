@@ -1275,6 +1275,8 @@ class ForceRuntime:
                         )
                 if self.mode == "TELEOP":
                     self.controller.reset_feedback_extensions()
+                if self._fv04 is not None and getattr(self._fv04, "cycle", None) is not None:
+                    self._fv04.advance_target(self, anchor)
                 proposal = self.controller.propose(
                     inputs, force_feedback=self.student is None or self.student_mode != "student"
                 )

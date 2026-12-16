@@ -7,7 +7,12 @@ import json
 import numpy as np
 import pandas as pd
 
-from lerobot.force_student.fv04_scoring import Window, bind_evidence, native_limits, score_attempt
+from lerobot.force_student.fv04_scoring import (
+    bind_evidence,
+    native_limits,
+    read_window,
+    score_attempt,
+)
 from lerobot.force_student.pilot_data import sha256_file
 
 
@@ -43,7 +48,7 @@ def read_stream(folder):
 
 
 def rescore(rows, raw, guard, entry):
-    window = Window(**entry["score"]["window"])
+    window = read_window(entry["score"]["window"])
     identity = entry["identity"]
     if identity["evidence"] != bind_evidence(rows, raw, window, native_guard=identity.get("native_guard")):
         raise ValueError("Unmatched startup samples")
@@ -62,7 +67,7 @@ def controls_039(folder):
     """Alter only an in-memory copy of the last unselected native pair and explicitly rebind the diagnostic."""
     rows, raw, guard, entry = read_stream(folder)
     stop = entry["score"]["primary"]["end_ns"]
-    window = Window(**entry["score"]["window"])
+    window = read_window(entry["score"]["window"])
     seen = {r.get("force_sequence") for r in rows}
     k = max(i for i, r in enumerate(raw) if r[0] not in seen and r[2] < stop)
     seq, t, a, left, right = raw[k]

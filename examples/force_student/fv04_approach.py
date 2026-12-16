@@ -17,6 +17,7 @@ from fv04_supported import NS, read, session
 
 from lerobot.force_control.tuning import build_config, read_settings
 from lerobot.force_student.fv04 import CONTRACT
+from lerobot.force_student.fv04_ds42 import DS_SOURCE
 from lerobot.force_student.fv04_online import SupportedWindow, TeacherApproachWindow
 from lerobot.force_student.fv04_scoring import Window
 from lerobot.force_student.pilot_data import sha256_file
@@ -51,9 +52,12 @@ def profile(source, root, destination, *, teacher_limits=False, model=PILOT):
         or cfg.sensors[cfg.runtime.force_instance].sample_rate_hz != 400
     ):
         raise ValueError("Not the reviewed stationary 5 N controller and sensor mapping")
-    if model in SIMULATED and not teacher_limits:
+    if model in (*SIMULATED, DS_SOURCE, None) and not teacher_limits:
         raise ValueError("Open-start checkpoint requires the matching Teacher profile")
-    weights, sha, net = station_model(root, model)
+    student = net = None
+    if model is not None:
+        weights, sha, net = station_model(root, model)
+        student = StudentDeploymentConfig(weights, "student", CONTRACT, pins[cal.name], 60, False, sha)
     if teacher_limits:
         if sha256_file(verified) != "e40f91d8484d8a2f60aa458c5c9e358551cf8837dbed113ba0fdee4998f21e3e":
             raise ValueError("Unpinned Teacher protocol")
@@ -101,7 +105,7 @@ def profile(source, root, destination, *, teacher_limits=False, model=PILOT):
         )
     cfg = replace(
         cfg,
-        student=StudentDeploymentConfig(weights, "student", CONTRACT, pins[cal.name], 60, False, sha),
+        student=student,
         duration_s=10.0,
         runtime=replace(cfg.runtime, object_id="bottle", contact_condition_id="soft_pad_supported_bottle"),
     )
@@ -124,7 +128,7 @@ def profile(source, root, destination, *, teacher_limits=False, model=PILOT):
         "settings_sha256": pins[settings.name],
         "calibration_sha256": pins[cal.name],
         "safety": asdict(safe),
-        "policy": net.identity,
+        "policy": net.identity if net is not None else None,
         "runtime": asdict(cfg.runtime),
         "supported": asdict(test),
         "score": asdict(limits),

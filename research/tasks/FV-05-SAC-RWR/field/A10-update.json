@@ -1,0 +1,143 @@
+{
+  "release": {
+    "requested": "A10",
+    "actual": "A10",
+    "route": "A",
+    "evidence": "physical",
+    "offered": [
+      17,
+      18,
+      23,
+      24
+    ],
+    "sources": {
+      "F017": "8d855d005eeed642221cf3eb73357016efa8fff5e46155b5471602359499f343",
+      "F018": "f263d985d362248bc42c8cf5af7c0e4d1eebf078a556587120928a5c5fa91a8a",
+      "F023": "7b65a7aafba503a8230caecd50d132f51ed13db2bd6f1da43d66a344f2d14a9e",
+      "F024": "b6adc13a564f245f7161e8c41cac592dae6402d9530349607f89ac24eca825e3"
+    },
+    "parent": "732414678f2485f507fd7d6235eebc7bbfe57e35f778adf2e56cfd65ca8e85e6",
+    "s0": "eb993a49f04c43075ea9788cd06504e06aa759b399603471ce66faf236f1b31f",
+    "sha256": "1d056b36e2f4bc96dac20b56a13c001c79ab5101e5ab37994c1c7fbe459ecccb",
+    "previous_release": "51477214ae45cb31c408ac47837e0caa8f07963853c2ae2a46c6c3c3ce0d6097",
+    "published": true,
+    "actor_steps": 449,
+    "q_steps": 1796,
+    "reload_max_deg": 0.0,
+    "resume_sha256": "55208298f6481b9c97a3e81138104e362a96e9e28ef1182276a29bb9207d700b",
+    "update_sha256": "d0a19151f46a83ba654b3418d7dcda34aa72557826cec53f4002ed7f4429b8fa"
+  },
+  "update": {
+    "route": "A",
+    "parent": "732414678f2485f507fd7d6235eebc7bbfe57e35f778adf2e56cfd65ca8e85e6",
+    "version": 6,
+    "evidence": "physical",
+    "eligible": 4,
+    "new_valid": 3592,
+    "actor_steps": 449,
+    "q_steps": 1796,
+    "cumulative_actor": 1123,
+    "cumulative_q": 4524,
+    "seconds": 14.034158500027843,
+    "device": "cuda",
+    "change": {
+      "action.0.weight": {
+        "n": 10112,
+        "changed": 2816,
+        "l2": 0.11173214018344879,
+        "max": 0.00526823103427887
+      },
+      "action.0.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.017795711755752563,
+        "max": 0.003279830329120159
+      },
+      "action.2.weight": {
+        "n": 16384,
+        "changed": 16384,
+        "l2": 0.28970664739608765,
+        "max": 0.005043633282184601
+      },
+      "action.2.bias": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.016248121857643127,
+        "max": 0.0021899770945310593
+      },
+      "action.4.weight": {
+        "n": 128,
+        "changed": 128,
+        "l2": 0.03181089833378792,
+        "max": 0.004189580678939819
+      },
+      "action.4.bias": {
+        "n": 1,
+        "changed": 1,
+        "l2": 0.0014390423893928528,
+        "max": 0.0014390423893928528
+      }
+    },
+    "drift_rms_deg": 0.03715966269373894,
+    "from_s0_rms_deg": 0.12173527479171753,
+    "warmup": 0,
+    "td_mse": 0.00022299584816209972,
+    "aux_grasps": 10,
+    "alpha": 0.0008997797849588096,
+    "sigma": 0.4544207751750946,
+    "soft_q": 0.13263593755148037,
+    "penalty": 5.723574235261276e-05,
+    "off_support": 0.19807906458797328,
+    "replay": 8983,
+    "explored": 50,
+    "action_max": 3.0396933555603027,
+    "changed_wire": 3592,
+    "wire_n": 3592,
+    "max_wire_deg": 0.10816287569630845,
+    "reload_max_deg": 0.0,
+    "reload_sha256": "f33668c578d963392a559797e5555c8cc0c21bc46d84841eeb783381f56a9e54",
+    "next_q_mae": 0.034413220034623014,
+    "next_prior_mae": 0.4623001587466683,
+    "next_positive": 1,
+    "next_valid": 4,
+    "next_correct": 0,
+    "next_ranked": 2,
+    "next_advantage_correct": 1,
+    "outside_prior_range": 0.10000000149011612,
+    "prior_distance": 2.895118772983551,
+    "config": {
+      "route": "A",
+      "width": 0.4,
+      "seed": 42,
+      "device": "cuda",
+      "actor_lr": 9.999999999999999e-06,
+      "retention": 0.005,
+      "q_per_transition": 0.5,
+      "actor_interval": 4,
+      "q_lr": 0.0001,
+      "polyak": 0.005,
+      "warmup": 32,
+      "batch": 64,
+      "entropy": 0.25,
+      "alpha": 0.001,
+      "shuffle": false,
+      "mc_mix": 0.5,
+      "horizon_prior": false,
+      "focus": true,
+      "stratify_q": true,
+      "stable_weight": 2.0,
+      "pair_aux": 0.5,
+      "fixed_gap_ms": 0.0,
+      "r_steps": 8,
+      "utility": true,
+      "tau_utility": 0.03,
+      "tie_utility": 0.003,
+      "tau_ms": 30.0,
+      "tie_ms": 10.0,
+      "weight": "return",
+      "replay_pairs": 0,
+      "max_shift": 0.5
+    },
+    "missing": {}
+  }
+}

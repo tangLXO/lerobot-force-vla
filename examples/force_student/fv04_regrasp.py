@@ -8,6 +8,7 @@ import importlib.util
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -19,6 +20,7 @@ from unittest.mock import patch
 
 from fv04_approach import StopChannel, inspect_open, monitored_profile, profile
 from fv04_bench import ROOT, TASK, revision, save_json
+from fv04_bench_audit import read_stream, rescore
 from fv04_bottles import HISTORY, SUMMARY, WEIGHTS, allocation
 from fv04_bottles_audit import window_checks
 from fv04_evaluate import checkpoint
@@ -29,22 +31,35 @@ from stage7_contact import local_slope
 
 from lerobot.force_rl.adaptive_ip import AdaptiveIP
 from lerobot.force_student.fv04 import CONTRACT, RELATIVE
+from lerobot.force_student.fv04_ds42 import (
+    DS_SOURCE,
+    Q_PROFILE,
+    Q_PURPOSE,
+    check_q_policy,
+    q_order,
+)
 from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import (
+    CONTINUATIONS,
     DEMO_LAW,
     DEMO_PROFILE,
     DEMO_PURPOSE,
     FIXED_PLACEMENT,
+    Q07_FAILURE,
+    Q_LOW_RULE,
     RETURN_LIMITS,
     V14_STOP,
     check_cycle_decision,
     check_passive_density,
+    check_q_batch,
     check_start_read,
     demo_order,
     digest,
     opening_manifest,
+    q_contract,
     read_bound,
     stage_binding,
+    timed_low_only,
     verify_stage,
 )
 from lerobot.force_student.inference import load_inference
@@ -99,6 +114,9 @@ def pin_sources(desktop, root):
 
 
 def unchanged(code):
+    git = shutil.which("git")
+    if not git:
+        raise RuntimeError("Git is required to bind the study version")
     files = (
         "fv04_attended.py",
         "fv04_teacher_station.py",
@@ -106,14 +124,17 @@ def unchanged(code):
         "fv04_approach.py",
         "fv04_regrasp.py",
         "fv04_regrasp_ui.py",
+        "fv04_q_fixed.py",
+        "fv04_q_release.py",
         "fv04_unload.py",
         "fv04_cycles.py",
         "fv04_cycle_entry.py",
         "fv04_bottles_audit.py",
+        "fv04_station_model.py",
         "fv04_supported.py",
     )
     if subprocess.call(
-        ["git", "ls-files", "--error-unmatch", "--", *["examples/force_student/" + s for s in files]],
+        [git, "ls-files", "--error-unmatch", "--", *["examples/force_student/" + s for s in files]],
         cwd=ROOT,
         env=os.environ.copy(),
         stdout=subprocess.DEVNULL,
@@ -129,7 +150,7 @@ def unchanged(code):
             raise ValueError("Shadowed development module")
     if revision() != code or subprocess.call(
         [
-            "git",
+            git,
             "diff",
             "--quiet",
             "HEAD",
@@ -147,12 +168,19 @@ def unchanged(code):
 def assemble(desktop, root, folder, item):
     """Resolve one scheduled row. Constructing the config cannot open any port."""
     demo = item["station"].startswith("D")
-    if (demo_order() if demo else plan())[item["number"] - 1] != item:
+    paired = item["station"].startswith("Q")
+    order = q_order(item.get("layout")) if paired else demo_order() if demo else plan()
+    if not 1 <= item["number"] <= len(order) or order[item["number"] - 1] != item:
         raise ValueError("Condition changed")
     _, cal = pin_sources(desktop, root)
     method, slot, goal = item["method"], item["slot"], item["target_N"]
-    base, _, w, g, info = profile(desktop, root, folder, teacher_limits=True, model=MODERATE)
+    model = {"DS": DS_SOURCE, "T": None}.get(method, MODERATE)
+    base, loaded, w, g, info = profile(desktop, root, folder, teacher_limits=True, model=model)
     g, info = monitored_profile(g, info)
+    if paired and item["number"] >= 8:
+        # Q07 entered its final slot at 5.2793 ms but had only 3.0532 ms left for submission.
+        # Use the existing monitored tail on both arms, with the original window and force limits.
+        g = replace(g, last_slot_min_ns=10_000_000)
     w = replace(w, target_n=goal)
     g = replace(g, scoring_sha256=hashlib.sha256(json.dumps(asdict(w), sort_keys=True).encode()).hexdigest())
     obj = "development_bottle_" + slot
@@ -160,7 +188,9 @@ def assemble(desktop, root, folder, item):
     teacher = replace(base.teacher, force_target_N=goal)
     student = None
     calibration = None
-    if method in (SUMMARY, HISTORY):
+    if method == "DS":
+        student, ctrl = base.student, loaded
+    elif method in (SUMMARY, HISTORY):
         path, sha = checkpoint(root / "aligned_clock/aligned/open_b", f"{method}_s42", "best")
         epoch, expected = WEIGHTS[method]
         if sha != expected:
@@ -178,7 +208,7 @@ def assemble(desktop, root, folder, item):
         ):
             raise ValueError("Changed policy or scale")
     else:
-        kp, ki = DEMO_LAW if demo else PAIRS[method]
+        kp, ki = DEMO_LAW if demo or method == "T" else PAIRS[method]
         teacher = replace(teacher, kp_deg_per_N=kp, ki_deg_per_N_s=ki)
         estimator = None
         if method == "adaptive":
@@ -193,8 +223,10 @@ def assemble(desktop, root, folder, item):
         or not cfg.explicit_arm
     ):
         raise ValueError("Original profile not verified")
+    profile_id = Q_PROFILE if paired else DEMO_PROFILE if demo else SERIES
+    tune = digest([DEMO_PROFILE, DEMO_LAW]) if demo else TUNE_DIGEST
     info.update(
-        profile=DEMO_PROFILE if demo else SERIES,
+        profile=profile_id,
         slot=slot,
         method=method,
         target_N=goal,
@@ -204,12 +236,14 @@ def assemble(desktop, root, folder, item):
         score=asdict(w),
         supported=asdict(g),
         adaptive=calibration,
-        tune_sha256=digest([DEMO_PROFILE, DEMO_LAW]) if demo else TUNE_DIGEST,
+        tune_sha256=q_contract(item["layout"])["tune"] if paired else tune,
         adaptive_sha256=CAL_DIGEST if calibration else None,
         fixture_slope=STIFF[slot],
         fixture_contact=ONSET[slot],
         fixture_start=RETURN_LIMITS["goal_deg"] if demo else ONSET[slot] - GAP[item["cycle"]],
     )
+    if paired:
+        check_q_policy(method, info)
     return cfg, ctrl, w, g, info
 
 
@@ -226,30 +260,54 @@ def fake(desktop, root, folder, item):
     return v
 
 
-def prepare(desktop, root, folder, *, workers=1):
+def q_lock(layout, code, *, fixed=False):
+    """Create only an offline budget. Site authority is separate and is never generated here."""
+    return {
+        **q_contract(layout, fixed=fixed),
+        "code": code,
+        "targets": GOALS,
+        "independent_check": PASSIVE,
+        "passive_duration_s": 1.5,
+        "protocol_sha256": sha256_file(TASK / "next/DS42.md"),
+    }
+
+
+def registered_order(lock):
+    if lock.get("purpose") == Q_PURPOSE:
+        if lock != q_lock(lock["layout"], lock["code"], fixed=lock.get("series_allowed") == FIXED_PLACEMENT):
+            raise ValueError("Different Q registration")
+        return lock["order"]
+    return plan()
+
+
+def prepare(desktop, root, folder, *, workers=1, q_layout=None, fixed_q=False):
     """Publish the exact order and an offline fixture for each condition. No automatic retries."""
     code = revision()
     unchanged(code)
     folder.mkdir(parents=True, exist_ok=False)
-    doc = {
-        "code": code,
-        "purpose": SCOPE,
-        "methods": PAIRS,
-        "weights": WEIGHTS,
-        "adaptive": CAL_DIGEST,
-        "tune": TUNE_DIGEST,
-        "order": plan(),
-        "order_sha256": ORDER_DIGEST,
-        "targets": GOALS,
-        "independent_check": PASSIVE,
-        "physical": False,
-        "automatic_regrasp": False,
-        "return_limits": RETURN_LIMITS,
-        "series_allowed": FIXED_PLACEMENT,
-        "preceding_stop": V14_STOP,
-        "passive_duration_s": 1.5,
-        "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
-    }
+    doc = (
+        q_lock(q_layout, code, fixed=fixed_q)
+        if q_layout
+        else {
+            "code": code,
+            "purpose": SCOPE,
+            "methods": PAIRS,
+            "weights": WEIGHTS,
+            "adaptive": CAL_DIGEST,
+            "tune": TUNE_DIGEST,
+            "order": plan(),
+            "order_sha256": ORDER_DIGEST,
+            "targets": GOALS,
+            "independent_check": PASSIVE,
+            "physical": False,
+            "automatic_regrasp": False,
+            "return_limits": RETURN_LIMITS,
+            "series_allowed": FIXED_PLACEMENT,
+            "preceding_stop": V14_STOP,
+            "passive_duration_s": 1.5,
+            "protocol_sha256": sha256_file(TASK / "next/REGRASP.md"),
+        }
+    )
     save_json(folder / "lock.json", doc)
     if workers not in (1, 2, 3, 4):
         raise ValueError("Use one to four isolated mock workers")
@@ -295,13 +353,15 @@ def prepare(desktop, root, folder, *, workers=1):
 
 
 def mock_ready(frozen, item, info):
-    receipts = read(
-        frozen / ("through_24.json" if info.get("profile") == DEMO_PROFILE else "through_48.json")
-    )
+    paired = info.get("profile") == Q_PROFILE
+    count = len(q_order(item["layout"])) if paired else 24 if info.get("profile") == DEMO_PROFILE else 48
+    receipts = read(frozen / f"through_{count}.json")
     if receipts["lock"] != sha256_file(frozen / "lock.json"):
         raise ValueError("Practice register differs")
     key = digest(info)
     valid = [r for r in receipts["receipts"] if r["contract"] == key and r["window"]]
+    if paired:
+        valid = [r for r in valid if r["station"] == item["station"]]
     if not valid:
         path = frozen / "supplement" / item["station"] / "execution.json"
         for trial in sorted(frozen.glob("supplement*/" + item["station"] + "/proof.json")):
@@ -338,10 +398,15 @@ def exclusive(path, data):
 def readiness(site, lock, operator):
     """Do not infer authorization or unloading from reaching a count."""
     doc = read(site / "onsite.json")
+    frozen = read(lock)
+    paired = doc.get("purpose") == Q_PURPOSE
+    if paired:
+        check_q_batch(doc, frozen)
+        registered_order(frozen)
     if (
-        doc.get("purpose") not in (SCOPE, DEMO_PURPOSE)
+        doc.get("purpose") not in (SCOPE, DEMO_PURPOSE, Q_PURPOSE)
         or (doc["purpose"] == DEMO_PURPOSE and doc.get("mode") != FIXED_PLACEMENT)
-        or doc["purpose"] != read(lock)["purpose"]
+        or doc["purpose"] != frozen["purpose"]
         or not doc.get("authorization_source", "").strip()
         or not doc.get("authority_id")
         or not doc.get("opening_authorization", "").strip()
@@ -349,7 +414,7 @@ def readiness(site, lock, operator):
         or doc.get("path") != site.resolve().as_posix()
         or doc.get("lock") != sha256_file(lock)
         or doc.get("code") != revision()
-        or doc.get("through") not in ((24,) if doc["purpose"] == DEMO_PURPOSE else (32, 48))
+        or (not paired and doc.get("through") not in ((24,) if doc["purpose"] == DEMO_PURPOSE else (32, 48)))
         or (site / "STOP").exists()
         or not operator
         or sha256_file(site / "lock.json") != doc["lock"]
@@ -360,9 +425,18 @@ def readiness(site, lock, operator):
 
 def next_row(site, limit):
     """A site may progress only over closed and explicitly unloaded rows, without holes or substitutions."""
-    rows = plan()
-    opening = (site / "lock.json").is_file() and "return_limits" in read(site / "lock.json")
-    if limit not in (32, 48) or (site / "STOP").exists():
+    lock = read(site / "lock.json") if (site / "lock.json").is_file() else {}
+    paired = lock.get("purpose") == Q_PURPOSE
+    rows = registered_order(lock)
+    opening = "return_limits" in lock
+    if paired:
+        batch = read(site / "onsite.json")
+        if batch.get("mode") == FIXED_PLACEMENT:
+            raise ValueError("A fixed Q placement cannot use the per-click ledger")
+        check_q_batch(batch, lock)
+        if batch["through"] != limit or batch["lock"] != sha256_file(site / "lock.json"):
+            raise ValueError("Q scope changed")
+    if (not paired and limit not in (32, 48)) or (site / "STOP").exists():
         raise ValueError("Stopped or unregistered series")
     for j, item in enumerate(rows[:limit]):
         d = site / item["station"]
@@ -378,6 +452,7 @@ def next_row(site, limit):
         operator = read(d / "observed.json")
         if (
             result["item"] != item
+            or (paired and result.get("batch_sha256") != digest(batch))
             or not result["disabled"]
             or not result["closed"]
             or not result["reviewed"]
@@ -389,7 +464,8 @@ def next_row(site, limit):
             or (d / "STOP").exists()
         ):
             raise ValueError("Unresolved stop or field observation")
-    verify_stage(site, limit)
+    if limit in (32, 48):
+        verify_stage(site, limit)
     return None
 
 
@@ -458,9 +534,11 @@ def operator_record(site, item):
 
 
 def approval_for(auth, info, item, clicked, site, fixture):
+    paired = auth.get("purpose") == Q_PURPOSE
     return {
         "purpose": auth.get("purpose", SCOPE),
-        "profile": DEMO_PROFILE if auth.get("purpose") == DEMO_PURPOSE else SERIES,
+        "profile": Q_PROFILE if paired else DEMO_PROFILE if auth.get("purpose") == DEMO_PURPOSE else SERIES,
+        **({"batch_sha256": digest(auth)} if paired else {}),
         "authority_id": clicked["id"],
         "batch": auth["authority_id"],
         "authorization_source": auth["authorization_source"],
@@ -584,11 +662,23 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     safe = (
         confirmed and after["transport_released"] and bool((v.get("shutdown") or {}).get("transport_closed"))
     )
-    # Score is never a gate to the next row. A timing, protection or submission failure pauses the series.
+    # A score-only miss is a failed trial. Owner faults and unknown submissions always stop the series.
+    score_only = bool(
+        auth["purpose"] == Q_PURPOSE
+        and auth.get("mode") == FIXED_PLACEMENT
+        and auth.get("after_stop") in CONTINUATIONS
+        and auth.get("low_force_rule") == Q_LOW_RULE
+        and safe
+        and not stopped
+        and not v["window_pass"]
+        and v.get("score")
+        and not v.get("trace_error")
+        and timed_low_only(d, v, score_gap=auth["after_stop"] == Q07_FAILURE)
+    )
     reviewed = bool(
         safe
         and not stopped
-        and v["window_pass"]
+        and (v["window_pass"] or score_only)
         and v.get("last_fault")
         and all(
             reason in ("fv04_supported_window_end", "RuntimeError('fv04_supported_window_end')")
@@ -597,12 +687,64 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
         and not v.get("failure")
         and not v.get("trace_error")
         and not disposition.get("error")
-        and not v["score"]["within_window_fault"]
+        and (not v["score"]["within_window_fault"] or score_only)
         and v["validation"]["valid"]
         and not v["score"]["evidence_errors"]
         and not v["score"]["intervention"]
         and v["score"]["accepted"] > 0
     )
+    extra = {}
+    if auth["purpose"] == Q_PURPOSE:
+        extra["batch_sha256"] = digest(auth)
+        if v.get("score") and not v.get("trace_error"):
+            try:
+                checked = window_checks(
+                    root,
+                    physical,
+                    item["slot"],
+                    item["target_N"],
+                    item["method"],
+                    item["cycle"],
+                    physical=True,
+                    development=Q_PROFILE,
+                )
+                reviewed = (
+                    reviewed
+                    and (checked["complete"] or score_only)
+                    and checked["accepted"] == checked["submitted_verified"]
+                    and checked["accepted"] == checked["ip_verified"] + checked["student_verified"]
+                )
+                if reviewed and score_only:
+                    extra["continuation_reason"] = Q_LOW_RULE
+                    notify("phase", "评分窗不完整，保留失败。已核实正常定时结束，继续独立卸载。")
+                extra["verified_submissions"] = checked["submitted_verified"]
+                extra["evidence"] = {
+                    k: checked[k]
+                    for k in (
+                        "sha256",
+                        "source",
+                        "grant_ms",
+                        "first_submit_ms",
+                        "first_delta_deg",
+                        "first_sent_deg",
+                        "accepted",
+                        "clipped",
+                        "first_read_deg",
+                        "next_left_N",
+                        "next_right_N",
+                        "complete",
+                        "band",
+                        "peak_left",
+                        "peak_right",
+                        "passed",
+                        "score_cut_ms",
+                        "submitted_after_cut",
+                    )
+                }
+                extra["evidence"]["unloaded"] = None
+            except Exception as exc:
+                reviewed = False
+                extra["review_error"] = repr(exc)
     result = {
         "item": item,
         "version": v["code"],
@@ -618,6 +760,7 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
         "window": v["window_pass"],
         "force": v["force_pass"],
         "operator_stop": stopped,
+        **extra,
     }
     exclusive(d / "closed.json", result)
     return result
@@ -686,7 +829,7 @@ def handoff(parent, item, batch, *, interrupted_hold=None):
     claim = read(parent / "owner-claimed.json")
     manifest = read(parent / "physical-01/trace/manifest.json")
     meta = manifest["metadata"]
-    learned = item["method"] in WEIGHTS
+    learned = item["method"] in WEIGHTS or item["method"] == "DS"
     ctx = meta["student_observation_context" if learned else "fv04_comparison_context"]
     grant = meta["student_grasp_permission" if learned else "fv04_comparison_permission"]
     state = passive(after)
@@ -787,32 +930,58 @@ def handoff(parent, item, batch, *, interrupted_hold=None):
     }
 
 
+def rejected_rehearsal(path, initial, item):
+    """Record a rejected fake attempt only. It cannot supply a readiness link or a force score."""
+    info = initial["controller"]
+    if (
+        initial["physical"]
+        or initial["window_pass"]
+        or initial["force_pass"]
+        or info != read(path / "preflight.json")
+    ):
+        raise ValueError("Invalid incomplete practice record")
+    score = initial.get("score", {})
+    if score:
+        check_q_policy(item["method"], info)
+        rows, raw, guard, entry = read_stream(path)
+        if (
+            entry != initial
+            or score["status"] != "invalid_evidence"
+            or not score["evidence_errors"]
+            or score["complete"]
+            or score["accepted"]
+            or score["first_submit_ns"] is not None
+            or score != rescore(rows, raw, guard, entry)
+        ):
+            raise ValueError("Unverified rejected Q fixture")
+    return {
+        "receipt": sha256_file(path / "execution.json"),
+        "complete": False,
+        "passed": False,
+        "accepted": 0,
+        "changed_after_limits": 0,
+        "status": score.get("status", "not_scored"),
+        "reason": str(score.get("evidence_errors") or initial.get("failure") or initial.get("trace_error")),
+    }
+
+
 def audit_batch(root, site, through, physical):
     """Recheck identity and source for every prior row before crossing the 32-attempt boundary."""
     if through not in (32, 48):
         raise ValueError("Unknown audit stage")
-    rows = plan()[:through]
     lock = read(site / "lock.json")
-    if lock["order"] != plan() or lock["code"] != revision():
+    order = registered_order(lock)
+    paired = lock.get("purpose") == Q_PURPOSE
+    rows = order[:through]
+    if len(rows) != through or lock["order"] != order or lock["code"] != revision():
         raise ValueError("Mismatched study version")
     controls = []
     for r in rows:
         parent = site / r["station"]
         path = parent / "physical-01" if physical else parent
-        if not physical and "score" not in read(path / "execution.json"):
-            initial = read(path / "execution.json")
-            if (
-                initial["physical"]
-                or initial["window_pass"]
-                or initial["controller"] != read(path / "preflight.json")
-            ):
-                raise ValueError("Invalid incomplete practice record")
-            ev = {
-                "receipt": sha256_file(path / "execution.json"),
-                "complete": False,
-                "accepted": 0,
-                "changed_after_limits": 0,
-            }
+        initial = read(path / "execution.json")
+        if not physical and ("score" not in initial or (paired and initial["score"]["evidence_errors"])):
+            ev = rejected_rehearsal(path, initial, r)
         else:
             ev = window_checks(
                 root,
@@ -822,8 +991,12 @@ def audit_batch(root, site, through, physical):
                 r["method"],
                 r["cycle"],
                 physical=physical,
-                development=True,
+                development=Q_PROFILE if paired else True,
             )
+        if paired and (
+            initial["code"] != lock["code"] or (ev["complete"] and ev["submitted_verified"] != ev["accepted"])
+        ):
+            raise ValueError("Mismatched Q rehearsal or control receipts")
         if physical:
             ev.update(handoff(parent, r, read(site / "onsite.json")))
             if "return_limits" in lock:
@@ -858,17 +1031,19 @@ def checkpoint_batch(root, site, through):
         or len({r["safety_digest"] for r in rows}) != 1
     ):
         raise ValueError("Feedback authority, timing or adaptive effectiveness requires review")
-    result = {
-        **stage_binding(site, through),
-        "adaptive_effective_by_slot": {
+    result = stage_binding(site, through)
+    if "verified_by_method" in result:
+        if result["verified_by_method"] != {"DS": through // 2, "T": through // 2}:
+            raise ValueError("Unbalanced Q checkpoint")
+    else:
+        result["adaptive_effective_by_slot"] = {
             slot: int(
                 sum(
                     a["changed_after_limits"] for a in rows if a["method"] == "adaptive" and a["slot"] == slot
                 )
             )
             for slot in "AB"
-        },
-    }
+        }
     if result["controls"] != [r["receipt"] for r in rows] or result["accepted"] != sum(
         r["accepted"] for r in rows
     ):
@@ -902,7 +1077,7 @@ def add_fixture(desktop, root, folder, station):
 
 
 def verify_ready(desktop, root, frozen, site):
-    """No device access. Check all 48 associations before allowing the first local click."""
+    """No device access. Check all associations before allowing the first local click."""
     approved = readiness(site, frozen / "lock.json", True)
     code = approved["code"]
     unchanged(code)
@@ -913,7 +1088,12 @@ def verify_ready(desktop, root, frozen, site):
         frozen
     ):
         raise ValueError("Different opening rehearsal")
-    if (
+    if approved["purpose"] == Q_PURPOSE:
+        if identity != q_lock(
+            identity["layout"], code, fixed=approved.get("mode") == FIXED_PLACEMENT
+        ) or approved["rehearsal_check"] != sha256_file(frozen / "reviewed.json"):
+            raise ValueError("Changed Q registration or rehearsal")
+    elif (
         identity["order"] != plan()
         or identity["code"] != code
         or identity["order_sha256"] != ORDER_DIGEST
@@ -941,7 +1121,22 @@ def verify_ready(desktop, root, frozen, site):
 
 
 def check_rehearsal(root, folder):
-    results = audit_batch(root, folder, 48, False)
+    lock = read(folder / "lock.json")
+    paired = lock["purpose"] == Q_PURPOSE
+    results = audit_batch(root, folder, len(lock["order"]), False)
+    if paired:
+        for stage in sorted({32, len(results)}):
+            register = read(folder / f"through_{stage}.json")
+            if register["lock"] != sha256_file(folder / "lock.json") or any(
+                record["receipt"] != result["receipt"]
+                or any(record[k] != v for k, v in row.items())
+                or record["window"] != result["complete"]
+                or record["passed"] != result["passed"]
+                for record, result, row in zip(
+                    register["receipts"], results[:stage], lock["order"][:stage], strict=True
+                )
+            ):
+                raise ValueError("Different rehearsal stage")
     links = []
     for r in results:
         d = folder / r["station"]
@@ -956,12 +1151,18 @@ def check_rehearsal(root, folder):
                 r["method"],
                 r["cycle"],
                 physical=False,
-                development=True,
+                development=Q_PROFILE if paired else True,
             )
             if not ev["complete"]:
                 raise ValueError("Missing complete supplemental rehearsal")
         links.append({"station": r["station"], "first": r["receipt"], "ready": sha256_file(fixture)})
-    if not sum(a["changed_after_limits"] for a in results if a["method"] == "adaptive"):
+    if not paired and not sum(a["changed_after_limits"] for a in results if a["method"] == "adaptive"):
         raise ValueError("Adaptive arm never affected the command")
+    if paired:
+        from fv04_unload import verify_fixtures
+
+        verify_fixtures(folder)
+        unchanged(lock["code"])
     exclusive(folder / "reviewed.json", {"code": revision(), "rows": links, "physical": False})
     print("verified", len(links), "qualified initial", sum(r["complete"] for r in results), flush=True)
+    return results
