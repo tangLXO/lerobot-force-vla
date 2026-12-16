@@ -131,7 +131,7 @@ def append_grasp(run, *, unmatched=False):
         condition=slot.condition,
         visible=slot.learn,
         parent=run.learner.parent,
-        version=run.learner.version,
+        version=run.program.base_epoch + run.learner.version,
     )
     folder = run.site / f"F{n:03}"
     trace = folder / "mock/trace"
@@ -185,6 +185,81 @@ def test_two_updates_reloaded_into_next_group_and_tail_kept(session, route):
     run.abort.set()
     with pytest.raises(InterruptedError):
         run.update()
+
+
+def start_another(source, name, mode="resume"):
+    from fv05_between import ContinuousTraining
+    from fv05_checkpoint import stage_start
+    from fv05_sources import choices_for
+
+    dest = source.site.parent / name
+    (dest / "inputs").mkdir(parents=True)
+    for file in ("S0.pt", "retention.npz"):
+        copyfile(source.inputs / file, dest / "inputs" / file)
+    choice = next(c for c in choices_for(source.site, evidence="mock") if c["mode"] == mode)
+    p = source.program
+    if mode == "weights":
+        p = replace(p, base_epoch=int(choice["version"][1:]))
+    start = stage_start(dest.parent, dest, choice, p, source.lock["configs"], evidence="mock")
+    lock = {**source.lock, "continuation": start, "program": asdict(p)}
+    (dest / "lock.json").write_text(json.dumps(lock))
+    return ContinuousTraining(dest, lock, Event(), evidence="mock")
+
+
+@pytest.mark.parametrize("route,completed", [("A", 2), ("A", 4), ("A", 5), ("A", 7), ("A", 8), ("R", 6)])
+def test_resume_matches_uninterrupted_training(session, route, completed):
+    a = session(route)
+    for n in range(1, completed + 1):
+        append_grasp(a)
+        if n == 4:
+            a.update()
+    (a.site / "STOP").touch()
+    b = start_another(a, "continued")
+    assert len(b.records) == completed and len(b.pending) == completed - b.learner.version
+    assert (a.site / "STOP").is_file() and not (b.site / "STOP").exists()
+    assert b.learner.parent == a.learner.parent
+    # Release only the synthetic test fixture so it can finish as the uninterrupted reference.
+    (a.site / "STOP").unlink()
+    for run in (a, b):
+        if len(run.records) == 8:
+            run.update()
+        while len(run.records) < 8:
+            append_grasp(run)
+            if len(run.records) % 4 == 0:
+                run.update()
+        assert resolve_actor(run.site, run.lock, run.program.slot(9), evidence="mock")[1] == f"{route}8"
+    assert (a.learner.a_steps, a.learner.q_steps) == (b.learner.a_steps, b.learner.q_steps)
+    assert [e.uid for e in a.learner.experience] == [e.uid for e in b.learner.experience]
+    for key in ["actor", "q", "target"] if route == "A" else ["actor"]:
+        left = getattr(a.learner, key).state_dict()
+        right = getattr(b.learner, key).state_dict()
+        assert all(torch.equal(t, right[k]) for k, t in left.items())
+    if route == "A":
+        assert torch.equal(a.learner.log_alpha, b.learner.log_alpha)
+        assert torch.equal(a.learner.log_sigma, b.learner.log_sigma)
+    if completed == 5:
+        again = start_another(b, "again")
+        assert len(again.learner.experience) == 8
+
+
+def test_start_from_actor_and_reject_changed_state(session):
+    run = session("A")
+    for _ in range(4):
+        append_grasp(run)
+    run.update()
+    warm = start_another(run, "warm", "weights")
+    assert warm.program.slot(1).version == "A4" and warm.learner.parent == run.learner.parent
+    assert not warm.learner.a_steps and not warm.learner.experience
+    assert all(
+        torch.equal(v, warm.learner.actor.state_dict()[k]) for k, v in run.learner.actor.state_dict().items()
+    )
+    for _ in range(4):
+        append_grasp(warm)
+    assert warm.update()["version"] == "A8"
+    assert resolve_actor(warm.site, warm.lock, warm.program.slot(5), evidence="mock")[1] == "A8"
+    (run.site / "training/A4/trainer.pt").write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        start_another(run, "tampered")
 
 
 def test_no_valid_pair_does_not_publish_or_continue(session):

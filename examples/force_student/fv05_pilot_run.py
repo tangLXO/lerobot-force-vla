@@ -23,6 +23,7 @@ from fv04_bench import revision
 from fv04_regrasp import exclusive, pin_sources, unchanged
 from fv04_unload import rehearse_returns, verify_fixtures
 from fv05_between import ContinuousTraining
+from fv05_checkpoint import stage_start
 from fv05_field import single
 from fv05_owner import assemble
 from fv05_pipe import supervisor_read
@@ -30,7 +31,7 @@ from fv05_publish import install_inputs, verified_batch
 from fv05_train_v3 import SOURCE, pinned_inputs, train
 
 from lerobot.force_rl.fv05_bursts import MAX_DEG, nominal_ticks
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
+from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program, first_grasp
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_learning_v3 import Options
 from lerobot.force_rl.fv05_pilot import PILOT, pilot_plan
@@ -81,7 +82,7 @@ def configs(settings):
     return {route: asdict(Options(route=route, steady=settings[route + "_steady"], **shared))}
 
 
-def write_schedule(site, order, *, program=None):
+def write_schedule(site, order, *, program=None, first=1):
     """Export the registered rows for inspection. Execution only uses the locked plan."""
     probes = (
         ["探针次数", "逐次探针（相对本段计划起点，方向及每拍峰值 × 拍数）"]
@@ -127,6 +128,8 @@ def write_schedule(site, order, *, program=None):
         )
         for row in order:
             n, slot, cycle = row["number"], row["plan"], row["cycle"]
+            if n < first:
+                continue
             g = row["target_N"]
             if "bursts" in row:
                 events = [
@@ -151,7 +154,7 @@ def write_schedule(site, order, *, program=None):
                     " → ".join(map(str, cycle.get("goals", [g, 5 - g, g]))),
                     " → ".join(map(str, cycle.get("dwell_s", [5, 5, 8]))),
                     *details,
-                    f"{slot['method']}{n}" if n % GROUP == 0 else "",
+                    (program.version_at(n) if program else f"{slot['method']}{n}") if n % GROUP == 0 else "",
                     *([program.start_at(n), program.return_at(n)] if angles else []),
                     *coverage,
                 ]
@@ -176,7 +179,7 @@ def _check_schedule_space(site, order):
 
 
 def prepare(desktop, site, settings):
-    """No device reads, grant, actuator calls, worker launch or optimizer updates."""
+    """No device reads or grant. Legacy checkpoints can require deterministic offline reconstruction."""
     code = revision()
     unchanged(code)
     pin_sources(desktop, FV04)
@@ -200,21 +203,42 @@ def prepare(desktop, site, settings):
     _check_schedule_space(site, order)
     check_stop(site)
     install_inputs(SOURCE / "inputs", site)
+    continuation = {}
+    first = preview_number = 1
+    actor_path = site / "inputs/S0.pt"
+    if settings.get("selection"):
+        start = stage_start(
+            desktop / "outputs/fv05_v3/field",
+            site,
+            settings["selection"],
+            program,
+            opts,
+            check=lambda: check_stop(site),
+        )
+        continuation = {"continuation": start}
+        first = first_grasp(continuation)
+        # If all four original records survived but publication did not, finish the update
+        # only after Start. Replay the actual parent during disconnected preparation.
+        preview_number = min(first, start["through"] + GROUP)
+        actor_path = site / "inputs/start.pt"
+        check_stop(site)
+    preview = order[preview_number - 1]
     _, agent, _, _, info = assemble(
         desktop,
         FV04,
         site / "preview",
-        slots[0],
+        slots[preview_number - 1],
         bottle="B",
-        target=order[0]["target_N"],
-        actor_path=site / "inputs/S0.pt",
-        version="S0",
+        target=preview["target_N"],
+        actor_path=actor_path,
+        version=preview["plan"]["version"],
         template=exposure,
         evidence="physical",
-        cycle=order[0]["cycle"],
+        cycle=preview["cycle"],
         program=asdict(program),
     )
     lock = {
+        **continuation,
         "code": code,
         "study": CONTINUOUS,
         "program": asdict(program),
@@ -228,7 +252,7 @@ def prepare(desktop, site, settings):
         "configs": opts,
         "template": asdict(exposure),
         "return_limits": batch_return_limits(program),
-        "first_position": return_limits(program.start_at(1)),
+        "first_position": return_limits(program.start_at(min(first, program.total))),
         "teacher": list(SOURCE_IP),
         "s0": DS_ID["sha256"],
         "retention": pins["inputs/retention.npz"],
@@ -241,8 +265,8 @@ def prepare(desktop, site, settings):
     if any(lock[k] != previous[k] for k in ("safety", "settings_sha256", "calibration_sha256", "retention")):
         raise ValueError("当前配置与原 B 瓶工位不一致")
     exclusive(site / "lock.json", lock)
-    write_schedule(site, order, program=program)
-    exclusive(site / "preview.json", observed_preflight(site / "F001", agent, info))
+    write_schedule(site, order, program=program, first=first)
+    exclusive(site / "preview.json", observed_preflight(site / preview["station"], agent, info))
     check_stop(site)
     print("历史输入回放通过。正在用模拟设备检查本批回开行程…", flush=True)
     rehearse_returns(desktop, FV04, site)
@@ -253,6 +277,9 @@ def prepare(desktop, site, settings):
 def authorization(site, lock, decision, challenge):
     """Bind the live UI action to the exact displayed schedule, operator and independent return."""
     continuous = lock["study"] == CONTINUOUS
+    first = first_grasp(lock)
+    if "continuation" in lock and decision.get("start_sha256") != lock["continuation"]["sha256"]:
+        raise ValueError("现场确认的起始权重已变化")
     randomized = continuous and lock["program"].get("random") is not None
     bursts = continuous and lock["program"].get("bursts") is not None
     if "first_position" in lock and decision.get("first_position") is not True:
@@ -294,10 +321,10 @@ def authorization(site, lock, decision, challenge):
         "session": session,
         "lock": decision["lock"],
         "opening_rehearsal": verify_fixtures(site),
-        "approved_order": lock["order"],
+        "approved_order": lock["order"][first - 1 :],
         "approved_configs": digest(lock["configs"]),
         "approved_exposure": lock["template"],
-        "first": 1,
+        "first": first,
         "through": len(lock["order"]),
         "unit_id": name,
         "units": {"B": [name]},
@@ -331,11 +358,12 @@ def authorization(site, lock, decision, challenge):
             "grasp_point": "B opposing broad faces",
             "placement_id": fixed,
             "repositioned": False,
-            "load_history": decision["history"] + f"；本批此前 {item['number'] - 1} 抓。",
+            "load_history": decision["history"] + f"；本次启动后此前 {item['number'] - first} 抓。",
         }
-        for item in lock["order"]
+        for item in grant["approved_order"]
     ]
-    check_scope(site, grant, lock, 1)
+    if placements:
+        check_scope(site, grant, lock, first)
     return grant, placements
 
 
@@ -364,7 +392,8 @@ def train_completed(site, lock, route):
 
 def run_batch(desktop, site, lock, grant, placements, abort):
     """Run one authorized plan. The archived eight-position pilot stays S0-only."""
-    check_scope(site, grant, lock, 1)
+    if placements:
+        check_scope(site, grant, lock, grant.get("first", 1))
     if lock["study"] == CONTINUOUS:
         return run_continuous(desktop, site, lock, grant, placements, abort)
     if len(placements) != 8 or lock["study"] != PILOT:
@@ -436,15 +465,21 @@ def _coverage_progress(coverage):
 def run_continuous(desktop, site, lock, grant, placements, abort):
     """Update only after four independently verified returns. The next group uses that exact actor."""
     program = Program(**lock["program"])
-    if len(placements) != program.total or [p["number"] for p in placements] != list(
-        range(1, program.total + 1)
+    first = first_grasp(lock)
+    if len(placements) != program.total - first + 1 or [p["number"] for p in placements] != list(
+        range(first, program.total + 1)
     ):
         raise ValueError("排程与现场许可不一致")
     exclusive(site / "batch-001.json", {"grant": grant, "placements": placements})
     session = ContinuousTraining(site, lock, abort, evidence="physical")
-    records = []
+    records = list(lock.get("continuation", {}).get("records", []))
     coverage = []
-    for n, p in enumerate(placements, 1):
+    if first > 1:
+        print(f"已恢复 {first - 1} 抓，策略 {session.last_release}，原批次保持不变。", flush=True)
+    if first > 1 and len(session.pending) == GROUP:
+        print("上一组四抓已回开，先完成未发布的更新。", flush=True)
+        session.update()
+    for n, p in enumerate(placements, first):
         slot = program.slot(n)
         session.require_running()
         initial = p["target_N"]
@@ -486,7 +521,8 @@ def run_continuous(desktop, site, lock, grant, placements, abort):
         summary["probe_coverage"] = coverage
     exclusive(site / "summary.json", summary)
     print(
-        f"{program.total} 抓全部完成。共更新 {len(session.updates)} 次，最后使用 {slot.version}。", flush=True
+        f"{program.total} 抓全部完成。本次更新 {len(session.updates)} 次，最后使用 {program.slot(program.total).version}。",
+        flush=True,
     )
 
 

@@ -10,7 +10,14 @@ from pathlib import Path
 
 from lerobot.force_control.config import SafetyConfig, TeacherConfig, validate_profile
 from lerobot.force_control.opening import FirstPosition
-from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program, return_stroke
+from lerobot.force_rl.fv05_continuous import (
+    CONTINUOUS,
+    GROUP,
+    Program,
+    actor_lock,
+    first_grasp,
+    return_stroke,
+)
 from lerobot.force_rl.fv05_data import Exposure
 from lerobot.force_rl.fv05_pilot import PILOT
 from lerobot.force_rl.fv05_plan import plan
@@ -66,7 +73,8 @@ def approved_return(grant, item):
     number = item["number"]
     if (
         not 1 <= number <= program.total
-        or grant["approved_order"][number - 1] != item
+        or number < grant["first"]
+        or grant["approved_order"][number - grant["first"]] != item
         or item.get("start_deg", RETURN_LIMITS["goal_deg"]) != program.start_at(number)
         or item.get("return_deg", RETURN_LIMITS["goal_deg"]) != program.return_at(number)
     ):
@@ -150,6 +158,24 @@ def validate_lock(lock):
     program = None
     if lock.get("study") == CONTINUOUS:
         program = ContinuousWindow.read_program(lock.get("program"))
+        start = lock.get("continuation")
+        if start:
+            completed = first_grasp(lock) - 1
+            if (
+                start["mode"] not in ("weights", "resume")
+                or start["route"] != program.route
+                or start["evidence"] != "physical"
+                or start["version"] != program.version_at(start["through"])
+                or start["through"] % GROUP
+                or not 0 <= start["through"] <= completed <= program.total
+                or completed != start["completed"]
+                or completed - start["through"] > GROUP
+                or (start["mode"] == "weights" and (completed or not program.base_epoch))
+                or (start["mode"] == "resume" and not start.get("state_sha256"))
+            ):
+                raise ValueError("Invalid continuous checkpoint or progress")
+        elif program.base_epoch:
+            raise ValueError("Missing initial actor")
         if len(lock["order"]) != program.total:
             raise ValueError("Changed continuous program or trial count")
     slots = program.slots() if program is not None else schedule(lock)
@@ -164,7 +190,11 @@ def validate_lock(lock):
         or lock["return_limits"] != expected_limits
         or (
             "first_position" in lock
-            and (program is None or lock["first_position"] != return_limits(program.start_at(1)))
+            and (
+                program is None
+                or lock["first_position"]
+                != return_limits(program.start_at(min(first_grasp(lock), program.total)))
+            )
         )
         or lock["schedule"] != digest([asdict(s) for s in slots])
         or len(lock["code"]) != 40
@@ -274,7 +304,7 @@ def check_scope(base, grant, lock, number):
         previous = read_json(bound(history / "F24-01/lock.json", F24_LOCK))
         if (
             grant.get("recovered") is not None
-            or grant["first"] != 1
+            or grant["first"] != first_grasp(lock)
             or grant["through"] != len(lock["order"])
             or grant.get("training") is not True
             or grant.get("unit_id") != "原瓶 B"
@@ -378,7 +408,7 @@ def check_scope(base, grant, lock, number):
     # the immediately preceding opening between switches. The version resolver
     # independently verifies the complete chain of released training groups.
     previous_count = GROUP if continuous and number > 1 and (number - 1) % GROUP == 0 else 1
-    for i in range(max(1, number - previous_count), number):
+    for i in range(max(grant["first"] if continuous else 1, number - previous_count), number):
         prior = base / f"F{i:03}"
         record = read_json(prior / "record.json")
         if (
@@ -446,7 +476,11 @@ def verify_placement(base, item, grant, placement):
         if slot != asdict(program.slot(item["number"])):
             raise ValueError("Unregistered continuous placement")
         previous_n = item["number"] - 1
-        previous_slots = () if item["number"] % 2 else ((previous_n, program.slot(previous_n)),)
+        previous_slots = (
+            ()
+            if item["number"] % 2 or item["number"] == grant["first"]
+            else ((previous_n, program.slot(previous_n)),)
+        )
     else:
         slots = schedule(grant) if slot["learn"] else ()
         previous_slots = ((i, slots[i - 1] if slots else None) for i in range(1, item["number"]))
@@ -492,7 +526,7 @@ def claim_first_position(config, move, live):
     ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
     grant = read_bound(site, approval, "batch.json", "batch_sha256")
     lock = read_bound(base, grant, "lock.json", "lock")
-    item = check_scope(base, grant, lock, 1)
+    item = check_scope(base, grant, lock, grant["first"])
     verify_placement(base, item, grant, ready["placement"])
     before = read_bound(dest, token, "before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
@@ -512,7 +546,7 @@ def claim_first_position(config, move, live):
         or click["ready"] is not True
         or click["supervised"] is not True
         or approval["purpose"] != PURPOSE
-        or approval["number"] != 1
+        or approval["number"] != grant["first"]
         or approval["batch"] != grant["authority_id"]
         or approval["code"] != grant["code"]
         or approval["authority_id"] != ready["id"]
@@ -631,7 +665,7 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
     if "start_deg" in item and info["fixture_start"] != item["start_deg"]:
         raise ValueError("Start position differs from the registered grasp")
     check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=item.get("start_deg"))
-    if n == 1 and "first_position" in lock:
+    if n == grant["first"] and "first_position" in lock:
         verify_first_position(site, grant, info, pre)
     if lock.get("study") == CONTINUOUS and lock["program"]["random"] is not None:
         _validate_random_profile(lock, config.teacher, config.safety, config.close_sign)
@@ -698,7 +732,7 @@ def verify_learning(site, approval, info, config, policy, context, live, pre, no
         or (
             isinstance(w, ContinuousWindow)
             and version != "S0"
-            and policy.origin.get("lock_sha256") != grant["lock"]
+            and policy.origin.get("lock_sha256") != actor_lock(lock, version, grant["lock"])
         )
     ):
         raise ValueError("Unpublished or wrong-route weights")
@@ -947,7 +981,8 @@ def observed_preflight(site, policy, info):
             or (
                 study == CONTINUOUS
                 and policy.window.actual_version != "S0"
-                and policy.origin.get("lock_sha256") != sha256_file(base / "lock.json")
+                and policy.origin.get("lock_sha256")
+                != actor_lock(lock, policy.window.actual_version, sha256_file(base / "lock.json"))
             )
             or policy.window.evidence != "physical"
             or asdict(policy.window) != info["supported"]

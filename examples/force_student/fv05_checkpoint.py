@@ -1,0 +1,239 @@
+"""Persist FV05 group boundaries and stage verified starts in a new directory, with no device I/O."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import asdict
+
+import torch
+from fv05_publish import verified_batch
+from fv05_sources import choices_for
+
+from lerobot.force_rl.fv05_continuous import GROUP, Program, resolve_release
+from lerobot.force_rl.fv05_data import Episode
+from lerobot.force_rl.fv05_learning_v3 import Options, Trainer, stages
+from lerobot.force_rl.fv05_release import bound, read_json
+from lerobot.force_student.fv04 import load_policy
+from lerobot.force_student.pilot_data import sha256_file
+
+
+def save_state(path, trainer, records, pending=()):
+    """The caller publishes the SHA only after all learning state is written."""
+    state = {
+        "format": 1,
+        "options": asdict(trainer.options),
+        "evidence": trainer.source,
+        "actor_sha": trainer.parent,
+        "retention": trainer.retention_hash,
+        "records": list(records),
+        "version": trainer.version,
+        "round": trainer.round,
+        "actor_steps": trainer.a_steps,
+        "q_steps": trainer.q_steps,
+        "optimizer": trainer.opt.state_dict(),
+        "rng": trainer.rng.get_state(),
+        "shuffle_rng": trainer.shuffle_rng.get_state(),
+        "sampling": json.dumps(trainer.sampling.bit_generator.state),
+        "labels": json.dumps(trainer.random_labels.bit_generator.state),
+        "replay": [e.state() for e in trainer.experience],
+        "pending": [e.state() for e in pending],
+    }
+    if trainer.options.route == "A":
+        state.update(
+            q=trainer.q.state_dict(),
+            target=trainer.target.state_dict(),
+            q_optimizer=trainer.q_opt.state_dict(),
+            temperature_optimizer=trainer.temp_opt.state_dict(),
+            log_sigma=trainer.log_sigma.detach(),
+            log_alpha=trainer.log_alpha.detach(),
+        )
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("xb") as f:
+        torch.save(state, f)
+    tmp.rename(path)
+    return sha256_file(path)
+
+
+def load_state(path, trainer, records, through, origin):
+    """Restore Adam moments, target networks, sampling streams and complete native episode payloads."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if (
+        state["format"] != 1
+        or state["actor_sha"] != trainer.parent
+        or state["options"] != asdict(trainer.options)
+        or state["evidence"] != trainer.source
+        or state["retention"] != trainer.retention_hash
+        or state["records"] != records
+        or state["version"] != through
+        or state["round"] * GROUP != through
+        or len(state["replay"]) != through
+        or len(state["pending"]) != len(records) - through
+        or (through and (state["actor_steps"] != origin["updates"] or state["q_steps"] != origin["q_steps"]))
+    ):
+        raise ValueError("断点的权重、训练配置或进度不一致")
+    trainer.experience = [Episode.restore(data) for data in state["replay"]]
+    pending = [Episode.restore(data) for data in state["pending"]]
+    all_eps = trainer.experience + pending
+    if (
+        len({e.uid for e in all_eps}) != len(all_eps)
+        or any(
+            e.evidence != trainer.source or trainer.options.route not in e.visible or e.end_reason != "timed"
+            for e in all_eps
+        )
+        or any(e.parent != trainer.parent for e in pending)
+        or (
+            through
+            and (
+                [e.uid for e in trainer.experience] != origin["training_uids"]
+                or [e.parent for e in trainer.experience] != origin["behavior_parents"]
+            )
+        )
+    ):
+        raise ValueError("断点中的经验与权重来源不一致")
+    trainer.scores = {e.uid: stages(e) for e in trainer.experience}
+    trainer.opt.load_state_dict(state["optimizer"])
+    trainer.rng.set_state(state["rng"])
+    trainer.shuffle_rng.set_state(state["shuffle_rng"])
+    trainer.sampling.bit_generator.state = json.loads(state["sampling"])
+    trainer.random_labels.bit_generator.state = json.loads(state["labels"])
+    trainer.a_steps, trainer.q_steps = state["actor_steps"], state["q_steps"]
+    trainer.version, trainer.round = through, state["round"]
+    if trainer.options.route == "A":
+        trainer.q.load_state_dict(state["q"])
+        trainer.target.load_state_dict(state["target"])
+        trainer.q_opt.load_state_dict(state["q_optimizer"])
+        trainer.temp_opt.load_state_dict(state["temperature_optimizer"])
+        with torch.no_grad():
+            trainer.log_sigma.copy_(state["log_sigma"])
+            trainer.log_alpha.copy_(state["log_alpha"])
+    return pending
+
+
+def install_actor(trainer, path):
+    model, _, origin = load_policy(path)
+    trainer.actor.load_state_dict(model.state_dict(), strict=True)
+    trainer.parent = sha256_file(path)
+    return origin
+
+
+def load_start(site, lock, trainer):
+    start = lock["continuation"]
+    origin = install_actor(trainer, bound(site / "inputs/start.pt", start["sha256"]))
+    if start["mode"] == "weights":
+        return []
+    path = bound(site / "inputs/start-state.pt", start["state_sha256"])
+    return load_state(path, trainer, start["records"], start["through"], origin)
+
+
+def verified_episodes(site, program, begin, end, evidence):
+    slots = [program.slot(n) for n in range(begin, end + 1)]
+    eps, missing, sources = verified_batch(site, slots, evidence)
+    if (
+        missing
+        or len(eps) != len(slots)
+        or any(
+            e.version != program.base_epoch + ((s.number - 1) // GROUP) * GROUP or e.end_reason != "timed"
+            for s, e in zip(slots, eps, strict=True)
+        )
+    ):
+        raise ValueError("只能恢复完整且已核实卸载的抓次")
+    return eps, [sources[f"F{s.number:03}"] for s in slots]
+
+
+def recover_legacy(source, program, trainer, through, check):
+    """For older releases, accept a reconstruction only after exact tensor and counter comparisons."""
+    print("旧版断点正在离线恢复优化器与经验，逐组核对已发布权重。", flush=True)
+    for n in range(GROUP, through + 1, GROUP):
+        check()
+        eps, _ = verified_episodes(source, program, n - GROUP + 1, n, trainer.source)
+        if any(e.parent != trainer.parent for e in eps):
+            raise ValueError("旧版训练来源发生变化")
+        trainer.fit(eps, lambda *_: check())
+        folder = source / "training" / program.version_at(n)
+        doc = read_json(folder / "release.json")
+        model, _, origin = load_policy(bound(folder / "candidate.pt", doc["sha256"]))
+        ref = model.state_dict()
+        if (
+            any(not torch.equal(t.cpu(), ref[k]) for k, t in trainer.actor.state_dict().items())
+            or trainer.a_steps != doc["cumulative_actor"]
+            or trainer.q_steps != doc["cumulative_q"]
+            or [e.uid for e in trainer.experience] != origin["training_uids"]
+        ):
+            raise ValueError("旧版断点重放与保存权重不一致，可选择仅加载权重开新批")
+        trainer.version, trainer.parent = n, doc["sha256"]
+        print(f"已复核 {doc['version']} 全部策略参数和更新步数。", flush=True)
+
+
+def stage_start(field, site, selection, program, configs, *, evidence="physical", check=lambda: None):
+    """Create a self-contained local starting point. Never copy a launch token, STOP or device state."""
+    name = selection["source"]
+    source = (field / name).resolve()
+    if (
+        source.parent != field.resolve()
+        or source == site.resolve()
+        or selection not in choices_for(source, evidence=evidence)
+    ):
+        raise ValueError("历史批次已变化，请刷新并重新选择")
+    original = read_json(bound(source / "lock.json", selection["source_lock"]))
+    old = Program(**original["program"])
+    if program.route != old.route:
+        raise ValueError("权重与训练方法不匹配")
+    if evidence == "physical":
+        from lerobot.force_student.fv05_station import validate_lock
+
+        validate_lock(original)
+    check()
+    n = selection["through"]
+    actor, label = resolve_release(source, original, n, evidence=evidence)
+    dest = site / "inputs/start.pt"
+    shutil.copyfile(bound(actor, selection["sha256"]), dest)
+    _, _, origin = load_policy(bound(dest, selection["sha256"]))
+    start = {**selection, "evidence": evidence, "actor_lock": origin.get("lock_sha256"), "records": []}
+    if label != selection["version"]:
+        raise ValueError("初始策略编号不一致")
+    if selection["mode"] == "weights":
+        if not n or program.base_epoch != old.base_epoch + n:
+            raise ValueError("权重必须来自已发布版本")
+        start["through"] = 0
+        return start
+    if selection["mode"] != "resume" or program != old or configs != original["configs"]:
+        raise ValueError("断点续训须沿用原计划和训练参数。更换参数请选从权重新建。")
+    trainer = Trainer(site / "inputs", Options(**configs[old.route]), source=evidence)
+    done = selection["completed"]
+    prior = original.get("continuation", {})
+    records = list(prior.get("records", []))
+    begin = len(records)
+    records.extend(sha256_file(source / f"F{i:03}/record.json") for i in range(begin + 1, done + 1))
+    pending = []
+    if n > prior.get("through", 0):
+        folder = source / "training" / label
+        release = read_json(bound(folder / "release.json", selection["release"]))
+        if "trainer_sha256" in release:
+            install_actor(trainer, dest)
+            state = bound(folder / "trainer.pt", release["trainer_sha256"])
+            load_state(state, trainer, records[:n], n, origin)
+        else:
+            if prior or old.base_epoch:
+                raise ValueError("续训状态缺失，不能重新初始化优化器")
+            recover_legacy(source, old, trainer, n, check)
+        begin = n
+    elif prior:
+        pending = load_start(source, original, trainer)
+    if done > begin:
+        extra, hashes = verified_episodes(source, old, begin + 1, done, evidence)
+        if hashes != records[begin:]:
+            raise ValueError("未更新组的实录已变化")
+        pending.extend(extra)
+    if (
+        trainer.parent != selection["sha256"]
+        or len(pending) != done - n
+        or len(pending) > GROUP
+        or any(e.parent != trainer.parent for e in pending)
+    ):
+        raise ValueError("断点进度或未更新组与权重不一致")
+    check()
+    start["records"] = records
+    start["state_sha256"] = save_state(site / "inputs/start-state.pt", trainer, records, pending)
+    print(f"恢复 {label}，已完成 {done} 抓，经验 {n} 抓，待更新 {len(pending)} 抓。", flush=True)
+    return start

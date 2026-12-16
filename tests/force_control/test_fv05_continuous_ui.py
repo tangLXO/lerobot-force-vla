@@ -71,6 +71,45 @@ def panel(default_panel):
     return default_panel
 
 
+def test_checkpoint_ui_separates_resume_from_weight_start(default_panel, monkeypatch):
+    p, ui = default_panel
+    p.total.setText("50")
+    plan = p.program()
+    site = p.desktop / "outputs/fv05_v3/field/example"
+    site.mkdir(parents=True)
+    config = {"A": {"scope": "B", "steady": 0.1}}
+    data = json.dumps({"study": CONTINUOUS, "program": asdict(plan), "configs": config}).encode()
+    (site / "lock.json").write_bytes(data)
+    (site / "grant.json").write_text(json.dumps({"lock": ui.hashlib.sha256(data).hexdigest()}))
+    base = {
+        "version": "A4",
+        "source": "example",
+        "base_epoch": 0,
+        "total": 50,
+        "through": 4,
+        "route": "A",
+        "sha256": "a" * 64,
+    }
+    monkeypatch.setattr(
+        ui,
+        "list_sources",
+        lambda field: [
+            {**base, "mode": "resume", "completed": 4},
+            {**base, "mode": "weights", "completed": 0},
+        ],
+    )
+    p.refresh_sources()
+    p.start_from.setCurrentIndex(2)
+    assert p.program().slot(1).version == "A4" and p.table.item(3, 5).text() == "更新为 A8"
+    assert p.plan_controls.isEnabled()
+    p.start_from.setCurrentIndex(1)
+    assert p.group.value() == 2 and p.table.item(0, 0).text() == "5" and p.table.item(0, 1).text() == "A4"
+    assert "46" in p.launch.text() and not p.plan_controls.isEnabled()
+    p.prepare_button.click()
+    assert not p.start_from.isEnabled() and not p.launch.isEnabled() and not p.worker.writes
+    assert p.worker.settings["selection"]["mode"] == "resume"
+
+
 def test_every_group_and_version_preview(panel):
     p, ui = panel
     assert not p.launch.isEnabled() and p.program().total == 20

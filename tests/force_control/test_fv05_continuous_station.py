@@ -63,6 +63,40 @@ def placement(grant, n):
     }
 
 
+def test_resume_only_grants_remaining_grasps(batch):
+    p = Program(8, starts_deg=[-252] * 4 + [-255] * 4)
+    site, lock, grant = continuous(batch, p)
+    lock.update(
+        continuation={
+            "mode": "resume",
+            "route": "A",
+            "evidence": "physical",
+            "version": "A4",
+            "through": 4,
+            "completed": 4,
+            "records": ["old"] * 4,
+            "state_sha256": "fixture",
+        },
+        first_position=station.return_limits(-255),
+        return_limits=station.batch_return_limits(p),
+    )
+    grant.update(
+        lock=write(site / "lock.json", lock),
+        first=5,
+        approved_order=lock["order"][4:],
+        first_position=lock["first_position"],
+        return_stroke_deg=29.0,
+    )
+    row = station.check_scope(site, grant, lock, 5)
+    assert row["plan"]["version"] == "A4"
+    assert station.approved_return(grant, row)["goal_deg"] == -255
+    station.verify_placement(site, row, grant, placement(grant, 5))
+    with pytest.raises(ValueError):
+        station.check_scope(site, grant, lock, 4)
+    with pytest.raises(ValueError):
+        station.check_scope(site, {**grant, "first": 1, "approved_order": lock["order"]}, lock, 1)
+
+
 def closed(site, grant, n):
     folder = site / f"F{n:03}"
     folder.mkdir()

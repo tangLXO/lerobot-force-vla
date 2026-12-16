@@ -158,6 +158,8 @@ class ContinuousWindow(LearningWindow):
         except TypeError as exc:
             raise ValueError("Missing or unknown program field") from exc
         canonical = asdict(registered)
+        if "base_epoch" not in data:
+            del canonical["base_epoch"]
         for key in ("bursts", "starts_deg"):
             # Keep earlier v3a records byte-compatible with their original digest.
             if key not in data and canonical[key] is None:

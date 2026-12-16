@@ -406,7 +406,7 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, exp
     unchanged(lock["code"])
     check_scope(site, grant, lock, n)
     gc.collect(2)
-    if n == 1 and lock.get("study") == CONTINUOUS and "first_position" in lock:
+    if n == grant["first"] and lock.get("study") == CONTINUOUS and "first_position" in lock:
         pre, before = position_first(desktop, root, probe, d, grant, info, abort)
     else:
         pre, before = local_read(probe, desktop, d / "open-passive.json")

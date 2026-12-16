@@ -139,11 +139,15 @@ class Program:
     random: dict | None = None
     bursts: dict | None = None
     starts_deg: list[float] | None = None
+    base_epoch: int = 0
 
     def __post_init__(self):
         """Only the registered B23 contact programs are supported on this station."""
         if (
             type(self.total) is not int
+            or type(self.base_epoch) is not int
+            or self.base_epoch < 0
+            or self.base_epoch % GROUP
             or self.total < 1
             or self.route not in ("A", "R")
             or self.first not in ("X", "Y")
@@ -251,6 +255,11 @@ class Program:
             indices.reverse()
         return RandomCycle([float(low + j * step) for j in indices], spec["dwell_s"], self.probe(number))
 
+    def version_at(self, through):
+        """Keep actor epochs cumulative even when starting a new schedule from existing weights."""
+        epoch = self.base_epoch + through
+        return f"{self.route}{epoch}" if epoch else "S0"
+
     def slot(self, number: int) -> Slot:
         """Alternate sign order by pair and group without exposing a future target."""
         group, offset = self._position(number)
@@ -264,7 +273,7 @@ class Program:
             f"G{group + 1}P{pair + 1}-{self.probe(number)}",
             f"pair{(number + 1) // 2}" if self.random is not None else (self.first, self.second)[pair],
             self.route,
-            f"{self.route}{group * GROUP}" if group else "S0",
+            self.version_at(group * GROUP),
             signs[offset],
             self.route,
         )
@@ -274,32 +283,64 @@ class Program:
         return tuple(self.slot(n) for n in range(1, self.total + 1))
 
 
+def first_grasp(lock):
+    """The first new physical attempt follows only independently closed records."""
+    return len(lock.get("continuation", {}).get("records", [])) + 1
+
+
+def actor_lock(lock, version, current_sha):
+    """An imported actor retains the original signed-off plan in its provenance."""
+    start = lock.get("continuation")
+    return start["actor_lock"] if start and version == start["version"] else current_sha
+
+
 def resolve_actor(base, lock, slot, *, evidence="physical"):
-    """Verify the chain of four-grasp receipts, then open only the exact policy for this position."""
+    """Select the released parent of this group, including any imported starting actor."""
+    program = Program(**lock["program"])
+    if slot != program.slot(slot.number):
+        raise ValueError("Unregistered continuous policy request")
+    return resolve_release(base, lock, ((slot.number - 1) // GROUP) * GROUP, evidence=evidence)
+
+
+def resolve_release(base, lock, through, *, evidence="physical"):
+    """Verify the release chain, including the final checkpoint of a completed schedule."""
     from lerobot.force_student.fv04_ds42 import DS_ID
     from lerobot.force_student.pilot_data import sha256_file
 
     from .fv05_release import bound, read_json
 
     program = Program(**lock["program"])
+    start = lock.get("continuation", {})
+    prior = start.get("through", 0)
+    prefix = start.get("records", [])
     if (
         lock.get("study") != CONTINUOUS
-        or slot != program.slot(slot.number)
+        or type(through) is not int
+        or through % GROUP
+        or not 0 <= prior <= through <= program.total
+        or (program.base_epoch and not start)
+        or (start and (start["evidence"] != evidence or start["version"] != program.version_at(prior)))
         or evidence not in ("mock", "physical")
         or lock["s0"] != DS_ID["sha256"]
     ):
         raise ValueError("Unregistered continuous policy request")
     path = bound(base / "inputs/S0.pt", lock["s0"])
-    if slot.version == "S0":
-        return path, slot.version
+    if not through and not start:
+        return path, "S0"
     lock_path = base / "lock.json"
     if read_json(lock_path) != lock:
         raise ValueError("Changed continuous lock")
     lock_sha = sha256_file(lock_path)
-    parent = lock["s0"]
-    previous = None
-    for n in range(GROUP, slot.number, GROUP):
-        label = f"{program.route}{n}"
+    parent = start.get("sha256", lock["s0"])
+    previous = start.get("release")
+    if start:
+        path = bound(base / "inputs/start.pt", parent)
+        if through == prior:
+            if start["version"] == "S0" and parent != lock["s0"]:
+                raise ValueError("Invalid S0 resume")
+            return path, start["version"]
+    for n in range(prior + GROUP, through + 1, GROUP):
+        label = program.version_at(n)
         folder = base / "training" / label
         receipt = folder / "release.json"
         doc = read_json(receipt)
@@ -316,7 +357,12 @@ def resolve_actor(base, lock, slot, *, evidence="physical"):
             or doc["reload_max_deg"] != 0
             or doc["changed_outputs"] <= 0
             or doc["sources"]
-            != {f"F{i:03}": sha256_file(base / f"F{i:03}" / "record.json") for i in range(n - 3, n + 1)}
+            != {
+                f"F{i:03}": prefix[i - 1]
+                if i <= len(prefix)
+                else sha256_file(base / f"F{i:03}" / "record.json")
+                for i in range(n - 3, n + 1)
+            }
         ):
             raise ValueError("Broken update lineage or different physical records")
         previous = sha256_file(receipt)
@@ -330,7 +376,7 @@ def resolve_actor(base, lock, slot, *, evidence="physical"):
     if (
         identity.get("continuous_study") != CONTINUOUS
         or identity["lock_sha256"] != lock_sha
-        or identity["epoch"] != n
+        or identity["epoch"] != program.base_epoch + n
         or identity["parent"] != doc["parent"]
         or identity["config"] != lock["configs"][program.route]
         or identity["s0"] != lock["s0"]
@@ -340,4 +386,4 @@ def resolve_actor(base, lock, slot, *, evidence="physical"):
         or identity["behavior_parents"][-GROUP:] != [doc["parent"]] * GROUP
     ):
         raise ValueError("Wrong model, training scope or parent in continuous checkpoint")
-    return deployed, slot.version
+    return deployed, program.version_at(through)

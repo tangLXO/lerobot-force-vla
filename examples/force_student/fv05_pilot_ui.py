@@ -13,11 +13,12 @@ import sys
 import threading
 import time
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
 from fv05_pipe import supervisor_read
+from fv05_sources import list_sources
 
 from lerobot.force_rl.fv05_bursts import (
     MAX_DEG,
@@ -251,6 +252,7 @@ class Panel(W.QWidget):
     def __init__(self, desktop):
         super().__init__()
         self.desktop = desktop
+        self.selection = None
         self.worker = QtCore.QProcess(self)
         self.worker.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
         self.worker.readyReadStandardOutput.connect(self.read)
@@ -334,10 +336,26 @@ class Panel(W.QWidget):
         outer.addLayout(actions)
         self.render()
         self.ready_state("未连接设备。核对抓取计划与训练参数后，点击「无设备准备」。")
+        self.refresh_sources()
         screen = self.screen().availableGeometry()
         self.resize(min(1030, screen.width() - 30), min(850, screen.height() - 60))
 
     def _plan(self, layout):
+        self.source_bar = W.QWidget()
+        row = W.QHBoxLayout(self.source_bar)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(W.QLabel("训练起点"))
+        self.start_from = W.QComboBox()
+        self.start_from.setAccessibleName("训练起点")
+        self.start_from.setSizeAdjustPolicy(
+            W.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.start_from.currentIndexChanged.connect(self.choose_start)
+        row.addWidget(self.start_from, 1)
+        refresh = W.QPushButton("刷新断点")
+        refresh.clicked.connect(self.refresh_sources)
+        row.addWidget(refresh)
+        layout.addWidget(self.source_bar)
         self.plan_controls = W.QGroupBox("本批设置")
         layout.addWidget(self.plan_controls)
         grid = W.QGridLayout(self.plan_controls)
@@ -720,6 +738,7 @@ class Panel(W.QWidget):
         bursts = self.burst_spec(spec["dwell_s"] if spec else [5, 5, 8]) if multi and include_bursts else None
         try:
             return Program(
+                base_epoch=self.selected_epoch(),
                 total=total,
                 route=self.route.currentData(),
                 first=self.first.currentData() if spec is None else "X",
@@ -828,7 +847,7 @@ class Panel(W.QWidget):
             span = str(first) if first == last else f"{first}–{last}"
             transition = f"第 {span} 抓只保存记录，不补抓、不更新。"
         else:
-            version = f"{plan.route}{last}"
+            version = plan.version_at(last)
             result = f"更新为 {version}"
             transition = (
                 f"核验通过后，第 {last + 1} 抓切换到 {version}。"
@@ -874,20 +893,42 @@ class Panel(W.QWidget):
             self.edits[name].setEnabled(sac)
         for name in ("r_steps", "R_steady"):
             self.edits[name].setEnabled(not sac)
-        info = f"{method} · {plan.total} 抓，每 4 抓更新一次，计划更新 {complete} 次。"
+        selected = self.selection or {}
+        done = selected.get("completed", 0)
+        through = selected.get("through", 0) if done else 0
+        initial = min(done + 1, plan.total)
+        info = f"{method} · {plan.total} 抓，每 4 抓更新一次，计划更新 {complete - through // GROUP} 次。"
+        origin = "从 S0 开始。"
+        if done:
+            position = f"从第 {done + 1} 抓继续" if done < plan.total else "仅补齐末组更新"
+            origin = f"断点续训 {selected['version']}，已回开 {done} 抓，{position}。"
+            if done > through:
+                origin += f"已保留 {done - through} 抓待更新经验。"
+            info = origin + info
+        elif selected:
+            origin = f"从 {selected['version']} 权重新建，重置优化器和经验。"
+            info = origin + info
         if tail:
             info += f"末尾 {tail} 抓只保存记录。"
         self.schedule.setText(info + "无有效更新或重载失败会停止本批。")
         self.launch.setText(f"现场启动 {plan.total} 抓")
-        summary = [info + f"从 S0 开始。{probe_label}"]
+        if done:
+            self.launch.setText(f"续训剩余 {plan.total - done} 抓" if done < plan.total else "仅完成末组更新")
+        summary = [info + ("" if selected else origin) + probe_label]
+        if selected:
+            summary.append(f"来源 {selected['source']}　权重 SHA-256 {selected['sha256'][:12]}")
         openings = plan.starts_deg or [DEFAULT_START_DEG]
-        positions = f"每抓起始 {openings[0]:g}°" if len(openings) == 1 else f"逐抓设定，首抓 {openings[0]:g}°"
+        positions = (
+            f"每抓起始 {openings[0]:g}°"
+            if len(openings) == 1
+            else f"逐抓设定，本次首抓 {plan.start_at(initial):g}°"
+        )
         summary.append(
             positions
             + "。启动后空载自动定位，偏差在 ±1° 内直接开始。正常结束回到下一抓起点，末抓回到自身起点。"
         )
         self.boxes["return"].setText(
-            f"允许首抓空载定位到 {plan.start_at(1):g}°（最多 26°），抓完向外回开最多 {plan.max_return_stroke():g}°。"
+            f"允许首抓空载定位到 {plan.start_at(initial):g}°（最多 26°），抓完向外回开最多 {plan.max_return_stroke():g}°。"
         )
         if any(a != b for a, b in zip(openings[::2], openings[1::2], strict=False)):
             summary.append("存在同对起始开位不同的抓次，不能按相同起始条件比较。")
@@ -994,9 +1035,8 @@ class Panel(W.QWidget):
         self.status.setText(msg)
         self.token = None
         self.prepared = None
-        self.plan_controls.setEnabled(True)
-        self.probe_controls.setEnabled(True)
-        self.params.setEnabled(True)
+        self.source_bar.setEnabled(True)
+        self.editable_plan()
         self.proof.setEnabled(False)
         self.prepare_button.setEnabled(True)
         self.restore_button.setEnabled(True)
@@ -1008,6 +1048,52 @@ class Panel(W.QWidget):
         self.person.clear()
         self.history.clear()
 
+    def selected_epoch(self):
+        s = self.selection
+        if not s:
+            return 0
+        return s["base_epoch"] + (s["through"] if s["mode"] == "weights" else 0)
+
+    def editable_plan(self):
+        editable = not self.selection or self.selection["mode"] != "resume"
+        self.plan_controls.setEnabled(editable)
+        self.probe_controls.setEnabled(editable)
+        self.params.setEnabled(editable)
+
+    def refresh_sources(self):
+        field = self.desktop / "outputs/fv05_v3/field"
+        options = list_sources(field)
+        with QtCore.QSignalBlocker(self.start_from):
+            self.start_from.clear()
+            self.start_from.addItem("从 S0 新建训练", None)
+            for s in options:
+                if s["mode"] == "resume":
+                    label = (
+                        f"第 {s['completed'] + 1} / {s['total']} 抓继续"
+                        if s["completed"] < s["total"]
+                        else "完成末组更新"
+                    )
+                    text = f"断点续训　{s['version']}　{label}"
+                else:
+                    text = f"从权重新建　{s['version']}　重新设置训练计划"
+                self.start_from.addItem(text + "　·　" + s["source"], s)
+            self.start_from.setCurrentIndex(0)
+        self.selection = None
+        self.editable_plan()
+        self.render()
+        if options:
+            self.status.setText("已找到历史训练记录。可在「训练起点」选择断点续训或从权重新建。")
+
+    def choose_start(self):
+        self.selection = self.start_from.currentData()
+        self.editable_plan()
+        if not self.selection:
+            self.render()
+            self.status.setText("新批从 S0 开始，尚未连接设备。")
+            return
+        path = self.desktop / "outputs/fv05_v3/field" / self.selection["source"] / "grant.json"
+        self.load_settings(path)
+
     def restore_last(self):
         """Read only the settings of the last locally launched batch. Never reuse a grant."""
         if self.worker.state() != QtCore.QProcess.ProcessState.NotRunning:
@@ -1017,6 +1103,10 @@ class Panel(W.QWidget):
         if source is None:
             self.status.setText("没有找到已现场启动的训练批次。")
             return
+        self.start_from.setCurrentIndex(0)
+        self.load_settings(source)
+
+    def load_settings(self, source):
         try:
             raw = source.with_name("lock.json").read_bytes()
             lock = json.loads(raw)
@@ -1025,7 +1115,7 @@ class Panel(W.QWidget):
                 or hashlib.sha256(raw).hexdigest() != json.loads(source.read_bytes())["lock"]
             ):
                 raise ValueError("上次计划与记录不一致")
-            plan = Program(**lock["program"])
+            plan = replace(Program(**lock["program"]), base_epoch=self.selected_epoch())
             settings = lock["configs"][plan.route]
             probes = plan.bursts
             choices = {
@@ -1067,19 +1157,26 @@ class Panel(W.QWidget):
                     value = value[0]
                 with QtCore.QSignalBlocker(w):
                     w.setText(",".join(map(str, value)) if isinstance(value, list) else str(value))
-            self.group.setValue(1)
+            self.render()
+            self.group.setValue(1 + (self.selection or {}).get("completed", 0) // GROUP)
             self.render()
             if self.program() != plan:
                 raise ValueError("排程未能完整恢复，请核对各项数值")
         except (OSError, TypeError, ValueError, KeyError, AttributeError) as exc:
+            self.start_from.setCurrentIndex(0)
             self.status.setText(f"载入失败。{exc}")
             return
         self.tabs.setCurrentIndex(0)
         self.status.setText(f"已载入 {source.parent.name} 的参数和种子。新批从 S0 开始，尚未连接设备。")
+        if self.selection:
+            if self.selection["mode"] == "resume":
+                self.status.setText("续训保留权重、经验、优化器及原计划。需重新核对现场并手动启动。")
+            else:
+                self.status.setText("已选择历史权重，可修改新批计划。经验和优化器将重新初始化。")
 
     def settings(self, program):
         """Only route-relevant controls enter the prepared optimizer configuration."""
-        return parse_settings(
+        settings = parse_settings(
             {
                 **{
                     k: w.text() if w.isEnabledTo(self.params) else FIELDS[k][1] for k, w in self.edits.items()
@@ -1089,6 +1186,12 @@ class Panel(W.QWidget):
                 "program": asdict(program),
             }
         )
+
+        if self.selection:
+            if program.route != self.selection["route"]:
+                raise ValueError("所选起始权重与训练方法不一致，请另选权重。")
+            settings["selection"] = dict(self.selection)
+        return settings
 
     def prepare(self):
         if self.worker.state() != QtCore.QProcess.ProcessState.NotRunning:
@@ -1124,6 +1227,7 @@ class Panel(W.QWidget):
         self.log.appendPlainText(self.confirmation.text())
         self.status.setText("仅检查本地文件与模拟回开，尚未连接设备…")
         self.plan_controls.setEnabled(False)
+        self.source_bar.setEnabled(False)
         self.probe_controls.setEnabled(False)
         self.params.setEnabled(False)
         self.proof.setEnabled(False)
@@ -1210,6 +1314,7 @@ class Panel(W.QWidget):
             "operator": self.person.text().strip(),
             "history": self.history.text().strip(),
             "first_position": self.boxes["return"].isChecked(),
+            "start_sha256": (self.selection or {}).get("sha256"),
             "return_stroke_deg": self.program().max_return_stroke(),
             **{k: w.isChecked() for k, w in self.boxes.items()},
         }
@@ -1267,7 +1372,13 @@ class Panel(W.QWidget):
                         or result["evidence"] != "physical"
                         or result["program"] != asdict(plan)
                         or result["unloaded"] != plan.total
-                        or len(updates) != plan.total // GROUP
+                        or len(updates)
+                        != plan.total // GROUP
+                        - (
+                            (self.selection or {}).get("through", 0) // GROUP
+                            if (self.selection or {}).get("mode") == "resume"
+                            else 0
+                        )
                         or result["last_used"] != plan.slot(plan.total).version
                     ):
                         raise ValueError("本批汇总与计划不一致")
@@ -1301,6 +1412,9 @@ class Panel(W.QWidget):
         else:
             msg = "准备已取消，未连接设备。" if self.stopped else "准备未通过，未连接设备。请查看日志。"
         self.ready_state(msg)
+        if self.started and not self.closing:
+            self.refresh_sources()
+            self.status.setText(msg)
         if self.started and self.probe_mode.currentData() != "single" and not self.closing:
             self.reroll_bursts()
         if (

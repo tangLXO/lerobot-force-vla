@@ -6,6 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
+from fv05_checkpoint import load_start, save_state
 from fv05_publish import verified_batch
 from fv05_train_v3 import cold_start, receipt
 
@@ -49,6 +50,19 @@ class ContinuousTraining:
         self.previous = None
         self.last_used = None
         self.last_release = "S0"
+        self.pending = []
+        start = lock.get("continuation")
+        if start:
+            if start["evidence"] != evidence or start["version"] != self.program.version_at(start["through"]):
+                raise ValueError("断点与当前训练来源不一致")
+            self.pending = load_start(site, lock, self.learner)
+            self.records = list(start["records"])
+            self.previous = start["release"]
+            self.last_release = start["version"]
+            if self.records:
+                self.last_used = self.program.slot(len(self.records)).version
+        elif self.program.base_epoch:
+            raise ValueError("缺少指定起始权重")
 
     def require_running(self):
         if self.abort.is_set() or (self.site / "STOP").exists() or not self.site.is_dir():
@@ -85,7 +99,7 @@ class ContinuousTraining:
 
     def _progress(self, n, total):
         self.require_running()
-        print(f"正在训练 {self.route}{len(self.records)}　{n}/{total}", flush=True)
+        print(f"正在训练 {self.program.version_at(len(self.records))}　{n}/{total}", flush=True)
 
     def update(self):
         """Publish an immutable release only after a successful optimizer step and exact reload."""
@@ -98,13 +112,22 @@ class ContinuousTraining:
         expected_path, version = resolve_actor(self.site, self.lock, slots[0], evidence=self.evidence)
         parent = self.learner.parent
         bound(expected_path, parent)
-        eps, missing, sources = verified_batch(self.site, slots, self.evidence)
+        carried = len(self.pending)
+        eps, missing, sources = verified_batch(self.site, slots[carried:], self.evidence)
+        if carried:
+            eps = self.pending + eps
+            sources.update({f"F{s.number:03}": self.records[s.number - 1] for s in slots[:carried]})
         if (
             missing
             or len(eps) != GROUP
             or version != self.last_release
             or sources != {f"F{s.number:03}": self.records[s.number - 1] for s in slots}
-            or any(e.parent != parent or e.version != n - GROUP or e.end_reason != "timed" for e in eps)
+            or any(
+                e.parent != parent
+                or e.version != self.program.base_epoch + n - GROUP
+                or e.end_reason != "timed"
+                for e in eps
+            )
         ):
             raise ValueError("同组抓次、权重、来源或回执不一致")
         if any(
@@ -124,11 +147,11 @@ class ContinuousTraining:
                     or u.probe != planned.probe_stage
                 ):
                     raise ValueError("实录目标力、各段时长或探针阶段与本批计划不符")
-        new_version = f"{self.route}{n}"
+        new_version = self.program.version_at(n)
         folder = self.site / "training" / new_version
         folder.mkdir(parents=True, exist_ok=False)
         print(f"正在更新 {version} → {new_version}，当前组 {n - 3}–{n} 抓。", flush=True)
-        before = self.learner.rank(eps) if n > GROUP else cold_start(self.learner, self.inputs, eps)
+        before = self.learner.rank(eps) if version != "S0" else cold_start(self.learner, self.inputs, eps)
         self.require_running()
         stats = self.learner.fit(eps, self._progress)
         report = {
@@ -151,7 +174,9 @@ class ContinuousTraining:
                 folder / "masks.npz", **replay_masks(self.learner.experience, self.learner.options.scope)
             )
         x = np.concatenate([e.x for e in eps])
-        sha = self.learner.save_candidate(folder, x, continuous_lock=self.lock_sha)
+        sha = self.learner.save_candidate(
+            folder, x, continuous_lock=self.lock_sha, base_epoch=self.program.base_epoch
+        )
         model = load_inference(bound(folder / "candidate.pt", sha), history_contract=CONTRACT)
         predicted = model.net.predict(x)
         expected = self.learner.deployment().predict(x)
@@ -167,7 +192,10 @@ class ContinuousTraining:
             or model.origin["lock_sha256"] != self.lock_sha
         ):
             raise RuntimeError("重载验证失败或实际输出未更新，停止本批。")
+        self.require_running()
+        trainer_sha = save_state(folder / "trainer.pt", self.learner, self.records)
         detail = {
+            "trainer_sha256": trainer_sha,
             "study": CONTINUOUS,
             "version": new_version,
             "parent": parent,
@@ -188,6 +216,7 @@ class ContinuousTraining:
         }
         self.require_running()
         receipt(folder / "release.json", detail)
+        self.pending = []
         self.last_release = new_version
         self.previous = sha256_file(folder / "release.json")
         self.updates.append(detail)
@@ -210,6 +239,8 @@ class ContinuousTraining:
             "program": asdict(self.program),
             "evidence": self.evidence,
             "completed": len(self.records),
+            "inherited": len(self.lock.get("continuation", {}).get("records", [])),
+            "start_version": self.lock.get("continuation", {}).get("version", "S0"),
             "tail": len(self.records) % GROUP,
             "updates": self.updates,
             "last_version": self.last_release,

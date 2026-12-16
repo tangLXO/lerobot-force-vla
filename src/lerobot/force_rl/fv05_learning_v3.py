@@ -585,7 +585,7 @@ class Trainer(Learner):
             **info,
         )
 
-    def save_candidate(self, folder, check_x, *, continuous_lock=None):
+    def save_candidate(self, folder, check_x, *, continuous_lock=None, base_epoch=0):
         """Write a research candidate and verify its output after reloading."""
         if not self.a_steps:
             return None
@@ -594,7 +594,7 @@ class Trainer(Learner):
             raise ValueError("Already exported this group")
         identity = {
             "source": f"fv05_{self.evidence}_{self.cfg.route}",
-            "epoch": len(self.experience),
+            "epoch": base_epoch + len(self.experience),
             "seed": self.cfg.seed,
             "updates": self.a_steps,
             "q_steps": self.q_steps,
