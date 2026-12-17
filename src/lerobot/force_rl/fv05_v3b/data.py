@@ -47,6 +47,7 @@ SOURCES = (
 
 
 def inventory(config: dict) -> list[dict]:
+    """Resolve only the three explicitly registered physical ranges."""
     root, legacy, _ = paths(config)
     result = []
     for key, first, last, expected in SOURCES:
@@ -60,25 +61,51 @@ def inventory(config: dict) -> list[dict]:
             group = 0 if key == "B23-04" else (n + 3) // 4
             expected_role = "AR" if not group else "A"
             if not (
-                record["evidence"] == "physical" and record["reason"] == "timed"
-                and a["backend"] == "b601" and a["actual_end"] == "timed" and a["complete"]
-                and a["unloaded"] and not a["intervention"] and not a["lost_contact"]
-                and a["number"] == n == slot["number"] and a["visible"] == slot["learn"] == expected_role
-                and a["version"] == slot["version"] and a["block"] == slot["block"]
-                and a["sign"] == slot["sign"] and a["sign"] in ("+", "-")
+                record["evidence"] == "physical"
+                and record["reason"] == "timed"
+                and a["backend"] == "b601"
+                and a["actual_end"] == "timed"
+                and a["complete"]
+                and a["unloaded"]
+                and not a["intervention"]
+                and not a["lost_contact"]
+                and a["number"] == n == slot["number"]
+                and a["visible"] == slot["learn"] == expected_role
+                and a["version"] == slot["version"]
+                and a["block"] == slot["block"]
+                and a["sign"] == slot["sign"]
+                and a["sign"] in ("+", "-")
             ):
                 raise ValueError(f"Unqualified source: {folder}")
             p = record["placement"]
-            rows.append({
-                "site": key, "station": folder.name, "uid": a["uid"], "group": group, "pair": a["block"],
-                "split": "train" if group <= 19 else "dev" if group <= 22 else "test",
-                "fold": group % 5 if group <= 19 else -1,
-                "placement": p["placement_id"], "repositioned": p["repositioned"], "object": p["unit_id"],
-                "version": a["version"], "parent": a["parent"], "visible": a["visible"], "v3b_role": "historical_reuse",
-                "sign": a["sign"], "passed": a["passed"], "accepted": a["accepted"], "folder": str(folder),
-                "record": sha(folder / "record.json"), "audit": record["audit"], "episode": record["episode"],
-                "control": a["control_sha256"], "raw": a["raw_sha256"], "execution": a["sha256"],
-            })
+            rows.append(
+                {
+                    "site": key,
+                    "station": folder.name,
+                    "uid": a["uid"],
+                    "group": group,
+                    "pair": a["block"],
+                    "split": "train" if group <= 19 else "dev" if group <= 22 else "test",
+                    "fold": group % 5 if group <= 19 else -1,
+                    "placement": p["placement_id"],
+                    "repositioned": p["repositioned"],
+                    "object": p["unit_id"],
+                    "version": a["version"],
+                    "parent": a["parent"],
+                    "visible": a["visible"],
+                    "v3b_role": "historical_reuse",
+                    "sign": a["sign"],
+                    "passed": a["passed"],
+                    "accepted": a["accepted"],
+                    "folder": str(folder),
+                    "record": sha(folder / "record.json"),
+                    "audit": record["audit"],
+                    "episode": record["episode"],
+                    "control": a["control_sha256"],
+                    "raw": a["raw_sha256"],
+                    "execution": a["sha256"],
+                }
+            )
         if hashlib.sha256("".join(r["record"] for r in rows).encode("ascii")).hexdigest() != expected:
             raise ValueError(f"Different approved trial set in {key}")
         result.extend(rows)
@@ -93,8 +120,13 @@ def future_targets(ts, arrivals, force, sequences, anchors, writes, current, lim
     limit is the earliest next external input (including another pulse tick), invalidated
     command, target change or stop. Nothing after this time can qualify an earlier label.
     """
-    if (np.any(ts > arrivals) or np.any(np.diff(ts) <= 0) or np.any(np.diff(arrivals) < 0)
-            or np.any(writes < anchors) or not np.isfinite(force).all()):
+    if (
+        np.any(ts > arrivals)
+        or np.any(np.diff(ts) <= 0)
+        or np.any(np.diff(arrivals) < 0)
+        or np.any(writes < anchors)
+        or not np.isfinite(force).all()
+    ):
         raise ValueError("Invalid force/decision clock")
     start = np.searchsorted(arrivals, anchors, side="right") - 1
     if np.any(start < 0) or not np.allclose(force[start], current, atol=2e-6, rtol=1e-7):
@@ -104,13 +136,18 @@ def future_targets(ts, arrivals, force, sequences, anchors, writes, current, lim
     j = ix.clip(max=len(ts) - 1)
     gap = np.r_[0, np.cumsum((np.diff(ts) > max_gap_ns) | (np.diff(sequences) != 1))]
     # Allow up to two nominal 400 Hz periods, independently at each horizon.
-    ok = ((ix < len(ts)) & (arrivals[j] < limit[:, None]) & (arrivals[j] <= targets + 5 * MS)
-          & (gap[j] == gap[start, None]))
+    ok = (
+        (ix < len(ts))
+        & (arrivals[j] < limit[:, None])
+        & (arrivals[j] <= targets + 5 * MS)
+        & (gap[j] == gap[start, None])
+    )
     future = force[j] - current[:, None, :]
     return np.where(ok[:, :, None], future, np.nan).astype("f4"), ok, (ts[j] - writes[:, None]) / MS
 
 
 def read_force(trace: Path, uid: str):
+    """Keep the original sequence, capture and arrival times of valid bilateral pairs."""
     raw = []
     with (trace / "raw_force.jsonl").open("rb") as stream:
         for line in stream:
@@ -119,8 +156,15 @@ def read_force(trace: Path, uid: str):
                 raise ValueError("Mixed raw captures")
             if r["is_valid"]:
                 values = r["values"]
-                raw.append((r["sequence"], r["timestamp_ns"], r["arrival_timestamp_ns"],
-                            values["left.normal_force"], values["right.normal_force"]))
+                raw.append(
+                    (
+                        r["sequence"],
+                        r["timestamp_ns"],
+                        r["arrival_timestamp_ns"],
+                        values["left.normal_force"],
+                        values["right.normal_force"],
+                    )
+                )
     return raw
 
 
@@ -140,13 +184,16 @@ def histories(trace: Path, uid: str, raw):
             history.observe(row)
             if row.get("student_prediction") and row.get("feedback_stage") == "force_feedback":
                 t = row["decision_anchor_ns"]
-                recent = [s for s in raw[bisect_right(ts, t - 200 * MS):bisect_right(ts, t)] if s[1] <= s[2] <= t]
+                recent = [
+                    s for s in raw[bisect_right(ts, t - 200 * MS) : bisect_right(ts, t)] if s[1] <= s[2] <= t
+                ]
                 yield row, history.batch(row, recent)
             if row["phase"] != "FAULT":
                 history.commit(row)
 
 
 def rebuild(trace, ep, raw):
+    """Check every Owner input and successfully submitted action against the source."""
     xs, receipt = [], []
     for row, batch in histories(trace, ep.uid, raw):
         p = row["student_prediction"]
@@ -154,10 +201,17 @@ def rebuild(trace, ep, raw):
         if write is None:
             raise ValueError("Unexpected incomplete feedback inside an approved full trial")
         x = live_features(batch)
-        if (p["sha256"] != ep.parent or digest(x) != p["feature_sha256"]
-                or not row["force_timestamp_ns"] <= row["force_arrival_timestamp_ns"] <= row["decision_anchor_ns"] <= write
-                or row["joint_receive_timestamp_ns"] > row["decision_anchor_ns"]
-                or row["gripper_action_source"] != "student" or row["force_target_effective_N"] != p["target_N"]):
+        if (
+            p["sha256"] != ep.parent
+            or digest(x) != p["feature_sha256"]
+            or not row["force_timestamp_ns"]
+            <= row["force_arrival_timestamp_ns"]
+            <= row["decision_anchor_ns"]
+            <= write
+            or row["joint_receive_timestamp_ns"] > row["decision_anchor_ns"]
+            or row["gripper_action_source"] != "student"
+            or row["force_target_effective_N"] != p["target_N"]
+        ):
             raise ValueError(f"History or policy provenance mismatch {ep.uid} {row['tick_id']}")
         v = p["fv05"]
         xs.append(x[0])
@@ -165,14 +219,50 @@ def rebuild(trace, ep, raw):
         before = sign * row["q_prev_sent_deg"]
         sent = sign * row["q_sent_deg"] - before
         after = sign * row["q_after_safety_deg"] - before
-        ok = (not row["safety_override"] and not row["clip_flags"] and abs(sent - v["proposal_deg"]) <= WIRE
-              and abs(after - v["proposal_deg"]) <= WIRE)
-        receipt.append((row["tick_id"], row["decision_anchor_ns"], write, before, sent, after,
-                        v["mean_deg"], v["perturb_deg"], v["proposal_deg"], ok, row["force_timestamp_ns"],
-                        row["force_arrival_timestamp_ns"], sign * row["q_measured_deg"],
-                        row["force_left_N"], row["force_right_N"], row["joint_receive_timestamp_ns"]))
-    names = ("tick", "anchor", "write", "before", "sent", "safe", "mean", "perturb", "proposal",
-             "clean", "force_ns", "arrival_ns", "measured", "left", "right", "position_ns")
+        ok = (
+            not row["safety_override"]
+            and not row["clip_flags"]
+            and abs(sent - v["proposal_deg"]) <= WIRE
+            and abs(after - v["proposal_deg"]) <= WIRE
+        )
+        receipt.append(
+            (
+                row["tick_id"],
+                row["decision_anchor_ns"],
+                write,
+                before,
+                sent,
+                after,
+                v["mean_deg"],
+                v["perturb_deg"],
+                v["proposal_deg"],
+                ok,
+                row["force_timestamp_ns"],
+                row["force_arrival_timestamp_ns"],
+                sign * row["q_measured_deg"],
+                row["force_left_N"],
+                row["force_right_N"],
+                row["joint_receive_timestamp_ns"],
+            )
+        )
+    names = (
+        "tick",
+        "anchor",
+        "write",
+        "before",
+        "sent",
+        "safe",
+        "mean",
+        "perturb",
+        "proposal",
+        "clean",
+        "force_ns",
+        "arrival_ns",
+        "measured",
+        "left",
+        "right",
+        "position_ns",
+    )
     data = {k: np.asarray(col) for k, col in zip(names, zip(*receipt, strict=True), strict=True)}
     data["x"] = np.asarray(xs)
     for key in ("x", "anchor", "write", "before", "sent", "mean", "perturb", "proposal"):
@@ -186,16 +276,19 @@ def temporal_labels(data, ep, raw):
     seq, ts, arrival, left, right = map(np.asarray, zip(*raw, strict=True))
     force = np.column_stack((left, right))
     u = ep.utility
-    if not (np.array_equal(u.source, ts) and np.array_equal(u.arrival, arrival)
-            and np.array_equal(u.force, force.mean(axis=1))):
+    if not (
+        np.array_equal(u.source, ts)
+        and np.array_equal(u.arrival, arrival)
+        and np.array_equal(u.force, force.mean(axis=1))
+    ):
         raise ValueError("Mean force archive does not match the two native channels")
     data["event"] = ep.event_ids
     data["remaining"] = ep.remaining.astype("f4")
     program = u.cycle if isinstance(u, RandomUtility) else None
-    return annotate(data, seq, ts, arrival, force, u.edges, program, u.max_gap_ns)
+    return annotate(data, seq, ts, arrival, force, u.edges, program, u.max_gap_ns, bursts=ep.bursts)
 
 
-def annotate(data, seq, ts, arrival, force, edges, program, gap):
+def annotate(data, seq, ts, arrival, force, edges, program, gap, *, bursts=()):
     """Also used for new full single-target grasps, including those without any exploration."""
     x, act, write, anchor = (data[k] for k in ("x", "perturb", "write", "anchor"))
     current = np.column_stack((data["left"], data["right"]))
@@ -225,33 +318,61 @@ def annotate(data, seq, ts, arrival, force, edges, program, gap):
     scores = score_grasp(ts, arrival, force.mean(1), edges, anchor, write, x, program=program, max_gap_ns=gap)
     diagnostics = []
     for k, part in enumerate(scores):
-        lo, hi = edges[k:k+2]
+        lo, hi = edges[k : k + 2]
         goal = float(x[np.searchsorted(anchor, lo), 8])
         seen = (ts > lo) & (arrival <= hi)
         t, f = ts[seen], force[seen].mean(1)
         hit = confirm_time(t, f, goal, max_gap_ns=gap)
         dt = np.maximum(0, t[1:] - np.maximum(t[:-1], hi - 2000 * MS))
         err = abs(f[:-1] - goal)
-        diagnostics.append(dict(
-            stage=k, target_N=goal, edge_ns=int(lo), end_ns=int(hi), utility=part.score, **part.parts,
-            sum_delta=float(part.increments.sum()), t10_ms=None if hit is None else (hit - lo) / MS,
-            capped_ms=3000 if hit is None else min(3000, (hit - lo) / MS),
-            late_mae_N=float(dt @ err / dt.sum()), late_band03=float(dt @ (err <= 0.03) / dt.sum()),
-            peak_left_N=float(force[seen, 0].max()), peak_right_N=float(force[seen, 1].max()),
-            overshoot_N=part.directional_peak_N,
-        ))
+        diagnostics.append(
+            dict(
+                stage=k,
+                target_N=goal,
+                edge_ns=int(lo),
+                end_ns=int(hi),
+                utility=part.score,
+                **part.parts,
+                sum_delta=float(part.increments.sum()),
+                t10_ms=None if hit is None else (hit - lo) / MS,
+                capped_ms=3000 if hit is None else min(3000, (hit - lo) / MS),
+                late_mae_N=float(dt @ err / dt.sum()),
+                late_band03=float(dt @ (err <= 0.03) / dt.sum()),
+                peak_left_N=float(force[seen, 0].max()),
+                peak_right_N=float(force[seen, 1].max()),
+                overshoot_N=part.directional_peak_N,
+            )
+        )
     # Values are supervised only at observed anchors. A nine-tick pulse is one option.
     starts = np.flatnonzero((event >= 0) & (np.r_[-1, event[:-1]] != event))
+    planned = np.full(n, -1, dtype=np.int64)
+    if bursts:
+        for i in starts:
+            burst = bursts[event[i]]
+            if burst.stage != stage[i] or burst.sign * act[i] <= 0:
+                raise ValueError("Wrong planned pulse identity")
+            planned[i] = edges[stage[i]] + burst.offset_ms * MS
     span = np.zeros(n, dtype=np.int16)
     span[natural] = 1
     until = next_write.copy()
     for i in starts:
         rows = np.flatnonzero(event == event[i])
-        if (not np.all(data["clean"][rows]) or np.any(np.diff(rows) != 1)
-                or stage[rows[-1]] != stage[i] or np.any(act[rows] * act[i] <= 0)):
+        if (
+            not np.all(data["clean"][rows])
+            or np.any(np.diff(rows) != 1)
+            or stage[rows[-1]] != stage[i]
+            or np.any(act[rows] * act[i] <= 0)
+        ):
             continue
         span[i] = len(rows)
         until[i] = next_write[rows[-1]]
+    # Use the earlier of planned onset and submitted action for event credit.
+    # This also retains the original 980 ms endpoint on the G13P2 counterexample.
+    future_start = np.minimum.accumulate(np.where(event >= 0, np.arange(n), n)[::-1])[::-1]
+    following = np.minimum(np.arange(n) + np.maximum(span, 1), n)
+    planned_bound = np.r_[planned, -1][np.r_[future_start, n][following]]
+    until = np.where(planned_bound >= 0, np.minimum(until, planned_bound), until)
+    data["planned_ns"] = planned
     g = np.full(n, np.nan)
     g1 = np.full(n, np.nan)
     whole = np.full(n, np.nan)
@@ -263,27 +384,46 @@ def annotate(data, seq, ts, arrival, force, edges, program, gap):
         if until[i] - write[i] >= 1000 * MS:
             g1[i] = part.window(int(write[i]), int(write[i] + 1000 * MS))
     data.update(
-        natural=natural, recovery=recovery, steady=(age >= 1000) & (abs(x[:, 9]) <= 0.03) & natural,
-        stage=stage, age_ms=age, edge=edges[stage], end=end, until=until, span=span,
+        natural=natural,
+        recovery=recovery,
+        steady=(age >= 1000) & (abs(x[:, 9]) <= 0.03) & natural,
+        stage=stage,
+        age_ms=age,
+        edge=edges[stage],
+        end=end,
+        until=until,
+        span=span,
         direction=np.sign(x[np.searchsorted(anchor, edges[:-1]), 9])[stage],
-        f_label=future, f_valid=mask, f_ms=elapsed, g=g, g1=g1, whole=whole,
+        f_label=future,
+        f_valid=mask,
+        f_ms=elapsed,
+        g=g,
+        g1=g1,
+        whole=whole,
         increment=np.concatenate([p.increments for p in scores]),
     )
     return diagnostics
 
 
 def source_files(row):
+    """Hash all six physical files used to reconstruct one grasp."""
     folder = Path(row["folder"])
     physical = folder / "physical-01"
     trace = physical / "trace"
-    for path, label in ((folder / "record.json", "record"), (folder / "audit.json", "audit"),
-                        (folder / "episode.pt", "episode"), (physical / "execution.json", "execution"),
-                        (trace / "control.jsonl", "control"), (trace / "raw_force.jsonl", "raw")):
+    for path, label in (
+        (folder / "record.json", "record"),
+        (folder / "audit.json", "audit"),
+        (folder / "episode.pt", "episode"),
+        (physical / "execution.json", "execution"),
+        (trace / "control.jsonl", "control"),
+        (trace / "raw_force.jsonl", "raw"),
+    ):
         bound(path, row[label])
     return folder, trace
 
 
 def prepare_one(args):
+    """Build or reuse the content-addressed cache for one complete grasp."""
     i, row, out, revision = args
     folder, trace = source_files(row)
     data_path = out / f"{row['uid']}.npz"
@@ -295,21 +435,40 @@ def prepare_one(args):
             return doc
     ep = Episode.restore(torch.load(folder / "episode.pt", map_location="cpu", weights_only=True))
     info = read(trace.parent / "execution.json")
-    if not (ep.uid == row["uid"] and ep.parent == row["parent"] == info["identity"]["sha256"]
-            and ep.visible == row["visible"] and ep.evidence == "physical" and ep.end_reason == "timed"
-            and len(ep.x) == row["accepted"] and ep.pair == row["pair"] and ep.clock.usable.all()
-            and info["physical"] and info["window_pass"] and not info.get("failure")):
+    if not (
+        ep.uid == row["uid"]
+        and ep.parent == row["parent"] == info["identity"]["sha256"]
+        and ep.visible == row["visible"]
+        and ep.evidence == "physical"
+        and ep.end_reason == "timed"
+        and len(ep.x) == row["accepted"]
+        and ep.pair == row["pair"]
+        and ep.clock.usable.all()
+        and info["physical"]
+        and info["window_pass"]
+        and not info.get("failure")
+    ):
         raise ValueError(f"Invalid physical provenance {folder}")
     raw = read_force(trace, ep.uid)
     data = rebuild(trace, ep, raw)
     stages = temporal_labels(data, ep, raw)
     data["grasp"] = np.full(len(ep.x), i, dtype="i4")
     archive(data_path, **data)
-    doc = {"key": key, "sha256": sha(data_path), "stages": stages, "code": info["code"], "raw_pairs": len(raw),
-               "max_gap_ns": ep.utility.max_gap_ns, "clean": int(data["clean"].sum()),
-               "probe": int((data["event"] >= 0).sum()), "recovery": int(data["recovery"].sum()),
-               "natural": int(data["natural"].sum()), "steady": int(data["steady"].sum()),
-               "f_counts": data["f_valid"].sum(axis=0).tolist(), "values": int(np.isfinite(data["g"]).sum())}
+    doc = {
+        "key": key,
+        "sha256": sha(data_path),
+        "stages": stages,
+        "code": info["code"],
+        "raw_pairs": len(raw),
+        "max_gap_ns": ep.utility.max_gap_ns,
+        "clean": int(data["clean"].sum()),
+        "probe": int((data["event"] >= 0).sum()),
+        "recovery": int(data["recovery"].sum()),
+        "natural": int(data["natural"].sum()),
+        "steady": int(data["steady"].sum()),
+        "f_counts": data["f_valid"].sum(axis=0).tolist(),
+        "values": int(np.isfinite(data["g"]).sum()),
+    }
     save(meta, doc)
     return doc
 
@@ -317,6 +476,8 @@ def prepare_one(args):
 def build(config: dict) -> Path:
     """A cache hit still checks the approved raw sources. Failed builds are restartable per UID."""
     root, _, out = paths(config)
+    if (out / "manifest.json").exists():
+        raise FileExistsError("A completed corpus is immutable. Use a different run ID.")
     original(config)
     rows = inventory(config)
     revision = sha(Path(__file__))
@@ -330,20 +491,38 @@ def build(config: dict) -> Path:
             stages.extend(dict(uid=row["uid"], split=row["split"], **s) for s in doc["stages"])
             entries.append({**row, **{k: v for k, v in doc.items() if k != "stages"}})
             if i % 10 == 0 or i + 1 == len(rows):
-                print(f"Raw -> verified samples {i+1}/{len(rows)}", flush=True)
+                print(f"Raw -> verified samples {i + 1}/{len(rows)}", flush=True)
     excluded = []
-    for key, trial, name in ((FIRST, "F034", "interrupted"), (SECOND, "F099", "interrupted"),
-                             (LATER, "F099", "audit"), (LATER, "F100", "audit")):
+    for key, trial, name in (
+        (FIRST, "F034", "interrupted"),
+        (SECOND, "F099", "interrupted"),
+        (LATER, "F099", "audit"),
+        (LATER, "F100", "audit"),
+    ):
         p = root / key / trial / (name + ".json")
         if p.is_file():
             a = read(p)
-            excluded.append({"site": key, "station": trial, "uid": a["uid"], "hash": sha(p),
-                                "reason": "outside_104" if name == "audit" else "incomplete",
-                                "failures": a["failed"], "accepted": a["accepted"]})
-    manifest = {"study": STUDY, "source_sha256": revision, "entries": entries, "excluded": excluded,
-                    "s0": sha(original(config)[0]), "retention": sha(original(config)[1]),
-                    "grouping": "B23 together, G1-19 train, G20-22 dev, G23-25 temporal test. Fixed B.",
-                    "authorization": "v3b reuse: B23-04 F003-008 and original v3a F001-098 only"}
+            excluded.append(
+                {
+                    "site": key,
+                    "station": trial,
+                    "uid": a["uid"],
+                    "hash": sha(p),
+                    "reason": "outside_104" if name == "audit" else "incomplete",
+                    "failures": a["failed"],
+                    "accepted": a["accepted"],
+                }
+            )
+    manifest = {
+        "study": STUDY,
+        "source_sha256": revision,
+        "entries": entries,
+        "excluded": excluded,
+        "s0": sha(original(config)[0]),
+        "retention": sha(original(config)[1]),
+        "grouping": "B23 together, G1-19 train, G20-22 dev, G23-25 temporal test. Fixed B.",
+        "authorization": "v3b reuse: B23-04 F003-008 and original v3a F001-098 only",
+    }
     save(out / "manifest.json", manifest)
     table(out / "splits.csv", rows)
     table(out / "stages.csv", stages)
@@ -351,6 +530,7 @@ def build(config: dict) -> Path:
 
 
 def dataset(out: Path):
+    """Join immutable per-grasp records without crossing any split boundary."""
     manifest = read(out / "manifest.json")
     rows = manifest["entries"]
     if manifest["study"] != STUDY or len(rows) != 104:

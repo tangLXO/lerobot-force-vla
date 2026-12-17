@@ -1034,6 +1034,7 @@ class FrozenFeedback(SingleTarget):
     contract = CONTRACT
     source = "student"
     learned = True
+    single_features = staticmethod(features)
 
     def __init__(self, path):
         """Check artifact identity, disable gradients and warm the CPU kernel without a device."""
@@ -1073,7 +1074,7 @@ class FrozenFeedback(SingleTarget):
         if self.batch is None or self.decision != row["tick_id"]:
             raise ValueError("No decision-matched FV04 history")
         start = time.perf_counter_ns()
-        x = live_features(self.batch) if self.cycle else features(self.batch)
+        x = live_features(self.batch) if self.cycle else self.single_features(self.batch)
         encoded = time.perf_counter_ns()
         target = self.feedback.input_value(self.context.target)
         if self.batch.target_n[0] != target or x[0, TARGET] != np.float32(target):

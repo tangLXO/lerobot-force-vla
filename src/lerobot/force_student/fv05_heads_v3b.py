@@ -6,7 +6,7 @@ import copy
 
 import torch
 from torch import nn
-from torch.nn import functional as F
+from torch.nn import functional
 
 from .fv04 import COLUMNS, N_STATE, RELATIVE, FeedbackNet, Scales
 
@@ -19,6 +19,7 @@ class JointFeedback(nn.Module):
     """A single physical-feedback policy, with auxiliary heads excluded from control."""
 
     def __init__(self, base: FeedbackNet, context_size: int, *, history: bool = False, local: bool = False):
+        """Register the original policy and every auxiliary parameter before optimization."""
         super().__init__()
         if base.normalization != RELATIVE or base.method != "MLP-Summary":
             raise ValueError("Expected the frozen D-Summary S0")
@@ -44,6 +45,7 @@ class JointFeedback(nn.Module):
         self.quality = _head(128 + context_size + 2, 1)
 
     def first(self, x: torch.Tensor, *, physical: bool = False):
+        """Encode the current state, optionally hiding explicit target and error."""
         z = self.actor.normalize(x)
         if physical:
             z = z.clone()
@@ -51,6 +53,7 @@ class JointFeedback(nn.Module):
         return self.actor.action[1](self.actor.action[0](z))
 
     def forward(self, x: torch.Tensor, q: torch.Tensor | float):
+        """Predict one signed angle increment per state under the requested threshold."""
         if x.ndim != 2 or x.shape[1] != len(COLUMNS):
             raise ValueError("v3b expects B x 79 observations")
         h = self.first(x)
@@ -66,16 +69,18 @@ class JointFeedback(nn.Module):
             weight = layers[2].weight
             if self.local is not None:
                 weight = weight + torch.diag(float(q) * self.local)
-            y = F.linear(h, weight, layers[2].bias + float(q) * self.c)
+            y = functional.linear(h, weight, layers[2].bias + float(q) * self.c)
         return layers[4](layers[3](y)).squeeze(-1) * self.actor.scale + self.actor.offset
 
     def predict_force(self, x, submitted):
+        """Predict normalized changes of both fingers conditional on the actual submission."""
         h = self.first(x, physical=True)
         target = self.actor.normalize(x)[:, COLUMNS.index("target_N"), None]
         action = (submitted.detach().reshape(-1, 1).to(h) - self.actor.offset) / self.actor.scale
         return self.force(torch.cat((h, target, action), dim=1)).view(-1, 3, 2)
 
     def predict_values(self, x, context, option):
+        """Estimate the local state return and the selected option return separately."""
         h = self.first(x)
         state = torch.cat((h, context.detach().to(h)), dim=1)
         value = self.value(state).squeeze(-1)
@@ -97,16 +102,18 @@ class JointFeedback(nn.Module):
 
 
 def force_loss(prediction, labels, valid, center, scale):
+    """Average only available horizons on both fingers in training-fold units."""
     if labels.shape != prediction.shape or valid.shape != labels.shape[:2]:
         raise ValueError("Force shape or horizon mask mismatch")
     mask = valid[..., None].expand_as(labels)
     if not mask.any():
         return None
     expected = (labels[mask] - center.expand_as(labels)[mask]) / scale.expand_as(labels)[mask]
-    return F.smooth_l1_loss(prediction[mask], expected)
+    return functional.smooth_l1_loss(prediction[mask], expected)
 
 
 def value_loss(v, q, g):
+    """Match scalar V and Q to the realized return without implicit broadcasting."""
     if v.shape != q.shape or v.shape != g.shape or g.ndim != 1:
         raise ValueError("No broadcasting of value labels")
-    return F.smooth_l1_loss(v, g) + F.smooth_l1_loss(q, g)
+    return functional.smooth_l1_loss(v, g) + functional.smooth_l1_loss(q, g)
