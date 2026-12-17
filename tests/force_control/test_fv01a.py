@@ -412,3 +412,41 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         "opening-01",
         "unload-after.json",
     ]
+
+
+def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path, monkeypatch):
+    capture, _ = modules
+    if not capture.SETTINGS.is_file():
+        pytest.skip("Installed B601 settings and calibration required for offline planning")
+    ui = importlib.import_module("fv01a_ui")
+    monkeypatch.setattr(ui, "plan_batch", lambda **kw: capture.plan_batch(output=tmp_path, **kw))
+    values, toggles, calibration = capture.read_settings(capture.SETTINGS)
+    values.update(kp_deg_per_N="1.2", ki_deg_per_N_s="20", gripper_follow_speed_deg_s="16")
+    form = {
+        "values": values,
+        "toggles": toggles,
+        "calibration": str(calibration),
+        "continuous": False,
+        "batch": {
+            "dataset": "test",
+            "object_name": "offline",
+            "placement": "P1",
+            "count": "2",
+            "seed": "732",
+            "low": "1",
+            "high": "8",
+            "open_deg": "250",
+            "return_speed": "20",
+            "hold_s": "3",
+            "interval_s": "1",
+        },
+    }
+    pending = ui.from_form(form, True)
+    plan = pending.batch
+    assert (plan["kp"], plan["ki"], plan["return_limits"]["goal_deg"]) == (1.2, 20.0, -250)
+    assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
+    assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
+    assert not list(pending.base.glob("G*"))
+    values["left_channel"] = values["right_channel"]
+    with pytest.raises(ValueError, match="left_channel"):
+        ui.from_form(form, True)

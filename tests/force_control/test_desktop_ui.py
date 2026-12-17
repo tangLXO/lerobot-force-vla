@@ -2156,3 +2156,32 @@ def test_real_demo_controller_hydrates_then_runs_record_save_without_hardware(ap
         window.deleteLater()
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
         application.processEvents()
+
+
+def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
+    window, controller = desktop
+    box = window.fv01a
+    assert not box.toggle.isChecked() and not box.start.isEnabled()
+    window.navigation.setCurrentRow(1)
+    box.toggle.click()
+    window._field_edits["kp_deg_per_N"][0].setText("1.2")
+    for key in ("dataset", "object_name", "placement", "count"):
+        box.fields[key].setText("1")
+    sent = []
+    monkeypatch.setattr(box.worker, "start", lambda _, args: sent.append(args))
+    monkeypatch.setattr(box.worker, "write", lambda data: sent.append(data) or len(data))
+    monkeypatch.setattr(box.worker, "closeWriteChannel", lambda: None)
+    box.plan.click()
+    assert len(sent) == 1 and "--b601" not in sent[0] and not controller.calls
+    assert json.loads(sent[0][-1])["values"]["kp_deg_per_N"] == "1.2"
+    box.selection()
+    box.fields["open_deg"].setText("-249")
+    box.start.click()
+    assert len(sent) == 1 and not box.running
+    box.fields["open_deg"].setText("-252")
+    box.start.click()
+    assert sent[-1] == b"G" and box.running and not window.pages.isEnabled()
+    window.stop_button.click()
+    assert sent[-1] == b"S" and not controller.calls
+    box.finished(1)
+    assert not box.active and window.navigation.isEnabled()

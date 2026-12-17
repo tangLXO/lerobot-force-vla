@@ -24,6 +24,7 @@ from .widgets import CollapsibleBox, MetricCard, PreviewDecoder, PreviewLabel, c
 
 require_package("PySide6", "force-teacher-ui")
 
+from .fv01a import CaptureBox  # noqa: E402
 from .fv05_page import FV05Page  # noqa: E402
 from .rl_pages import RLTeacherPage  # noqa: E402
 from .student_pages import StudentDeploymentPage, StudentTrainingPage  # noqa: E402
@@ -654,6 +655,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 self._field(key, control_form, caption=caption)
                 if key == "ki_deg_per_N_s":
                     self._add_acceleration_field(control_form)
+        self.fv01a = CaptureBox(self)
+        parameters.addWidget(self.fv01a)
         parameters.addWidget(controls)
         limits = CollapsibleBox("运动限制与保护参数")
         limits_form = QtWidgets.QFormLayout(limits.content)
@@ -1534,6 +1537,8 @@ class DesktopWindow(QtWidgets.QMainWindow):
 
     def dispatch(self, action, payload=None, *, update=True):
         try:
+            if self.fv01a.active:
+                raise RuntimeError("请先结束 01-A 采集批次。")
             if self.fv05.field_active:
                 raise RuntimeError("现场训练窗口正在使用设备控制入口，请先结束该窗口。")
             if action == "verify_dataset" and self._verification_start_error_dialog is not None:
@@ -1743,6 +1748,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
 
     def stop(self):
         try:
+            if self.fv01a.active:
+                self.fv01a.stop()
+                return
             if self.fv05.field_active:
                 self.fv05.request_stop()
                 return
@@ -1770,7 +1778,10 @@ class DesktopWindow(QtWidgets.QMainWindow):
             self._poll_preview()
             self._refresh_preview_status()
             self._refresh_binding_button(snapshot)
-            self._refresh_feedback_status(snapshot)
+            if self.fv01a.running:
+                self.state_badge.setText("01-A 停止中" if self.fv01a.stopping else "01-A 采集中")
+                self._refresh_tuning_force_values(self.fv01a)
+            self._refresh_feedback_status(self.fv01a if self.fv01a.running else snapshot)
             if self._closing and self.controller.closed:
                 self.close()
         except Exception as exc:
@@ -2384,7 +2395,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
     def _render_charts(self):
         try:
             previous_revision = self.charts.revision
-            if self.pages.currentIndex() in (0, 1):
+            if self.pages.currentIndex() in (0, 1) and not self.fv01a.active:
                 self.charts.append(self.controller.snapshot().telemetry or {})
             self.charts.render()
             if (
@@ -2442,6 +2453,10 @@ class DesktopWindow(QtWidgets.QMainWindow):
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(directory)))
 
     def closeEvent(self, event):  # noqa: N802 - Qt virtual method.
+        if self.fv01a.active:
+            self.fv01a.stop(closing=True)
+            event.ignore()
+            return
         if self.fv05.field_active:
             self.fv05.request_stop(closing=True)
             event.ignore()

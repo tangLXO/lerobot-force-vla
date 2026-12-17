@@ -345,6 +345,7 @@ class Capture(Supervisor):
                     mock.mkdir(parents=True, exist_ok=False)
                 check, opening = self.fake_cycle(mock)
                 if self.physical:
+                    self.live = None  # Never present rehearsal telemetry as physical feedback.
                     opening = self.attended(d, click, check, opening)
                 self.guard()
                 record.update(status="complete", opening=opening)

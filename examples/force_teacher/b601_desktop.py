@@ -11,7 +11,7 @@ from desktop_defaults import DEFAULT_PROFILE, apply_defaults, load_defaults
 from lerobot.utils.import_utils import require_package
 
 
-def main(argv=None):
+def main(argv=None, *, open_capture=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--smoke-test", action="store_true", help="Build and close the desktop without device I/O"
@@ -114,6 +114,11 @@ def main(argv=None):
     window.show()
     if defaults is not None:
         apply_defaults(window, defaults)
+    if open_capture:
+        window.navigation.setCurrentRow(1)
+        window.fv01a.toggle.setChecked(True)
+        if args.demo:
+            window.dispatch("load_settings", {"path": str(args.settings_file)}, update=False)
     if args.fv05_training:
         window.navigation.setCurrentRow(window.pages.indexOf(window.fv05.page))
     if args.smoke_test:
