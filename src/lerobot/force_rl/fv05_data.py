@@ -11,12 +11,11 @@ from lerobot.force_student.fv04 import WIDTH
 from lerobot.force_student.fv05_cycle import HOLD_NS
 
 from .fv05_bursts import Burst, Cursor
-from .fv05_continuous import RandomCycle
+from .fv05_continuous import LEGACY_FORCE_GAP_NS, RandomCycle
 from .fv05_reward import RandomUtility, Utility, same_schedule
 
 MS = 1_000_000
 WINDOW = 3000 * MS
-GAP = 10 * MS
 # The FV04 submission audit allows 1e-4 deg for float encoding, distinct from measured encoder steps.
 WIRE = 1e-4
 
@@ -81,7 +80,9 @@ class Band:
         return float((np.sum(self.right - self.left) - self.cumulative(stamp)) / MS)
 
 
-def band_intervals(times, arrivals, force, target, start, stop, *, cycle_segment=False):
+def band_intervals(
+    times, arrivals, force, target, start, stop, *, cycle_segment=False, max_gap_ns=LEGACY_FORCE_GAP_NS
+):
     """Match FV04 left-hold integration, including its strict first-sample and arrival rules."""
     duration = (
         cycle_segment.duration_ns
@@ -103,9 +104,9 @@ def band_intervals(times, arrivals, force, target, start, stop, *, cycle_segment
     order = np.argsort(times[keep], kind="stable")
     ts = times[keep][order]
     f = force[keep][order].astype(np.float64).mean(axis=1)
-    ok = (np.diff(ts) <= GAP) & (abs(f[:-1] - target) <= 0.25)
+    ok = (np.diff(ts) <= max_gap_ns) & (abs(f[:-1] - target) <= 0.25)
     endpoints = np.r_[start, ts, stop]
-    holes = np.flatnonzero(np.diff(endpoints) > GAP)
+    holes = np.flatnonzero(np.diff(endpoints) > max_gap_ns)
     return Band(ts[:-1][ok], ts[1:][ok], np.column_stack((endpoints[holes], endpoints[holes + 1])))
 
 

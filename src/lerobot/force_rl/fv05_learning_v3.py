@@ -105,6 +105,7 @@ def stages(e):
         e.write,
         e.x,
         program=u.cycle if isinstance(u, RandomUtility) else None,
+        max_gap_ns=u.max_gap_ns,
     )
 
 
@@ -126,7 +127,7 @@ def diagnostics(e, scores):
             "action_rms_deg": float(np.sqrt(np.mean(e.sent[interval] ** 2))),
         }
         for tag, band in (("T10", 0.10), ("T25", 0.25)):
-            hit = confirm_time(t, f, goal, band)
+            hit = confirm_time(t, f, goal, band, max_gap_ns=u.max_gap_ns)
             value = float((hit - lo) / MS) if hit is not None else None
             row[tag + "_ms"] = value
             row["cap3000_" + tag + "_ms"] = 3000 if value is None else min(3000, value)

@@ -53,6 +53,20 @@ def random_program(dwell, probe="hold"):
     return Program(4, probe1=probe, probe2=probe, random=spec)
 
 
+@pytest.mark.parametrize("plan", [Program(4), random_program([3.0, 3.0])])
+def test_only_continuous_grasps_use_15_ms_force_coverage(monkeypatch, plan):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    from fv05_owner import _scoring_window
+
+    cycle = window(plan, 1).cycle
+    base = Window(cycle.initial, 3 * NS, 400 * MS, 0.25, 10 * MS, 0.1, 40 * MS)
+    score = _scoring_window(base, cycle, continuous=True)
+    assert score.max_gap_ns == 15 * MS
+    assert score.max_control_gap_ns == 40 * MS
+    assert _scoring_window(base, cycle).max_gap_ns == 10 * MS
+    assert read_window(asdict(score)) == score
+
+
 @pytest.mark.parametrize("dwell", [[3.0], [20.0], [3.0, 3.0], [3.0, 3.1, 3.317, 3.765, 3.345]])
 def test_random_cycle_score_uses_all_and_only_registered_segments(dwell):
     program = random_program(dwell)

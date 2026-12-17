@@ -10,7 +10,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 
 from lerobot.force_student.fv05_cycle_v3 import HOLD_NS, Cycle
 
-from .fv05_continuous import RandomCycle
+from .fv05_continuous import LEGACY_FORCE_GAP_NS, RandomCycle
 
 MS = 1_000_000
 SEC = 1000 * MS
@@ -34,10 +34,10 @@ def _series(values):
     return x.astype(np.int64, copy=False)
 
 
-def confirm_time(t, f, goal, band=0.10, hold=400 * MS):
+def confirm_time(t, f, goal, band=0.10, hold=400 * MS, *, max_gap_ns=LEGACY_FORCE_GAP_NS):
     """First witnessed continuous dwell, reported in physical time. A source gap resets dwell."""
     good = np.abs(f - goal) <= band
-    reset = ~good | np.r_[True, ~good[:-1] | (np.diff(t) > 10 * MS)]
+    reset = ~good | np.r_[True, ~good[:-1] | (np.diff(t) > max_gap_ns)]
     starts = np.maximum.accumulate(np.where(reset, np.arange(len(t)), 0))
     hits = np.flatnonzero(good & (t - t[starts] >= hold))
     return int(t[hits[0]]) if hits.size else None
@@ -111,12 +111,13 @@ class _Stage:
     stop: int
     initial: float
     eta: float
+    max_gap_ns: int
 
     def credit(self, anchors, after, until):
         # Recompute on the common physical interval. No pre-probe peaks, dwell or motion.
         keep = (self.t > after) & (self.arrival <= until)
         t, available, f = self.t[keep], self.arrival[keep], self.force[keep]
-        if len(t) < 2 or np.diff(np.r_[after, t, until]).max() > 10 * MS:
+        if len(t) < 2 or np.diff(np.r_[after, t, until]).max() > self.max_gap_ns:
             raise ValueError("Insufficient physical coverage")
         available = np.maximum.accumulate(available)
         ledger = np.zeros((len(anchors), 4))
@@ -133,7 +134,7 @@ class _Stage:
         h = np.maximum(0, np.minimum(t[1:], one) - t[:-1]) / SEC
         scale = max(abs(self.goal - self.initial), 0.25)
         add(0, available[1:], 0.5 * h * (1 - np.minimum(z[:-1] / scale, 1)))
-        confirmed = confirm_time(t, f, self.goal)
+        confirmed = confirm_time(t, f, self.goal, max_gap_ns=self.max_gap_ns)
         if confirmed is not None and confirmed < two:
             width = np.maximum(0, np.minimum(t[1:], two) - np.maximum(t[:-1], confirmed))
             add(0, available[1:], 0.5 * width / (2 * SEC))
@@ -200,7 +201,20 @@ def score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta=0
     return _score(t, arrival, force, goal, start, stop, anchors, initial_force, eta=eta, minimum=3 * SEC)
 
 
-def _score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta, minimum):
+def _score(
+    t,
+    arrival,
+    force,
+    goal,
+    start,
+    stop,
+    anchors,
+    initial_force,
+    *,
+    eta,
+    minimum,
+    max_gap_ns=LEGACY_FORCE_GAP_NS,
+):
     """Score one stage, from first feedback write or effective retarget to the next boundary.
 
     Supply the complete mean-force stream and only this stage's decision anchors. Use
@@ -227,7 +241,9 @@ def _score(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta,
     selected = (t > start) & (arrival <= stop)
     if not np.isfinite(f[selected]).all():
         raise ValueError("Nonfinite force sample")
-    stage = _Stage(t[selected], arrival[selected], f[selected], goal, start, stop, initial_force, eta)
+    stage = _Stage(
+        t[selected], arrival[selected], f[selected], goal, start, stop, initial_force, eta, max_gap_ns
+    )
     ledger, confirmed, peak = stage.credit(anchors, start, stop)
     totals = ledger.sum(axis=0)
     increments = ledger @ WEIGHTS
@@ -256,7 +272,9 @@ def reward(t, arrival, force, goal, start, stop, anchors, initial_force, *, eta=
     return score(t, arrival, force, goal, start, stop, anchors, initial_force, eta=eta).increments
 
 
-def score_grasp(t, arrival, force, edges, anchors, writes, x, *, program=None) -> list[Score]:
+def score_grasp(
+    t, arrival, force, edges, anchors, writes, x, *, program=None, max_gap_ns=LEGACY_FORCE_GAP_NS
+) -> list[Score]:
     """Reconstruct the exact registered grasp from actual timed receipts and native inputs.
 
     Edges start at contact, include each first retarget decision and end at the declared time.
@@ -308,6 +326,7 @@ def score_grasp(t, arrival, force, edges, anchors, writes, x, *, program=None) -
                 anchors[lo:hi],
                 x[lo, :2].mean(dtype=np.float64),
                 eta=0.006,
+                max_gap_ns=max_gap_ns,
                 # A planned 3 s interval loses the first decision/write latency.
                 # The full declared timeline, all retargets and write deadlines are verified above.
                 minimum=3 * SEC - (80 if i == 0 else 40) * MS if program else 3 * SEC,

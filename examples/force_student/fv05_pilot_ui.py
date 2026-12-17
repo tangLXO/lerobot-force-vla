@@ -32,6 +32,7 @@ from lerobot.force_rl.fv05_bursts import (
 )
 from lerobot.force_rl.fv05_continuous import (
     CONTINUOUS,
+    CONTINUOUS_FORCE_GAP_NS,
     DEFAULT_RETURN_TIMEOUT_S,
     DEFAULT_START_DEG,
     GROUP,
@@ -975,6 +976,7 @@ class Panel(W.QWidget):
         )
         motion = self.return_settings()
         return_text = f"抓后向外回开最多 {motion['max_travel_deg']:g}°，超时 {motion['max_seconds']:g} 秒。"
+        return_text += f"本批新采集测力间隔上限 {CONTINUOUS_FORCE_GAP_NS / 1e6:g} ms。"
         summary.append(return_text)
         self.boxes["return"].setText(
             f"允许首抓空载定位到 {plan.start_at(initial):g}°（最多 26°），{return_text}"

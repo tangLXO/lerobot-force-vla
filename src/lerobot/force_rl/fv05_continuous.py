@@ -18,6 +18,9 @@ GROUP = 4
 PROBES = ("build", "step", "return_step", "hold")
 RANDOM = "fv05.random.paired.v3a"
 NS = 1_000_000_000
+# Post-grasp force coverage only. Older saved episodes had no explicit gap field.
+LEGACY_FORCE_GAP_NS = 10_000_000
+CONTINUOUS_FORCE_GAP_NS = 15_000_000
 DEFAULT_START_DEG = -252.0
 MAX_RETURN_DEG = 50.0
 DEFAULT_RETURN_TIMEOUT_S = 3.5

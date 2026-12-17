@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from lerobot.force_student.fv05_cycle import HOLD_NS, NS, Cycle
 
-from .fv05_continuous import RandomCycle
+from .fv05_continuous import CONTINUOUS_FORCE_GAP_NS, LEGACY_FORCE_GAP_NS, RandomCycle
 
 MS = 1_000_000
 BIN = 20 * MS
@@ -66,6 +66,7 @@ class Utility:
     source: np.ndarray
     arrival: np.ndarray
     force: np.ndarray
+    max_gap_ns: int = field(default=LEGACY_FORCE_GAP_NS, kw_only=True)
 
     def __post_init__(self):
         """Require fully observed plateaus and a valid first feedback receipt."""
@@ -96,7 +97,9 @@ class Utility:
         lo, hi = self.edges[index : index + 2]
         take = (self.source > lo) & (self.arrival <= hi)
         t = self.source[take]
-        if not len(t) or np.diff(np.r_[lo, t, hi]).max() > 10 * MS:
+        if self.max_gap_ns not in (LEGACY_FORCE_GAP_NS, CONTINUOUS_FORCE_GAP_NS):
+            raise ValueError("Unregistered force coverage limit")
+        if not len(t) or np.diff(np.r_[lo, t, hi]).max() > self.max_gap_ns:
             raise ValueError("Unobserved transition cannot enter a scored sequence")
         return t, self.force[take]
 
@@ -241,7 +244,7 @@ def same_schedule(left, right):
     return left.target == right.target
 
 
-def recovery(t, arrival, f, goal, on, off, *, source):
+def recovery(t, arrival, f, goal, on, off, *, source, max_gap_ns=LEGACY_FORCE_GAP_NS):
     """Only externally timestamped or separately identified action-response probes may enter here."""
     if source not in ("external", "action_probe") or not on < off:
         raise ValueError("Missing independent event markers")
@@ -249,7 +252,7 @@ def recovery(t, arrival, f, goal, on, off, *, source):
     ok = (t > on) & (t <= arrival) & (arrival <= finish)
     times = t[ok]
     error = np.abs(f[ok] - goal)
-    if not len(times) or np.diff(np.r_[on, times, finish]).max() > 10 * MS:
+    if not len(times) or np.diff(np.r_[on, times, finish]).max() > max_gap_ns:
         raise ValueError("Incomplete recovery record")
     start = None
     confirmed = None

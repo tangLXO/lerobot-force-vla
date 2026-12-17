@@ -23,7 +23,12 @@ from fv05_sim import SIM_TEMPLATE
 
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_rl import fv05_bursts
-from lerobot.force_rl.fv05_continuous import ROLE as CONTINUOUS_ROLE, RandomCycle
+from lerobot.force_rl.fv05_continuous import (
+    CONTINUOUS_FORCE_GAP_NS,
+    LEGACY_FORCE_GAP_NS,
+    ROLE as CONTINUOUS_ROLE,
+    RandomCycle,
+)
 from lerobot.force_rl.fv05_data import MS, WINDOW, Band, Episode, band_intervals, partition
 from lerobot.force_rl.fv05_pilot import ROLE as PILOT_ROLE, pilot_plan
 from lerobot.force_rl.fv05_plan import Slot, plan
@@ -47,7 +52,9 @@ from lerobot.force_student.pilot_data import sha256_file
 PROFILE = "fv05_supported_online_v1"
 
 
-def _scoring_window(base, cycle):
+def _scoring_window(base, cycle, *, continuous=False):
+    if continuous:
+        base = replace(base, max_gap_ns=CONTINUOUS_FORCE_GAP_NS)
     if cycle is None:
         return base
     if isinstance(cycle, RandomCycle):
@@ -121,7 +128,7 @@ def assemble(
     cfg, _, score, protection, info = profile(
         desktop, root, folder, teacher_limits=True, model=None if classic else DS_SOURCE
     )
-    score = _scoring_window(replace(score, target_n=float(target)), cycle)
+    score = _scoring_window(replace(score, target_n=float(target)), cycle, continuous=continuous)
     if cycle is not None:
         if isinstance(cycle, RandomCycle):
             for goal in cycle.goals:
@@ -362,7 +369,11 @@ def verify(folder, assembled, *, physical):
         or s["evidence_errors"]
         or s["window"] != asdict(expected)
         or expected
-        != _scoring_window(Window(target, WINDOW, 400 * MS, 0.25, 10 * MS, 0.1, 40 * MS), window.cycle)
+        != _scoring_window(
+            Window(target, WINDOW, 400 * MS, 0.25, LEGACY_FORCE_GAP_NS, 0.1, 40 * MS),
+            window.cycle,
+            continuous=isinstance(window, ContinuousWindow),
+        )
         or not validate_trace(folder / "trace", require_complete=False)["valid"]
     ):
         raise ValueError("Mismatched FV05 scope, controller, clock or trace")
@@ -450,10 +461,13 @@ def verify(folder, assembled, *, physical):
         args = (edges, target, window.cycle.probe_stage, write, ts, arr, force.mean(axis=1))
         if isinstance(window.cycle, RandomCycle):
             utility = RandomUtility(
-                *args, goals=np.asarray(window.cycle.goals), dwell_s=np.asarray(window.cycle.dwell_s)
+                *args,
+                goals=np.asarray(window.cycle.goals),
+                dwell_s=np.asarray(window.cycle.dwell_s),
+                max_gap_ns=expected.max_gap_ns,
             )
         else:
-            utility = Utility(*args)
+            utility = Utility(*args, max_gap_ns=expected.max_gap_ns)
         bands = [
             band_intervals(
                 ts,
@@ -463,6 +477,7 @@ def verify(folder, assembled, *, physical):
                 x["start_ns"],
                 x["end_ns"],
                 cycle_segment=window.cycle if isinstance(window.cycle, RandomCycle) else True,
+                max_gap_ns=expected.max_gap_ns,
             )
             for x in segments
         ]
@@ -583,6 +598,7 @@ def verify(folder, assembled, *, physical):
                     stamps[0],
                     off,
                     source="action_probe",
+                    max_gap_ns=expected.max_gap_ns,
                 )
     result["clock_error_ms"] = result["score_ms"] - result["reward_ms"] - result["prefix_ms"]
     return finish(episode)

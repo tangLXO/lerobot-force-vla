@@ -87,6 +87,35 @@ def test_pair_has_no_future_goal_credit_and_distinct_time_units():
         Config("A", 0.4, utility=True, horizon_prior=True)
 
 
+def test_continuous_gap_boundary_reward_and_replay():
+    from lerobot.force_rl.fv05_data import band_intervals
+    from lerobot.force_rl.fv05_learning_v3 import stages
+    from lerobot.force_rl.fv05_reward_v3 import confirm_time
+
+    e = example()
+    old = e.state()
+    old["utility"].pop("max_gap_ns")
+    assert Episode.restore(old).utility.max_gap_ns == 10 * MS
+    u = e.utility
+    keep = np.ones(len(u.source), dtype=bool)
+    keep[101:106] = False
+    t, a, f = u.source[keep], u.arrival[keep], u.force[keep]
+    assert np.diff(t).max() == 15 * MS
+    with pytest.raises(ValueError, match="Unobserved"):
+        replace(u, source=t, arrival=a, force=f)
+    updated = replace(u, source=t, arrival=a, force=f, max_gap_ns=15 * MS)
+    band = band_intervals(t, a, np.column_stack([f, f]), 2, 0, 3 * NS, max_gap_ns=15 * MS)
+    assert not len(band.gaps)
+    clock = partition(e.anchor, HOLD_NS, band, known_end=True, utility=updated)
+    replay = Episode.restore(replace(e, utility=updated, band=band, clock=clock).state())
+    assert replay.utility.max_gap_ns == 15 * MS and len(stages(replay)) == 3
+    assert confirm_time(t, f, 2, max_gap_ns=15 * MS) == t[0] + 400 * MS
+    over = t.copy()
+    over[101] += 1
+    with pytest.raises(ValueError, match="Unobserved"):
+        replace(updated, source=over)
+
+
 def test_missing_data_never_bootstrap_or_fake_recovery():
     u = example().utility
     mask = (u.source < 7 * NS) | (u.source > 7 * NS + 30 * MS)
