@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fv05_pipe import supervisor_read
-from fv05_sources import list_sources
+from fv05_sources import list_sources, resume_warning
 
 from lerobot.force_rl.fv05_bursts import (
     MAX_DEG,
@@ -1248,6 +1248,7 @@ class Panel(W.QWidget):
             if self.selection["mode"] == "resume":
                 self.status.setText(
                     f"保留 {self.selection['version']}、优化器与经验。已完成 {done} 抓，可修改抓取计划、探针和训练参数。"
+                    + resume_warning(source.parent, done + 1)
                 )
             else:
                 self.status.setText("已选择历史权重，可修改新批计划。经验和优化器将重新初始化。")

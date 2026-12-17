@@ -39,6 +39,7 @@ from fv04_unload import (
 from fv05_loop import record, train_after
 from fv05_owner import assemble, rehearsal, verify
 from fv05_publish import install_inputs
+from fv05_sources import interrupted_hold
 
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, RandomCycle
 from lerobot.force_rl.fv05_data import Exposure
@@ -485,7 +486,7 @@ def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, exp
         exclusive(d / "closed.json", closed)
     if not closed["reviewed"]:
         exclusive(d / "interrupted.json", a)
-        raise RuntimeError("Interrupted, unverified or unknown hold. No automatic recovery.")
+        raise RuntimeError(interrupted_hold(n, closed, run["score"]))
     # The timed hold sets the runtime stop event even on success. Retain all external
     # stop evidence and give the distinct outward Owner a fresh, single-use channel.
     channel = return_channel(site, d, live, closed)

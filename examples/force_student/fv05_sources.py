@@ -9,6 +9,49 @@ from pathlib import Path
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program
 
 
+def interrupted_hold(number, closed, score):
+    """Explain the recorded decision without authorizing a return or changing the score."""
+    reason = "保持过程未通过核验"
+    if closed["operator_stop"]:
+        reason = "收到停止请求"
+    elif not closed["closed"]:
+        reason = "失能或设备连接关闭未确认"
+    elif score.get("intervention") or score.get("within_window_fault"):
+        reason = "保持期间出现干预或故障"
+    elif score.get("status") == "incomplete":
+        limit = score["window"]["max_gap_ns"]
+        metrics = max((score["primary"], score["diagnostic"]), key=lambda m: m.get("longest_gap_ns") or 0)
+        gap = metrics.get("longest_gap_ns") or 0
+        if gap > limit:
+            stage = next(
+                (
+                    f"第 {i} 段"
+                    for i, part in enumerate(metrics.get("segments", []), 1)
+                    if part.get("longest_gap_ns") == gap
+                ),
+                "",
+            )
+            reason = f"{stage}有效测力最大间隔 {gap / 1e6:.4f} ms，超过 {limit / 1e6:g} ms"
+    force = closed.get("after_N")
+    reading = f"停后记录均力 {force:.2f} N。" if isinstance(force, (int, float)) else ""
+    return f"第 {number} 抓{reason}，未执行回开。{reading}请现场确认卸载后再启动。"
+
+
+def resume_warning(site, number):
+    """Read the previous attempt only, including runs saved before detailed fault reporting."""
+    folder = site / f"F{number:03}"
+    if not (folder / "interrupted.json").is_file():
+        return ""
+    try:
+        closed = json.loads((folder / "closed.json").read_bytes())
+        run = json.loads((folder / "physical-01/execution.json").read_bytes())
+        if not closed["reviewed"] and not (folder / "opening-01").exists():
+            return interrupted_hold(number, closed, run["score"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return f"第 {number} 抓曾中断，请现场确认卸载后再启动。"
+
+
 def choices_for(site: Path, *, evidence="physical"):
     """A release commits an update. Only contiguous fully recorded grasps can advance progress."""
     raw = (site / "lock.json").read_bytes()

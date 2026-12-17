@@ -53,6 +53,34 @@ def pilot(monkeypatch):
     return importlib.import_module("fv05_pilot_run")
 
 
+def test_interrupted_force_gap_on_resume(pilot, tmp_path):
+    from fv05_sources import interrupted_hold, resume_warning
+
+    folder = tmp_path / "F034"
+    (folder / "physical-01").mkdir(parents=True)
+    closed = {"closed": True, "reviewed": False, "after_N": 3.23385, "operator_stop": False}
+    score = {
+        "status": "incomplete",
+        "window": {"max_gap_ns": 10_000_000},
+        "primary": {"longest_gap_ns": 10_362_300, "segments": [{}, {}, {}, {"longest_gap_ns": 10_362_300}]},
+        "diagnostic": {"longest_gap_ns": 10_362_300},
+    }
+    (folder / "closed.json").write_text(json.dumps(closed))
+    (folder / "physical-01/execution.json").write_text(json.dumps({"score": score}))
+    assert not resume_warning(tmp_path, 34)
+    (folder / "interrupted.json").touch()
+    message = resume_warning(tmp_path, 34)
+    assert message == interrupted_hold(34, closed, score)
+    assert "第 34 抓第 4 段" in message and "10.3623 ms，超过 10 ms" in message
+    assert "未执行回开" in message and "3.23 N" in message
+    assert "停止请求" in interrupted_hold(34, dict(closed, operator_stop=True), score)
+    assert "间隔" not in interrupted_hold(34, closed, dict(score, within_window_fault=True))
+    score["window"]["max_gap_ns"] = 10_362_300
+    assert "超过" not in interrupted_hold(34, closed, score)
+    (folder / "physical-01/execution.json").write_text("{")
+    assert "请现场确认卸载" in resume_warning(tmp_path, 34)
+
+
 def test_click_bound_to_current_plan_and_opens_no_transport(batch, pilot, monkeypatch):
     site, _, lock, grant = batch
     monkeypatch.setattr(pilot, "verify_fixtures", lambda _site: grant["opening_rehearsal"])
