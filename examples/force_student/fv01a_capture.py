@@ -17,6 +17,7 @@ from fv04_regrasp import STATION_PROBE, STATION_PROBE_SHA, attended_hold, exclus
 from fv04_supported import session
 from fv04_unload import config as opening_config, local_return_request, outward_once, read_rows, run_motion
 
+from lerobot.force_control.tuning import read_settings
 from lerobot.force_student.fv01a import CALIBRATION, profile, windows
 from lerobot.force_student.fv04_online import ClassicalFeedback
 from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
@@ -87,6 +88,12 @@ def plan_batch(
     low=1.0,
     high=8.0,
     seed=None,
+    open_deg=RETURN_LIMITS["goal_deg"],
+    return_speed=RETURN_LIMITS["speed_deg_s"],
+    hold_s=3.0,
+    interval_s=1.0,
+    tuning=None,
+    enabled=None,
     physical=False,
     settings=SETTINGS,
     output=OUTPUT,
@@ -125,7 +132,15 @@ def plan_batch(
         "source_sha256": source_digest(),
         "settings": str(settings),
         "settings_sha256": sha256_file(settings),
-        "return_limits": RETURN_LIMITS,
+        "return_limits": {
+            **RETURN_LIMITS,
+            "goal_deg": -abs(float(open_deg)),
+            "speed_deg_s": float(return_speed),
+        },
+        "hold_s": float(hold_s),
+        "interval_s": float(interval_s),
+        "tuning": {k: str(v) for k, v in (tuning or {}).items()},
+        "enabled": dict(read_settings(settings)[1] if enabled is None else enabled),
     }
     # Reject an invalid range before sizing the list, even when a bad endpoint wouldn't be sampled.
     profile(settings, base, plan, {"target_N": low})
@@ -142,7 +157,7 @@ def plan_batch(
 
 def setup(plan, item, folder):
     cfg = profile(Path(plan["settings"]), folder, plan, item)
-    score, guard = windows(cfg)
+    score, guard = windows(cfg, plan)
     agent = ClassicalFeedback(cfg.teacher)
     info = dict(
         revision=plan["code"],
@@ -162,8 +177,9 @@ def setup(plan, item, folder):
         supported=asdict(guard),
         minimum_coverage=0.95,
         required_band=0.80,
-        fixture_start=RETURN_LIMITS["goal_deg"],
-        fixture_contact=-241.5,
+        return_limits=plan["return_limits"],
+        fixture_start=guard.start_deg,
+        fixture_contact=guard.start_deg + 10.5,
         fixture_slope=0.65,
     )
     return cfg, agent, score, guard, info
@@ -279,7 +295,7 @@ class Capture(Supervisor):
             raise RuntimeError(f"未核实正常停机与失能，禁止自动回开或续抓。{reason}")
         self.state = "opening"
         request = local_return_request(self.base, item, auth)
-        request["trigger"] = "01-A"
+        request.update(trigger="01-A", limits=plan["return_limits"])
         outward_once(
             self.desktop,
             ROOT,
@@ -335,5 +351,5 @@ class Capture(Supervisor):
             self.notify("phase", f"第 {self.index} 抓已保存，回位与卸载已核验")
             if not self.batch["continuous"]:
                 break
-            if self.index < self.batch["count"] and self.abort.wait(1.0):
+            if self.index < self.batch["count"] and self.abort.wait(self.batch["interval_s"]):
                 self.guard()

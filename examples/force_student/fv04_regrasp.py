@@ -654,7 +654,7 @@ def attended_hold(desktop, root, site, item, clicked, notify, live, auth, probe,
     pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
     if auth["purpose"] == "01-A":
-        check_return_read(pre, info["settings_sha256"], ending=True)
+        check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=g.start_deg)
     if auth.get("mode") == FIXED_PLACEMENT:
         check_start_with_observation(pre, info["settings_sha256"], auth, item, state)
     if errors or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS:
@@ -675,7 +675,7 @@ def attended_hold(desktop, root, site, item, clicked, notify, live, auth, probe,
     }
     exclusive(d / "physical-consumed.json", token)
     stop_pending(site, d, live)
-    notify("active", "接近、接触与三秒计分中，请保持承托并远离夹点")
+    notify("active", f"接近、接触与 {w.duration_ns / NS:g} 秒控力中，请保持承托并远离夹点")
     try:
         v = session(cfg, agent, w, g, info, physical=True, live=live)
     finally:

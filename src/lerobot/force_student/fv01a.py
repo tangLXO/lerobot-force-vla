@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from lerobot.force_control.tuning import build_config, read_settings
+from lerobot.force_control.tuning import FIELD_PAGES, OPTIONAL_GROUPS, build_config, read_settings
 from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibration
 
 from .fv04_online import ClassicalFeedback, TeacherApproachWindow
@@ -19,6 +20,25 @@ from .pilot_data import sha256_file
 CALIBRATION = "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8"
 SETTINGS = "acc70212a596a16841e64de09cfe3f6dcfa2ad0d8c9cbc58507b9730545b744a"
 NS = 1_000_000_000
+# Values owned by the grasp schedule, by the dedicated outward move, or by the calibrated station.
+FIXED_FIELDS = {"close_sign", "control_hz", "target_min_N", "start_feedback_max_age_ms"}
+LINKED_FIELDS = {"kp_deg_per_N", "ki_deg_per_N_s", "target_N", "position_target_deg", "position_speed_deg_s"}
+TUNABLE = {k for k, page in FIELD_PAGES.items() if page == "gripper"} - FIXED_FIELDS - LINKED_FIELDS
+
+
+def capture_return(plan):
+    """Keep travel, timeout, unloaded criterion and position tolerance independent of the chosen open pose."""
+    limits = plan["return_limits"]
+    goal, speed = limits["goal_deg"], limits["speed_deg_s"]
+    if (
+        limits != {**RETURN_LIMITS, "goal_deg": goal, "speed_deg_s": speed}
+        or not -270.0 < goal < 0.0
+        or not math.isfinite(speed)
+    ):
+        raise ValueError("开位应在标定范围内，回开保护参数不可更改")
+    if speed * limits["max_seconds"] <= limits["max_travel_deg"]:
+        raise ValueError("回开速度须大于 13 °/s，才能在原 2 秒超时内覆盖 26° 行程")
+    return limits
 
 
 @dataclass(frozen=True)
@@ -48,14 +68,52 @@ def profile(settings, folder, plan, item):
         or sha256_file(calibration) != CALIBRATION
     ):
         raise ValueError("工位通信、保护参数或标定与已核验版本不符")
+    limits = capture_return(plan)
+    tuning = plan["tuning"]
+    switches = plan["enabled"]
+    if (
+        not tuning.keys() <= TUNABLE
+        or switches.keys() != OPTIONAL_GROUPS.keys()
+        or any(type(v) is not bool for v in switches.values())
+        or not switches["soft_limits"]
+    ):
+        raise ValueError("夹爪参数范围或保护开关不符")
+    hold, interval = plan["hold_s"], plan["interval_s"]
+    if not math.isfinite(hold) or hold < 0.4 or not math.isfinite(interval) or interval < 0:
+        raise ValueError("控力时长须至少 0.4 秒以覆盖稳态评分窗，抓间隔须为非负数")
+    effective = {**values, **tuning, **overrides}
+    for key in (
+        "hard_force_left_kg",
+        "hard_force_right_kg",
+        "target_max_N",
+        "max_close_speed_deg_s",
+        "max_open_speed_deg_s",
+        "max_relative_target_deg",
+        "max_command_tracking_error_deg",
+        "force_max_age_ms",
+        "joint_feedback_max_age_ms",
+        "decision_max_age_ms",
+        "max_dt_s",
+        "drive_percent",
+        "watchdog_ticks",
+    ):
+        if float(effective[key]) > float(values[key]):
+            raise ValueError(f"{key} 不得超过工位原保护值 {values[key]}")
     cfg = build_config(
-        {**values, **overrides},
-        enabled,
+        effective,
+        switches,
         B601GripperCalibration.load(calibration),
         folder / "trace",
         initial_mode="approach",
     )
-    cfg = replace(cfg, duration_s=10.0)
+    # Six-second approach, requested hold, original one-second runner margin.
+    cfg = replace(cfg, duration_s=7.0 + hold)
+    if not cfg.safety.soft_q_min_deg < limits["goal_deg"] < cfg.safety.soft_q_max_deg:
+        raise ValueError("开位须在夹爪工作范围内")
+    if limits["speed_deg_s"] > cfg.safety.max_open_speed_deg_s:
+        raise ValueError("回开速度超过最大张开位置变化率")
+    if cfg.safety.max_run_time_s is not None and cfg.safety.max_run_time_s <= hold:
+        raise ValueError("运行时长保护需覆盖接近和控力过程")
     cfg.validate()
     for value in (plan["low"], plan["high"], target):
         cfg.teacher.validate_target(value)
@@ -66,8 +124,6 @@ def profile(settings, folder, plan, item):
         or cfg.runtime.control_hz != 50
         or cfg.sensors[cfg.runtime.force_instance].sample_rate_hz != 400
         or cfg.close_sign != 1
-        or cfg.teacher.contact_force_threshold_N != 0.10
-        or cfg.teacher.gripper_follow_speed_deg_s != 100
         or cfg.b601.control.profiles[0].mode != "force_pos"
         or not cfg.explicit_arm
         or not cfg.b601.preflight_report(cfg.safety, cfg.runtime)["configuration_valid"]
@@ -76,14 +132,23 @@ def profile(settings, folder, plan, item):
     return cfg
 
 
-def windows(cfg):
+def windows(cfg, plan):
     """Keep the original single-target contact and scoring clocks."""
-    score = Window(cfg.teacher.force_target_N, 3 * NS, 400_000_000, 0.25, 10_000_000, 0.10, 40_000_000)
+    score = Window(
+        cfg.teacher.force_target_N,
+        round(plan["hold_s"] * NS),
+        400_000_000,
+        0.25,
+        10_000_000,
+        0.10,
+        40_000_000,
+    )
     guard = CaptureWindow(
         score.duration_ns,
         cfg.teacher.contact_force_threshold_N,
         max(cfg.safety.max_open_speed_deg_s, cfg.safety.max_close_speed_deg_s),
         digest(asdict(score)),
+        start_deg=capture_return(plan)["goal_deg"],
         approach_ns=6 * NS,
         last_slot_min_ns=5_000_000,
     )
@@ -114,7 +179,6 @@ def check_ready(base, item, doc, now):
         or doc["item"] != item
         or item["slot"] != plan["placement"]
         or item["method"] != "fixed_ip"
-        or plan["return_limits"] != RETURN_LIMITS
         or (base / "STOP").exists()
         or (site / "STOP").exists()
     ):
@@ -138,14 +202,15 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
     item = ready["item"]
     plan, batch = check_ready(site.parent, item, ready, now)
     expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
-    score, guard = windows(expected)
-    check_return_read(pre, plan["settings_sha256"], ending=True)
+    score, guard = windows(expected, plan)
+    check_return_read(pre, plan["settings_sha256"], ending=True, goal_deg=guard.start_deg)
     if (
         cfg != expected
         or type(policy) is not ClassicalFeedback
         or policy.adaptive is not None
         or policy.source != "fixed_ip"
         or context.supported != guard
+        or info["return_limits"] != plan["return_limits"]
         or info["score"] != asdict(score)
         or info["profile"] != "01-A"
         or info["revision"] != plan["code"]
@@ -170,12 +235,16 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
 def verify_opening(site, batch, plan, request, item, approval, hold, cfg, stop):
     """Bind the independent return to this successful, disabled hold."""
     expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
-    state = check_return_read(stop, plan["settings_sha256"])
+    limits = capture_return(plan)
+    state = check_return_read(stop, plan["settings_sha256"], goal_deg=limits["goal_deg"])
     if (
         plan["backend"] != "b601"
         or approval["purpose"] != "01-A"
         or approval["batch_sha256"] != digest(batch)
         or request["scope"] != digest(batch)
+        or hold["controller"]["return_limits"] != limits
+        or cfg.initial_position_speed_deg_s != limits["speed_deg_s"]
+        or cfg.initial_position_deg != limits["goal_deg"]
         or hold["identity"]["method"] != "fixed_ip"
         or not hold["window_pass"]
         or hold.get("failure")
@@ -195,3 +264,4 @@ def verify_opening(site, batch, plan, request, item, approval, hold, cfg, stop):
         or state["deg"] != json.loads((site / "closed.json").read_bytes())["after_deg"]
     ):
         raise ValueError("01-A 未核实正常结束、回开配置或独立停机读回")
+    return limits

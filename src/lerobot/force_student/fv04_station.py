@@ -1257,6 +1257,19 @@ def opening_manifest(parent):
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
     expected = user["limits"] if user.get("trigger") == "fv05_gap_open" else RETURN_LIMITS
+    if user.get("trigger") == "01-A":
+        from .fv01a import capture_return
+
+        batch = json.loads((parent / "onsite.json").read_bytes())
+        plan = read_bound(parent.parent, batch, "lock.json", "lock")
+        if (
+            plan["purpose"] != "01-A"
+            or user["scope"] != digest(batch)
+            or item != plan["order"][item["number"] - 1]
+            or parent.name != item["station"]
+        ):
+            raise ValueError("01-A return does not match the attended plan")
+        expected = capture_return(plan)
     if user.get("trigger") == "fv05_v3b_screen_outward":
         from .fv05_screen import check_return
 
@@ -1406,7 +1419,7 @@ def claim_opening(config, limits, live):
     if collection:
         from .fv01a import verify_opening
 
-        verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
+        expected = verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
     elif screen:
         expected = check_return(base, batch, lock, user, row, grip, closed, hold)
     elif gap_return:
@@ -1500,7 +1513,7 @@ def claim_opening(config, limits, live):
             (not learning or recovery)
             and not gap_return
             and not screen
-            and lock["return_limits"] != RETURN_LIMITS
+            and lock["return_limits"] != (expected if collection else RETURN_LIMITS)
         )
         or user["limits"] != expected
         or profile["limits"] != expected

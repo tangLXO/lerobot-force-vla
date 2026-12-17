@@ -59,6 +59,14 @@ def config(
         base, info = station
         base = replace(base, trace_root=dest / "trace")
     limits = return_limits(goal_deg, travel=travel, timeout=timeout)
+    if station is not None:
+        from lerobot.force_student.fv01a import capture_return
+
+        if first or info["profile"] != "01-A":
+            raise ValueError("Expected an attended 01-A return")
+        limits = capture_return(info)
+        if goal_deg is not None and limits["goal_deg"] != goal_deg:
+            raise ValueError("Changed 01-A return goal")
     if first and limits != return_limits(goal_deg):
         raise ValueError("First positioning travel cannot be extended")
     kind = FirstPosition if first else OpeningPosition
@@ -522,7 +530,9 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
 
     item = request["item"]
     limits = RETURN_LIMITS
-    if request.get("trigger") == "fv05_v3b_screen_outward":
+    if request.get("trigger") == "01-A" and station is not None:
+        limits = station[1]["return_limits"]
+    elif request.get("trigger") == "fv05_v3b_screen_outward":
         from lerobot.force_student.fv05_screen import LIMITS
 
         limits = LIMITS

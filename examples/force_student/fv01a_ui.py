@@ -7,10 +7,15 @@ import json
 import queue
 import tkinter as tk
 import traceback
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, ttk
 
 from fv01a_capture import SETTINGS, plan_batch
 from fv04_regrasp_ui import GOLD, INK, PALE, RED, SLATE, TEAL, WHITE, Station
+
+from lerobot.force_control.tuning import FIELD_PAGES, FIELDS, OPTIONAL_GROUPS, read_settings
+from lerobot.force_student.fv01a import FIXED_FIELDS, TUNABLE
+from lerobot.force_student.fv04_station import RETURN_LIMITS
 
 
 class Panel(Station):
@@ -23,7 +28,7 @@ class Panel(Station):
         self.busy = self.halt = False
         self.stage = "edit"
         self.mode = "B601 真机" if physical else "假设备 · 不连接硬件"
-        win.title("Force-VLA    |    01-A    ·    " + self.mode)
+        win.title("Force-VLA    |    01-A    ·    开位与 I-P 参数    ·    " + self.mode)
         win.configure(bg=PALE)
         win.resizable(False, False)
         win.protocol("WM_DELETE_WINDOW", self.close)
@@ -31,14 +36,25 @@ class Panel(Station):
         win.bind("<Escape>", lambda _: self.stop())
         self.label(
             win,
-            "01-A    静臂夹爪示范     /     " + self.mode,
+            "01-A    静臂夹爪示范    ·    开位与 I-P 参数     /     " + self.mode,
             15,
             RED if physical else TEAL,
             bold=True,
             bg=PALE,
         ).pack(fill="x", padx=22, pady=10)
-        form = tk.Frame(win, bg=WHITE, padx=14, pady=8)
-        form.pack(fill="x", padx=20)
+        values, enabled, _ = read_settings(SETTINGS)
+        self.tabs = ttk.Notebook(win)
+        self.tabs.pack(fill="x", padx=20)
+        self.pages = {}
+        for key, caption in (
+            ("batch", "采集与开位"),
+            ("control", "夹爪 I-P"),
+            ("limits", "运动限制与保护"),
+            ("device", "FORCE_POS 与控制时序"),
+        ):
+            frame = self.pages[key] = tk.Frame(self.tabs, bg=WHITE, padx=14, pady=8)
+            self.tabs.add(frame, text="   " + caption + "   ")
+        form = self.pages["batch"]
         self.fields = {}
         self.controls = []
         for i, (name, title, default) in enumerate(
@@ -51,6 +67,11 @@ class Panel(Station):
                 ("ki", "Ki (°/N/s)", ""),
                 ("low", "最小均力 (N)", "1.0"),
                 ("high", "最大均力 (N)", "8.0"),
+                ("open_deg", "起始及回开角度 (°)", str(RETURN_LIMITS["goal_deg"])),
+                ("return_speed", "回开速度 (°/s)", str(RETURN_LIMITS["speed_deg_s"])),
+                ("approach", "接近速度 (°/s)", values["gripper_follow_speed_deg_s"]),
+                ("hold_s", "接触后控力 (s)", "3"),
+                ("interval_s", "连续抓间隔 (s)", "1"),
                 ("seed", "种子（空则随机）", ""),
             )
         ):
@@ -66,8 +87,23 @@ class Panel(Station):
             option = tk.Radiobutton(
                 form, text=mode, variable=self.continuous, value=bool(col - 2), bg=WHITE, fg=INK
             )
-            option.grid(row=4, column=col)
+            option.grid(row=7, column=col - 2, sticky="w")
             self.controls.append(option)
+        for col, caption, cmd in ((2, "填入原 Kp、Ki", self.load_gains), (3, "导入 I-P 参数…", self.load_ip)):
+            button = ttk.Button(form, text=caption, command=cmd)
+            button.grid(row=7, column=col, pady=5)
+            self.controls.append(button)
+        self.label(
+            form, "开位填 250 或 −250 均表示 −250°。首抓只核验实角与空载，不自动定位。", 10, SLATE
+        ).grid(row=8, column=0, columnspan=4, sticky="w")
+        self.ip_fields = {
+            "gripper_follow_speed_deg_s": self.fields["approach"],
+            "kp_deg_per_N": self.fields["kp"],
+            "ki_deg_per_N_s": self.fields["ki"],
+        }
+        self.toggles = {k: tk.BooleanVar(value=enabled[k]) for k in OPTIONAL_GROUPS}
+        self.group_fields = {}
+        self.build_tuning(values)
         self.plan = self.button(win, "生成并保存目标力列表", SLATE, self.preview_plan)
         self.plan.pack(fill="x", padx=20, pady=6)
         self.preview = tk.Text(
@@ -79,7 +115,7 @@ class Panel(Station):
         )
         self.message.pack(fill="x", padx=22, pady=(7, 2))
         self.detail = self.label(
-            win, "开位 −252° ±1°   ·   接触后 3 秒   ·   50 Hz / 400 Hz", 10, SLATE, bg=PALE
+            win, "起始与回位容差 ±1°   ·   回开上限 26° / 2 秒   ·   50 Hz / 400 Hz", 10, SLATE, bg=PALE
         )
         self.detail.pack(fill="x", padx=22)
         self.checks = []
@@ -113,6 +149,115 @@ class Panel(Station):
         self.primary.config(state="disabled")
         win.after(60, self.process)
 
+    def build_tuning(self, values):
+        tips = {
+            "control": "Kp、Ki、接近速度在采集页设置。退出放松参数随配置保存，正常回开使用采集页的开位和速度。",
+            "limits": "原工位保护保留，灰色项固定。允许范围需包含回开时的 0 N。只读启动参考仅供原调参器使用。",
+            "device": "仅控制 ID 7。控制频率固定 50 Hz，双指采样固定 400 Hz。参数生成计划后锁定。",
+        }
+        for section, tip in tips.items():
+            page = self.pages[section]
+            title = self.label(page, tip, 10, SLATE)
+            title.config(wraplength=762)
+            title.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
+            specs = [
+                f
+                for f in FIELDS
+                if f[0] == section and FIELD_PAGES[f[1]] == "gripper" and f[1] not in self.ip_fields
+            ]
+            for i, (_, key, label, _, _, _, group) in enumerate(specs):
+                column, row = divmod(i, (len(specs) + 1) // 2)
+                label = {
+                    "target_N": "文件目标均力 (N，按下方按钮采用)",
+                    "position_target_deg": "文件定位角度 (°，按下方按钮采用)",
+                    "position_speed_deg_s": "文件定位速度 (°/s，按下方按钮采用)",
+                    "setpoint_gain_deg_per_N": "目标变化增益 (°/N，本抓目标固定)",
+                }.get(key, label)
+                text = self.label(page, label, 10, INK)
+                text.config(wraplength=258)
+                text.grid(row=row + 1, column=column * 2, sticky="w", pady=3)
+                field = ttk.Entry(page, width=12, font=("Microsoft YaHei UI", -15))
+                field.insert(0, values[key])
+                field.grid(row=row + 1, column=column * 2 + 1, padx=(4, 12))
+                self.ip_fields[key] = field
+                if key in FIXED_FIELDS:
+                    field.config(state="readonly")
+                else:
+                    self.controls.append(field)
+                if group:
+                    self.group_fields[field] = group
+            groups = list(dict.fromkeys(f[-1] for f in specs if f[-1]))
+            for i, key in enumerate(groups):
+                box = ttk.Checkbutton(
+                    page, text=OPTIONAL_GROUPS[key][0], variable=self.toggles[key], command=self.optional
+                )
+                box.grid(row=12 + i // 2, column=2 * (i % 2), columnspan=2, sticky="w", pady=3)
+                if key == "soft_limits":
+                    box.config(state="disabled")
+                else:
+                    self.controls.append(box)
+        for i, (label, bindings) in enumerate(
+            (
+                ("用目标均力填写上下限", {"low": "target_N", "high": "target_N"}),
+                (
+                    "用定位值填写开位和速度",
+                    {"open_deg": "position_target_deg", "return_speed": "position_speed_deg_s"},
+                ),
+            )
+        ):
+            button = ttk.Button(
+                self.pages["control"], text=label, command=lambda b=bindings: self.use_values(b)
+            )
+            button.grid(row=14, column=2 * i, columnspan=2, pady=7)
+            self.controls.append(button)
+        self.optional()
+
+    def optional(self):
+        for field, key in self.group_fields.items():
+            field.config(state="normal" if self.toggles[key].get() else "disabled")
+
+    @staticmethod
+    def fill(field, value):
+        field.config(state="normal")
+        field.delete(0, "end")
+        field.insert(0, value)
+
+    def use_values(self, bindings):
+        for dest, src in bindings.items():
+            self.fill(self.fields[dest], self.ip_fields[src].get())
+        self.tabs.select(0)
+
+    def load_gains(self):
+        values, _, _ = read_settings(SETTINGS)
+        for key in ("kp_deg_per_N", "ki_deg_per_N_s"):
+            self.fill(self.ip_fields[key], values[key])
+
+    def load_ip(self):
+        path = filedialog.askopenfilename(
+            parent=self.win,
+            title="导入夹爪 I-P 参数",
+            initialdir=SETTINGS.parent,
+            filetypes=[("I-P 参数", "*.json")],
+        )
+        if not path:
+            return
+        try:
+            values, enabled, _ = read_settings(Path(path))
+            if not enabled["soft_limits"]:
+                raise ValueError("01-A 要求保留夹爪工作范围")
+            for k, field in self.ip_fields.items():
+                if k not in FIXED_FIELDS:
+                    self.fill(field, values[k])
+            for k, switch in self.toggles.items():
+                switch.set(enabled[k])
+            self.optional()
+            self.show(
+                "已导入夹爪参数，请核对后生成计划",
+                "保留当前力区、开位、回开速度及工位固定项。可在夹爪 I-P 页手动采用文件中的目标与定位值。",
+            )
+        except Exception as exc:
+            self.show("无法导入参数", str(exc), RED)
+
     def preview_plan(self):
         if self.busy:
             return
@@ -124,13 +269,20 @@ class Panel(Station):
             self.plan.config(text="生成并保存目标力列表")
             for control in self.controls:
                 control.config(state="normal")
+            self.optional()
+            self.preview.config(state="normal")
+            self.preview.delete("1.0", "end")
+            self.preview.config(state="disabled")
             self.show("请编辑参数并重新生成计划", "旧计划保留，不再执行。")
             return
         try:
             data = {k: v.get().strip() for k, v in self.fields.items()}
             data["count"] = int(data["count"])
-            for key in ("kp", "ki", "low", "high"):
-                data[key] = float(data[key])
+            data.pop("approach")
+            for key in ("kp", "ki", "low", "high", "open_deg", "return_speed", "hold_s", "interval_s"):
+                data[key] = float(data[key].replace("−", "-"))
+            data["tuning"] = {k: self.ip_fields[k].get().strip() for k in sorted(TUNABLE)}
+            data["enabled"] = {k: v.get() for k, v in self.toggles.items()}
             data["seed"] = int(data["seed"]) if data["seed"] else None
             self.capture = plan_batch(
                 **data, continuous=self.continuous.get(), physical=self.physical, settings=SETTINGS
@@ -151,7 +303,12 @@ class Panel(Station):
         )
         self.preview.config(state="disabled")
         self.plan.config(text="返回编辑参数")
-        self.show("请核对本批计划与现场条件", str(self.capture.base))
+        self.tabs.select(0)
+        limits = plan["return_limits"]
+        self.show(
+            f"开位 {limits['goal_deg']:g}° ±1°   ·   回开 {limits['speed_deg_s']:g}°/s   ·   控力 {plan['hold_s']:g} 秒   ·   间隔 {plan['interval_s']:g} 秒",
+            str(self.capture.base),
+        )
         self.ready()
 
     def ready(self):

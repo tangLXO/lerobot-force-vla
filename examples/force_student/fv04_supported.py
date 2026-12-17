@@ -253,7 +253,9 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
 
     hold_ns = (
         protection.duration_ns
-        if getattr(protection, "cycle", None) is not None or isinstance(protection, JointWindow)
+        if contract.get("profile") == "01-A"
+        or getattr(protection, "cycle", None) is not None
+        or isinstance(protection, JointWindow)
         else 3 * NS
     )
     stamp = SourceStamp(

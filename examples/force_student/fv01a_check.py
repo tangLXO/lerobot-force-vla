@@ -166,6 +166,10 @@ def check(folder):
         or info["settings_sha256"] != plan["settings_sha256"]
         or info["policy"] != meta["fv04_comparison"]
         or info["supported"] != meta["fv04_supported"]["contract"]
+        or info["supported"]["start_deg"] != plan["return_limits"]["goal_deg"]
+        or info["supported"]["duration_ns"] != round(plan.get("hold_s", 3.0) * 1e9)
+        or info["score"]["duration_ns"] != info["supported"]["duration_ns"]
+        or info.get("return_limits", plan["return_limits"]) != plan["return_limits"]
         or meta["backend"] != plan["backend"]
         or receipt["physical"] != physical
         or any(sha256_file(path / name) != sha for name, sha in receipt["stream_sha256"].items())
@@ -212,6 +216,7 @@ def check(folder):
     arms = sum(j["name"] != "gripper" for r in rows + other for j in (r.get("per_joint_results") or []))
     if (
         arms
+        or any(motion["limits"][k] != v for k, v in plan["return_limits"].items())
         or not motion["valid"]
         or not opened["reached"]
         or proof != result["opening"]

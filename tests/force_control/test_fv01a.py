@@ -61,6 +61,21 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
     for invalid in ({"high": 12}, {"kp": -1}, {"ki": float("nan")}, {"placement": ""}, {"dataset": ".."}):
         with pytest.raises(ValueError):
             planned(c, tmp_path, **invalid)
+    for invalid in (
+        {"open_deg": 0},
+        {"open_deg": 270},
+        {"open_deg": float("nan")},
+        {"return_speed": 13},
+        {"hold_s": 0.2},
+        {"interval_s": -1},
+        {"tuning": {"hard_force_left_kg": 2}},
+        {"tuning": {"control_hz": 40}},
+        {"tuning": {"port": "COM1"}},
+        {"tuning": {"soft_q_min_deg": "-240"}},
+        {"tuning": {"target_N": "3"}},
+    ):
+        with pytest.raises(ValueError):
+            planned(c, tmp_path, **invalid)
     batch = planned(c, tmp_path, physical=True)
     with pytest.raises(ValueError):
         batch.collect()
@@ -68,6 +83,39 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
     batch.batch["order"][0]["target_N"] = 6.1
     with pytest.raises(ValueError):
         batch.verify()
+
+
+def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
+    c, v = modules
+    batch = planned(
+        c,
+        tmp_path,
+        open_deg=-249.5,
+        return_speed=18,
+        hold_s=1.5,
+        interval_s=0.2,
+        continuous=False,
+        tuning={
+            "gripper_follow_speed_deg_s": 65,
+            "contact_force_threshold_N": 0.15,
+            "p_force_filter_tau_s": 0.01,
+            "integral_deadband_N": 0.05,
+        },
+    )
+    batch.collect()
+    d = batch.base / "G0001"
+    assert not (batch.base / "G0002").exists()
+    stats, samples = v.check(d)
+    assert abs(stats["returned_deg"] + 249.5) <= 1 and stats["arm_commands"] == 0 and samples
+    meta = c.read(d / "mock-01/trace/manifest.json")["metadata"]
+    witness = meta["fv04_supported"]
+    assert witness["hold_deadline_ns"] - witness["contact_available_ns"] == 1_500_000_000
+    assert witness["contract"]["start_deg"] == -249.5
+    assert witness["contract"]["minimum_contact_n"] == 0.15
+    assert meta["config"]["teacher"]["integral_deadband_N"] == 0.05
+    assert meta["config"]["teacher"]["gripper_follow_speed_deg_s"] == 65
+    assert meta["config"]["teacher"]["p_force_filter_tau_s"] == 0.01
+    assert c.read(d / "opening-01/return.json")["limits"]["speed_deg_s"] == 18
 
 
 def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
@@ -178,12 +226,33 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
     import fv04_supported as supported
     import fv04_unload as unload
 
-    batch = planned(c, tmp_path, physical=True, continuous=False, low=6.7, high=6.7, count=1)
+    batch = planned(
+        c,
+        tmp_path,
+        physical=True,
+        continuous=False,
+        low=6.7,
+        high=6.7,
+        count=1,
+        open_deg=248,
+        return_speed=18,
+        hold_s=4.5,
+        interval_s=2,
+        tuning={
+            "contact_force_threshold_N": 0.15,
+            "integral_deadband_N": 0.05,
+            "gripper_follow_speed_deg_s": 65,
+            "drive_percent": 85,
+        },
+    )
     item = batch.row = batch.batch["order"][0]
     d = batch.base / item["station"]
     d.mkdir()
     cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
     assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == 6.7
+    assert cfg.teacher.contact_force_threshold_N == 0.15 and cfg.teacher.gripper_follow_speed_deg_s == 65
+    assert cfg.teacher.integral_deadband_N == 0.05 and cfg.b601.control.profiles[0].torque_ratio == 0.85
+    assert info["supported"]["start_deg"] == -248 and info["score"]["duration_ns"] == 4_500_000_000
     fixture = tmp_path / "synthetic.json"
     c.exclusive(
         fixture,
@@ -198,7 +267,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
 
     def passive(probe, desktop, path):
         assert probe == c.PROBE
-        q = -252.0 if path.name in ("open-passive.json", "unload-after.json") else -235.0
+        q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -235.0
         start = time.perf_counter_ns()
         raw = extended_read()
         raw["settings_sha256"] = info["settings_sha256"]
@@ -242,6 +311,9 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
         return {"shutdown_evidence": shutdown(live)}
 
     def outward(config, move, live, dest):
+        assert move.goal_deg == -248 and move.speed_deg_s == 18
+        with pytest.raises(ValueError):
+            fv04_station.claim_opening(config, replace(move, goal_deg=-252), live)
         fv04_station.claim_opening(config, move, live)
         receipt = {
             "physical": True,
