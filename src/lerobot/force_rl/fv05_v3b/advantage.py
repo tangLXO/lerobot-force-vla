@@ -399,6 +399,14 @@ def evaluate(pairs, phase, where, g, v, q, fake, act, group, target):
         null = mean_finite((random[valid] * delta[valid] > 0).astype(float))
         goal_acc = mean_finite((goal_gap[valid] * delta[valid] > 0).astype(float))
         n_groups = int(len(np.unique(group[i[valid]])))
+        normal = valid & ((act[i] == 0) ^ (act[j] == 0))
+        orientation = np.where(act[i[normal]] == 0, 1.0, -1.0)
+        observed = delta[normal] * orientation
+        selected = direction[normal] * orientation
+        normal_groups = len(np.unique(group[i[normal]]))
+        always = mean_finite((observed > 0).astype(float))
+        scored = mean_finite((np.where(selected >= 0, 1.0, -1.0) * observed > 0).astype(float))
+        gain = mean_finite(np.where(selected < 0, -observed, 0.0))
         # An unavailable or non-predictive comparison is never a positive-condition label.
         reliable = bool(
             acc is not None
@@ -410,6 +418,15 @@ def evaluate(pairs, phase, where, g, v, q, fake, act, group, target):
             "events": int(mask.sum()),
             "matched": int(valid.sum()),
             "groups": n_groups,
+            "normal_groups": normal_groups,
+            "always_normal_direction": always,
+            "direction_against_normal": scored,
+            "selected_interventions": int((selected < 0).sum()),
+            "mean_gain_vs_normal": gain,
+            "allow_probe_credit": bool(reliable and normal_groups > 1 and scored > always and gain > 0),
+            "allow_normal_credit": bool(
+                reliable and normal_groups > 1 and always > 0.5 and observed.mean() > 0
+            ),
             "goal_direction": goal_acc,
             "signed_gain": mean_finite(np.sign(direction[valid]) * delta[valid]),
             "normal_matches": int(np.sum(valid & ((act[i] == 0) | (act[j] == 0)))),
@@ -421,6 +438,29 @@ def evaluate(pairs, phase, where, g, v, q, fake, act, group, target):
             "reliable": reliable,
         }
     return stats
+
+
+def adverse_evidence(pairs, n):
+    """Exclude the measured loser directly. Opposite short and long signs exclude both."""
+    conflict = np.zeros(n, bool)
+    for item in pairs:
+        a, b = item[:2].astype(int)
+        for col in (2, 4, 6):
+            gap = item[col] - item[col + 1]
+            if np.isfinite(gap) and abs(gap) > 1e-9:
+                conflict[b if gap > 0 else a] = True
+    return conflict
+
+
+def admission(q, counts, eps, act, permit, conflict):
+    """Return observed-option ranks and conservative training eligibility at one tolerance."""
+    rank = midrank(q, counts, eps, act)
+    selected = np.arange(len(act)), act + 1
+    # A nondominated normal action may teach preservation. A pulse must additionally
+    # beat the normal option locally and outperform always-normal on separate groups.
+    dominated = ((q - q[selected][:, None] > eps[selected]) & (counts > 0)).any(1)
+    improvement = (act == 0) | (q[selected] - q[:, 1] > eps[selected][:, 1])
+    return rank, permit & np.isfinite(rank) & ~conflict & ~dominated & improvement
 
 
 def crossfit(d, rows, seed=42):
@@ -443,6 +483,7 @@ def crossfit(d, rows, seed=42):
     targets = np.full_like(q, np.nan)
     counts = np.zeros((n, 3), dtype=int)
     reliable = np.zeros(n, bool)
+    credit = np.zeros(n, bool)
     checks = {}
     for outer in [*np.unique(fold[train]), -1]:
         hold = fold == outer if outer >= 0 else ~train
@@ -470,6 +511,11 @@ def crossfit(d, rows, seed=42):
                 )
             inner = evaluate(pairs, phase, fit, g, vi, qi, si, act, groups, ti)
         reliable[hold] = np.asarray([inner[p]["reliable"] for p in PHASES])[phase[hold]]
+        credit[hold] = np.where(
+            act[hold] == 0,
+            np.asarray([inner[p]["allow_normal_credit"] for p in PHASES])[phase[hold]],
+            np.asarray([inner[p]["allow_probe_credit"] for p in PHASES])[phase[hold]],
+        )
         checks[str(outer)] = inner
         print(f"Fold {outer}: {hold.sum()} queries, {reliable[hold].sum()} in rankable phases", flush=True)
     if not (np.isfinite(q).all() and np.isfinite(v).all()):
@@ -477,18 +523,9 @@ def crossfit(d, rows, seed=42):
     chosen = np.arange(n), act + 1
     diff = q[chosen] - q[:, 1]
     margin = eps[chosen][:, 1]
-    rank = midrank(q, counts, eps, act)
-    conflict = np.zeros(n, bool)
+    conflict = adverse_evidence(pairs, n)
+    rank, valid = admission(q, counts, eps, act, credit, conflict)
     gaps = contrasts(pairs, q, act)
-    for k, item in enumerate(pairs):
-        a, b = item[:2].astype(int)
-        # Direct contradictory evidence disqualifies the predicted winner. A reversal is reported.
-        for col in (2, 4, 6):
-            if (item[col] - item[col + 1]) * gaps[k] < 0:
-                conflict[a if gaps[k] > 0 else b] = True
-    supported = np.isfinite(rank)
-    # For normal feedback a tie is allowed. An intervention needs evidence of an improvement.
-    valid = reliable & supported & ~conflict & ((act == 0) | (diff > margin))
     report = {
         name: evaluate(pairs, phase, split == i, g, v, q, fake, act, groups, targets)
         for i, name in enumerate(ROLES)
@@ -511,6 +548,7 @@ def crossfit(d, rows, seed=42):
         "eligible": valid,
         "conflict": conflict,
         "reliable": reliable,
+        "credit": credit,
         "pairs": pairs,
         "gaps": gaps,
     }
@@ -538,9 +576,11 @@ def export_scores(out, d, rows, scores, report):
             if not s["reliable"][j]
             else "conflict"
             if s["conflict"][j]
+            else "no_advantage_over_default"
+            if not s["credit"][j]
             else "eligible"
             if s["eligible"][j]
-            else "delta_below_tolerance"
+            else "dominated_or_uncertain"
         )
         key = {
             "uid": source["uid"],

@@ -11,7 +11,7 @@ import torch
 from ..fv05_data import Episode
 from ..fv05_reward import RandomUtility
 from ..fv05_reward_v3 import confirm_time, score_grasp
-from .advantage import PHASES, compatible, midrank
+from .advantage import PHASES, admission, compatible
 from .common import HORIZONS, LATER, MS, ROLES, SECOND, bound, load_arrays, paths, read, save, sha, table
 from .data import dataset, inventory, source_files
 from .learning import event_lengths
@@ -157,6 +157,43 @@ def audit(cfg):
     scores = load_arrays(out / "scores.npz")
     spans = event_lengths(d, scores)
     ix = scores["ix"]
+    comparisons = []
+    for j, pair in enumerate(scores["pairs"]):
+        a, b = pair[:2].astype(int)
+        if (scores["act"][a] == 0) == (scores["act"][b] == 0):
+            continue
+        pulse, normal = (a, b) if scores["act"][a] else (b, a)
+        sign = 1 if pulse == a else -1
+        delta = [
+            float(sign * (pair[k] - pair[k + 1])) if np.isfinite(pair[k] - pair[k + 1]) else None
+            for k in (2, 4, 6)
+        ]
+        if scores["eligible"][pulse] and any(v is not None and v < -1e-9 for v in delta):
+            raise ValueError("Directly adverse probe received credit")
+        r = rows[d["grasp"][ix[pulse]]]
+        comparisons.append(
+            {
+                "split": r["split"],
+                "phase": PHASES[scores["phase"][pulse]],
+                "group": r["group"],
+                "pulse_uid": r["uid"],
+                "pulse_tick": d["tick"][ix[pulse]],
+                "normal_uid": rows[d["grasp"][ix[normal]]]["uid"],
+                "normal_tick": d["tick"][ix[normal]],
+                "target_N": d["x"][ix[pulse], 8],
+                "pulse_sign": int(scores["act"][pulse]),
+                "delta400": delta[0],
+                "delta_full": delta[1],
+                "delta1000": delta[2],
+                "pair_prediction": sign * scores["gaps"][j],
+                "at_probe_delta_q": scores["delta_q"][pulse],
+                "at_probe_epsilon": scores["margin"][pulse],
+                "pulse_credit": bool(scores["eligible"][pulse]),
+                "normal_credit": bool(scores["eligible"][normal]),
+            }
+        )
+    if comparisons:
+        table(out / "relative_to_normal.csv", comparisons)
     if not np.array_equal(ix, np.flatnonzero(np.isfinite(d["g"]))):
         raise ValueError("Changed label identity")
     overlap = (
@@ -173,6 +210,9 @@ def audit(cfg):
         m = d["split"] == j
         entries = [r for r in rows if r["split"] == name]
         qrows = m[ix] & scores["eligible"]
+        active = ix[qrows]
+        size = spans[active]
+        expanded = np.repeat(active, size) + np.arange(size.sum()) - np.repeat(np.cumsum(size) - size, size)
         n.append(
             {
                 "split": name,
@@ -189,6 +229,9 @@ def audit(cfg):
                 "high": int((qrows & (scores["u"] >= 0.75)).sum()),
                 "normal_events": int((qrows & (scores["act"] == 0)).sum()),
                 "condition_decisions_with_overlap": int(spans[ix[qrows]].sum()),
+                "condition_unique_ticks": len(np.unique(expanded)),
+                "condition_grasps": len(np.unique(d["grasp"][active])),
+                "condition_event_lengths": sorted(set(map(int, size))),
                 "paired_final_placement": sum(r["placement"] == rows[-1]["placement"] for r in entries),
             }
         )
@@ -211,12 +254,13 @@ def audit(cfg):
     table(out / "time_alignment.csv", evidence)
     comparisons = []
     for factor in (0.5, 1.0, 2.0):
-        u = midrank(scores["q"], scores["support"], factor * scores["eps"], scores["act"])
-        valid = (
-            scores["reliable"]
-            & np.isfinite(u)
-            & ~scores["conflict"]
-            & ((scores["act"] == 0) | (scores["delta_q"] > factor * scores["margin"]))
+        u, valid = admission(
+            scores["q"],
+            scores["support"],
+            factor * scores["eps"],
+            scores["act"],
+            scores["credit"],
+            scores["conflict"],
         )
         if factor == 1 and not np.array_equal(valid, scores["eligible"]):
             raise ValueError("The admission rule changed")

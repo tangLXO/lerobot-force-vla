@@ -14,10 +14,14 @@ from lerobot.force_rl.fv05_v3b.learning import Corpus, restore
 
 
 def repeat(cfg):
-    out = paths(cfg)[-1] / "release"
+    root = paths(cfg)[-1]
+    chosen = read(root / "FINAL.json")
+    if chosen["candidate"] not in ("release/candidate.pt", "selected/candidate.pt"):
+        raise ValueError("Unexpected research directory")
+    out = (root / chosen["candidate"]).parent
     evidence = read(out / "all_ticks.json")
     rec, state, actor = verified_parent(cfg, out)
-    if evidence["sha256"] != rec["sha256"]:
+    if evidence["sha256"] != rec["sha256"] or rec["sha256"] != chosen["sha256"]:
         raise ValueError("Replay identity changed")
     c = Corpus.load(cfg)
     net = restore(c, state["config"], state)[0].eval()

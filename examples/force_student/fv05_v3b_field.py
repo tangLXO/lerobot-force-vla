@@ -19,6 +19,7 @@ from lerobot.force_rl.fv05_reward_v3 import confirm_time
 from lerobot.force_rl.fv05_v3b.common import MS, STUDY, bound, original, paths, read, save, sha, table
 from lerobot.force_rl.fv05_v3b.data import read_force
 from lerobot.force_student.fv04 import CONTRACT
+from lerobot.force_student.fv04_online import successful_write
 from lerobot.force_student.fv04_scoring import Window
 from lerobot.force_student.fv04_station import RETURN_LIMITS
 from lerobot.force_student.fv05_online_v3b import JointDeployment, JointWindow
@@ -164,6 +165,44 @@ def measures(path: Path, v, goal):
     }
 
 
+def check_control(folder, v, item):
+    """Require the requested frozen policy on every accepted feedback submission."""
+    count = 0
+    uid = v["identity"]["evidence"]["run_uid"]
+    with (folder / "trace" / "control.jsonl").open("rb") as stream:
+        for line in stream:
+            row = json.loads(line)
+            if row["run_uid"] != uid:
+                raise ValueError("Unexpected UID during the window")
+            if row.get("feedback_stage") != "force_feedback":
+                continue
+            submitted = successful_write(row)
+            if submitted is None and not row.get("student_prediction"):
+                continue
+            prediction = row.get("student_prediction")
+            if (
+                not prediction
+                or submitted is None
+                or row["teacher_active"]
+                or row["gripper_action_source"] != "student"
+                or row["close_sign"] != 1
+                or prediction["sha256"] != item["sha256"]
+                or row["force_target_effective_N"] != item["goal"]
+                or prediction["target_N"] != item["goal"]
+                or prediction["decision_ns"] != row["decision_anchor_ns"]
+                or not row["force_timestamp_ns"]
+                <= row["force_arrival_timestamp_ns"]
+                <= prediction["decision_ns"]
+                <= submitted
+                or abs(row["q_sent_deg"] - row["q_prev_sent_deg"] - prediction["delta_close_deg"]) > 1e-4
+            ):
+                raise ValueError(f"Unattributed mock feedback at tick {row['tick_id']}")
+            count += 1
+    if count != v["score"]["accepted"]:
+        raise ValueError("The Owner, score, and successful submission counts disagree")
+    return count
+
+
 def rehearse(cfg, out=None, *, reports=True):
     """Never open a motor, sensor or serial endpoint. The fixture does not verify a physical release."""
     torch.set_num_threads(1)
@@ -197,6 +236,7 @@ def rehearse(cfg, out=None, *, reports=True):
             for key, expected in v["stream_sha256"].items():
                 bound(folder / "trace" / key, expected)
             data = measures(folder, v, item["goal"])
+            data["verified_student_writes"] = check_control(folder, v, item)
         except Exception as e:
             data = {"window": False, "error": repr(e)}
             save(folder / "error.json", data)
@@ -222,6 +262,7 @@ def rehearse(cfg, out=None, *, reports=True):
         group = [r for r in results if r["model"] == method and r["window"]]
         report["models"][method] = {
             "complete": len(group),
+            "verified_student_writes": sum(r["verified_student_writes"] for r in group),
             "confirmed": sum(r["t10_ms"] is not None for r in group),
             "accepted": sum(r["accepted"] for r in group),
         }

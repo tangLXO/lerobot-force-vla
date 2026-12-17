@@ -203,6 +203,18 @@ def optimizer(net, cfg):
     return torch.optim.Adam(groups, weight_decay=0.0)
 
 
+def steady_bias(drift, request, goals, scale):
+    """Average squared mean residuals by observed target and requested condition."""
+    if not (drift.shape == goals.shape == request.shape and drift.ndim == 1 and len(drift)):
+        raise ValueError("Each steady decision needs one condition and target")
+    # Every goal in this experiment is entered in tenths of a newton. The grouping is
+    # training-only and does not introduce goal-specific parameters into the deployed policy.
+    key = 2 * torch.round(goals * 10).long() + (request > 0).long()
+    _, inv, count = torch.unique(key, return_inverse=True, return_counts=True)
+    total = drift.new_zeros(len(count)).scatter_add(0, inv, drift)
+    return (total / (count * scale)).square().mean()
+
+
 def losses(net, c, ix, rng, cfg):
     """Return the raw terms, coefficients and observation counts of one joint update."""
     y = net(c.x[ix], 0.0)
@@ -247,9 +259,12 @@ def losses(net, c, ix, rng, cfg):
         # A zero average offset does not prescribe any individual command. Separate the
         # default and high-condition populations to avoid cancellation between them.
         drift = net(c.x[ks], request) - c.base_y[ks]
-        raw["bias"] = torch.stack(
-            [(drift[request == q].mean() / scale).square() for q in (0.0, 0.75) if (request == q).any()]
-        ).mean()
+        if cfg.get("per_goal_bias"):
+            raw["bias"] = steady_bias(drift, request, c.x[ks, 8], scale)
+        else:
+            raw["bias"] = torch.stack(
+                [(drift[request == q].mean() / scale).square() for q in (0.0, 0.75) if (request == q).any()]
+            ).mean()
     if cfg.get("keep_transient"):
         # The old, late collection policies changed markedly during loading. The few matched
         # contact pulses could not rank alternatives. Preserve the already learned S0 response

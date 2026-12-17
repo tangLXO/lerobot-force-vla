@@ -9,7 +9,17 @@ import numpy as np
 import pytest
 import torch
 
-from lerobot.force_rl.fv05_v3b.advantage import compatible, contrasts, goal_only, midrank, predict, support
+from lerobot.force_rl.fv05_v3b.advantage import (
+    admission,
+    adverse_evidence,
+    compatible,
+    contrasts,
+    evaluate,
+    goal_only,
+    midrank,
+    predict,
+    support,
+)
 from lerobot.force_rl.fv05_v3b.common import LEVELS, MS, S0, STUDY, save, sha
 from lerobot.force_rl.fv05_v3b.continual import check_role, extend, memory
 from lerobot.force_rl.fv05_v3b.data import future_targets
@@ -20,6 +30,7 @@ from lerobot.force_rl.fv05_v3b.learning import (
     event_mass,
     optimizer,
     restore,
+    steady_bias,
 )
 from lerobot.force_rl.fv05_v3b.natural import neighbours
 from lerobot.force_student.fv04 import RELATIVE, FeedbackNet, Scales, features, load_policy, specification
@@ -443,3 +454,95 @@ def test_fast_features_are_byte_identical_at_zero_age(lag_ns):
     future[0, -1] = anchor[0] + 1
     with pytest.raises(ValueError):
         JointDeployment.single_features(replace(batch, force_arrival_ns=future))
+
+
+def test_paired_loser_never_becomes_a_positive_single_state_label():
+    # The observed probe lost at both horizons, even though its own state's Q was high.
+    # The averaged two-state predictor correctly favored normal; that cannot rescue the probe.
+    pairs = np.array([[0, 1, -0.005462, 0.0, -0.003420, 0.0, np.nan, np.nan, 0.0, 600.0]])
+    flag = adverse_evidence(pairs, 2)
+    np.testing.assert_array_equal(flag, [True, False])
+    action = np.array([1, 0])
+    q = np.array([[0.021828, 0.025373, 0.028710], [0.020, 0.040, 0.024]])
+    eps = np.zeros((2, 3, 3))
+    counts = np.ones((2, 3), int)
+    assert contrasts(pairs, q, action)[0] < 0
+    rank, admit = admission(q, counts, eps, action, np.ones(2, bool), flag)
+    assert rank[0] == 5 / 6 and not admit[0] and admit[1]
+    pairs[0, 4] = 0.003
+    assert adverse_evidence(pairs, 2).all()
+    pairs[0, 4] = np.nan
+    np.testing.assert_array_equal(adverse_evidence(pairs, 2), [True, False])
+
+
+def test_always_normal_is_a_competing_decision():
+    action = np.tile([0, 1], 3)
+    pairs = np.array([[0, 1, 0.8, 0.6], [2, 3, 0.8, 0.6], [4, 5, 0.6, 0.8]], float)
+    g = pairs[:, 2:].flatten()
+    phase = np.full(6, 3)
+    group = np.arange(6) // 2
+    hold = np.ones(6, bool)
+    pred = np.array([[0.4, 0.8, 0.6]] * 6)
+    null = np.array([[0.4, 0.5, 0.9]] * 6)
+
+    def report():
+        return evaluate(pairs, phase, hold, g, np.zeros(6), pred, null, action, group, null)["hold"]
+
+    ordinary = report()
+    assert ordinary["reliable"] and ordinary["allow_normal_credit"]
+    assert ordinary["direction"] == ordinary["always_normal_direction"] == 2 / 3
+    assert ordinary["selected_interventions"] == 0 and ordinary["mean_gain_vs_normal"] == 0
+    assert not ordinary["allow_probe_credit"]
+    pred[4:, 1:] = [0.6, 0.8]
+    better = report()
+    assert better["direction_against_normal"] == 1.0 and better["mean_gain_vs_normal"] > 0
+    assert better["allow_probe_credit"]
+
+
+def test_measured_normal_must_not_be_dominated():
+    q = np.array([[0.2, 0.5, 0.9], [0.2, 0.9, 0.5]])
+    scores, valid = admission(
+        q, np.ones((2, 3)), np.zeros((2, 3, 3)), np.zeros(2, int), np.ones(2, bool), np.zeros(2, bool)
+    )
+    np.testing.assert_array_equal(valid, [False, True])
+    assert scores[0] == 0.5
+
+
+def test_opposite_steady_bias_does_not_cancel_across_targets_or_requests():
+    a = torch.tensor([0.02, -0.02, -0.02, 0.02], requires_grad=True)
+    goals = torch.tensor([2.0, 3.0, 2.0, 3.0])
+    q = torch.tensor([0.0, 0.0, 0.75, 0.75])
+    assert a.mean().item() == 0
+    loss = steady_bias(a, q, goals, 0.02)
+    torch.testing.assert_close(loss, torch.tensor(1.0))
+    loss.backward()
+    assert torch.equal(torch.sign(a.grad), torch.sign(a))
+    # Group by the actual goal, without requiring a particular two-goal schedule.
+    assert steady_bias(a, q, torch.full_like(goals, 4.1), 0.02).item() == 0.0
+    with pytest.raises(ValueError):
+        steady_bias(a, q[:1], goals, 0.02)
+
+
+def test_steady_selection_uses_both_objectives(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples" / "force_student"))
+    from fv05_v3b import improves
+
+    pooled = {
+        "failed": 0,
+        "incomplete": 0,
+        "missing": 0,
+        "cost_by_goal": {"2.0": 1.1, "3.0": 0.9},
+        "max_drift_deg": 0.002,
+    }
+    improved = {**pooled, "cost_by_goal": {"2.0": 0.96, "3.0": 1.0}, "max_drift_deg": 0.001}
+    assert improves(pooled, improved)
+    for change in [
+        {"failed": 1},
+        {"missing": 1},
+        {"incomplete": 1},
+        {"max_drift_deg": 0.002},
+        {"cost_by_goal": {"2.0": None, "3.0": 1.0}},
+        {"cost_by_goal": {"2.0": 1.12, "3.0": 0.70}},
+        {"cost_by_goal": {"2.0": 1.02, "3.0": 1.02}},
+    ]:
+        assert not improves(pooled, {**improved, **change})

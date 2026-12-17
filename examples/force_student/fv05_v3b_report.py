@@ -150,8 +150,14 @@ class Report:
 
 
 def summarize(out, previous):
-    release = out / "release"
-    trained = out / "aligned"
+    decision = read(out / "steady_decision.json")
+    adopted = decision["adopt"]
+    release = out / ("selected" if adopted else "release")
+    earlier = out.parent / "joint_104_checked_20261217"
+    anchor = read(earlier / "audit.json")
+    if anchor["unique_uids"] != 104:
+        raise ValueError("Missing pre-correction source identity")
+    trained = out / ("steady" if adopted else "aligned")
     action = read(release / "candidate.json")
     selected = read(release / "selection.json")
     state = read(trained / "result.json")
@@ -207,13 +213,9 @@ def summarize(out, previous):
         return -100 * delta(k) / ref[k]
 
     if not (
-        level == 0
-        and delta("cap_ms") >= 0
-        and delta("overshoot_N") < 0
-        and delta("late_mae_N") < 0
-        and state["epochs"] == 60
-        and best == 50
-        and ref["n"] == new["n"] == 24
+        ref["n"] == new["n"] == 24
+        and best == state["best_epoch"]
+        and audit["denominators"][0]["eligible"] == 5297
     ):
         raise ValueError("The qualitative conclusions are specific to the locked 104-grasp study")
     book = Report(
@@ -222,8 +224,17 @@ def summarize(out, previous):
     )
     h, para, grid, links = book.section, book.paragraph, book.grid, book.links
     h("保留 S0，v3b 进入待筛选状态")
+
+    def change(k):
+        return ("下降 " if delta(k) < 0 else "上升 ") + f"{abs(percent(k)):.1f}%" if delta(k) else "相同"
+
+    speed = (
+        f"平均 T10 {'慢' if delta('cap_ms') > 0 else '快'} {abs(delta('cap_ms')):.3f} ms"
+        if delta("cap_ms")
+        else "平均 T10 相同"
+    )
     para(
-        f"新种子的配对仿真中，末两秒 MAE 下降 {percent('late_mae_N'):.1f}%，峰值过冲下降 {percent('overshoot_N'):.1f}%。平均 T10 慢 {delta('cap_ms'):.3f} ms，尚无提速证据。实际物体上的收益仍待确认。",
+        f"未参与选择的 24 对仿真中，{speed}，末两秒 MAE {change('late_mae_N')}，峰值过冲{change('overshoot_N')}。平均提速不到一个采样间隔，6 个种子下的平均末窗误差和过冲均增加。建议保留 S0。",
         important=True,
     )
     grid(
@@ -245,10 +256,10 @@ def summarize(out, previous):
         ],
     )
     para(
-        f"6 个新随机种子，每个种子都模拟两档接触刚度、2 N 和 3 N。两模型在同一初始条件下分别闭环 3 s。均无失触或保护停机，均完成 T10。偏硬的 X 平均快 {-p('cap_ms', 'X')['mean']:.2f} ms，偏软的 Y 平均慢 {p('cap_ms', 'Y')['mean']:.2f} ms。按种子聚合，T10 差从 {p('cap_ms')['seed_min']:.2f} 到 {p('cap_ms')['seed_max']:+.2f} ms。24 格共享种子，不能视作 24 次独立实物重摆。"
+        f"6 个新随机种子，每个种子都模拟两档接触刚度、2 N 和 3 N。两模型在同一初始条件下分别闭环 3 s。失触或保护停止数为 S0 {ref['failed']}、v3b {new['failed']}，未确认 T10 为 S0 {ref['missing']}、v3b {new['missing']}。候选减 S0 的 T10 在偏硬 X 为 {p('cap_ms', 'X')['mean']:+.2f} ms，在偏软 Y 为 {p('cap_ms', 'Y')['mean']:+.2f} ms。按种子聚合，差值从 {p('cap_ms')['seed_min']:+.2f} 到 {p('cap_ms')['seed_max']:+.2f} ms。24 格共享种子，不能视作 24 次独立实物重摆。"
     )
     para(
-        "T10 取双指法向力均值首次进入目标 ±0.10 N 并持续 400 ms 的确认时刻。仿真从接触初态计时，采样间隔 2.5 ms。时间差的绝对量小于一次采样。精度改善约千分之一牛顿，仍需在真实重复波动和实际任务容差下判断价值。"
+        "T10 取双指法向力均值首次进入目标 ±0.10 N 并持续 400 ms 的确认时刻。仿真从接触初态计时，采样间隔 2.5 ms。未确认的 T10 以 3,000 ms 计入比较，末两秒不完整时单列缺测。带内率之差用百分点表示。实际价值仍需结合真机重复波动与任务容差判断。"
     )
     links(
         [
@@ -259,6 +270,21 @@ def summarize(out, previous):
         ]
     )
 
+    paired = records(release / "differences.csv")
+    by_force = []
+    for goal in (2.0, 3.0):
+        sub = [r for r in paired if float(r["target_N"]) == goal]
+        by_force.append(
+            [
+                f"{goal:g} N",
+                len(sub),
+                *[f"{mean(float(r[k]) for r in sub):+.6f}" for k in ("cap_ms", "late_mae_N", "overshoot_N")],
+            ]
+        )
+    grid(["按目标拆分", "配对数", "T10 差 ms", "末窗 MAE 差 N", "过冲差 N"], by_force)
+    para(
+        "差值均为 v3b 减 S0。提速集中在 2 N，伴随稳态误差和过冲增加。3 N 的误差与过冲略降，速度略慢。不同目标力的改善方向不一致。"
+    )
     h("104 抓如何进入训练和复核")
     rows = audit["denominators"]
     grid(
@@ -320,8 +346,11 @@ def summarize(out, previous):
         ],
     )
     para(
-        "只有稳态相对排序通过训练折的诊断，6/7 来自 5 个区组。自然反馈缺少随机正常组。10 抓时间复核仅剩首触和稳态各 1 对，前者方向错误、后者正确。没有证据把局部排序推广到首触、换力或其他物体。",
+        "评分器在稳态 7 对中每次都选自然反馈，命中 6 对，和始终选自然反馈相同。唯一探索动作获胜的那对判错。证据可以支持保留常规反馈，不能证明它能判断何时应主动改变动作。",
         important=True,
+    )
+    para(
+        "时间复核中，标签评分器只留下首触和稳态各 1 对，前者判错，后者选自然并命中。修正后，探索动作只有在独立训练组中同时提高相对默认选择的方向准确率与实测平均回报，才允许进入正条件分支。五个训练折无一达到。所有可归因的实际动作仍进入普通分支和适用的辅助任务。"
     )
     para(
         "相同目标力、控制阶段与模板下，先比较接触初始和触发前双指力、实角、跟随偏差、趋势与时钟。对照限同父权重、不同抓次和同一区组。以较晚的成功提交为共同起点，取下次计划干预、实际干预、换力或结束的最早边界。自然参照只作观察性比较。"
@@ -330,18 +359,22 @@ def summarize(out, previous):
         "窗口效用沿用 0.25 建力速度、0.20 过冲、0.40 稳态精度、0.15 平稳性。按训练区组五折交叉拟合含状态与选项交互的岭回归，内折判别排序能否超过打乱动作和仅目标力两项对照。记录 Q−V 和同状态下相对正常反馈的 ΔQ。减去相同 V 不会改变 Q 排序。"
     )
     para(
-        "容差取 96 次训练区组重采样得到的动作差变化绝对值 90% 分位。局部秩按低于当前的候选加一半平局计算，含自身。探索动作需超过容差并排除实测反向。无支持的状态保留普通行为训练和合格的辅助监督。容差减半、原值、加倍时，高条件锚点分别为 3,733、2,953、1,477，数量对尺度敏感。"
+        "容差取 96 次训练区组重采样得到的动作差变化绝对值 90% 分位。局部秩按低于当前的候选加一半平局计算，含自身。探索动作需超过容差并排除实测反向。无支持的状态保留普通行为训练和合格的辅助监督。容差减半、原值、加倍时，高条件锚点分别为 3,353、2,683、1,346，数量对尺度敏感。"
     )
     natural = audit["natural"]
     para(
-        f"自然单拍另按每个独立抓次一个最近邻复核。在 {natural['anchors']:,} 个可计分锚点中，{natural['with_neighbours']:,} 个有跨折近邻，同父近邻为 {natural['same_parent']}。2 N、3 N 的首触训练锚点有 254 个，满足跨组近邻约束的为 0。未用父策略预测填补缺失的实测对照。"
+        f"自然单拍另按每个独立抓次一个最近邻复核。在 {natural['anchors']:,} 个可计分锚点中，{natural['with_neighbours']:,} 个有跨折近邻，同父近邻为 {natural['same_parent']}。按父版本整组留折，大多数同父记录本来就在同一折，不能据此推断组内也没有状态重叠。2 N、3 N 的首触训练锚点有 254 个，满足跨组近邻约束的为 0。未用父策略预测填补缺失的实测对照。"
     )
     turn = audit["reversal"][1]
     para(
         f"历史反例复核通过。G13P1 初始左指力相差 {audit['reversal'][0]['initial_abs_difference'][0]:.3f} N，超过 0.25 N，已剔除。G13P2 同父 A48，从相对起点 {turn['start_ms']:.4f} ms 开始，负向减正向的 400 ms 实测回报差 {turn['delta400']:+.6f}，延长到 980 ms 后为 {turn['delta_full']:+.6f}。两者不能合并为稳定赢家。"
     )
+    para(
+        "另一个关键反例出现在 3.9 N 稳态。第 2,231 拍的正向探索，单点 ΔQ 为 +0.003337，超过容差 0.002891，但 400 ms 和共同全窗相对自然反馈分别落后 0.005462、0.003420。早期版只检查两状态平均预测是否与实测反向，漏掉了这条实际落败记录。修正版直接排除任何可比时窗中的实测输家，方向反转时两者都不获取正条件信用。"
+    )
     links(
         [
+            ("相对自然反馈原表", "relative_to_normal.csv"),
             ("局部实测回报", "events.csv"),
             ("折外 Q、V 与动作秩", "oof_scores.csv"),
             ("实测对照", "observed_pairs.csv"),
@@ -382,7 +415,7 @@ def summarize(out, previous):
         f"主表在相同目标、阶段和粗误差范围内打乱已提交动作。进一步限制为每抓内部打乱时，三个时距分别有 {verified['50']}/10、{verified['100']}/10、{verified['200']}/10 抓从真动作获益。动作置中指把同一已训练头的动作输入换成标准化零值。结果包含后续闭环反馈，不能当作改变动作后的单拍因果效果。"
     )
     para(
-        f"联合价值头在 {sum(r['anchors'] for r in reviewed['scores_by_phase']):,} 个时间复核锚点上，V 的回报 MAE 为 {scores['v_mae']:.6f}，Q 为 {scores['q_mae']:.6f}。Q 没有整体胜过 V。两个头均向共享层提供了梯度。本轮未单独移除预测头或价值头重训，无法把控制变化独立归因给它们。"
+        f"联合价值头在 {sum(r['anchors'] for r in reviewed['scores_by_phase']):,} 个时间复核锚点上，V 的回报 MAE 为 {scores['v_mae']:.6f}，Q 为 {scores['q_mae']:.6f}。{('Q 整体误差高于 V。' if scores['q_mae'] >= scores['v_mae'] else 'Q 整体误差低于 V，但方向证据不足。')}联合网络的动作价值头在仅剩的两对上方向均正确，样本量无法支持可靠排序的结论。两个头均向共享层提供了梯度。本轮未单独移除预测头或价值头重训，无法把控制变化独立归因给它们。"
     )
     links(
         [
@@ -393,26 +426,14 @@ def summarize(out, previous):
         ]
     )
 
-    h("连续请求确实改变动作，筛选候选采用 q=0")
+    h(f"连续请求与候选选择，部署 q={level:g}")
     dev = read(release / "sim_development.json")
     grid(
-        [
-            "q",
-            "高质量整事件 MAE °",
-            "自然事件 °",
-            "探索事件 °",
-            "相对 q=0 变化 °",
-            "开发 T10 ms",
-            "开发末窗 MAE N",
-            "开发过冲 N",
-        ],
+        ["q", "高分自然事件 MAE °", "相对 q=0 变化 °", "开发 T10 ms", "开发末窗 MAE N", "开发过冲 N"],
         [
             [
                 str(q),
-                *[
-                    number(scores[f"q{round(q * 100):02}_{k}"], 6)
-                    for k in ("event_mae", "normal_mae", "pulse_mae", "from_zero")
-                ],
+                *[number(scores[f"q{round(q * 100):02}_{k}"], 6) for k in ("event_mae", "from_zero")],
                 *[
                     number(dev[f"joint-{q:g}"][k], 2 if k == "cap_ms" else 5)
                     for k in ("cap_ms", "late_mae_N", "overshoot_N")
@@ -422,13 +443,16 @@ def summarize(out, previous):
         ],
     )
     para(
-        f"前四个误差或变化列来自历史时间复核，最后三列来自开发仿真。q 是事先请求的优势分位阈值。右移 q 对 {scores['high_count']} 个高质量历史锚点的总体拟合略好，主要来自自然反馈，探索片段反而变差。高条件锚点在训练区为 2,953 个，其中自然反馈 2,683 个，全部来自稳态。"
+        f"前两列误差与变化来自历史时间复核，最后三列来自开发仿真。q 是事先请求的分位阈值。时间复核只有 {scores['high_count']} 个高分自然窗口，q=0.75 相对 q=0 的平均动作差为 {scores['q75_from_zero']:.6f}°。没有合格高分探索窗口，无法评价对这类动作的学习。"
     )
     para(
-        "每个合格动作参加普通分支。另行抽取连续的正阈值，其中约三分之一固定为 0.75。只在有证据且秩够高的实际窗口上训练条件分支，按 5 或 9 个真实动作组成的完整事件平均。正分支与普通分支等权。事件窗口可以重叠，样本量不等于独立重抓数。"
+        "训练区中，5,297 个合格正条件窗口全部是稳态自然反馈，其中 2,683 个满足 q≥0.75。来自 60 抓，每个 9 拍，合计 47,673 拍次，去重后只有 9,093 个动作。旧 B23 的 5 拍模板没有符合正条件准入的记录。自然反馈只是相对有扰动选项更受支持，并未证明优于 S0。"
     )
     para(
-        "先按保护停止、数据不完整和 T10 未确认数量选候选，再优先选建力、精度、过冲同时不劣于 S0 的最快条件。开发仿真中 q=0 满足三项要求。提高 q 虽然缩短建力时间，同时使末窗误差与过冲上升。此次 q=0 固定部署仍使用更新过的三个线性层，推理时不读取未来、价值或任何额外策略。"
+        "冲突过滤只用于回顾性样本选择，决定当拍动作时看不到后续结果。每个合格动作参加普通分支。另行抽取连续正阈值，其中约三分之一固定为 0.75。只在满足证据要求、达到分位阈值的真实窗口上训练正条件分支，先在事件内平均，再平衡区组和目标力。正条件与普通行为损失各占一半。"
+    )
+    para(
+        "选择时先比较失触和停止、缺尾窗与 T10 未确认数量，优先选择三项均不劣于 S0 的最快请求。若没有同时占优的请求，则比较 T10 秒数、末窗 MAE 除以 0.10 N 与过冲除以 0.25 N 的和。该规则只选择筛选权重。部署采用训练过的三个线性层，推理不读取未来、价值或额外策略。"
     )
     a = records(release / "actions_test.csv")
     names = {
@@ -453,8 +477,9 @@ def summarize(out, previous):
             for r in a
         ],
     )
+    steady = next(r for r in a if r["kind"] == "steady")
     para(
-        "这些 MAE 衡量与历史实发参考角增量的一致性。稳态子集上候选误差略高，1,271 拍中 1,226 拍的角度修正更偏开。该偏移值得在 3 N、偏软接触中优先复查。动作变化小于等于 0.00001° 的记录未计入方向数。"
+        f"这些 MAE 衡量与历史实发参考角增量的一致性。在 {int(steady['count']):,} 拍稳态子集中，角度修正更偏开的有 {int(steady['more_opening']):,} 拍，更偏闭的有 {int(steady['more_closing']):,} 拍。绝对差不超过 0.00001° 的记录不计入方向数。旧控制在时间复核区的任务评分未通过，动作拟合更接近不代表控力更好。"
     )
     links(
         [
@@ -536,15 +561,35 @@ def summarize(out, previous):
         ]:
             v = read(previous / name / "result.json")
             versions.append([label, v["epochs"], f"{v['steps']:,}", v["best_epoch"], note])
-    for name, label, note in [
-        ("joint", "修正初态和干预截断", "按普通单拍对整段探索存在粒度差异"),
-        ("aligned", "等长观察窗", "保留摘要编码，选 q=0 进入待筛选状态"),
+    for folder, name, label, note in [
+        (earlier, "joint", "修正初态和干预截断", "普通单拍对整段探索存在粒度差异"),
+        (earlier, "aligned", "等长观察窗", "3.9 N 实测落败的探索曾误获正标签"),
+        (out, "aligned", "修正探索准入", "按全部目标合算稳态偏移"),
+        (out, "steady", "按目标分别计偏移", "采用" if adopted else "未通过既定判据，保留合算版"),
     ]:
-        v = read(out / name / "result.json")
+        v = read(folder / name / "result.json")
         versions.append([label, v["epochs"], f"{v['steps']:,}", v["best_epoch"], note])
     grid(["开发记录", "轮数", "更新次数", "最佳轮", "结果"], versions)
+    grid(
+        ["稳态修正复核", "2 N 偏移 °", "3 N 偏移 °", "2 N 开发代价", "3 N 开发代价", "候选 q"],
+        [
+            [
+                label,
+                number(d["drift_deg"]["2.0"], 6),
+                number(d["drift_deg"]["3.0"], 6),
+                number(d["cost_by_goal"]["2.0"], 5),
+                number(d["cost_by_goal"]["3.0"], 5),
+                d["q"],
+            ]
+            for label, d in (("合算", decision["pooled"]), ("按目标分开", decision["separate"]))
+        ],
+    )
     para(
-        "早期版本的配对遗漏了初始状态检查。修正后重新从 104 抓原始数据生成 26,534 个有效回报锚点，减少 630 个。随后将正常和探索窗口改为同等长度，并约束无支持的首触区域。开发集首触区 q=0.75 与 q=0 的平均差从 0.01224° 降至 0.00253°。早期结果保留，只有等长版可以作为当前候选。"
+        "修正探索准入后，训练区 2 N 的稳态偏移偏闭，3 N 偏开，合算会相互抵消。此版在新种子上 T10 快 2.40 ms，末两秒 MAE 增加 8.0%，过冲增加 2.3%。进一步只改变稳态偏移损失的分组，按训练中所有实际目标和请求分开再求均值。只有最大绝对偏移、平均和较差目标的开发代价都下降，且没有新增停止和缺测，才采用该修正。虽然偏移和平均代价均下降，较差目标 3 N 的代价从 1.08709 升至 1.09131，故未采用。"
+    )
+    links([("预先登记的采用条件", "predecision.json"), ("分目标复核", "steady_decision.json")])
+    para(
+        "早期版本的配对遗漏了初始状态检查。修正后重新从 104 抓原始数据生成 26,534 个有效回报锚点，减少 630 个。随后将正常和探索窗口改为同等长度，并约束无支持的首触区域。开发集首触区 q=0.75 与 q=0 的平均差从 0.01224° 降至 0.00253°。随后增加对始终选自然反馈的比较，剔除被反例否定的正条件标签。当前只保留修正准入后训练的候选。含误标旧版曾在另一组仿真中呈现末窗 MAE 降低 10.6% 的结果，不能移作当前候选收益。"
     )
     links(
         [
@@ -556,15 +601,17 @@ def summarize(out, previous):
         ]
     )
 
-    h("部署一致性通过，仍有长尾超期")
-    old = read(release / "reload_reference_features.json")["wire"]
-    broken = read(release / "diagnostics" / "signed-zero" / "reload.json")["wire"]
+    h("逐拍部署一致性与 20 ms 计时")
+    prior = out / "prior"
+    old = read(prior / "reload_reference_features.json")["wire"]
+    broken = read(prior / "signed-zero" / "reload.json")["wire"]
     sampled = replay["wire"]
     conditions = [
-        ("批量编码器逐拍使用", old),
-        ("快速编码第一版", broken),
-        ("修正符号零后抽检", sampled),
-        ("全部历史动作", rollout),
+        ("已退役 · 批量编码", old),
+        ("已退役 · 快速编码初版", broken),
+        ("已退役 · 修正符号零", read(prior / "reload.json")["wire"]),
+        ("当前候选 · 抽检", sampled),
+        ("当前候选 · 全量", rollout),
     ]
     grid(
         ["独立 CPU 回放", "计时拍数", "p50 ms", "p95 ms", "p99 ms", "最大 ms", "超过 20 ms"],
@@ -603,15 +650,19 @@ def summarize(out, previous):
     if revisit["original"]:
         walls = [r["second"]["wall_ns"] / 1e6 for r in revisit["original"]]
         para(
-            f"原先超期的 {len(walls)} 个输入按完整抓次复测，同拍耗时为 {min(walls):.3f}–{max(walls):.3f} ms。复测 {revisit['repeated']['timing_n']:,} 拍，超过 20 ms 的有 {revisit['repeated']['over20ms']} 拍。原始超期保留。记录回放按日志状态核对编码，真实连续状态机另由下节夹具验证。"
+            f"原先超期的 {len(walls)} 个输入按完整抓次复测，同拍耗时为 {min(walls):.3f}–{max(walls):.3f} ms。复测 {revisit['repeated']['timing_n']:,} 拍，超过 20 ms 的有 {revisit['repeated']['over20ms']} 拍。原始超期保留。"
         )
+    para(
+        "前三行属于已退役权重的排错过程。该版本另有一次全量回放，246,912 拍计时中 5 拍超期，最长 80.38 ms，按原抓复测时没有稳定复现。记录回放按日志状态核对编码，连续运行的 Owner 状态机另由下节夹具验证。"
+    )
     links(
         [
+            ("当前慢拍复测", "release/repeat_slow.json"),
             ("独立重载", "release/reload.json"),
-            ("慢拍复测", "release/repeat_slow.json"),
             ("全量计时及超期明细", "release/all_ticks.json"),
-            ("初版超期", "release/reload_reference_features.json"),
-            ("符号零失败记录", "release/diagnostics/signed-zero/mock_trials.csv"),
+            ("已退役全量计时", "prior/all_ticks.json"),
+            ("早期慢拍复测", "prior/repeat_slow.json"),
+            ("符号零失败记录", "prior/signed-zero/mock_trials.csv"),
         ]
     )
     h("无设备演练与抓间更新")
@@ -636,13 +687,13 @@ def summarize(out, previous):
     grid(["固定夹具", "目标", "S0 T10 ms", "S0 末窗 MAE N", "候选 T10 ms", "候选末窗 MAE N"], by_cell)
     accepted = sum(r["accepted"] for r in details["models"].values())
     para(
-        f"原 Owner 状态机使用虚拟时钟与假驱动完成 24/24 个 5 s 窗口，共 {accepted:,} 拍，离线重放全部一致。每格的三次执行来自同一确定性夹具，不能当成独立重复。3 N 夹具下候选稳态误差高于 S0，与随机仿真均值的趋势有差异，需优先复测。真实试验必须逐抓重摆。"
+        f"原 Owner 状态机使用虚拟时钟与假驱动完成 24/24 个 5 s 窗口，共 {accepted:,} 拍。每一笔提交均核对了指定策略、目标力、时钟和实发命令，反馈期没有 I-P 接管。离线重放全部一致。每格的三次执行来自同一确定性夹具，不能当成独立重复。当前候选在四个确定性夹具条件的末窗 MAE 均高于 S0，3 N 的趋势与随机仿真相反。真实试验必须逐抓重摆。"
     )
     para(
         f"筛选记录 24/24 被训练入口拒绝。另一条独立模拟训练记录提供 {after['rows']} 拍，混入等量历史训练动作，执行 {after['updates']} 次优化更新。独立进程在完整回放之间切换临时版本，{check['changed_ticks']} 拍有变化，最大 {check['max_abs_delta_deg']:.7f}°。回滚逐拍相同，实机导出被拒绝，父模型不变。"
     )
     para(
-        f"新增模拟记录后重算标签的开发损失为 {after['dev']['dev_objective']:.6f}。固定原始开发样本、相同分位标签和尺度复核，损失从 {check['fixed_before']:.6f} 升至 {check['fixed_after']:.6f}。本次模拟更新没有改善综合指标，也未写入候选。真实新增经验为零。"
+        f"新增模拟记录后重算标签的开发损失为 {after['dev']['dev_objective']:.6f}。固定原始开发样本、相同分位标签和尺度复核，损失从 {check['fixed_before']:.6f} 变为 {check['fixed_after']:.6f}。该演练只检验链路，没有写入候选。真实新增经验为零。"
     )
     links(
         [
@@ -676,7 +727,7 @@ def summarize(out, previous):
     if tests_file.exists():
         tests = read(tests_file)
         para(
-            f"定向回归 {tests['passed']} 项通过，失败 {tests['failed']} 项。覆盖采样、时序、共同窗口、梯度、断点、隔离、Owner 与安全编码。未执行全仓或设备测试。"
+            f"定向回归 {tests['passed']} 项通过，失败 {tests['failed']} 项，跳过 {tests['skipped']} 项。跳过的四项是依赖 Matplotlib 的通用导出测试。v3b 的 {tests['v3b']} 项专项测试全部通过。覆盖采样、时序、共同窗口、梯度、断点、隔离、Owner 与安全编码。未执行全仓或设备测试。"
         )
     links(
         [
@@ -686,6 +737,18 @@ def summarize(out, previous):
             ("运行回执", "commands.jsonl"),
         ]
     )
+    if adopted:
+        book.html = [
+            s.replace('href="release/', 'href="selected/').replace('href="aligned/', 'href="steady/')
+            for s in book.html
+        ]
+        book.markdown = [
+            s.replace("](release/", "](selected/")
+            .replace("](aligned/", "](steady/")
+            .replace("release/candidate.pt", "selected/candidate.pt")
+            for s in book.markdown
+        ]
+        book.html = [s.replace("release/candidate.pt", "selected/candidate.pt") for s in book.html]
     book.write(out)
     table(
         out / "development.csv",
