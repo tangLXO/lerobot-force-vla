@@ -505,6 +505,11 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         from lerobot.force_student.fv05_station import approved_return
 
         limits = approved_return(read(d / "batch.json"), item)
+    elif request.get("trigger") == "fv05_gap_open":
+        from lerobot.force_student.fv05_station import approved_return, gap_opening
+
+        _, prior, _ = gap_opening(site, request)
+        limits = approved_return(prior, item)
     if request["limits"] != limits:
         raise ValueError("Return request differs from the approved goal")
     goal = limits["goal_deg"]
@@ -524,7 +529,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         timeout=limits["max_seconds"],
     )
     reference = result["after_deg"]
-    if request.get("trigger") == "fv05_step_separate_open":
+    if request.get("trigger") in ("fv05_step_separate_open", "fv05_gap_open"):
         from lerobot.force_student.fv05_station import rechecked_start
 
         reference = rechecked_start(site, request, pre)

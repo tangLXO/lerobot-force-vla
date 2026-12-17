@@ -1213,10 +1213,13 @@ def opening_manifest(parent):
     motion = read_bound(dest, outcome, "return.json", "motion")
     recovery = user.get("trigger") in RELEASES
     source, version = parent, None
-    if user.get("trigger") == "fv05_step_separate_open":
-        from .fv05_station import interrupted_opening
+    if user.get("trigger") in ("fv05_step_separate_open", "fv05_gap_open"):
+        from .fv05_station import gap_opening, interrupted_opening
 
-        source, _, version = interrupted_opening(parent.parent, user)
+        check = gap_opening if user["trigger"] == "fv05_gap_open" else interrupted_opening
+        source, _, version = check(parent.parent, user)
+        if parent != parent.parent / source.name:
+            raise ValueError("Wrong interrupted station")
         recovery = True
     elif user.get("trigger") == "fv05_F001_return":
         from .fv05_station import separate_return
@@ -1237,7 +1240,7 @@ def opening_manifest(parent):
             version = previous["version"]
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
-    expected = RETURN_LIMITS
+    expected = user["limits"] if user.get("trigger") == "fv05_gap_open" else RETURN_LIMITS
     if user.get("trigger") == "fv05_batch_return" and (
         "return_deg" in item or user["limits"] != RETURN_LIMITS
     ):
@@ -1306,10 +1309,12 @@ def claim_opening(config, limits, live):
     user = read_bound(dest, token, "request.json", "request")
     recovery = user.get("trigger") in RELEASES
     source = parent
-    if user.get("trigger") == "fv05_step_separate_open":
-        from .fv05_station import interrupted_opening
+    gap_return = user.get("trigger") == "fv05_gap_open"
+    if user.get("trigger") == "fv05_step_separate_open" or gap_return:
+        from .fv05_station import gap_opening, interrupted_opening
 
-        source, batch, version = interrupted_opening(base, user)
+        check = gap_opening if gap_return else interrupted_opening
+        source, batch, version = check(base, user)
         if (
             parent != base / source.name
             or (dest / "owner-claimed.json").exists()
@@ -1362,7 +1367,18 @@ def claim_opening(config, limits, live):
             raise ValueError("Unmatched Q request")
     learning = batch["purpose"] == "fv05_between_grasp"
     expected = RETURN_LIMITS
-    if learning and not recovery:
+    if gap_return:
+        from .fv05_station import approved_return
+
+        expected = approved_return(batch, row)
+        if (
+            not learning
+            or lock["return_motion"] != batch["return_motion"]
+            or lock["return_limits"]
+            != {**{k: v for k, v in expected.items() if k != "goal_deg"}, "goals_deg": [expected["goal_deg"]]}
+        ):
+            raise ValueError("Changed interrupted return limits")
+    elif learning and not recovery:
         from .fv05_station import approved_return, check_learning_return
 
         check_learning_return(base, batch, lock, user, row, grip, closed, hold)
@@ -1377,7 +1393,7 @@ def claim_opening(config, limits, live):
         timeout=expected["max_seconds"],
     )
     reference = closed["after_deg"]
-    if user.get("trigger") == "fv05_step_separate_open":
+    if user.get("trigger") == "fv05_step_separate_open" or gap_return:
         from .fv05_station import rechecked_start
 
         reference = rechecked_start(base, user, before)
@@ -1423,7 +1439,7 @@ def claim_opening(config, limits, live):
         or lock["code"] != batch["code"]
         or version != profile["code"]
         or lock["code"] != hold["code"]
-        or ((not learning or recovery) and lock["return_limits"] != RETURN_LIMITS)
+        or ((not learning or recovery) and not gap_return and lock["return_limits"] != RETURN_LIMITS)
         or user["limits"] != expected
         or profile["limits"] != expected
         or config.initial_position_deg != expected["goal_deg"]

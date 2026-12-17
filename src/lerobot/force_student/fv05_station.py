@@ -903,19 +903,100 @@ def interrupted_opening(base, user):
     return source, prior, grant["code"]
 
 
+# Separate attended return for the single stopped F034. Its hold stays incomplete.
+GAP_SITE = "20261217_003017_b63d22bf"
+GAP_GRASP = "49182f308ebc3868af84955d64437752ba97770c983923884ae3eba4f3f23dca"
+GAP_FAULT = "65d0cceb7cc8f95f23f3517948ebcc4a965d1b106154da275876eea39a2ebf4a"
+GAP_BATCH = "0def70e8526b63a12ad392ea66c5479777253548e3d3c821e0682dcc4e08bfe7"
+GAP_CONFIRMATION = "9cffc67c84297351c7266754180ce360825af6a632e642bdc05ede65c672aa81"
+
+
+def gap_opening(base, user):
+    """Bind just this new outward permission to the failed attempt and the fresh rehearsal."""
+    source = base.parent / "field" / GAP_SITE / "F034"
+    prior = read_json(bound(source / "batch.json", GAP_BATCH))
+    closed = read_json(bound(source / "closed.json", GAP_GRASP))
+    fault = read_json(bound(source.parent / "fault.json", GAP_FAULT))
+    hold = read_bound(source, closed, "physical-01/execution.json", "receipt")
+    grant = read_json(base / "separate-return.json")
+    limits = approved_return(prior, closed["item"])
+    fixture = read_bound(base, grant, "rehearsal/return.json", "rehearsal")
+    if (
+        base.resolve() != source.parent.resolve().parent.parent / (GAP_SITE + "-release-F034")
+        or prior["path"] != source.parent.resolve().as_posix()
+        or not (source.parent / "STOP").is_file()
+        or any((source / path).exists() for path in ("opening-01", "STOP", "record.json"))
+        or not (source / "interrupted.json").is_file()
+        or closed["operator_stop"]
+        or closed["reviewed"]
+        or not closed["closed"]
+        or not closed["disabled"]
+        or not closed["resources_released"]
+        or closed["batch_sha256"] != digest(prior)
+        or not hold["physical"]
+        or hold["window_pass"]
+        or hold["score"]["within_window_fault"]
+        or hold["score"]["intervention"]
+        or hold["score"]["evidence_errors"]
+        or not hold["validation"]["valid"]
+        or hold["score"]["primary"]["longest_gap_ns"] != 10_362_300
+        or grant["scope"] != "attended_outward_only"
+        or grant["site"] != base.resolve().as_posix()
+        or grant["reference"] != sha256_file(base / "fresh-start.json")
+        or digest(grant["authorization"]) != GAP_CONFIRMATION
+        or user["trigger"] != "fv05_gap_open"
+        or user["site"] != grant["site"]
+        or user["scope"] != digest(grant)
+        or user["batch"] != grant["id"]
+        or user["grasp"] != grant["grasp"]
+        or grant["grasp"] != GAP_GRASP
+        or grant["fault"] != GAP_FAULT
+        or user["item"] != closed["item"]
+        or user["explicit_one_return"] is not True
+        or user["settings_sha256"] != hold["controller"]["settings_sha256"]
+        or limits != return_limits(-255.0, travel=50.0, timeout=3.5)
+        or user["limits"] != limits
+        or grant["limits"] != limits
+        or fixture["physical"]
+        or not fixture["valid"]
+        or fixture["code"] != grant["code"]
+        or fixture["limits"] != {**limits, "measured_deg": closed["after_deg"]}
+        or user["rehearsal"] != grant["rehearsal"]
+        or not fault["when"] < grant["when"] <= user["when"]
+    ):
+        raise ValueError("No separate permission for this interrupted F034")
+    return source, prior, grant["code"]
+
+
 def rechecked_start(base, user, before):
     """Compare independently disabled observations under the new explicit site confirmation."""
-    interrupted_opening(base, user)
+    kwargs = {}
+    if user.get("trigger") == "fv05_gap_open":
+        source, _, _ = gap_opening(base, user)
+        previous = read_json(bound(source.parent / "fault.json", GAP_FAULT))
+        limits = user["limits"]
+        kwargs = {
+            "goal_deg": limits["goal_deg"],
+            "travel": limits["max_travel_deg"],
+            "timeout": limits["max_seconds"],
+        }
+    else:
+        interrupted_opening(base, user)
+        previous = read_json(
+            bound(
+                base.parent / "B23-03/fault.json",
+                "7129a325b668c81aec0e8c77b92b7d72054c8bc84b0ea8bcbefda0c7a0b9c8d1",
+            )
+        )
     grant = read_json(base / "separate-return.json")
     start = read_bound(base, grant, "fresh-start.json", "reference")
-    previous = read_json(
-        bound(
-            base.parent / "B23-03/fault.json",
-            "7129a325b668c81aec0e8c77b92b7d72054c8bc84b0ea8bcbefda0c7a0b9c8d1",
-        )
-    )
-    first = check_return_read(start, user["settings_sha256"])
-    second = check_return_read(before, user["settings_sha256"])
+    first = check_return_read(start, user["settings_sha256"], **kwargs)
+    second = check_return_read(before, user["settings_sha256"], **kwargs)
+    if (
+        kwargs
+        and abs(first["deg"] - read_json(source / "closed.json")["after_deg"]) > limits["tolerance_deg"]
+    ):
+        raise ValueError("Position differs from the interrupted hold")
     if not (
         previous["when"]
         < start["angle_batches"][0]["started_ns"]
