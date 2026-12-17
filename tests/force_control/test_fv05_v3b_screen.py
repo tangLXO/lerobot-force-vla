@@ -102,8 +102,8 @@ def test_no_implicit_reposition_or_old_slot(screen):
     from lerobot.force_student.fv05_screen_fixed import SLOTS
 
     fixed = screen.order(screen.schedule(screen.WEIGHTS), fixed=True)
-    assert len(SLOTS["B"]) == 12 and len(SLOTS["A"]) == 11
-    assert sorted((*SLOTS["A"], *SLOTS["B"])) == list(range(2, 25))
+    assert len(SLOTS["B"]) == 11 and len(SLOTS["A"]) == 11
+    assert sorted((*SLOTS["A"], *SLOTS["B"])) == [2, *range(4, 25)]
     for slot, numbers in SLOTS.items():
         for n in numbers:
             row = fixed[n - 1]

@@ -118,6 +118,9 @@ def block(supervisor, slot):
             supervisor.guard()
             notify("回开完成", f"双指空载均力 {metrics['unloaded_N']:.4f} N。保持本瓶原位。")
             summarize(base)
+    except BaseException:
+        supervisor.stop()
+        raise
     finally:
         progress = summarize(base)
     if progress["machine_checked_unloaded"] != total or progress["windows"] != total:
@@ -131,7 +134,7 @@ def block(supervisor, slot):
     }
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("prepare", "collect"))
     parser.add_argument("slot", choices=("A", "B"))
@@ -144,3 +147,7 @@ if __name__ == "__main__":
         Supervisor(base).display(
             f"{args.slot} 瓶  ·  固定摆位  ·  S0 / v3b 自动筛选", lambda s: block(s, args.slot)
         )
+
+
+if __name__ == "__main__":
+    main()
