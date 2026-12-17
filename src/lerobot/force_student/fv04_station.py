@@ -498,10 +498,20 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         mock = read_bound(site, token, "isolated-mock/execution.json", "mock")
     pre = read_bound(site, token, "open-passive.json", "passive")
     info = read_bound(site, token, "physical-01/preflight.json", "contract")
+    from .fv05_online_v3b import JointWindow
+    from .fv05_screen import PURPOSE as SCREEN, verify_screen
+
+    if isinstance(context.supported, JointWindow) != (approval["purpose"] == SCREEN):
+        raise ValueError("A v3b window and its dedicated screening purpose are inseparable")
+    expected_mock = info
     uid = approval["authority_id"]
     if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
         raise ValueError("A staircase requires its own FV05 batch grant")
-    if approval["purpose"] == "fv05_between_grasp":
+    if approval["purpose"] == SCREEN:
+        expected_mock = verify_screen(
+            site, approval, info, config, policy, context, live, pre, observed_at, mock
+        )
+    elif approval["purpose"] == "fv05_between_grasp":
         from .fv05_station import verify_learning
 
         verify_learning(site, approval, info, config, policy, context, live, pre, observed_at)
@@ -558,7 +568,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or (
             not observed
             and (
-                mock["controller"] != info
+                mock["controller"] != expected_mock
                 or mock["physical"]
                 or not mock["window_pass"]
                 or mock["code"] != info["revision"]
@@ -1241,6 +1251,14 @@ def opening_manifest(parent):
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
     expected = user["limits"] if user.get("trigger") == "fv05_gap_open" else RETURN_LIMITS
+    if user.get("trigger") == "fv05_v3b_screen_outward":
+        from .fv05_screen import check_return
+
+        batch = json.loads((parent.parent / "onsite.json").read_bytes())
+        lock = read_bound(parent.parent, batch, "lock.json", "lock")
+        approval = json.loads((parent / "approval.json").read_bytes())
+        hold = read_bound(parent, previous, "physical-01/execution.json", "receipt")
+        expected = check_return(parent.parent, batch, lock, user, item, approval, previous, hold)
     if user.get("trigger") == "fv05_batch_return" and (
         "return_deg" in item or user["limits"] != RETURN_LIMITS
     ):
@@ -1366,8 +1384,15 @@ def claim_opening(config, limits, live):
         ):
             raise ValueError("Unmatched Q request")
     learning = batch["purpose"] == "fv05_between_grasp"
+    from .fv05_screen import OUTWARD, PURPOSE as SCREEN, check_return
+
+    screen = batch["purpose"] == SCREEN
+    if screen != (user.get("trigger") == OUTWARD):
+        raise ValueError("A screening return cannot use a legacy or recovery ticket")
     expected = RETURN_LIMITS
-    if gap_return:
+    if screen:
+        expected = check_return(base, batch, lock, user, row, grip, closed, hold)
+    elif gap_return:
         from .fv05_station import approved_return
 
         expected = approved_return(batch, row)
@@ -1417,7 +1442,8 @@ def claim_opening(config, limits, live):
         or batch["authority_id"] != grip["batch"]
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
-        or batch["purpose"] not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp")
+        or batch["purpose"]
+        not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp", SCREEN)
         or lock["purpose"] != batch["purpose"]
         or (
             _is_demo(batch)
@@ -1430,7 +1456,12 @@ def claim_opening(config, limits, live):
                 or (ctrl["teacher"]["kp_deg_per_N"], ctrl["teacher"]["ki_deg_per_N_s"]) != DEMO_LAW
             )
         )
-        or (not paired and not learning and batch["through"] not in ((24,) if _is_demo(batch) else (32, 48)))
+        or (
+            not paired
+            and not learning
+            and not screen
+            and batch["through"] not in ((24,) if _is_demo(batch) else (32, 48))
+        )
         or not 1 <= row["number"] <= batch["through"]
         or lock["order"][row["number"] - 1] != row
         or user["item"] != row
@@ -1439,7 +1470,12 @@ def claim_opening(config, limits, live):
         or lock["code"] != batch["code"]
         or version != profile["code"]
         or lock["code"] != hold["code"]
-        or ((not learning or recovery) and not gap_return and lock["return_limits"] != RETURN_LIMITS)
+        or (
+            (not learning or recovery)
+            and not gap_return
+            and not screen
+            and lock["return_limits"] != RETURN_LIMITS
+        )
         or user["limits"] != expected
         or profile["limits"] != expected
         or config.initial_position_deg != expected["goal_deg"]

@@ -249,7 +249,13 @@ def session(cfg, net, window, protection, contract, *, physical=False, live=None
     identity = Attempt("fv04_supported_external", 1, uuid.uuid4().hex, 0, cfg.runtime.object_id)
     t = time.perf_counter_ns()
     # Budget the authorized approach, one whole program and the same startup reserve.
-    hold_ns = protection.duration_ns if getattr(protection, "cycle", None) is not None else 3 * NS
+    from lerobot.force_student.fv05_online_v3b import JointWindow
+
+    hold_ns = (
+        protection.duration_ns
+        if getattr(protection, "cycle", None) is not None or isinstance(protection, JointWindow)
+        else 3 * NS
+    )
     stamp = SourceStamp(
         identity, 1, t, t + 9 * NS + hold_ns + (protection.approach_ns or 0), "external_correct_goal"
     )

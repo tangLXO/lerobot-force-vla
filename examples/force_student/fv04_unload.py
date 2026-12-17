@@ -348,6 +348,11 @@ def fixture_cases(lock):
     limits = lock["return_limits"]
     if limits == RETURN_LIMITS:
         return [(case, limits) for case in MOCK_STARTS]
+    if lock.get("purpose") == "fv05_v3b_attended_screen":
+        from lerobot.force_student.fv05_screen import check_lock
+
+        check_lock(lock)
+        return [(case, limits) for case in (*MOCK_STARTS, (-205.0, 3.0, 0.275, 0.04))]
     from lerobot.force_student.fv05_station import validate_lock
 
     validate_lock(lock)
@@ -501,7 +506,11 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
 
     item = request["item"]
     limits = RETURN_LIMITS
-    if request.get("trigger") == "fv05_batch_return":
+    if request.get("trigger") == "fv05_v3b_screen_outward":
+        from lerobot.force_student.fv05_screen import LIMITS
+
+        limits = LIMITS
+    elif request.get("trigger") == "fv05_batch_return":
         from lerobot.force_student.fv05_station import approved_return
 
         limits = approved_return(read(d / "batch.json"), item)
