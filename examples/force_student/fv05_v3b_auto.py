@@ -70,7 +70,7 @@ def scheduled(base, batch, lock, index):
         "batch_sha256": digest(batch),
         "direction": batch["direction"],
         "safety_confirmed": True,
-        "role": "screen",
+        "role": item["plan"]["role"],
         "previous": prior_hash(base, batch, index),
         "repositioned": False,
         "return_limits": LIMITS,
@@ -83,6 +83,10 @@ def block(supervisor, slot):
     base = supervisor.base
     lock = verify_ready(base)
     batch = enroll_block(base, slot, lock)
+    return run_slots(supervisor, base, slot, lock, batch)
+
+
+def run_slots(supervisor, base, slot, lock, batch):
     total = len(batch["numbers"])
     try:
         for index in range(total):
@@ -90,7 +94,13 @@ def block(supervisor, slot):
             decision = scheduled(base, batch, lock, index)
             item = decision["item"]
             site = base / item["station"]
-            label = f"{slot} 瓶 {index + 1}/{total}  ·  {item['method']}  ·  {item['target_N']:g} N"
+            version = item["plan"].get("version")
+            stage = (
+                "学习采集"
+                if item["plan"]["role"] == "learning"
+                else {"parent": "原版复测", "child": "更新版复测"}.get(version, item["method"])
+            )
+            label = f"{slot} 瓶 {index + 1}/{total}  ·  {stage}  ·  {item['target_N']:g} N"
 
             def notify(title, message, label=label):
                 phase = {"read": "回开前核验", "active": "向外回开", "post": "核验空载"}.get(title, title)

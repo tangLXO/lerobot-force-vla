@@ -348,7 +348,7 @@ def fixture_cases(lock):
     limits = lock["return_limits"]
     if limits == RETURN_LIMITS:
         return [(case, limits) for case in MOCK_STARTS]
-    if lock.get("purpose") == "fv05_v3b_attended_screen":
+    if lock.get("purpose") in ("fv05_v3b_attended_screen", "fv05_v3b_attended"):
         from lerobot.force_student.fv05_screen import check_lock
 
         check_lock(lock)

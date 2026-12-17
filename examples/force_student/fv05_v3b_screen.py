@@ -64,6 +64,8 @@ def site_path(name):
 
 
 def policy_path(base, item):
+    if "phase" in item["plan"]:
+        return bound(base / "models" / (item["plan"]["version"] + ".pt"), item["plan"]["sha256"])
     model = item["method"]
     return bound(base / "models" / (model + ".pt"), WEIGHTS[model])
 
@@ -100,6 +102,25 @@ def prepare(base, *, fixed=False):
     (base / "models").mkdir()
     for key, f in {"S0": original(cfg)[0], "v3b": release / "candidate.pt"}.items():
         shutil.copyfile(bound(f, WEIGHTS[key]), base / "models" / (key + ".pt"))
+    mocks = rehearse_inputs(base, design)
+    lock = {
+        "purpose": PURPOSE,
+        "study": STUDY,
+        "code": code,
+        "order": design,
+        "fixtures": mocks,
+        "weights": WEIGHTS,
+        "settings_sha256": SETTINGS,
+        "calibration_sha256": CALIBRATION,
+        "return_limits": LIMITS,
+        "plan": sha(base / "plan.csv"),
+    }
+    if fixed:
+        lock["mode"] = FIXED
+    finish_preparation(base, lock)
+
+
+def rehearse_inputs(base, design):
     table(base / "plan.csv", [item["plan"] for item in design])
     mocks = []
     for item in design:
@@ -131,20 +152,10 @@ def prepare(base, *, fixed=False):
             raise ValueError("Unverified mock")
         mocks.append(sha(folder / "execution.json"))
         print("Screen fixture", number, v["replay_equal"], flush=True)
-    lock = {
-        "purpose": PURPOSE,
-        "study": STUDY,
-        "code": code,
-        "order": design,
-        "fixtures": mocks,
-        "weights": WEIGHTS,
-        "settings_sha256": SETTINGS,
-        "calibration_sha256": CALIBRATION,
-        "return_limits": LIMITS,
-        "plan": sha(base / "plan.csv"),
-    }
-    if fixed:
-        lock["mode"] = FIXED
+    return mocks
+
+
+def finish_preparation(base, lock):
     check_lock(lock)
     exclusive(base / "lock.json", lock)
     rehearse_returns(DESKTOP, CAL_ROOT, base)
@@ -283,7 +294,7 @@ def cycle(base, lock, click, channel, notify):
     verify(click, item, base)
     if not fixed and next_item(base, lock) != item:
         raise ValueError("Not the next scheduled grasp")
-    auth = enroll(base, lock, click) if item["number"] == 1 else read(base / "onsite.json")
+    auth = enroll(base, lock, click) if not fixed and item["number"] == 1 else read(base / "onsite.json")
     check_batch(base, auth, lock)
     unchanged(lock["code"])
     probe, _ = pin_sources(DESKTOP, CAL_ROOT)
@@ -306,7 +317,7 @@ def cycle(base, lock, click, channel, notify):
     if digest(read(target)["controller"]) != digest(mock_contract(info)):
         raise ValueError("Screening inputs have changed")
     approved = approval_for(auth, info, item, click, site, fixture.parent.name)
-    approved.update(profile=STUDY, role="screen", batch_sha256=digest(auth))
+    approved.update(profile=STUDY, role=item["plan"]["role"], batch_sha256=digest(auth))
     exclusive(site / "approval.json", approved)
     verify(click, item, base)
     notify("只读预检", "检查七轴失能、双指空载和开位。请勿触碰。")
@@ -331,7 +342,7 @@ def cycle(base, lock, click, channel, notify):
             "contract": sha(physical / "preflight.json"),
             "target": w.target_n,
             "session": physical.name,
-            "purpose": PURPOSE,
+            "purpose": auth["purpose"],
         },
     )
     notify("抓持中", f"{item['slot']} 瓶  ·  {w.target_n:g} N  ·  接触后保持 5 秒。请远离夹点。")
@@ -423,6 +434,8 @@ def summarize(base):
                 "slot": item["slot"],
                 "goal": item["target_N"],
                 "model": item["method"],
+                "role": item["plan"]["role"],
+                "version": item["plan"].get("version"),
                 "sha256": item["plan"]["sha256"],
                 "physical": execution.get("physical"),
                 "window": execution.get("window_pass"),

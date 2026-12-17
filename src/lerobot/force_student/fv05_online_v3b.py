@@ -91,7 +91,7 @@ class JointDeployment(FrozenFeedback):
     def before_write(self, row, now):
         """Do not command closure beyond the maximum outward stroke of this screening station."""
         super().before_write(row, now)
-        if self.window.role == "screen":
+        if self.window.role in ("screen", "learning"):
             from .fv05_screen import LIMITS
 
             end = LIMITS["goal_deg"] + LIMITS["max_travel_deg"]

@@ -138,3 +138,62 @@ def test_failed_screen_does_not_erase_completed_force_window(screen, tmp_path):
     assert counts["windows"] == counts["physical"] == 1
     assert counts["confirmed_unloaded"] == counts["machine_checked_unloaded"] == 0
     assert counts["stopped"]
+
+
+def test_follow_order_is_disjoint_and_reverse_balanced(screen):
+    from lerobot.force_student.fv05_v3b_learning import CAPTURE, EVALUATE, PARENT, follow_order
+
+    holds = [x["plan"] for x in follow_order(CAPTURE)]
+    candidate = "e" * 64
+    trials = [x["plan"] for x in follow_order(EVALUATE, candidate)]
+    assert all(p["role"] == "learning" and p["update"] and p["allow_replay"] for p in holds)
+    assert all(p["role"] == "screen" and not p["update"] and not p["allow_replay"] for p in trials)
+    assert all(p["slot"] == "A" and p["goal"] == 3 and not p["exploration"] for p in holds + trials)
+    assert [p["sha256"] for p in trials] == [PARENT, candidate, candidate, PARENT]
+    for bad in (None, "bad", PARENT):
+        with pytest.raises(ValueError):
+            follow_order(EVALUATE, bad)
+    with pytest.raises(ValueError):
+        follow_order(CAPTURE, candidate)
+
+
+@pytest.mark.parametrize(
+    "change", ["model", "role", "exploration", "allow_replay", "goal", "slot", "seconds", "update"]
+)
+def test_separate_learning_scope_rejects_changes(screen, change):
+    from lerobot.force_student.fv05_screen_fixed import FIXED
+    from lerobot.force_student.fv05_v3b_learning import ADAPT, CAPTURE, PARENT, follow_order
+
+    lock = {
+        "purpose": ADAPT,
+        "mode": FIXED,
+        "study": screen.STUDY,
+        "code": "test",
+        "order": follow_order(CAPTURE),
+        "phase": CAPTURE,
+        "fixtures": ["test"] * 4,
+        "parent": PARENT,
+        "child": None,
+        "return_limits": screen.LIMITS,
+        "settings_sha256": screen.SETTINGS,
+        "calibration_sha256": screen.CALIBRATION,
+    }
+    screen.check_lock(lock)
+    plan = lock["order"][1]["plan"]
+    plan[change] = not plan[change] if type(plan[change]) is bool else "changed"
+    with pytest.raises(ValueError):
+        screen.check_lock(lock)
+
+
+def test_learning_phase_stop_is_shared_across_owners(screen, monkeypatch, tmp_path):
+    m = importlib.import_module("fv05_v3b_learning_block")
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    d = tmp_path / "collect" / "V3B-01"
+    d.mkdir(parents=True)
+    s = m.Study(tmp_path)
+    live = s.channel(d)
+    assert not live.check_site_stop()
+    (tmp_path / "STOP").touch()
+    assert live.check_site_stop() and live.observed_stop_ns
+    with pytest.raises(RuntimeError):
+        s.channel(d)

@@ -80,7 +80,16 @@ def assemble_screen(desktop, target, item, actor_path, *, physical, start_deg):
     """Construct one verified configuration without opening a transport."""
     from lerobot.force_student.fv05_screen import LIMITS, WEIGHTS
 
-    if physical and (
+    if physical and "phase" in item:
+        from lerobot.force_student.fv05_v3b_learning import EVALUATE, follow_order, verify_child
+
+        child = verify_child() if item["phase"] == EVALUATE else None
+        if (
+            start_deg != LIMITS["goal_deg"]
+            or item != follow_order(item["phase"], child)[item["number"] - 1]["plan"]
+        ):
+            raise ValueError("Unregistered independent learning or evaluation attempt")
+    elif physical and (
         start_deg != LIMITS["goal_deg"]
         or item["role"] != "screen"
         or item["design_only"] is not False

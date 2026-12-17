@@ -500,14 +500,15 @@ def verify_station_bytes(config, policy, context, live, observed_at):
     info = read_bound(site, token, "physical-01/preflight.json", "contract")
     from .fv05_online_v3b import JointWindow
     from .fv05_screen import PURPOSE as SCREEN, verify_screen
+    from .fv05_v3b_learning import ADAPT
 
-    if isinstance(context.supported, JointWindow) != (approval["purpose"] == SCREEN):
+    if isinstance(context.supported, JointWindow) != (approval["purpose"] in (SCREEN, ADAPT)):
         raise ValueError("A v3b window and its dedicated screening purpose are inseparable")
     expected_mock = info
     uid = approval["authority_id"]
     if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
         raise ValueError("A staircase requires its own FV05 batch grant")
-    if approval["purpose"] == SCREEN:
+    if approval["purpose"] in (SCREEN, ADAPT):
         expected_mock = verify_screen(
             site, approval, info, config, policy, context, live, pre, observed_at, mock
         )
@@ -1325,10 +1326,6 @@ def claim_opening(config, limits, live):
     base = parent.parent
     token = json.loads((dest / "bound.json").read_bytes())
     user = read_bound(dest, token, "request.json", "request")
-    if user.get("trigger") == "v3b_B03_return_20261217_1401":
-        from .fv05_screen_position import claim_position
-
-        return claim_position(config, limits, live, dest, token, user)
     recovery = user.get("trigger") in RELEASES
     source = parent
     gap_return = user.get("trigger") == "fv05_gap_open"
@@ -1389,8 +1386,9 @@ def claim_opening(config, limits, live):
             raise ValueError("Unmatched Q request")
     learning = batch["purpose"] == "fv05_between_grasp"
     from .fv05_screen import OUTWARD, PURPOSE as SCREEN, check_return
+    from .fv05_v3b_learning import ADAPT
 
-    screen = batch["purpose"] == SCREEN
+    screen = batch["purpose"] in (SCREEN, ADAPT)
     if screen != (user.get("trigger") == OUTWARD):
         raise ValueError("A screening return cannot use a legacy or recovery ticket")
     expected = RETURN_LIMITS
@@ -1447,7 +1445,7 @@ def claim_opening(config, limits, live):
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
         or batch["purpose"]
-        not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp", SCREEN)
+        not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp", SCREEN, ADAPT)
         or lock["purpose"] != batch["purpose"]
         or (
             _is_demo(batch)

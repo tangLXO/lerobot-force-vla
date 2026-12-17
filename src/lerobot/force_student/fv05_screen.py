@@ -11,6 +11,7 @@ from lerobot.force_rl.fv05_v3b.common import MS, S0, STUDY, sha
 from .fv04_station import check_return_read, digest, read_bound, return_limits
 from .fv05_online_v3b import JointDeployment, JointWindow
 from .fv05_screen_fixed import FIXED, authorize, prior_hash, verify_line
+from .fv05_v3b_learning import ADAPT, adaptation_lock, authorize_follow
 
 PURPOSE = "fv05_v3b_attended_screen"
 OUTWARD = "fv05_v3b_screen_outward"
@@ -43,6 +44,8 @@ def order(design, *, fixed=False):
 
 def check_lock(lock):
     """Require the exact frozen order, passive profile, opening bounds and mock receipts."""
+    if lock["purpose"] == ADAPT:
+        return adaptation_lock(lock)
     design = [{**r["plan"], "design_only": True, "reposition_each": True} for r in lock["order"]]
     if (
         lock["purpose"] != PURPOSE
@@ -62,11 +65,13 @@ def check_lock(lock):
 def check_batch(base, batch, lock):
     """Check local enrollment and the separately rehearsed outward stroke before either Owner."""
     check_lock(lock)
-    if lock.get("mode") == FIXED:
+    if lock["purpose"] == ADAPT:
+        authorize_follow(base, batch, lock)
+    elif lock.get("mode") == FIXED:
         authorize(base, batch, lock)
     if (
-        batch["purpose"] != PURPOSE
-        or batch["through"] != 24
+        batch["purpose"] != lock["purpose"]
+        or batch["through"] != len(lock["order"])
         or batch["code"] != lock["code"]
         or batch["path"] != base.resolve().as_posix()
         or batch["lock"] != sha(base / "lock.json")
@@ -92,7 +97,7 @@ def check_click(site, approval, batch, lock):
     """Bind the local decision, placement and stop channel to exactly one slot."""
     base = site.parent
     number = approval["number"]
-    if type(number) is not int or not 1 <= number <= 24:
+    if type(number) is not int or not 1 <= number <= len(lock["order"]):
         raise ValueError("Outside the 24-grasp screen")
     item = lock["order"][number - 1]
     click = read_bound(site, approval, "local-ready.json", "operator_sha256")
@@ -118,9 +123,9 @@ def check_click(site, approval, batch, lock):
         or click["repositioned"] is not (not fixed)
         or click["return_limits"] != LIMITS
         or click["one_monitored_return"] is not True
-        or click["role"] != "screen"
+        or click["role"] != item["plan"]["role"]
         or click["previous"] != previous
-        or approval["purpose"] != PURPOSE
+        or approval["purpose"] != lock["purpose"]
         or approval["batch"] != batch["authority_id"]
         or approval["batch_lock"] != batch["lock"]
         or approval["batch_sha256"] != digest(batch)
@@ -129,7 +134,7 @@ def check_click(site, approval, batch, lock):
         or approval["station"] != site.name
         or site.name != item["station"]
         or approval["target_N"] != item["target_N"]
-        or approval["role"] != "screen"
+        or approval["role"] != item["plan"]["role"]
         or (site / "STOP").exists()
         or (base / "STOP").exists()
     ):
@@ -166,13 +171,14 @@ def check_policy(info, item):
         or info["method"] != item["method"]
         or info["target_N"] != item["target_N"]
         or info["slot"] != item["slot"]
-        or supported.role != "screen"
+        or supported.role != plan["role"]
         or supported.evidence != "physical"
         or supported.number != item["number"]
         or supported.goal != item["target_N"]
         or supported.slot != item["slot"]
         or supported.model != item["method"]
-        or supported.parent_sha256 != WEIGHTS[item["method"]]
+        or supported.parent_sha256 != plan["sha256"]
+        or ("phase" not in plan and (plan["sha256"] != WEIGHTS[item["method"]] or plan["role"] != "screen"))
         or info["score"] != expected
         or supported.approach_ns != 6000 * MS
         or supported.minimum_contact_n != 0.1
@@ -243,7 +249,7 @@ def verify_screen(site, approval, info, config, policy, context, live, pre, now,
         or config.runtime.control_hz != 50
         or config.runtime.object_id != "development_bottle_" + item["slot"]
         or config.runtime.contact_condition_id != "supported_bottle_body_" + item["slot"]
-        or config.student.checkpoint_sha256 != WEIGHTS[item["method"]]
+        or config.student.checkpoint_sha256 != item["plan"]["sha256"]
         or config.student.mode != "student"
         or config.duration_s != 12.0
         or config.initial_mode != "approach"
@@ -286,7 +292,7 @@ def check_return(base, batch, lock, user, row, grip, closed, hold):
         or closed["item"] != row
         or closed["operator_stop"]
         or not all(closed[k] is True for k in ("closed", "disabled", "resources_released", "reviewed"))
-        or hold["identity"]["sha256"] != WEIGHTS[item["method"]]
+        or hold["identity"]["sha256"] != item["plan"]["sha256"]
         or hold["physical"] is not True
     ):
         raise ValueError("Unexpected v3b opening request")
