@@ -20,7 +20,7 @@ from fv04_unload import config as opening_config, local_return_request, outward_
 from lerobot.force_control.tuning import read_settings
 from lerobot.force_student.fv01a import CALIBRATION, profile, windows
 from lerobot.force_student.fv04_online import ClassicalFeedback
-from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
+from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest, return_limits
 from lerobot.force_student.pilot_data import sha256_file
 
 SETTINGS = Path.home() / "Desktop/lerobot-force-vla/b601_capture_parameters.json"
@@ -69,7 +69,7 @@ def source_digest():
         *ROOT.glob("src/lerobot/force_control/*.py"),
         *(
             ROOT / "src/lerobot/force_student" / f"{name}.py"
-            for name in ("fv01a", "fv04_online", "fv04_scoring", "fv04_station")
+            for name in ("fv01a", "fv04_online", "fv04_scoring", "fv04_station", "fv05_station")
         ),
         ROOT / "src/lerobot/scripts/lerobot_force_teacher.py",
     ]
@@ -137,13 +137,15 @@ def plan_batch(
             "goal_deg": -abs(float(open_deg)),
             "speed_deg_s": float(return_speed),
         },
+        "first_position": return_limits(-abs(float(open_deg))),
         "hold_s": float(hold_s),
         "interval_s": float(interval_s),
         "tuning": {k: str(v) for k, v in (tuning or {}).items()},
         "enabled": dict(read_settings(settings)[1] if enabled is None else enabled),
     }
     # Reject an invalid range before sizing the list, even when a bad endpoint wouldn't be sampled.
-    profile(settings, base, plan, {"target_N": low})
+    cfg = profile(settings, base, plan, {"target_N": low})
+    plan.update(safety=digest(asdict(cfg.safety)), calibration_sha256=CALIBRATION)
     plan["order"] = [
         {"station": f"G{i:04}", "number": i, "slot": plan["placement"], "method": "fixed_ip", "target_N": t}
         for i, t in enumerate(targets(low, high, count, seed), 1)
@@ -262,6 +264,8 @@ class Capture(Supervisor):
             "authorization_source": "01-A local operator",
             "opening_authorization": "normal timed stop only",
         }
+        if item["number"] == 1:
+            auth.update(first=1, first_position=plan["first_position"])
         exclusive(d / "onsite.json", auth)
         ready = {
             "id": uuid.uuid4().hex,
@@ -270,6 +274,10 @@ class Capture(Supervisor):
             "when": time.perf_counter_ns(),
             "click_ns": click,
             "safety_confirmed": True,
+            "first_position": item["number"] == 1,
+            "site": self.base.as_posix(),
+            "batch": auth["authority_id"],
+            "scope": digest(auth),
             "onsite": sha256_file(d / "onsite.json"),
         }
         exclusive(d / "local-ready.json", ready)
@@ -287,6 +295,7 @@ class Capture(Supervisor):
             PROBE,
             check,
             station,
+            supervisor=self,
         )
         self.guard()
         if not (held["reviewed"] and held["disabled"] and held["closed"]):

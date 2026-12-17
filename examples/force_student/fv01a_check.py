@@ -11,7 +11,7 @@ import numpy as np
 from fv04_supported import read
 from fv04_unload import read_rows, verify_return
 
-from lerobot.force_control.opening import OpeningPosition
+from lerobot.force_control.opening import FirstPosition, OpeningPosition
 from lerobot.force_control.trace import validate_trace
 from lerobot.force_student.fv04_online import WINDOW_NS, History, successful_write
 from lerobot.force_student.fv04_scoring import (
@@ -22,7 +22,7 @@ from lerobot.force_student.fv04_scoring import (
     native_limits,
     qualified,
 )
-from lerobot.force_student.fv04_station import opening_manifest
+from lerobot.force_student.fv04_station import check_return_read, opening_manifest
 from lerobot.force_student.pilot_data import sha256_file
 
 HORIZONS = (50, 100, 200)
@@ -183,6 +183,24 @@ def check(folder):
         or meta["config"]["runtime"]["contact_condition_id"] != plan["placement"]
     ):
         raise ValueError("抓次、配置、来源或原始记录未通过核验")
+    if physical and item["number"] == 1 and "first_position" in plan:
+        from lerobot.force_student.fv05_station import verify_first_position
+
+        grant = read(folder / "onsite.json")
+        pre = read(folder / "open-passive.json")
+        if (
+            grant["first_position"] != plan["first_position"]
+            or grant["first_position"]["goal_deg"] != info["supported"]["start_deg"]
+        ):
+            raise ValueError("首抓定位与计划开位不符")
+        check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=info["supported"]["start_deg"])
+        verify_first_position(folder, grant, info, pre)
+        initial = folder / "initial-01"
+        if read(initial / "closed.json")["moved"]:
+            position = read(initial / "return.json")
+            proof = verify_return(initial / "trace", FirstPosition(**position["limits"]), True)
+            if not proof["reached"] or proof["hashes"] != position["hashes"]:
+                raise ValueError("首抓定位轨迹与回执不符")
     raw = [
         (
             r["sequence"],

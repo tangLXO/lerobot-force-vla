@@ -10,7 +10,7 @@ from contextlib import nullcontext
 from dataclasses import asdict, replace
 from unittest.mock import patch
 
-from fv04_approach import StopChannel, profile
+from fv04_approach import StopChannel, inspect_open, profile
 from fv04_bench import revision, save_json
 from fv04_observed import read
 from fv04_regrasp import STATION_PROBE, exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
@@ -62,15 +62,19 @@ def config(
     if station is not None:
         from lerobot.force_student.fv01a import capture_return
 
-        if first or info["profile"] != "01-A":
+        if info["profile"] != "01-A":
             raise ValueError("Expected an attended 01-A return")
-        limits = capture_return(info)
+        limits = return_limits(capture_return(info)["goal_deg"]) if first else capture_return(info)
         if goal_deg is not None and limits["goal_deg"] != goal_deg:
             raise ValueError("Changed 01-A return goal")
     if first and limits != return_limits(goal_deg):
         raise ValueError("First positioning travel cannot be extended")
     kind = FirstPosition if first else OpeningPosition
     move = kind(measured_deg=start, **limits)
+    if first and station is not None:
+        cap = base.safety.max_open_speed_deg_s if move.direction < 0 else base.safety.max_close_speed_deg_s
+        if move.speed_deg_s > cap:
+            raise ValueError("首抓定位速度超出当前工位速度上限")
     if not base.safety.soft_q_min_deg < move.goal_deg < base.safety.soft_q_max_deg:
         raise ValueError("Opening target outside the loaded station profile")
     cfg = replace(
@@ -118,6 +122,97 @@ def config(
             "runtime": asdict(cfg.runtime),
         },
     )
+
+
+class SupervisedStop(StopChannel):
+    """Latch operator disconnection even if writing the STOP file failed."""
+
+    def __init__(self, site, d, abort):
+        super().__init__(d / "STOP", batch_stop=site / "STOP")
+        self.abort = abort
+
+    def check_site_stop(self):
+        if self.abort is not None and self.abort.is_set():
+            self.request_local_stop("operator_channel_lost")
+        return super().check_site_stop()
+
+
+def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, station=None, supervisor=None):
+    """Execute the first-grasp positioning once, using its own stop channel and no training samples."""
+    from lerobot.force_student.fv05_station import first_position_plan, verify_first_position
+
+    site = d.parent
+    live = SupervisedStop(site, d, abort)
+    if supervisor is not None:
+        supervisor.live = live
+    stop_pending(site, d, live)
+    dest = d / "initial-01"
+    dest.mkdir(exist_ok=False)
+    limits = grant["first_position"]
+    goal = limits["goal_deg"]
+    path = d / "open-passive.json"
+    original, state = local_read(probe, desktop, dest / "before.json")
+    stop_pending(site, d, live)
+    move = first_position_plan(original, info["settings_sha256"], info["safety"], limits)
+    if inspect_open(original, info):
+        raise ValueError("首抓定位前无法确认空载、开位或失能")
+    receipt = {"scope": digest(grant), "before": sha256_file(dest / "before.json"), "moved": move is not None}
+    if move is None:
+        notify("initial", f"首抓已在设定开位 {goal:g}° ±1° 内，跳过定位。")
+        pre = original
+        exclusive(path, original)
+    else:
+        cfg, planned_move, profile = config(
+            desktop, root, dest, move.measured_deg, physical=True, goal_deg=goal, first=True, station=station
+        )
+        if planned_move != move:
+            raise ValueError("首抓定位与本批设定不一致")
+        exclusive(dest / "profile.json", profile)
+        exclusive(
+            dest / "bound.json",
+            {
+                "before": receipt["before"],
+                "approval": sha256_file(d / "approval.json"),
+                "profile": sha256_file(dest / "profile.json"),
+            },
+        )
+        if supervisor is None:
+            unchanged(grant["code"])
+        else:
+            supervisor.verify()
+        stop_pending(site, d, live)
+        direction = "张开" if move.direction == -1 else "收拢"
+        notify("initial", f"首抓自动定位，空载{direction} {move.measured_deg:.2f}° → {goal:g}°")
+        motion = run_motion(cfg, move, live, dest)
+        shutdown = motion.get("shutdown") or {}
+        if not motion["released"] or not shutdown.get("transport_closed"):
+            raise RuntimeError("首抓定位后资源关闭未确认，请现场核实。")
+        if not motion["valid"] or live.observed_stop_ns is not None:
+            reason = (
+                motion.get("error")
+                or motion.get("audit_error")
+                or motion.get("faults")
+                or motion.get("interruption")
+            )
+            raise RuntimeError(f"首抓定位中止，未开始抓取。{reason}")
+        disposition = shutdown.get("fault_disposition") or {}
+        if not disposition.get("disabled_feedback_observed") or disposition.get("error"):
+            raise RuntimeError("首抓定位未确认夹爪失能，禁止开始采集")
+        # A successful position ends its own Owner session. Never clear its stop event.
+        handoff = SupervisedStop(site, d, abort)
+        stop_pending(site, d, handoff)
+        notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
+        pre, state = local_read(probe, desktop, path)
+        stop_pending(site, d, handoff)
+        receipt.update(
+            owner=sha256_file(dest / "owner-claimed.json"), motion=sha256_file(dest / "return.json")
+        )
+    check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=goal)
+    receipt["after"] = sha256_file(path)
+    exclusive(dest / "closed.json", receipt)
+    verify_first_position(d, grant, info, pre)
+    notify("initial", f"首抓起点核实通过，实测 {state['gripper_last_deg']:.2f}°，继续抓取。")
+    return pre, state
 
 
 def read_rows(path, name):

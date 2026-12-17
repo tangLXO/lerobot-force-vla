@@ -219,12 +219,31 @@ def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
     )
 
 
-def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "start,fault",
+    [
+        (-248.4, None),
+        (-253.0, None),
+        (-241.0, None),
+        (-253.0, "residual"),
+        (-241.0, "off_target"),
+        (-253.0, "stop"),
+        (-253.0, "loaded"),
+        (-219.0, "travel"),
+        (-241.0, "disable"),
+    ],
+)
+def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     """Exercise both real permission checks against synthetic files, with all I/O replaced."""
     c, _ = modules
     import fv04_regrasp as grasp
     import fv04_supported as supported
     import fv04_unload as unload
+
+    from lerobot.force_student.fv05_station import claim_first_position
+
+    events = []
+    first_q = start
 
     batch = planned(
         c,
@@ -267,7 +286,12 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
 
     def passive(probe, desktop, path):
         assert probe == c.PROBE
+        events.append(path.name)
         q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -235.0
+        if path.name == "before.json":
+            q = first_q
+        if path.name == "open-passive.json" and fault == "off_target":
+            q = -250.0
         start = time.perf_counter_ns()
         raw = extended_read()
         raw["settings_sha256"] = info["settings_sha256"]
@@ -281,6 +305,10 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
         for r in raw["raw_force"]:
             r["timestamp_ns"] += start
             r["arrival_timestamp_ns"] += start
+        if (fault == "loaded" and path.name == "before.json") or (
+            fault == "residual" and path.name == "open-passive.json"
+        ):
+            raw["raw_force"][77]["values"]["right.normal_force"] = 0.10
         time.sleep(1.51)
         c.exclusive(path, raw)
         return raw, {
@@ -300,6 +328,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
         return live.shutdown
 
     def hold(config, *, live, fv04_context, fv04_permission, fv04_comparison):
+        events.append("hold")
+        assert (d / "initial-01/closed.json").is_file()
         bad = replace(fv04_context, supported=replace(fv04_context.supported, stop_on_loss=False))
         with pytest.raises(ValueError):
             runner._validate_fv04_comparison(config, fv04_comparison, bad, fv04_permission, live)
@@ -311,10 +341,21 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
         return {"shutdown_evidence": shutdown(live)}
 
     def outward(config, move, live, dest):
-        assert move.goal_deg == -248 and move.speed_deg_s == 18
+        events.append(dest.name)
+        initial = dest.name == "initial-01"
+        assert move.goal_deg == -248 and move.speed_deg_s == (20 if initial else 18)
+        claim = claim_first_position if initial else fv04_station.claim_opening
         with pytest.raises(ValueError):
-            fv04_station.claim_opening(config, replace(move, goal_deg=-252), live)
-        fv04_station.claim_opening(config, move, live)
+            claim(config, replace(move, goal_deg=-252), live)
+        if initial:
+            assert not (d / "physical-01").exists()
+            assert move.direction == (1 if first_q < -248 else -1)
+            if fault == "stop":
+                batch.stop()
+        claim(config, move, live)
+        if initial:
+            with pytest.raises(FileExistsError):
+                claim(config, move, live)
         receipt = {
             "physical": True,
             "valid": True,
@@ -326,6 +367,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
             "code": batch.batch["code"],
             "synthetic": True,
         }
+        if fault == "disable":
+            receipt["shutdown"]["fault_disposition"]["disabled_feedback_observed"] = False
         c.exclusive(dest / "return.json", receipt)
         return receipt
 
@@ -349,4 +392,23 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
     monkeypatch.setattr(unload, "run_motion", outward)
     monkeypatch.setattr(supported, "trace_evidence", synthetic)
     monkeypatch.setattr(runner, "run", hold)
+    if fault:
+        with pytest.raises((ValueError, RuntimeError)):
+            batch.attended(d, time.perf_counter_ns(), fixture, "synthetic")
+        assert "hold" not in events and "opening-01" not in events
+        assert not (d / "physical-01").exists() and not (d / "physical-consumed.json").exists()
+        if fault in ("loaded", "travel"):
+            assert events == ["before.json"]
+        return
     assert batch.attended(d, time.perf_counter_ns(), fixture, "synthetic") == fv04_station.opening_manifest(d)
+    moved = abs(first_q + 248) > 1
+    assert c.read(d / "initial-01/closed.json")["moved"] == moved
+    assert events == [
+        "before.json",
+        *(["initial-01", "open-passive.json"] if moved else []),
+        "hold",
+        "post-stop.json",
+        "unload-before.json",
+        "opening-01",
+        "unload-after.json",
+    ]

@@ -15,7 +15,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import torch
-from fv04_approach import StopChannel, inspect_open
+from fv04_approach import inspect_open
 from fv04_bench import revision
 from fv04_regrasp import (
     approval_for,
@@ -29,11 +29,11 @@ from fv04_regrasp import (
 )
 from fv04_supported import session
 from fv04_unload import (
-    config as position_config,
+    SupervisedStop,
     local_return_request,
     outward_once,
+    position_unloaded,
     rehearse_returns,
-    run_motion,
     verify_fixtures,
 )
 from fv05_loop import record, train_after
@@ -56,12 +56,10 @@ from lerobot.force_student.fv05_station import (
     PROFILE,
     PURPOSE,
     check_scope,
-    first_position_plan,
     observed_preflight,
     planned,
     recovered_first,
     validate_lock,
-    verify_first_position,
     verify_placement,
 )
 from lerobot.force_student.pilot_data import sha256_file
@@ -232,19 +230,6 @@ def notify(stage, message):
     print(stage, message, flush=True)
 
 
-class SupervisedStop(StopChannel):
-    """Latch operator disconnection even if writing the STOP file failed."""
-
-    def __init__(self, site, d, abort):
-        super().__init__(d / "STOP", batch_stop=site / "STOP")
-        self.abort = abort
-
-    def check_site_stop(self):
-        if self.abort is not None and self.abort.is_set():
-            self.request_local_stop("operator_channel_lost")
-        return super().check_site_stop()
-
-
 def return_channel(site, d, live, closed):
     if (
         live.observed_stop_ns is not None
@@ -272,71 +257,8 @@ def _fixed_condition(item, cycle):
 
 
 def position_first(desktop, root, probe, d, grant, info, abort):
-    """Execute the first-grasp positioning once, using its own stop channel and no training samples."""
-    site = d.parent
-    live = SupervisedStop(site, d, abort)
-    stop_pending(site, d, live)
-    dest = d / "initial-01"
-    dest.mkdir(exist_ok=False)
-    limits = grant["first_position"]
-    goal = limits["goal_deg"]
-    path = d / "open-passive.json"
-    original, state = local_read(probe, desktop, dest / "before.json")
-    stop_pending(site, d, live)
-    move = first_position_plan(original, info["settings_sha256"], info["safety"], limits)
-    if inspect_open(original, info):
-        raise ValueError("首抓定位前无法确认空载、开位或失能")
-    receipt = {"scope": digest(grant), "before": sha256_file(dest / "before.json"), "moved": move is not None}
-    if move is None:
-        notify("initial", f"首抓已在设定开位 {goal:g}° ±1° 内，跳过定位。")
-        pre = original
-        exclusive(path, original)
-    else:
-        cfg, planned_move, profile = position_config(
-            desktop, root, dest, move.measured_deg, physical=True, goal_deg=goal, first=True
-        )
-        if planned_move != move:
-            raise ValueError("首抓定位与本批设定不一致")
-        exclusive(dest / "profile.json", profile)
-        exclusive(
-            dest / "bound.json",
-            {
-                "before": receipt["before"],
-                "approval": sha256_file(d / "approval.json"),
-                "profile": sha256_file(dest / "profile.json"),
-            },
-        )
-        unchanged(grant["code"])
-        stop_pending(site, d, live)
-        direction = "张开" if move.direction == -1 else "收拢"
-        notify("initial", f"首抓自动定位，空载{direction} {move.measured_deg:.2f}° → {goal:g}°")
-        motion = run_motion(cfg, move, live, dest)
-        shutdown = motion.get("shutdown") or {}
-        if not motion["released"] or not shutdown.get("transport_closed"):
-            raise RuntimeError("首抓定位后资源关闭未确认，请现场核实。")
-        if not motion["valid"] or live.observed_stop_ns is not None:
-            reason = (
-                motion.get("error")
-                or motion.get("audit_error")
-                or motion.get("faults")
-                or motion.get("interruption")
-            )
-            raise RuntimeError(f"首抓定位中止，未开始抓取。{reason}")
-        # A successful position ends its own Owner session. Never clear its stop event.
-        handoff = SupervisedStop(site, d, abort)
-        stop_pending(site, d, handoff)
-        notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
-        pre, state = local_read(probe, desktop, path)
-        stop_pending(site, d, handoff)
-        receipt.update(
-            owner=sha256_file(dest / "owner-claimed.json"), motion=sha256_file(dest / "return.json")
-        )
-    check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=goal)
-    receipt["after"] = sha256_file(path)
-    exclusive(dest / "closed.json", receipt)
-    verify_first_position(d, grant, info, pre)
-    notify("initial", f"首抓起点核实通过，实测 {state['gripper_last_deg']:.2f}°，继续抓取。")
-    return pre, state
+    """Use the shared unloaded position session with the FV05 grant."""
+    return position_unloaded(desktop, root, probe, d, grant, info, abort, notify=notify)
 
 
 def single(desktop, root, site, lock, grant, slot, placement, *, abort=None, expected_parent=None):

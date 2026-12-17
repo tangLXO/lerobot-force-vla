@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -12,7 +13,14 @@ from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibratio
 
 from .fv04_online import ClassicalFeedback, TeacherApproachWindow
 from .fv04_scoring import Window
-from .fv04_station import RETURN_LIMITS, check_return_read, digest, opening_manifest, read_bound
+from .fv04_station import (
+    RETURN_LIMITS,
+    check_return_read,
+    digest,
+    opening_manifest,
+    read_bound,
+    return_limits,
+)
 from .pilot_data import sha256_file
 
 # Same installed calibration and communication, drive, sensor and safety settings as the
@@ -165,6 +173,12 @@ def check_ready(base, item, doc, now):
         plan["purpose"] != "01-A"
         or plan["backend"] != "b601"
         or batch["purpose"] != "01-A"
+        or plan["first_position"] != return_limits(capture_return(plan)["goal_deg"])
+        or doc.get("first_position") is not (index == 0)
+        or batch.get("first_position") != (plan["first_position"] if index == 0 else None)
+        or doc["scope"] != digest(batch)
+        or doc["site"] != base.as_posix()
+        or doc["batch"] != batch["authority_id"]
         or doc["decision"] != "01-A"
         or doc["safety_confirmed"] is not True
         or not 0 <= now - doc["when"] < 30 * NS
@@ -196,6 +210,63 @@ def check_ready(base, item, doc, now):
     return plan, batch
 
 
+def initial_scope(site, ready, approval, cfg):
+    """Bind the first unloaded positioning to the same click, fixture and controller as grasp one."""
+    item = ready["item"]
+    plan, batch = check_ready(site.parent, item, ready, time.perf_counter_ns())
+    expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
+    limits = plan["first_position"]
+    mock = json.loads((site / "isolated-mock/execution.json").read_bytes())
+    if (
+        item["number"] != 1
+        or batch.get("first") != 1
+        or ready.get("first_position") is not True
+        or approval["profile"] != "01-A"
+        or approval["station_path"] != site.as_posix()
+        or approval["station"] != site.name
+        or approval["batch_sha256"] != digest(batch)
+        or approval["batch_lock"] != batch["lock"]
+        or approval["target_N"] != item["target_N"]
+        or any(
+            approval.get(k) is not True
+            for k in (
+                "independent_support",
+                "hands_clear",
+                "stop_ready",
+                "stationary_arm",
+                "single_attempt",
+                "teacher_limits",
+                "object_range_confirmed",
+                "object_intact",
+                "unloaded_start",
+                "post_readback",
+            )
+        )
+        or mock["physical"] is not False
+        or mock["window_pass"] is not True
+        or digest(mock["controller"]) != approval["contract_sha256"]
+        or mock["controller"]["batch"] != plan["batch"]
+        or mock["controller"]["station"] != site.name
+        or mock["controller"]["teacher"] != asdict(expected.teacher)
+        or plan["calibration_sha256"] != CALIBRATION
+        or plan["safety"] != digest(asdict(expected.safety))
+        or cfg
+        != replace(
+            expected,
+            teacher=replace(expected.teacher, force_target_N=0.0),
+            initial_mode="position",
+            initial_position_deg=limits["goal_deg"],
+            initial_position_speed_deg_s=limits["speed_deg_s"],
+            duration_s=limits["max_seconds"],
+            runtime=replace(
+                expected.runtime, object_id="fv05_initial_position", contact_condition_id="unloaded_initial"
+            ),
+        )
+    ):
+        raise ValueError("01-A 首抓定位仅限当前首抓、已确认的空载定位及绑定的开位")
+    return batch, plan, item
+
+
 def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
     """Recompute the approved stationary profile before the Owner opens any device."""
     ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
@@ -204,6 +275,12 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
     expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
     score, guard = windows(expected, plan)
     check_return_read(pre, plan["settings_sha256"], ending=True, goal_deg=guard.start_deg)
+    if item["number"] == 1:
+        from .fv05_station import verify_first_position
+
+        verify_first_position(site, batch, info, pre)
+    elif (site / "initial-01").exists():
+        raise ValueError("仅本批首抓允许空载定位")
     if (
         cfg != expected
         or type(policy) is not ClassicalFeedback

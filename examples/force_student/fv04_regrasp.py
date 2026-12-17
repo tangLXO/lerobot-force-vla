@@ -628,7 +628,9 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     )
 
 
-def attended_hold(desktop, root, site, item, clicked, notify, live, auth, probe, check, setup):
+def attended_hold(
+    desktop, root, site, item, clicked, notify, live, auth, probe, check, setup, *, supervisor=None
+):
     """Shared single-use passive checks, Owner, shutdown and independent readback."""
     d = site / item["station"]
     physical = d / "physical-01"
@@ -651,7 +653,27 @@ def attended_hold(desktop, root, site, item, clicked, notify, live, auth, probe,
     notify("read", "正在只读核验七轴状态和双指空载")
     gc.collect(2)
     stop_pending(site, d, live)
-    pre, state = local_read(probe, desktop, d / "open-passive.json")
+    if auth["purpose"] == "01-A" and item["number"] == 1:
+        from fv04_unload import position_unloaded
+
+        supervisor.state = "initial"
+        pre, state = position_unloaded(
+            desktop,
+            root,
+            probe,
+            d,
+            auth,
+            info,
+            supervisor.abort,
+            notify=notify,
+            station=(cfg, info),
+            supervisor=supervisor,
+        )
+        supervisor.verify()
+        live = supervisor.channel()
+        supervisor.state = "hold"
+    else:
+        pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
     if auth["purpose"] == "01-A":
         check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=g.start_deg)

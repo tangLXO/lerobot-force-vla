@@ -28,7 +28,7 @@ class Panel(Station):
         self.busy = self.halt = False
         self.stage = "edit"
         self.mode = "B601 真机" if physical else "假设备 · 不连接硬件"
-        win.title("Force-VLA    |    01-A    ·    开位与 I-P 参数    ·    " + self.mode)
+        win.title("Force-VLA    |    01-A    ·    首抓自动定位    ·    " + self.mode)
         win.configure(bg=PALE)
         win.resizable(False, False)
         win.protocol("WM_DELETE_WINDOW", self.close)
@@ -36,7 +36,7 @@ class Panel(Station):
         win.bind("<Escape>", lambda _: self.stop())
         self.label(
             win,
-            "01-A    静臂夹爪示范    ·    开位与 I-P 参数     /     " + self.mode,
+            "01-A    静臂夹爪示范    ·    首抓自动定位     /     " + self.mode,
             15,
             RED if physical else TEAL,
             bold=True,
@@ -94,7 +94,7 @@ class Panel(Station):
             button.grid(row=7, column=col, pady=5)
             self.controls.append(button)
         self.label(
-            form, "开位填 250 或 −250 均表示 −250°。首抓只核验实角与空载，不自动定位。", 10, SLATE
+            form, "开位填 250 或 −250 均表示 −250°。首抓空载自动定位，已在 ±1° 内跳过移动。", 10, SLATE
         ).grid(row=8, column=0, columnspan=4, sticky="w")
         self.ip_fields = {
             "gripper_follow_speed_deg_s": self.fields["approach"],
@@ -115,7 +115,7 @@ class Panel(Station):
         )
         self.message.pack(fill="x", padx=22, pady=(7, 2))
         self.detail = self.label(
-            win, "起始与回位容差 ±1°   ·   回开上限 26° / 2 秒   ·   50 Hz / 400 Hz", 10, SLATE, bg=PALE
+            win, "首抓定位 20°/s   ·   定位及回开上限 26° / 2 秒   ·   50 Hz / 400 Hz", 10, SLATE, bg=PALE
         )
         self.detail.pack(fill="x", padx=22)
         self.checks = []
@@ -123,7 +123,7 @@ class Panel(Station):
             for text in (
                 "物体完好，当前摆位和承托牢固，已核实所列力区、增益与回开行程适用",
                 "六轴静止，夹爪空载且留有间隙，手已远离夹点，全程有人值守急停",
-                "允许按所选模式只读核验、单轴接近控力、正常结束后回开并核验卸载",
+                "允许首抓空载张开或收拢至设定开位，核实后单轴采集，正常结束回开并核验卸载",
             ):
                 v = tk.BooleanVar()
                 b = tk.Checkbutton(
@@ -306,7 +306,7 @@ class Panel(Station):
         self.tabs.select(0)
         limits = plan["return_limits"]
         self.show(
-            f"开位 {limits['goal_deg']:g}° ±1°   ·   回开 {limits['speed_deg_s']:g}°/s   ·   控力 {plan['hold_s']:g} 秒   ·   间隔 {plan['interval_s']:g} 秒",
+            f"首抓定位 {limits['goal_deg']:g}° ±1°（20°/s）   ·   回开 {limits['speed_deg_s']:g}°/s   ·   控力 {plan['hold_s']:g} 秒   ·   间隔 {plan['interval_s']:g} 秒",
             str(self.capture.base),
         )
         self.ready()

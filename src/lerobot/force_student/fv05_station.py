@@ -555,39 +555,51 @@ def claim_first_position(config, move, live):
     token = read_json(dest / "bound.json")
     approval = read_bound(site, token, "approval.json", "approval")
     ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
-    grant = read_bound(site, approval, "batch.json", "batch_sha256")
-    lock = read_bound(base, grant, "lock.json", "lock")
-    item = check_scope(base, grant, lock, grant["first"])
-    verify_placement(base, item, grant, ready["placement"])
+    if approval["purpose"] == "01-A":
+        from .fv01a import initial_scope
+
+        grant, lock, item = initial_scope(site, ready, approval, config)
+        click_ns = ready["click_ns"]
+        decision = "01-A"
+    else:
+        grant = read_bound(site, approval, "batch.json", "batch_sha256")
+        lock = read_bound(base, grant, "lock.json", "lock")
+        item = check_scope(base, grant, lock, grant["first"])
+        verify_placement(base, item, grant, ready["placement"])
+        click = read_json(base / "local-click.json")
+        if (
+            grant.get("study") != CONTINUOUS
+            or grant["mode"] != FIXED
+            or grant != read_json(base / "grant.json")
+            or click.get("first_position") is not True
+            or click["action"] != "start"
+            or click["lock"] != grant["lock"]
+            or click["return"] is not True
+            or click["ready"] is not True
+            or click["supervised"] is not True
+            or approval["purpose"] != PURPOSE
+        ):
+            raise ValueError("未核实首抓自动定位许可")
+        click_ns = click["when"]
+        decision = FIXED
     before = read_bound(dest, token, "before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
-    click = read_json(base / "local-click.json")
     expected = first_position_plan(
         before, lock["settings_sha256"], asdict(config.safety), lock["first_position"]
     )
     stamp = time.perf_counter_ns()
     if (
-        grant.get("study") != CONTINUOUS
-        or grant["mode"] != FIXED
-        or grant != read_json(base / "grant.json")
-        or click.get("first_position") is not True
-        or click["action"] != "start"
-        or click["lock"] != grant["lock"]
-        or click["return"] is not True
-        or click["ready"] is not True
-        or click["supervised"] is not True
-        or approval["purpose"] != PURPOSE
-        or approval["number"] != grant["first"]
+        approval["number"] != grant["first"]
         or approval["batch"] != grant["authority_id"]
         or approval["code"] != grant["code"]
         or approval["authority_id"] != ready["id"]
         or ready["scope"] != digest(grant)
         or ready["batch"] != grant["authority_id"]
-        or ready["decision"] != FIXED
+        or ready["decision"] != decision
         or ready["safety_confirmed"] is not True
         or ready["item"] != item
         or ready["site"] != base.as_posix()
-        or not click["when"]
+        or not click_ns
         <= ready["when"]
         < before["angle_batches"][0]["started_ns"]
         < before["raw_force"][-1]["arrival_timestamp_ns"]
@@ -607,6 +619,7 @@ def claim_first_position(config, move, live):
                 "owner-claimed.json",
                 "open-passive.json",
                 "record.json",
+                "result.json",
                 "opening-01",
             )
         )
@@ -614,6 +627,7 @@ def claim_first_position(config, move, live):
         or live.stopfile.resolve() != site / "STOP"
         or live.batch_stop.resolve() != base / "STOP"
         or getattr(live, "abort", None) is None
+        or live.abort.is_set()
         or live.check_site_stop()
         or live.stop.is_set()
         or config.backend != "b601"
