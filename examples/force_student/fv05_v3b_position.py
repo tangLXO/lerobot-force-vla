@@ -78,7 +78,7 @@ def execute(supervisor):
         },
     )
     stop_pending(BASE, site, live)
-    supervisor.notify("B 瓶 · 仅向外定位", "第七轴向外至 −255°，20°/秒。请保持监护。")
+    supervisor.notify("B 瓶 · 仅向外回开", "第七轴向外至 −255°，20°/秒。请保持监护。")
     result = run_motion(cfg, move, live, dest)
     if not result["released"] or not (result["shutdown"] or {}).get("transport_closed"):
         raise RuntimeError("未确认通信关闭")
@@ -104,7 +104,7 @@ def execute(supervisor):
         "scope": DIRECTION,
         "submitted": result["submitted"],
         "files": {f.name: sha(f) for f in dest.glob("*.json")},
-        "message": f"实测 {ended['deg']:.2f}°，均力 {ended['mean_N']:.4f} N。保持 B 瓶原位，等待自动采集。",
+        "message": f"实测 {ended['deg']:.2f}°，均力 {ended['mean_N']:.4f} N。本次已停止，等待现场重新居中。",
     }
     exclusive(dest / "closed.json", data)
     return data
@@ -118,4 +118,4 @@ if __name__ == "__main__":
     if args.action == "mock":
         rehearse()
     else:
-        Supervisor(BASE).display("B 瓶  ·  独立向外定位  ·  无需点击", execute)
+        Supervisor(BASE).display("B 瓶  ·  停后单次回开  ·  无需点击", execute)

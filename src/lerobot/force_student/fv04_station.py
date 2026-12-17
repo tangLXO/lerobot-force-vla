@@ -1325,7 +1325,7 @@ def claim_opening(config, limits, live):
     base = parent.parent
     token = json.loads((dest / "bound.json").read_bytes())
     user = read_bound(dest, token, "request.json", "request")
-    if user.get("trigger") == "v3b_B_position_20261217_1352":
+    if user.get("trigger") == "v3b_B03_return_20261217_1401":
         from .fv05_screen_position import claim_position
 
         return claim_position(config, limits, live, dest, token, user)
