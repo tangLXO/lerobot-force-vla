@@ -1,0 +1,280 @@
+"""01-A offline regression. Only FakePlant and in-memory receipts may run here."""
+
+from __future__ import annotations
+
+import importlib
+import time
+from collections import Counter
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import pytest
+
+from lerobot.force_control.fake_hardware import FakeGripper
+from lerobot.force_student import fv04_station
+from lerobot.scripts import lerobot_force_teacher as runner
+from tests.force_control.test_fv04_unload import extended_read
+
+
+@pytest.fixture
+def modules(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/force_student"))
+    return importlib.import_module("fv01a_capture"), importlib.import_module("fv01a_check")
+
+
+def planned(c, tmp_path, **changes):
+    if not c.SETTINGS.is_file():
+        pytest.skip("Installed B601 settings and offline calibration files not present")
+    params = {
+        "dataset": "test",
+        "object_name": "模拟物体",
+        "placement": "P09",
+        "count": 2,
+        "kp": 1.2,
+        "ki": 20,
+        "continuous": True,
+        "seed": 732,
+        "output": tmp_path,
+    }
+    return c.plan_batch(**{**params, **changes})
+
+
+def test_balance_and_independent_time_matches(modules):
+    c, v = modules
+    values = c.targets(1, 8, 705, 38)
+    assert values == c.targets(1, 8, 705, 38) and set(values) == {t / 10 for t in range(10, 81)}
+    n = Counter(min(7, int(t)) for t in values)
+    assert max(n.values()) - min(n.values()) == 1
+    assert c.targets(3.2, 3.2, 4, 0) == [3.2] * 4
+    for bounds in ((1.01, 2), (1, 0), (0, 1), (8, 1)):
+        with pytest.raises(ValueError):
+            c.targets(*bounds, 4, 1)
+    times = [0, 500_000, 50_000_000, 100_000_000, 200_000_000]
+    raw = [(i, t, t + 700_000, i, -i) for i, t in enumerate(times)]
+    # Pair 1 measured but not yet published at the write. 200 ms crosses the stop.
+    assert v.future(raw, times, 1_000_000, 190_000_000) == {50: (2, -2), 100: (3, -3), 200: None}
+    assert v.future(raw[:3] + raw[4:], times[:3] + times[4:], 1_000_000, 210_000_000)[100] is None
+
+
+def test_non_actuating_plan_and_limits(modules, tmp_path):
+    c, _ = modules
+    for invalid in ({"high": 12}, {"kp": -1}, {"ki": float("nan")}, {"placement": ""}, {"dataset": ".."}):
+        with pytest.raises(ValueError):
+            planned(c, tmp_path, **invalid)
+    batch = planned(c, tmp_path, physical=True)
+    with pytest.raises(ValueError):
+        batch.collect()
+    assert not list(batch.base.glob("G*"))
+    batch.batch["order"][0]["target_N"] = 6.1
+    with pytest.raises(ValueError):
+        batch.verify()
+
+
+def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
+    c, v = modules
+    batch = planned(c, tmp_path)
+
+    def no_arm(*args, **kwargs):
+        pytest.fail("No multi-axis API")
+
+    monkeypatch.setattr(FakeGripper, "send_joint_positions_partial", no_arm)
+    batch.collect()
+    ids = set()
+    for item in batch.batch["order"]:
+        d = batch.base / item["station"]
+        path = d / "mock-01/trace"
+        stats, samples = v.check(d)
+        ids.add(stats["run_uid"])
+        assert stats["target_N"] == item["target_N"] and stats["arm_commands"] == 0
+        assert stats["labels"] > 130 and all(stats["future_valid"][k] > 110 for k in v.HORIZONS)
+        assert all(x is None for x in samples[-1]["future_N"].values())
+        rows = c.read_rows(path, "control.jsonl")
+        r = {r["tick_id"]: r for r in rows}
+        reset = next(x for x in rows if x.get("feedback_stage") == "reset")
+        assert rows[2]["phase"] == "APPROACH" and reset["tick_id"] + 1 == samples[0]["tick"]
+        for x in samples:
+            a = r[x["tick"]]
+            t = a["decision_anchor_ns"]
+            assert (
+                a["gripper_action_source"] == "fixed_ip" and not a["label_valid"] and not a["teacher_active"]
+            )
+            assert a["force_target_effective_N"] == a["force_target_requested_N"] == item["target_N"]
+            assert x["action_deg"] == a["close_sign"] * (a["q_sent_deg"] - a["q_prev_sent_deg"])
+            assert x["write_ns"] == a["per_joint_results"][0]["write_completed_ns"]
+            for stream in ("force_time_ns", "force_arrival_ns", "position_time_ns", "command_time_ns"):
+                clock = getattr(x["state"], stream)
+                assert t - 200_000_000 < clock.min() <= clock.max() <= t
+            assert x["state"].command[0, -1] == a["q_prev_sent_deg"]
+        assert len(samples[20]["state"].force[0]) > 65
+        # Preserve the successful reference of clipped commands, but never their labels.
+        r[samples[1]["tick"]]["clip_flags"] = ["driver_clip"]
+        r[samples[3]["tick"]]["safety_override"] = True
+        pairs = c.read_rows(path, "raw_force.jsonl")
+        raw = [
+            (
+                p["sequence"],
+                p["timestamp_ns"],
+                p["arrival_timestamp_ns"],
+                p["values"]["left.normal_force"],
+                p["values"]["right.normal_force"],
+            )
+            for p in pairs
+        ]
+        info = c.read(d / "mock-01/execution.json")["controller"]
+        stop = samples[3]["write_ns"]
+        rebuilt = list(
+            v.examples(rows, raw, stats["run_uid"], v.Window(**info["score"]), info["policy"]["sha256"], stop)
+        )
+        assert [x["tick"] for x in rebuilt] == [samples[0]["tick"], samples[2]["tick"]]
+        assert rebuilt[0]["future_N"][100] is None and rebuilt[0]["future_N"][200] is None
+        assert all(x is None for x in rebuilt[1]["future_N"].values())
+    assert len(ids) == 2
+    assert planned(c, tmp_path).base != batch.base
+
+
+@pytest.mark.parametrize("cause", ["loss", "operator"])
+def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
+    c, _ = modules
+    batch = planned(c, tmp_path)
+    devices = []
+
+    class Device(FakeGripper):
+        def send_gripper_position(self, *args, **kwargs):
+            result = super().send_gripper_position(*args, **kwargs)
+            if self.plant.forces()[0] > 1 and not devices:
+                devices.append(self)
+                if cause == "loss":
+                    self.plant.disturbance_N = -100
+                else:
+                    batch.stop()
+            return result
+
+    monkeypatch.setattr(runner, "FakeGripper", Device)
+    with pytest.raises(RuntimeError):
+        batch.collect()
+    d = batch.base / "G0001"
+    assert not (batch.base / "G0002").exists() and not (d / "opening-01").exists()
+    assert c.read(d / "result.json")["status"] == "failed"
+    (dev,) = devices
+    assert not dev.connected and dev.plant.position_deg == dev.plant.target_deg
+    meta = c.read(d / "mock-01/trace/manifest.json")["metadata"]
+    assert meta["shutdown_evidence"]["fault_disposition"]["status"] == "submitted"
+    when = (
+        meta["fv04_first_native_failure"]["decision_ns"]
+        if cause == "loss"
+        else meta["fv04_operator_stop"]["observed_ns"]
+    )
+    assert all(
+        r["send_start_ns"] < when
+        for r in c.read_rows(d / "mock-01/trace", "control.jsonl")
+        if r["send_status"] == "submitted"
+    )
+
+
+def test_disconnected_b601_claims(modules, tmp_path, monkeypatch):
+    """Exercise both real permission checks against synthetic files, with all I/O replaced."""
+    c, _ = modules
+    import fv04_regrasp as grasp
+    import fv04_supported as supported
+    import fv04_unload as unload
+
+    batch = planned(c, tmp_path, physical=True, continuous=False, low=6.7, high=6.7, count=1)
+    item = batch.row = batch.batch["order"][0]
+    d = batch.base / item["station"]
+    d.mkdir()
+    cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
+    assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == 6.7
+    fixture = tmp_path / "synthetic.json"
+    c.exclusive(
+        fixture,
+        {
+            "controller": info,
+            "physical": False,
+            "window_pass": True,
+            "code": batch.batch["code"],
+            "identity": agent.identity,
+        },
+    )
+
+    def passive(probe, desktop, path):
+        assert probe == c.PROBE
+        q = -252.0 if path.name in ("open-passive.json", "unload-after.json") else -235.0
+        start = time.perf_counter_ns()
+        raw = extended_read()
+        raw["settings_sha256"] = info["settings_sha256"]
+        for group in raw["angle_batches"]:
+            group["started_ns"] += start
+            group["completed_ns"] += start
+            for j in group["feedback"]:
+                j["receive_timestamp_ns"] += start
+                if j["name"] == "gripper":
+                    j["position_deg"] = q
+        for r in raw["raw_force"]:
+            r["timestamp_ns"] += start
+            r["arrival_timestamp_ns"] += start
+        time.sleep(1.51)
+        c.exclusive(path, raw)
+        return raw, {
+            "gripper_last_deg": q,
+            "mean_N": 0.0,
+            "transport_released": True,
+            "observed_seven_disabled": True,
+        }
+
+    def shutdown(live):
+        live.resources_released = True
+        live.shutdown = {
+            "transport_closed": True,
+            "completed_ns": time.perf_counter_ns(),
+            "fault_disposition": {"disabled_feedback_observed": True},
+        }
+        return live.shutdown
+
+    def hold(config, *, live, fv04_context, fv04_permission, fv04_comparison):
+        bad = replace(fv04_context, supported=replace(fv04_context.supported, stop_on_loss=False))
+        with pytest.raises(ValueError):
+            runner._validate_fv04_comparison(config, fv04_comparison, bad, fv04_permission, live)
+        runner._validate_fv04_comparison(config, fv04_comparison, fv04_context, fv04_permission, live)
+        with pytest.raises(FileExistsError):
+            fv04_station.claim_comparison(config, fv04_comparison, fv04_context, live)
+        config.trace_root.mkdir()
+        c.exclusive(config.trace_root / "manifest.json", {"synthetic": True})
+        return {"shutdown_evidence": shutdown(live)}
+
+    def outward(config, move, live, dest):
+        fv04_station.claim_opening(config, move, live)
+        receipt = {
+            "physical": True,
+            "valid": True,
+            "reached": True,
+            "released": True,
+            "limits": asdict(move),
+            "interruption": None,
+            "shutdown": shutdown(live),
+            "code": batch.batch["code"],
+            "synthetic": True,
+        }
+        c.exclusive(dest / "return.json", receipt)
+        return receipt
+
+    def synthetic(*args):
+        return {
+            "validation": {"valid": True},
+            "last_fault": ["fv04_supported_window_end"],
+            "identity": agent.identity,
+            "score": {
+                "complete": True,
+                "within_window_fault": False,
+                "evidence_errors": [],
+                "intervention": False,
+                "accepted": 149,
+                "primary": {"coverage": 1, "settled_ns": 1, "in_band": 1},
+            },
+        }
+
+    monkeypatch.setattr(grasp, "local_read", passive)
+    monkeypatch.setattr(unload, "local_read", passive)
+    monkeypatch.setattr(unload, "run_motion", outward)
+    monkeypatch.setattr(supported, "trace_evidence", synthetic)
+    monkeypatch.setattr(runner, "run", hold)
+    assert batch.attended(d, time.perf_counter_ns(), fixture, "synthetic") == fv04_station.opening_manifest(d)

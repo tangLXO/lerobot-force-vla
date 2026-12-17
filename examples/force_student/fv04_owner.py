@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from fv04_bench import CAL, CFG, ROOT, revision, save_json
+from fv04_bench import ROOT, benchmark_inputs, revision, save_json
 from stage7_contact import local_slope
 
 from lerobot.force_control.async_plan import Attempt
@@ -164,14 +164,15 @@ def build_policy(path, method, config, root):
     estimate = None
     if method == "adaptive_ip":
         ref = json.loads((root / "classics.json").read_bytes())["calibration"]["reference_N_per_deg"]
+        _, bench_cfg, bench_cal = benchmark_inputs()
         params = AdaptiveIPConfig(
             "simulation",
             "fv04-development",
             ref,
-            CAL["excitation_deg"],
-            CAL["contact_proxy_N"],
-            *CFG["adaptive_multiplier_bounds"],
-            CFG["estimate_expiry_ms"],
+            bench_cal["excitation_deg"],
+            bench_cal["contact_proxy_N"],
+            *bench_cfg["adaptive_multiplier_bounds"],
+            bench_cfg["estimate_expiry_ms"],
         )
         estimate = AdaptiveIP(params, local_slope)
     return ClassicalFeedback(config, estimate)

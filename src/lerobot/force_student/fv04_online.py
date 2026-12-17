@@ -774,6 +774,11 @@ class SingleTarget:
                 or measured is None
                 or (self.context.supported.approach_ns and self.first_touch is not None)
                 or not cfg.soft_q_min_deg < measured < cfg.soft_q_max_deg
+                or (
+                    hasattr(self.context.supported, "start_deg")
+                    and abs(measured - self.context.supported.start_deg)
+                    > self.context.supported.start_tolerance_deg
+                )
             ):
                 raise ValueError("Unconfirmed support or outside reviewed angle")
         if command.kind == "arm":

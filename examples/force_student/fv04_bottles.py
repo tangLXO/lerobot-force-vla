@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 import torch
 from fv04_approach import StopChannel, inspect_open, monitored_profile, profile
-from fv04_bench import CAL, CFG, ROOT, TASK, revision, save_json
+from fv04_bench import ROOT, TASK, benchmark_inputs, revision, save_json
 from fv04_evaluate import checkpoint
 from fv04_field_plan import orders
 from fv04_station_model import MODERATE, PROFILES
@@ -111,14 +111,15 @@ def build(desktop, root, folder, method, slot, target, cycle, *, physical=False,
             if estimated is None:
                 if physical:
                     raise ValueError("Physical comparison cannot use a simulation slope")
+                _, bench_cfg, bench_cal = benchmark_inputs()
                 params = AdaptiveIPConfig(
                     "simulation",
                     "paired-fake",
                     tuning["reference"],
-                    CAL["excitation_deg"],
-                    CAL["contact_proxy_N"],
-                    *CFG["adaptive_multiplier_bounds"],
-                    CFG["estimate_expiry_ms"],
+                    bench_cal["excitation_deg"],
+                    bench_cal["contact_proxy_N"],
+                    *bench_cfg["adaptive_multiplier_bounds"],
+                    bench_cfg["estimate_expiry_ms"],
                 )
                 estimate = AdaptiveIP(params, local_slope)
             else:

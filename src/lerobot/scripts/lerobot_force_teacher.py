@@ -1352,7 +1352,7 @@ def run(
             # The supervisor must retain closure facts even if preparation failed
             # before trace.start() could create a manifest. This is no motor-off claim.
             live.shutdown = shutdown
-            if development or opening is not None:
+            if supported or opening is not None:
                 live.resources_released = not (
                     service.has_resources or sensor.has_resources or trace.has_resources or _UNSTOPPED_BENCHES
                 )

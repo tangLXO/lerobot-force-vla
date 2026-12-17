@@ -52,6 +52,7 @@ from lerobot.force_student.fv04_station import (
     check_cycle_decision,
     check_passive_density,
     check_q_batch,
+    check_return_read,
     check_start_read,
     demo_order,
     digest,
@@ -65,6 +66,8 @@ from lerobot.force_student.fv04_station import (
 from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
+STATION_PROBE = Path(__file__).with_name("passive_contact.py")
+STATION_PROBE_SHA = "27c671cc9c2b0515a1a142390d5208dc279c2cc530cfa99044281770ffd8920d"
 PASSIVE = "393ac83e43f177af2745aeeae8d541662e9357eec8a7cec16ebba76660d4a49e"
 CAL_DIGEST = "d5fe6d6c16de92f02acd852bf3cb8a38d0e3f06166f86500d03a2acbd071802e"
 TUNE_DIGEST = "b411ae2c036e236166f92b9ffe2c94656ba2186f81846414c15453c02a77974d"
@@ -471,7 +474,8 @@ def next_row(site, limit):
 
 def local_read(probe, desktop, path):
     """Use the pinned, previously exercised read-only transport, each time with a new connection."""
-    if sha256_file(probe) != PASSIVE or path.exists():
+    expected = STATION_PROBE_SHA if probe == STATION_PROBE else PASSIVE
+    if sha256_file(probe) != expected or path.exists():
         raise ValueError("Different acquisition helper or old result")
     spec = importlib.util.spec_from_file_location("fv04_station_readonly", probe)
     module = importlib.util.module_from_spec(spec)
@@ -508,6 +512,10 @@ def local_read(probe, desktop, path):
 
 
 def verify_operator(doc, item, site):
+    if doc.get("decision") == "01-A":
+        from lerobot.force_student.fv01a import check_ready
+
+        return check_ready(site, item, doc, time.perf_counter_ns())
     if doc.get("decision") == FIXED_PLACEMENT:
         batch = read(site / "onsite.json")
         check_cycle_decision(site, batch, read_bound(site, batch, "lock.json", "lock"), doc, item)
@@ -615,10 +623,29 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     link = fixtures["rows"][item["number"] - 1]
     if link["station"] != item["station"] or link["ready"] != sha256_file(check):
         raise ValueError("Unreviewed fixture")
+    return attended_hold(
+        desktop, root, site, item, clicked, notify, live, auth, probe, check, (cfg, agent, w, g, info)
+    )
+
+
+def attended_hold(desktop, root, site, item, clicked, notify, live, auth, probe, check, setup):
+    """Shared single-use passive checks, Owner, shutdown and independent readback."""
+    d = site / item["station"]
+    physical = d / "physical-01"
+    cfg, agent, w, g, info = setup
     (d / "isolated-mock").mkdir()
     with (d / "isolated-mock/execution.json").open("xb") as f:
         f.write(check.read_bytes())
     approved = approval_for(auth, info, item, clicked, d, check.parent.name)
+    if auth["purpose"] == "01-A":
+        approved.update(
+            profile=info["profile"],
+            grasp_point=item["slot"],
+            batch_sha256=digest(auth),
+            object_intact=True,
+            object_range_confirmed=True,
+        )
+        del approved["bottle_body"], approved["intact_and_closed"]
     exclusive(d / "approval.json", approved)
     stop_pending(site, d, live)
     notify("read", "正在只读核验七轴状态和双指空载")
@@ -626,6 +653,8 @@ def one_attended(desktop, root, frozen, site, item, clicked, notify, live):
     stop_pending(site, d, live)
     pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
+    if auth["purpose"] == "01-A":
+        check_return_read(pre, info["settings_sha256"], ending=True)
     if auth.get("mode") == FIXED_PLACEMENT:
         check_start_with_observation(pre, info["settings_sha256"], auth, item, state)
     if errors or not 0 < time.perf_counter_ns() - pre["raw_force"][-1]["arrival_timestamp_ns"] < 30 * NS:

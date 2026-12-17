@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import shutil
 from pathlib import Path
 
 
@@ -20,7 +21,7 @@ def test_revision_preserves_empty_environment(monkeypatch):
     monkeypatch.setattr(bench.subprocess, "check_output", capture)
     assert bench.revision() == "recorded-revision"
     ((args, kwargs),) = seen
-    assert args == (["git", "rev-parse", "HEAD"],)
+    assert args == ([shutil.which("git"), "rev-parse", "HEAD"],)
     assert kwargs["cwd"] == bench.ROOT
     assert kwargs["env"] == dict(os.environ) and kwargs["env"] is not os.environ
     assert kwargs["env"]["FV04_EMPTY_PROBE"] == ""

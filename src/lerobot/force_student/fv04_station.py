@@ -508,7 +508,12 @@ def verify_station_bytes(config, policy, context, live, observed_at):
     uid = approval["authority_id"]
     if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
         raise ValueError("A staircase requires its own FV05 batch grant")
-    if approval["purpose"] in (SCREEN, ADAPT):
+    collection = approval["purpose"] == "01-A"
+    if collection:
+        from .fv01a import verify_hold
+
+        verify_hold(site, approval, info, config, policy, context, live, pre, observed_at)
+    elif approval["purpose"] in (SCREEN, ADAPT):
         expected_mock = verify_screen(
             site, approval, info, config, policy, context, live, pre, observed_at, mock
         )
@@ -556,7 +561,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or approval["method"] != info["method"]
         or not (token["target"] == info["target_N"] == approval["target_N"] == context.target.target_force_N)
         or info["slot"] != approval["slot"]
-        or info["slot"] not in ("A", "B")
+        or (not collection and info["slot"] not in ("A", "B"))
         or info["policy"] != policy.identity
         or context.checkpoint_sha256 != policy.identity["sha256"]
         or approval["code"] != info["revision"]
@@ -596,9 +601,9 @@ def verify_station_bytes(config, policy, context, live, observed_at):
                 "stationary_arm",
                 "single_attempt",
                 "teacher_limits",
-                "bottle_body",
+                "object_range_confirmed" if collection else "bottle_body",
                 "unloaded_start",
-                "intact_and_closed",
+                "object_intact" if collection else "intact_and_closed",
                 "post_readback",
             )
         )
@@ -1352,6 +1357,9 @@ def claim_opening(config, limits, live):
         source, batch, version = release_authority(base, user)
         if (base / "completed.json").exists() or parent != base / source.name:
             raise ValueError("Consumed separate release")
+    elif user.get("trigger") == "01-A":
+        batch = json.loads((source / "onsite.json").read_bytes())
+        version = batch["code"]
     elif user.get("trigger") == "fv05_batch_return":
         batch = json.loads((source / "batch.json").read_bytes())
         if batch.get("purpose") != "fv05_between_grasp":
@@ -1392,7 +1400,14 @@ def claim_opening(config, limits, live):
     if screen != (user.get("trigger") == OUTWARD):
         raise ValueError("A screening return cannot use a legacy or recovery ticket")
     expected = RETURN_LIMITS
-    if screen:
+    collection = batch["purpose"] == "01-A"
+    if collection != (user.get("trigger") == "01-A"):
+        raise ValueError("Mismatched collection return")
+    if collection:
+        from .fv01a import verify_opening
+
+        verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
+    elif screen:
         expected = check_return(base, batch, lock, user, row, grip, closed, hold)
     elif gap_return:
         from .fv05_station import approved_return
@@ -1445,7 +1460,15 @@ def claim_opening(config, limits, live):
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
         or batch["purpose"]
-        not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp", SCREEN, ADAPT)
+        not in (
+            "two_bottle_development",
+            DEMO_PURPOSE,
+            Q_PURPOSE,
+            "fv05_between_grasp",
+            SCREEN,
+            ADAPT,
+            "01-A",
+        )
         or lock["purpose"] != batch["purpose"]
         or (
             _is_demo(batch)
@@ -1462,6 +1485,7 @@ def claim_opening(config, limits, live):
             not paired
             and not learning
             and not screen
+            and not collection
             and batch["through"] not in ((24,) if _is_demo(batch) else (32, 48))
         )
         or not 1 <= row["number"] <= batch["through"]

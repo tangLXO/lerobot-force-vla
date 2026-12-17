@@ -13,7 +13,7 @@ from unittest.mock import patch
 from fv04_approach import StopChannel, profile
 from fv04_bench import revision, save_json
 from fv04_observed import read
-from fv04_regrasp import exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
+from fv04_regrasp import STATION_PROBE, exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
 
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.opening import FirstPosition, OpeningGuard, OpeningPosition
@@ -40,8 +40,24 @@ MOCK_STARTS = (
 )
 
 
-def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, travel=None, timeout=None):
-    base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
+def config(
+    desktop,
+    root,
+    dest,
+    start,
+    *,
+    physical,
+    goal_deg=None,
+    first=False,
+    travel=None,
+    timeout=None,
+    station=None,
+):
+    if station is None:
+        base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
+    else:
+        base, info = station
+        base = replace(base, trace_root=dest / "trace")
     limits = return_limits(goal_deg, travel=travel, timeout=timeout)
     if first and limits != return_limits(goal_deg):
         raise ValueError("First positioning travel cannot be extended")
@@ -90,7 +106,7 @@ def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, 
             "teacher": asdict(cfg.teacher),
             "settings_sha256": info["settings_sha256"],
             "calibration_sha256": info["calibration_sha256"],
-            "profile_sha256": info["original_profile_sha256"],
+            "profile_sha256": info["original_profile_sha256"] if station is None else info["settings_sha256"],
             "runtime": asdict(cfg.runtime),
         },
     )
@@ -500,7 +516,7 @@ def return_after_grasp(desktop, root, frozen, site, item, request, notify, live)
     return outward_once(desktop, root, site, d, result, request, notify, live)
 
 
-def outward_once(desktop, root, site, d, result, request, notify, live):
+def outward_once(desktop, root, site, d, result, request, notify, live, *, station=None):
     """Shared guarded trajectory. The physical Owner checks each type of grant before opening a port."""
     from lerobot.force_student.fv04_station import opening_manifest
 
@@ -523,7 +539,12 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         raise ValueError("Return request differs from the approved goal")
     goal = limits["goal_deg"]
     dest = d / "opening-01"
-    probe, _ = pin_sources(desktop, root)
+    if request.get("trigger") == "01-A" and station is not None:
+        probe = STATION_PROBE
+    else:
+        if station is not None:
+            raise ValueError("Unexpected return profile")
+        probe, _ = pin_sources(desktop, root)
     stop_pending(site, d, live)
     dest.mkdir(exist_ok=False)
     exclusive(dest / "request.json", request)
@@ -553,6 +574,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live):
         goal_deg=goal,
         travel=limits["max_travel_deg"],
         timeout=limits["max_seconds"],
+        station=station,
     )
     exclusive(dest / "profile.json", info)
     exclusive(

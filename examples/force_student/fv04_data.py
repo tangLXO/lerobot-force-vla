@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fv04_bench import CFG, controller, development, fixed_spec, phase, revision, save_json
+from fv04_bench import benchmark_inputs, controller, development, fixed_spec, phase, revision, save_json
 from stage8_feedback import IncrementalIP
 from stage8_feedback_protocol import SETTINGS, scenarios
 from stage8_multiscale import real_batch
@@ -309,6 +309,7 @@ def recorded(source_root, directory):
 def synthetic(root, directory, *, source="sim"):
     """Simulated feedback labels come from advance(), including real motion bounds."""
     started = time.perf_counter()
+    _, bench_cfg, _ = benchmark_inputs()
     fixed = fixed_spec(root)
     arrays, labels, runs = [], [], []
     by_family = None
@@ -318,7 +319,7 @@ def synthetic(root, directory, *, source="sim"):
     if family:
         from fv04_bench import ROOT
 
-        by_family = json.loads((ROOT / CFG["stage8_gain_file"]).read_bytes())["selected"]
+        by_family = json.loads((ROOT / bench_cfg["stage8_gain_file"]).read_bytes())["selected"]
     for split, cases in (("train", scenarios("demonstrations")), ("dev", development())):
         if source == "recovery" and split == "train":
             # Replace half the trajectories under the same contact laws. Slower servo travel
@@ -356,8 +357,8 @@ def synthetic(root, directory, *, source="sim"):
         for tick in range(SETTINGS.ticks):
             b = plant.observation()
             current = b.force_now.mean(1)
-            dwell = np.where(abs(current - b.target_n) <= CFG["band_N"], dwell + 1, 0)
-            settled |= (dwell - 1) * DT >= CFG["dwell_s"]
+            dwell = np.where(abs(current - b.target_n) <= bench_cfg["band_N"], dwell + 1, 0)
+            settled |= (dwell - 1) * DT >= bench_cfg["dwell_s"]
             stages.append(phase(tick, b.target_n, current, settled))
             x = features(b)
             history.append(x)
