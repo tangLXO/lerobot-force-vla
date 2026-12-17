@@ -88,6 +88,16 @@ class JointDeployment(FrozenFeedback):
         ):
             raise ValueError("Not a verified v3b training export")
 
+    def before_write(self, row, now):
+        """Do not command closure beyond the maximum outward stroke of this screening station."""
+        super().before_write(row, now)
+        if self.window.role in ("screen", "learning"):
+            from .fv05_screen import LIMITS
+
+            end = LIMITS["goal_deg"] + LIMITS["max_travel_deg"]
+            if not (row["q_after_safety_deg"] <= end and row["q_measured_deg"] <= end):
+                raise ValueError("FV05 v3b outside supervised return travel")
+
     def bind_context(self, context):
         """Reject a target, window or object substitution before invoking feedback."""
         if (

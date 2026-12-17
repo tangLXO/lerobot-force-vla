@@ -1,4 +1,4 @@
-"""Counterbalanced S0/v3b screening and a fake-only rehearsal using the real Owner state machine."""
+"""Counterbalanced S0/v3b screening and a separate no-device rehearsal."""
 
 from __future__ import annotations
 
@@ -70,7 +70,34 @@ def schedule(shas: dict, seed=20261217):
 
 
 def assemble_mock(desktop, target, item, actor_path):
-    """Read the actual calibration/settings pins, then discard every physical backend handle."""
+    """Always discard physical handles, including for an update rehearsal."""
+    return assemble_screen(
+        desktop, target, item, actor_path, physical=False, start_deg=RETURN_LIMITS["goal_deg"]
+    )
+
+
+def assemble_screen(desktop, target, item, actor_path, *, physical, start_deg):
+    """Construct one verified configuration without opening a transport."""
+    from lerobot.force_student.fv05_screen import LIMITS, WEIGHTS
+
+    if physical and "phase" in item:
+        from lerobot.force_student.fv05_v3b_learning import EVALUATE, follow_order, verify_child
+
+        child = verify_child() if item["phase"] == EVALUATE else None
+        if (
+            start_deg != LIMITS["goal_deg"]
+            or item != follow_order(item["phase"], child)[item["number"] - 1]["plan"]
+        ):
+            raise ValueError("Unregistered independent learning or evaluation attempt")
+    elif physical and (
+        start_deg != LIMITS["goal_deg"]
+        or item["role"] != "screen"
+        or item["design_only"] is not False
+        or type(item.get("reposition_each")) is not bool
+        or {**item, "reposition_each": True}
+        != {**schedule(WEIGHTS)[item["number"] - 1], "design_only": False}
+    ):
+        raise ValueError("Not an enrolled single-target screening item")
     cfg, _, _, original_window, info = profile(desktop, None, target, teacher_limits=True, model=None)
     name, goal = item["slot"], item["goal"]
     score = Window(goal, 5000 * MS, 400 * MS, 0.10, 15 * MS, 0.1, 40 * MS)
@@ -88,7 +115,7 @@ def assemble_mock(desktop, target, item, actor_path):
         goal=goal,
         role=item["role"],
         number=item["number"],
-        evidence="mock",
+        evidence="physical" if physical else "mock",
     )
     agent = JointDeployment(actor_path, w)
     runtime = replace(
@@ -96,13 +123,18 @@ def assemble_mock(desktop, target, item, actor_path):
         object_id="development_bottle_" + name,
         contact_condition_id="supported_bottle_body_" + name,
     )
+    if not physical:
+        cfg = replace(cfg, backend="fake", b601=None, sensors={}, dry_run=True, allow_motion=False)
+    elif (
+        cfg.backend != "b601"
+        or cfg.dry_run
+        or not cfg.explicit_arm
+        or not cfg.allow_motion
+        or not cfg.b601.preflight_report(cfg.safety, runtime)["configuration_valid"]
+    ):
+        raise ValueError("Original physical profile not available")
     cfg = replace(
         cfg,
-        backend="fake",
-        b601=None,
-        sensors={},
-        dry_run=True,
-        allow_motion=False,
         duration_s=12.0,
         runtime=runtime,
         teacher=replace(cfg.teacher, force_target_N=goal),
@@ -126,7 +158,7 @@ def assemble_mock(desktop, target, item, actor_path):
         supported=asdict(w),
         fixture_slope=STIFF[name],
         fixture_contact=ONSET[name],
-        fixture_start=RETURN_LIMITS["goal_deg"],
+        fixture_start=start_deg,
         stop_on_contact_loss=True,
         prewrite_min_ns=w.minimum_write_ns,
     )
