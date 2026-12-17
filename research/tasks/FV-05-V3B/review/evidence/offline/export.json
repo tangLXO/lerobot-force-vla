@@ -1,0 +1,47 @@
+{
+  "selection": {
+    "epoch": 32,
+    "steps": 12224,
+    "level": 0.0,
+    "selection_used_tail": false
+  },
+  "timing": {
+    "sha256": "6a532dc9f349d7fb82ebc4a726c719f4466984f0242a3fb2575af7275cf8006a",
+    "n": 250240,
+    "warmed": 246912,
+    "wire_mismatch": 0,
+    "max_abs_deg": 0.0,
+    "safety_overrides": 0,
+    "device_io": false,
+    "warmup_per_grasp": 32,
+    "over20ms": 6,
+    "wall_ms": {
+      "feature": {
+        "p50": 0.0949,
+        "p95": 0.1547,
+        "p99": 0.2698,
+        "max": 61.450399999999995
+      },
+      "model": {
+        "p50": 0.10769999999999999,
+        "p95": 0.17529999999999998,
+        "p99": 0.29848899999999845,
+        "max": 58.5227
+      },
+      "safety_encode": {
+        "p50": 0.0392,
+        "p95": 0.058699999999999995,
+        "p99": 0.0974,
+        "max": 17.3277
+      },
+      "total": {
+        "p50": 0.2428,
+        "p95": 0.39859999999999995,
+        "p99": 0.5764,
+        "max": 65.0878
+      }
+    }
+  },
+  "best_sha256": "051f0df88fe1b3ecebe24ec92d5da5b73768b7ae0da2919b87068c18bde58b96",
+  "last_sha256": "34dd0d099b306d4bf27eb230132d9aeb7735b4e0a92404350bb839d5319f2791"
+}
