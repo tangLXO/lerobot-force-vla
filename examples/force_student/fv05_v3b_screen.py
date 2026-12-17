@@ -46,6 +46,7 @@ from lerobot.force_student.fv05_screen import (
     mock_contract,
     order,
 )
+from lerobot.force_student.fv05_screen_fixed import FIXED, verify_decision
 
 ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = Path.home() / "Desktop" / "lerobot-force-vla"
@@ -72,7 +73,7 @@ def settings_check():
     bound(DESKTOP / "b601_capture_parameters.json", SETTINGS)
 
 
-def prepare(base):
+def prepare(base, *, fixed=False):
     """Freeze all 24 inputs, rehearse them, and independently exercise seven outward moves."""
     code = revision()
     unchanged(code)
@@ -94,7 +95,7 @@ def prepare(base):
     ):
         raise ValueError("The locked v3b candidate has changed")
     bound(release / "field_plan.csv", "8ec360316fa461fd8a4d16b0588e58fe6cb9f548deaf9bc5ffe08952c942048e")
-    design = order(schedule(WEIGHTS))
+    design = order(schedule(WEIGHTS), fixed=fixed)
     base.mkdir(parents=True, exist_ok=False)
     (base / "models").mkdir()
     for key, f in {"S0": original(cfg)[0], "v3b": release / "candidate.pt"}.items():
@@ -142,6 +143,8 @@ def prepare(base):
         "return_limits": LIMITS,
         "plan": sha(base / "plan.csv"),
     }
+    if fixed:
+        lock["mode"] = FIXED
     check_lock(lock)
     exclusive(base / "lock.json", lock)
     rehearse_returns(DESKTOP, CAL_ROOT, base)
@@ -273,10 +276,12 @@ def release_received(v, live, after):
 
 
 def cycle(base, lock, click, channel, notify):
-    """One operator click, exactly one fixed grasp and at most one supervised normal opening."""
+    """One authorized slot, exactly one hold and at most one supervised normal opening."""
     item = click["item"]
-    verify_operator(click, item, base)
-    if next_item(base, lock) != item:
+    fixed = lock.get("mode") == FIXED
+    verify = verify_decision if fixed else verify_operator
+    verify(click, item, base)
+    if not fixed and next_item(base, lock) != item:
         raise ValueError("Not the next scheduled grasp")
     auth = enroll(base, lock, click) if item["number"] == 1 else read(base / "onsite.json")
     check_batch(base, auth, lock)
@@ -303,7 +308,7 @@ def cycle(base, lock, click, channel, notify):
     approved = approval_for(auth, info, item, click, site, fixture.parent.name)
     approved.update(profile=STUDY, role="screen", batch_sha256=digest(auth))
     exclusive(site / "approval.json", approved)
-    verify_operator(click, item, base)
+    verify(click, item, base)
     notify("只读预检", "检查七轴失能、双指空载和开位。请勿触碰。")
     gc.collect(2)
     stop_pending(base, site, live)
@@ -312,7 +317,7 @@ def cycle(base, lock, click, channel, notify):
     check_return_read(pre, SETTINGS, ending=True, goal_deg=LIMITS["goal_deg"])
     if errors:
         raise ValueError("被动检查未通过 " + str(errors))
-    verify_operator(click, item, base)
+    verify(click, item, base)
     stop_pending(base, site, live)
     physical.mkdir(exist_ok=False)
     exclusive(physical / "preflight.json", info)
@@ -368,7 +373,11 @@ def cycle(base, lock, click, channel, notify):
     outward = channel(site)
     stop_pending(base, site, outward)
     request = local_return_request(base, item, auth)
-    request.update(trigger=OUTWARD, click_id=click["id"], limits=LIMITS)
+    request.update(trigger=OUTWARD, limits=LIMITS)
+    if fixed:
+        request.update(decision_id=click["id"], ordinal=click["ordinal"])
+    else:
+        request.update(click_id=click["id"])
     ended = outward_once(DESKTOP, CAL_ROOT, base, site, outcome, request, notify, outward)
     if external_stop(outward):
         raise RuntimeError("回开后收到现场停止请求")
@@ -405,6 +414,7 @@ def summarize(base):
         data = read(site / "metrics.json") if (site / "metrics.json").exists() else {}
         execution = read(path) if path.exists() else {}
         reviewed = read(site / "observed.json") if (site / "observed.json").exists() else {}
+        checked = read(site / "reviewed.json") if (site / "reviewed.json").exists() else {}
         ended = read(site / "closed.json") if (site / "closed.json").exists() else {}
         rows.append(
             {
@@ -420,6 +430,8 @@ def summarize(base):
                 "started": (site / "owner-claimed.json").exists(),
                 "reviewed": ended.get("reviewed"),
                 "observed_unloaded": reviewed.get("unloaded"),
+                "checked_unloaded": bool(checked.get("opening_sha256")),
+                "placement": "fixed" if lock.get("mode") == FIXED else "repositioned",
                 "fault": execution.get("failure"),
                 "terminal": str(execution.get("last_fault", "")),
                 "after_N": ended.get("after_N"),
@@ -432,6 +444,7 @@ def summarize(base):
         "attempts": len(rows),
         "physical": sum(r["physical"] is True for r in rows),
         "confirmed_unloaded": sum(r["observed_unloaded"] is True for r in rows),
+        "machine_checked_unloaded": sum(r["checked_unloaded"] for r in rows),
         "windows": sum(r.get("window") is True for r in rows),
         "stopped": (base / "STOP").exists(),
         "passes": sum(r["force_pass"] is True for r in rows),

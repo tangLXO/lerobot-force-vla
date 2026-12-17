@@ -84,7 +84,9 @@ def assemble_screen(desktop, target, item, actor_path, *, physical, start_deg):
         start_deg != LIMITS["goal_deg"]
         or item["role"] != "screen"
         or item["design_only"] is not False
-        or item != {**schedule(WEIGHTS)[item["number"] - 1], "design_only": False}
+        or type(item.get("reposition_each")) is not bool
+        or {**item, "reposition_each": True}
+        != {**schedule(WEIGHTS)[item["number"] - 1], "design_only": False}
     ):
         raise ValueError("Not an enrolled single-target screening item")
     cfg, _, _, original_window, info = profile(desktop, None, target, teacher_limits=True, model=None)

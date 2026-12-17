@@ -1,4 +1,4 @@
-"""One frozen, single-target v3b screen. All permissions come from a local attended action."""
+"""One frozen v3b screen with explicit, distinct site authority for each placement mode."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from lerobot.force_rl.fv05_v3b.common import MS, S0, STUDY, sha
 
 from .fv04_station import check_return_read, digest, read_bound, return_limits
 from .fv05_online_v3b import JointDeployment, JointWindow
+from .fv05_screen_fixed import FIXED, authorize, prior_hash, verify_line
 
 PURPOSE = "fv05_v3b_attended_screen"
 OUTWARD = "fv05_v3b_screen_outward"
@@ -23,7 +24,7 @@ PROFILE = "658694bccd3fd0e9e76bf8f7c35418d476f99379fef0d69d62f2e93689da1623"
 TEACHER = "9bb31ec73c96907e4cfa1fc8ce828e8da0ad12c81d3446daa424ff2af52a5063"
 
 
-def order(design):
+def order(design, *, fixed=False):
     """Map a pre-registered design to fixed station names. This does not give permission."""
     if digest(design) != PLAN or len(design) != 24:
         raise ValueError("Screen order or weights changed")
@@ -34,7 +35,7 @@ def order(design):
             "slot": p["slot"],
             "method": p["model"],
             "target_N": p["goal"],
-            "plan": {**p, "design_only": False},
+            "plan": {**p, "design_only": False, "reposition_each": not fixed},
         }
         for p in design
     ]
@@ -42,11 +43,13 @@ def order(design):
 
 def check_lock(lock):
     """Require the exact frozen order, passive profile, opening bounds and mock receipts."""
+    design = [{**r["plan"], "design_only": True, "reposition_each": True} for r in lock["order"]]
     if (
         lock["purpose"] != PURPOSE
         or lock["study"] != STUDY
         or lock["weights"] != WEIGHTS
-        or lock["order"] != order([{**r["plan"], "design_only": True} for r in lock["order"]])
+        or lock.get("mode") not in (None, FIXED)
+        or lock["order"] != order(design, fixed=lock.get("mode") == FIXED)
         or any(r["plan"]["design_only"] is not False for r in lock["order"])
         or lock["return_limits"] != LIMITS
         or len(lock["fixtures"]) != 24
@@ -59,6 +62,8 @@ def check_lock(lock):
 def check_batch(base, batch, lock):
     """Check local enrollment and the separately rehearsed outward stroke before either Owner."""
     check_lock(lock)
+    if lock.get("mode") == FIXED:
+        authorize(base, batch, lock)
     if (
         batch["purpose"] != PURPOSE
         or batch["through"] != 24
@@ -66,7 +71,7 @@ def check_batch(base, batch, lock):
         or batch["path"] != base.resolve().as_posix()
         or batch["lock"] != sha(base / "lock.json")
         or batch["opening_rehearsal"] != sha(base / "opening.json")
-        or batch["mode"] != "attended_reposition_each"
+        or batch["mode"] != lock.get("mode", "attended_reposition_each")
         or (base / "STOP").exists()
         or not batch["opening_authorization"].strip()
         or not batch["authorization_source"].strip()
@@ -91,18 +96,30 @@ def check_click(site, approval, batch, lock):
         raise ValueError("Outside the 24-grasp screen")
     item = lock["order"][number - 1]
     click = read_bound(site, approval, "local-ready.json", "operator_sha256")
+    fixed = batch["mode"] == FIXED
+    if fixed:
+        index = batch["numbers"].index(number)
+        previous = prior_hash(base, batch, index)
+        if (
+            click["ordinal"] != index + 1
+            or click["batch_sha256"] != digest(batch)
+            or click["direction"] != batch["direction"]
+            or item["slot"] != batch["fixed_slot"]
+        ):
+            raise ValueError("Decision detached from the supervised block")
+    else:
+        previous = None if number == 1 else sha(base / lock["order"][number - 2]["station"] / "observed.json")
     if (
         click["item"] != item
         or click["id"] != approval["authority_id"]
-        or click["decision"] != "explicit_local_click"
+        or click["decision"] != (FIXED if fixed else "explicit_local_click")
         or click["site"] != base.resolve().as_posix()
         or click["safety_confirmed"] is not True
-        or click["repositioned"] is not True
+        or click["repositioned"] is not (not fixed)
         or click["return_limits"] != LIMITS
         or click["one_monitored_return"] is not True
         or click["role"] != "screen"
-        or click["previous"]
-        != (None if number == 1 else sha(base / lock["order"][number - 2]["station"] / "observed.json"))
+        or click["previous"] != previous
         or approval["purpose"] != PURPOSE
         or approval["batch"] != batch["authority_id"]
         or approval["batch_lock"] != batch["lock"]
@@ -182,7 +199,9 @@ def verify_screen(site, approval, info, config, policy, context, live, pre, now,
     lock = read_bound(base, batch, "lock.json", "lock")
     check_batch(base, batch, lock)
     item, click = check_click(site, approval, batch, lock)
-    if item["number"] > 1:
+    if batch["mode"] == FIXED:
+        verify_line(base, batch, lock, click, item, live, now)
+    elif item["number"] > 1:
         from .fv04_station import opening_manifest
 
         previous = lock["order"][item["number"] - 2]
@@ -257,7 +276,8 @@ def check_return(base, batch, lock, user, row, grip, closed, hold):
         or user["scope"] != digest(batch)
         or user["limits"] != LIMITS
         or user["item"] != row
-        or user["click_id"] != click["id"]
+        or user["decision_id" if batch["mode"] == FIXED else "click_id"] != click["id"]
+        or user.get("ordinal") != click.get("ordinal")
         or user["batch"] != batch["authority_id"]
         or user["rehearsal"] != batch["opening_rehearsal"]
         or user["grasp"] != sha(site / "closed.json")

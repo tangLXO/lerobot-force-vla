@@ -96,3 +96,45 @@ def test_no_handoff_when_receipts_are_incomplete(screen, tmp_path, source):
     else:
         result["validation"]["valid"] = False
     assert not screen.release_received(result, live, after)[-1]
+
+
+def test_no_implicit_reposition_or_old_slot(screen):
+    from lerobot.force_student.fv05_screen_fixed import SLOTS
+
+    fixed = screen.order(screen.schedule(screen.WEIGHTS), fixed=True)
+    assert len(SLOTS["B"]) == 12 and len(SLOTS["A"]) == 11
+    assert sorted((*SLOTS["A"], *SLOTS["B"])) == list(range(2, 25))
+    for slot, numbers in SLOTS.items():
+        for n in numbers:
+            row = fixed[n - 1]
+            assert row["slot"] == slot and not row["plan"]["reposition_each"]
+            assert not any(row["plan"][k] for k in ("exploration", "update", "allow_replay"))
+    with pytest.raises(ValueError):
+        screen.order(list(reversed(screen.schedule(screen.WEIGHTS))), fixed=True)
+
+
+def test_supervised_handoff_keeps_operator_abort(screen, tmp_path):
+    module = importlib.import_module("fv05_v3b_supervised")
+    supervisor = module.Supervisor(tmp_path)
+    site = tmp_path / "V3B-03"
+    site.mkdir()
+    current = supervisor.channel(site)
+    current.stop.set()
+    outward = supervisor.channel(site)
+    assert not outward.stop.is_set() and outward.abort is current.abort
+    supervisor.stop()
+    assert screen.external_stop(outward)
+    with pytest.raises(RuntimeError):
+        supervisor.channel(site)
+
+
+def test_failed_screen_does_not_erase_completed_force_window(screen, tmp_path):
+    folder = tmp_path / "V3B-01" / "physical-01"
+    folder.mkdir(parents=True)
+    screen.exclusive(tmp_path / "lock.json", {"order": screen.order(screen.schedule(screen.WEIGHTS))})
+    screen.exclusive(folder / "execution.json", {"window_pass": True, "physical": True, "force_pass": True})
+    (tmp_path / "STOP").touch()
+    counts = screen.summarize(tmp_path)
+    assert counts["windows"] == counts["physical"] == 1
+    assert counts["confirmed_unloaded"] == counts["machine_checked_unloaded"] == 0
+    assert counts["stopped"]
