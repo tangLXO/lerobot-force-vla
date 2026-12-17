@@ -224,6 +224,17 @@ def next_item(base, lock):
     return None
 
 
+def external_stop(live):
+    """Inspect sticky field stops even after the runtime set its own termination event."""
+    live.check_site_stop()
+    abort = getattr(live, "abort", None)
+    return bool(
+        live.observed_stop_ns is not None
+        or live.observed_reason is not None
+        or (abort is not None and abort.is_set())
+    )
+
+
 def release_received(v, live, after):
     """Use the standard timed endpoint. Invalid or missing disposition never implies release."""
     shutdown = v.get("shutdown") or {}
@@ -237,7 +248,10 @@ def release_received(v, live, after):
     )
     reviewed = bool(
         closed
-        and live.observed_stop_ns is None
+        and not external_stop(live)
+        and disposition.get("reason") == "fv04_supported_window_end"
+        and disposition.get("action") == "disable_gripper"
+        and disposition.get("status") == "submitted"
         and v.get("window_pass")
         and v.get("last_fault")
         and all(
@@ -327,7 +341,7 @@ def cycle(base, lock, click, channel, notify):
         notify("停后核验", "只读核对驱动状态。尚未回开，请勿触碰。")
         _, after = local_read(probe, DESKTOP, site / "post-stop.json")
     disabled, closed, reviewed = release_received(result, live, after)
-    stopped = live.check_site_stop() or live.stop.is_set()
+    stopped = external_stop(live)
     outcome = {
         "item": item,
         "version": result["code"],
@@ -348,14 +362,16 @@ def cycle(base, lock, click, channel, notify):
     exclusive(site / "closed.json", outcome)
     if not outcome["reviewed"]:
         raise RuntimeError(f"本抓未正常收尾，停后读回 {after['mean_N']:.3f} N。未执行自动回开，请现场核查。")
-    stop_pending(base, site, live)
     # Separate Owner and pre/post reads, while retaining the stop latch across the handoff.
+    if external_stop(live):
+        raise RuntimeError("现场已停止，禁止回开")
     outward = channel(site)
     stop_pending(base, site, outward)
     request = local_return_request(base, item, auth)
     request.update(trigger=OUTWARD, click_id=click["id"], limits=LIMITS)
     ended = outward_once(DESKTOP, CAL_ROOT, base, site, outcome, request, notify, outward)
-    stop_pending(base, site, outward)
+    if external_stop(outward):
+        raise RuntimeError("回开后收到现场停止请求")
     notify("复核结果", "回开已核验，正在检查提交、力与计分记录。")
     measurements = measures(physical, result, item["target_N"])
     writes = check_control(physical, result, item["plan"])
@@ -399,6 +415,7 @@ def summarize(base):
                 "model": item["method"],
                 "sha256": item["plan"]["sha256"],
                 "physical": execution.get("physical"),
+                "window": execution.get("window_pass"),
                 "force_pass": execution.get("force_pass"),
                 "started": (site / "owner-claimed.json").exists(),
                 "reviewed": ended.get("reviewed"),

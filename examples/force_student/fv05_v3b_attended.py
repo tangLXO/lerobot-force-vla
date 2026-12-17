@@ -154,6 +154,7 @@ class Panel:
             if self.abort.is_set():
                 raise RuntimeError("本批已停止")
             self.active = StopChannel(site / "STOP", batch_stop=self.base / "STOP")
+            self.active.abort = self.abort
             return self.active
 
     def notify(self, stage, msg):
