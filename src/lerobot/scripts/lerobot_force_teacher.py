@@ -111,9 +111,19 @@ class StudentDeploymentConfig:
             torch.set_num_threads(1)
             runtime.trace.metadata["student_cpu_threads"] = torch.get_num_threads()
         from lerobot.force_student.fv05_online import LearningFeedback, LearningWindow
+        from lerobot.force_student.fv05_online_v3b import JointDeployment, JointWindow
 
         window = getattr(fv04_context, "supported", None)
-        if isinstance(window, LearningWindow):
+        if isinstance(window, JointWindow):
+            backend = runtime.trace.metadata["backend"]
+            if (
+                self.history_contract != "b601.fv04.delta/1"
+                or self.mode != "student"
+                or (backend, window.evidence) not in (("fake", "mock"), ("b601", "physical"))
+            ):
+                raise ValueError("Wrong v3b evidence or deployment mode")
+            student = JointDeployment(self.checkpoint, window)
+        elif isinstance(window, LearningWindow):
             if (
                 self.history_contract != "b601.fv04.delta/1"
                 or self.mode != "student"
@@ -684,8 +694,9 @@ def run(
     )
     if supported and config.backend == "b601":
         from lerobot.force_student.fv05_online import LearningWindow
+        from lerobot.force_student.fv05_online_v3b import JointWindow
 
-        if isinstance(fv04_context.supported, LearningWindow) and (
+        if isinstance(fv04_context.supported, (LearningWindow, JointWindow)) and (
             not development or fv04_context.supported.evidence != "physical"
         ):
             raise ValueError("A mock or unscoped FV05 session cannot be deployed")

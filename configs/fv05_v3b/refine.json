@@ -1,0 +1,5 @@
+{
+  "keep_parent": 0.5,
+  "keep_steady": 0.3,
+  "keep_transient": 0.85
+}

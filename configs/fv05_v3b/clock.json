@@ -1,0 +1,8 @@
+{
+  "keep_parent": 0.5,
+  "keep_steady": 1.0,
+  "keep_transient": 0.85,
+  "keep_clock": 0.5,
+  "event_metric": true,
+  "max_epochs": 128
+}

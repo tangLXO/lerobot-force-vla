@@ -1,0 +1,20 @@
+{
+  "root": "~/Desktop/lerobot-force-vla/outputs/fv05_v3/field",
+  "legacy": "~/.codex/worktrees/fv05-sac-rwr/lerobot-force-vla/outputs/fv05/B23-04",
+  "output": "~/Desktop/lerobot-force-vla/outputs/fv05/v3b",
+  "run": "joint_104_20261217",
+  "workers": 4,
+  "seed": 42,
+  "batch": 512,
+  "actor_lr": 0.00001,
+  "head_lr": 0.0003,
+  "condition_lr": 0.0003,
+  "keep_parent": 0.005,
+  "keep_steady": 0.1,
+  "force_weight": 0.1,
+  "value_weight": 0.1,
+  "max_epochs": 64,
+  "patience": 10,
+  "min_epochs": 16,
+  "float_tolerance_deg": 0.00001
+}
