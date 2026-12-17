@@ -1,0 +1,4 @@
+split,grasps,groups,passed,accepted,natural,recovery,pulse,steady,return_anchors,eligible,high,normal_events,condition_decisions_with_overlap,condition_unique_ticks,condition_grasps,condition_event_lengths,paired_final_placement
+train,82,20,72,195270,52655,85813,56802,15220,21396,5297,2683,5297,47673,9093,60,[9],43
+dev,12,3,0,29984,7739,13281,8964,1181,2690,1008,412,1008,9072,1777,12,[9],12
+test,10,3,0,24986,6483,11033,7470,1271,2448,781,309,781,7029,1273,10,[9],10
