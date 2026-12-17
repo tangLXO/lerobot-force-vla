@@ -478,7 +478,7 @@ class B601ControlBackend(ReadonlyB601Transport):
             and self.config.fault_action == "disable_gripper"
         )
 
-    def _require_scope(self, *, _acceptance_cleanup: bool = False) -> None:
+    def _require_scope(self, *, _acceptance_cleanup: bool = False, _position_write: bool = False) -> None:
         if _acceptance_cleanup and self._full_validation_session is not None:
             self._full_validation_session.require_binding(cleanup=True)
             return
@@ -524,7 +524,11 @@ class B601ControlBackend(ReadonlyB601Transport):
             <= self.calibration.maximum_deg
         ):
             raise ValueError("Gripper command bounds must remain inside the calibration file")
-        # Relative input is valid only when it resolves to the pinned source.
+        # For a literal match, require_unchanged() in _write_once resolves this
+        # same path and checks its bytes, timestamp and bounds before every write.
+        # Keep checking aliases independently, including relative paths.
+        if _position_write and self.config.calibration_file == self.calibration.path:
+            return
         if (
             self.config.calibration_file is None
             or str(Path(self.config.calibration_file).expanduser().resolve()) != self.calibration.path
@@ -1555,7 +1559,7 @@ class B601ControlBackend(ReadonlyB601Transport):
     def _require_motion(self) -> None:
         """Apply ownership, scope, activation and fault gates at every write."""
         self._check_owner()
-        self._require_scope()
+        self._require_scope(_position_write=True)
         if self._acceptance is not None:
             raise RuntimeError("Bounded acceptance requires acceptance_step; generic motion is forbidden")
         if self._full_validation_session is not None:
@@ -1585,7 +1589,8 @@ class B601ControlBackend(ReadonlyB601Transport):
         if not query:
             self._require_scope(
                 _acceptance_cleanup=fault_attempt
-                and (self._acceptance is not None or self._full_validation_session is not None)
+                and (self._acceptance is not None or self._full_validation_session is not None),
+                _position_write=not fault_attempt and self._motion_session,
             )
             if self._full_validation_session is not None:
                 if fault_attempt:

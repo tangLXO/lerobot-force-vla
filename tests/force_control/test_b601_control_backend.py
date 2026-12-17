@@ -450,6 +450,46 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
     assert not device.has_resources
 
 
+def test_gripper_checks_canonical_calibration_once_per_position(setup_backend, monkeypatch):
+    device, fake, clock, _ = connected(setup_backend, monkeypatch)
+    path = Path(device.config.calibration_file)
+    resolve = Path.resolve
+    checks = []
+
+    def slow_resolve(self, *args, **kwargs):
+        if self == path:
+            checks.append(self)
+            clock.now += 1_400_000
+        return resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", slow_resolve)
+    for i in range(2):
+        feedback = snapshot(device, clock)
+        checks.clear()
+        receipt = device.send_gripper_position(0.05, feedback_snapshot=feedback)
+        assert receipt.all_submitted and checks == [path]
+        assert len(commands(fake)) == i + 1
+
+
+def test_gripper_incomplete_reply_is_never_retried(setup_backend, monkeypatch):
+    device, fake, clock, _ = connected(setup_backend, monkeypatch)
+    feedback = snapshot(device, clock)
+    write = fake.write
+
+    def late_write(packet):
+        before = clock.now
+        count = write(packet)
+        clock.now = before + 4_071_900  # Leave 0.9281 ms of the 5 ms test budget.
+        return count
+
+    monkeypatch.setattr(fake, "write", late_write)
+    result = device.send_gripper_position(0.05, feedback_snapshot=feedback).get("gripper")
+    assert result.write_deadline_ns - result.write_completed_ns == 928_100
+    assert result.status == "unknown" and result.submitted_deg is None
+    assert "B601 read has less than one millisecond remaining" in result.error
+    assert len(commands(fake)) == 1
+
+
 def test_legacy_gripper_honors_caller_deadline_before_transport_write(setup_backend, monkeypatch):
     device, fake, clock, _ = connected(setup_backend, monkeypatch)
     feedback = snapshot(device, clock)

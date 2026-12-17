@@ -75,6 +75,14 @@ def test_interrupted_force_gap_on_resume(pilot, tmp_path):
     assert "未执行回开" in message and "3.23 N" in message
     assert "停止请求" in interrupted_hold(34, dict(closed, operator_stop=True), score)
     assert "间隔" not in interrupted_hold(34, closed, dict(score, within_window_fault=True))
+    transport = dict(
+        score,
+        within_window_fault=True,
+        failures=["gripper: TimeoutError: B601 read has less than one millisecond remaining"],
+    )
+    detail = interrupted_hold(99, closed, transport)
+    assert "B601" in detail and "不足 1 ms" in detail and "执行结果未确认" in detail
+    assert "间隔" not in detail and "未执行回开" in detail
     score["window"]["max_gap_ns"] = 10_362_300
     assert "超过" not in interrupted_hold(34, closed, score)
     (folder / "physical-01/execution.json").write_text("{")

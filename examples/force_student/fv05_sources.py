@@ -16,6 +16,11 @@ def interrupted_hold(number, closed, score):
         reason = "收到停止请求"
     elif not closed["closed"]:
         reason = "失能或设备连接关闭未确认"
+    elif score.get("within_window_fault") and any(
+        "gripper: TimeoutError: B601 read has less than one millisecond remaining" in str(failure)
+        for failure in score.get("failures", ())
+    ):
+        reason = "夹爪指令反馈超时，B601 剩余读取时间不足 1 ms，执行结果未确认"
     elif score.get("intervention") or score.get("within_window_fault"):
         reason = "保持期间出现干预或故障"
     elif score.get("status") == "incomplete":
