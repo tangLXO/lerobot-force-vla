@@ -271,7 +271,7 @@ def check_ready(base, item, doc, now):
         or doc["safety_confirmed"] is not True
         or not 0 <= now - doc["when"] < 30 * NS
         or not doc["click_ns"] <= doc["when"]
-        or (not plan["continuous"] and now - doc["click_ns"] >= 30 * NS)
+        or plan["continuous"] is not True
         or batch["path"] != base.resolve().as_posix()
         or plan["batch"] != base.name
         or batch["code"] != plan["code"]

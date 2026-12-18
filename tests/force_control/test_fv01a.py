@@ -32,7 +32,6 @@ def planned(c, tmp_path, **changes):
         "count": 2,
         "kp": 1.2,
         "ki": 20,
-        "continuous": True,
         "seed": 732,
         "output": tmp_path,
     }
@@ -95,7 +94,7 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
         return_speed=10,
         hold_s=1.5,
         interval_s=0.2,
-        continuous=False,
+        count=1,
         tuning={
             "gripper_follow_speed_deg_s": 65,
             "contact_force_threshold_N": 0.15,
@@ -253,7 +252,6 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         c,
         tmp_path,
         physical=True,
-        continuous=repeat,
         targets_per_grasp=3 if repeat else 1,
         low=2.0 if repeat else 6.7,
         high=6.7,
@@ -446,7 +444,6 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
         "values": values,
         "toggles": toggles,
         "calibration": str(calibration),
-        "continuous": False,
         "batch": {
             "dataset": "test",
             "object_name": "offline",
@@ -465,7 +462,10 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     plan = pending.batch
     assert (plan["kp"], plan["ki"], plan["return_limits"]["goal_deg"]) == (1.2, 20.0, -250)
     assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
+    assert plan["continuous"] is True
     assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
+    with pytest.raises(ValueError, match="旧版窗口"):
+        ui.from_form({**form, "continuous": False}, True)
     assert not list(pending.base.glob("G*"))
     form["batch"]["targets_per_grasp"] = "3"
     multi = ui.from_form(form, True)

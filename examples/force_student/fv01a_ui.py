@@ -29,14 +29,17 @@ def from_form(form, physical):
             if not key.startswith("leader_") and values.get(key) != installed[key]:
                 raise ValueError(f"01-A 固定工位参数不一致，请检查 {key}")
     data = form["batch"]
+    count = int(data["count"])
+    # A still-open older panel can explicitly authorize only the first grasp.
+    if physical and count > 1 and form.get("continuous") is False:
+        raise ValueError("旧版窗口只确认了一抓，请重启工作台后按计划抓数开始。")
     return plan_batch(
         dataset=data["dataset"],
         object_name=data["object_name"],
         placement=data["placement"],
-        count=int(data["count"]),
+        count=count,
         targets_per_grasp=int(data.get("targets_per_grasp", "1")),
         seed=data["seed"] or None,
-        continuous=form["continuous"],
         kp=values["kp_deg_per_N"],
         ki=values["ki_deg_per_N_s"],
         tuning={k: values[k] for k in TUNABLE},
@@ -55,7 +58,7 @@ def emit(kind, value):
 
 
 def supervise(capture):
-    """Require one operator click per single grasp. A closed pipe latches the same stop as Esc."""
+    """One click starts the batch. Esc or loss of the desktop latches a stop."""
     plan = capture.batch
     if plan["targets_per_grasp"] > 1:
         targets = "\n".join(f"第 {r['number']} 抓  {format_goals(r)}" for r in plan["order"])
@@ -66,46 +69,39 @@ def supervise(capture):
         f"均力 (N) · 每段 {plan['hold_s']:g} 秒\n{targets}\n种子 {plan['seed']}   Kp {plan['kp']}   Ki {plan['ki']}   "
         f"开位 {plan['return_limits']['goal_deg']}°\n{capture.base}",
     )
-    ready, start = threading.Event(), threading.Event()
+    emit("ready", 1)
+    if supervisor_read(1) != b"G":
+        capture.stop()
+        return
 
     def listen():
         try:
-            while supervisor_read(1) == b"G" and ready.is_set():
-                ready.clear()
-                start.set()
+            supervisor_read(1)  # After start, any command or EOF means stop.
         except OSError:
-            pass  # Lost the supervising desktop. Stop even if the pipe itself failed.
+            pass
         finally:
-            try:
-                capture.stop()
-            finally:
-                start.set()
+            capture.stop()
 
     threading.Thread(target=listen, daemon=True).start()
+    capture.guard()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        while capture.index < plan["count"]:
-            ready.set()
-            emit("ready", capture.index + 1)
-            start.wait()
-            start.clear()
+        job = pool.submit(capture.collect, confirmed=capture.physical)
+        try:
+            previous = None
+            while not job.done():
+                while not capture.events.empty():
+                    emit("phase", capture.events.get_nowait()[1])
+                live = capture.live
+                row = live.latest if live and not getattr(live, "resources_released", False) else None
+                if row is not previous:
+                    previous = row
+                    emit("row", dict(row or {}))
+                time.sleep(0.04)
+            job.result()
             capture.guard()
-            job = pool.submit(capture.collect, confirmed=capture.physical)
-            try:
-                previous = None
-                while not job.done():
-                    while not capture.events.empty():
-                        emit("phase", capture.events.get_nowait()[1])
-                    live = capture.live
-                    row = live.latest if live and not getattr(live, "resources_released", False) else None
-                    if row is not previous:
-                        previous = row
-                        emit("row", dict(row or {}))
-                    time.sleep(0.04)
-                job.result()
-                capture.guard()
-            except BaseException:
-                capture.stop()
-                raise
+        except BaseException:
+            capture.stop()
+            raise
 
     emit("done", "本批采集完成，数据已保存")
 

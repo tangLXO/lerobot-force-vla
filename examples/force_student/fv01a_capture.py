@@ -102,7 +102,6 @@ def plan_batch(
     count,
     kp,
     ki,
-    continuous,
     low=1.0,
     high=8.0,
     seed=None,
@@ -126,8 +125,8 @@ def plan_batch(
         or not placement.strip()
     ):
         raise ValueError("数据集名仅用中文、字母、数字、下划线、点或短横线。物体和摆位必填")
-    if not isinstance(continuous, bool) or not isinstance(physical, bool):
-        raise ValueError("请选择运行方式")
+    if not isinstance(physical, bool):
+        raise ValueError("设备类型无效")
     batch = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:12]
     backend = "b601" if physical else "fake"
     base = (output / backend / dataset / batch).resolve()
@@ -147,7 +146,7 @@ def plan_batch(
         "high": high,
         "count": count,
         "targets_per_grasp": targets_per_grasp,
-        "continuous": continuous,
+        "continuous": True,
         "seed": seed,
         "code": revision(),
         "source_sha256": source_digest(),
@@ -349,7 +348,5 @@ class Capture(Supervisor):
                 self.index += 1
             self.live = None
             self.notify("phase", f"第 {self.index} 抓已保存")
-            if not self.batch["continuous"]:
-                break
             if self.index < self.batch["count"] and self.abort.wait(self.batch["interval_s"]):
                 self.guard()

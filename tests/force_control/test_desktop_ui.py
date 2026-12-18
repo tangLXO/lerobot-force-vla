@@ -2164,11 +2164,13 @@ def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
     assert not box.toggle.isChecked() and not box.start.isEnabled()
     window.navigation.setCurrentRow(1)
     box.toggle.click()
+    assert not box.content.findChildren(QtWidgets.QCheckBox)
     assert box.fields["targets_per_grasp"].text() == "1"
     box.fields["targets_per_grasp"].setText("3")
     window._field_edits["kp_deg_per_N"][0].setText("1.2")
     for key in ("dataset", "object_name", "placement", "count"):
         box.fields[key].setText("1")
+    box.fields["count"].setText("3")
     sent = []
     monkeypatch.setattr(box.worker, "start", lambda _, args: sent.append(args))
     monkeypatch.setattr(box.worker, "write", lambda data: sent.append(data) or len(data))
@@ -2177,12 +2179,13 @@ def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
     assert len(sent) == 1 and "--b601" not in sent[0] and not controller.calls
     assert json.loads(sent[0][-1])["values"]["kp_deg_per_N"] == "1.2"
     assert json.loads(sent[0][-1])["batch"]["targets_per_grasp"] == "3"
+    assert "continuous" not in json.loads(sent[0][-1])
     assert not box.start.isEnabled()
     replies = [b'01A ["ready", 1]\n']
     monkeypatch.setattr(box.worker, "canReadLine", lambda: bool(replies))
     monkeypatch.setattr(box.worker, "readLine", replies.pop)
     box.read()
-    assert box.start.isEnabled() and len(sent) == 1
+    assert box.start.isEnabled() and len(sent) == 1 and "3 抓" in box.start.text()
     box.fields["open_deg"].setText("-249")
     box.start.click()
     assert len(sent) == 1 and not box.running

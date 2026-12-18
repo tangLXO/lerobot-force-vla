@@ -47,14 +47,12 @@ class CaptureBox(CollapsibleBox):
         self.fields["seed"].setPlaceholderText("留空随机")
         self.fields["open_deg"].setToolTip("首抓空载定位和正常回开共用。250 或 -250 均表示 -250°。")
         self.fields["placement"].setPlaceholderText("重摆后更新")
-        self.continuous = QtWidgets.QCheckBox("连续采集")
-        grid.addWidget(self.continuous, 6, 0)
         self.fields["targets_per_grasp"].setToolTip(
             "同一抓内依次切换，每段保持指定时长，最后一段结束后回开。"
         )
         self.plan = QtWidgets.QPushButton("生成并保存目标力列表")
         self.plan.clicked.connect(self.prepare)
-        grid.addWidget(self.plan, 6, 1, 1, 3)
+        grid.addWidget(self.plan, 6, 0, 1, 4)
         self.preview = QtWidgets.QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setFixedHeight(96)
@@ -86,7 +84,6 @@ class CaptureBox(CollapsibleBox):
             "toggles": draft["toggles"],
             "calibration": str(self.window.controller.snapshot().calibration_path),
             "batch": {k: v.text().strip() for k, v in self.fields.items()},
-            "continuous": self.continuous.isChecked(),
         }
 
     def reason(self):
@@ -167,16 +164,10 @@ class CaptureBox(CollapsibleBox):
             elif kind == "ready":
                 self.idle()
                 n = self.draft["batch"]["count"]
-                action = f"连续 {n} 抓" if self.draft["continuous"] else f"第 {value}/{n} 抓"
-                self.start.setText(
-                    ("假设备 · 开始" if self.window.demo else "B601 · 确认现场并开始") + action
-                )
+                prefix = "假设备 · 开始" if self.window.demo else "B601 · 确认现场并开始"
+                self.start.setText(f"{prefix} {n} 抓")
                 self.start.setEnabled(self.active and not self.closing)
-                self.window.feedback.setText(
-                    "目标力列表已生成。首抓将自动定位到开位。"
-                    if value == 1
-                    else f"第 {value - 1} 抓已保存。请确认下一抓。"
-                )
+                self.window.feedback.setText("目标力列表已生成。首抓将自动定位到开位。")
             elif kind == "row":
                 if value.get("feedback_stage") == "force_feedback" and (
                     value.get("target_version") != self.telemetry.get("target_version")
