@@ -2395,10 +2395,10 @@ class DesktopWindow(QtWidgets.QMainWindow):
     def _render_charts(self):
         try:
             previous_revision = self.charts.revision
-            if self.fv01a.running and not self.fv01a.telemetry and self.charts.points:
-                self.charts.advance(time.perf_counter_ns())
-            elif self.pages.currentIndex() in (0, 1) and not self.fv01a.active:
-                self.charts.append(self.controller.snapshot().telemetry or {})
+            if self.pages.currentIndex() in (0, 1) and not self.fv01a.active:
+                snapshot = self.controller.snapshot()
+                if snapshot.state not in {"disconnected", "recovery_required", "closed"}:
+                    self.charts.append(snapshot.telemetry or {})
             self.charts.render()
             if (
                 self.pages.currentWidget() == self.rl_teacher.page

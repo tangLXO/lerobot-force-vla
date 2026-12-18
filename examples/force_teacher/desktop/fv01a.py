@@ -135,7 +135,7 @@ class CaptureBox(CollapsibleBox):
         self.running = True
         self.window.pages.setEnabled(False)
         self.start.setEnabled(False)
-        self.window.charts.clear()
+        self.window.charts.clear(capture=True)
         self.window.plot_timer.setInterval(20)
         self.window.feedback.setText("01-A 正在准备采集，停止请按 Esc")
         if self.worker.write(b"G") != 1:
@@ -176,7 +176,10 @@ class CaptureBox(CollapsibleBox):
                             f"第 {value['target_version'] + 1}/{n} 段 · 目标 {value['force_target_effective_N']:.1f} N"
                         )
                 self.telemetry = value
-                self.window.charts.append(value)
+                self.window.charts.append(value, capture=True)
+            elif kind == "history":
+                for sample in value:
+                    self.window.charts.append(sample, capture=True)
             elif kind in ("phase", "done"):
                 self.telemetry = {}
                 self.complete = kind == "done"
@@ -214,6 +217,8 @@ class CaptureBox(CollapsibleBox):
     def finished(self, code):
         self.read()
         was_running = self.running
+        if was_running:
+            self.window.charts.finish_capture()
         self.active = False
         self.idle()
         self.window.navigation.setEnabled(True)

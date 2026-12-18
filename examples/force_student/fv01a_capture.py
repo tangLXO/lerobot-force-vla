@@ -191,6 +191,8 @@ class Capture(Supervisor):
     def channel(self):
         live = super().channel()
         live.stream_ticks = self.stream_ticks
+        if self.stream_ticks:
+            live.display_events = self.events
         return live
 
     def verify(self):

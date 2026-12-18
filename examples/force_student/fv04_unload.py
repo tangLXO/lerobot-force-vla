@@ -13,7 +13,16 @@ from unittest.mock import patch
 from fv04_approach import StopChannel, inspect_open, profile
 from fv04_bench import revision, save_json
 from fv04_observed import read
-from fv04_regrasp import STATION_PROBE, exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
+from fv04_regrasp import (
+    STATION_PROBE,
+    display_readback,
+    exclusive,
+    local_read,
+    pin_sources,
+    readiness,
+    stop_pending,
+    unchanged,
+)
 
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.opening import FirstPosition, OpeningGuard, OpeningPosition
@@ -150,6 +159,8 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     live = SupervisedStop(site, d, abort)
     if supervisor is not None:
         live.stream_ticks = getattr(supervisor, "stream_ticks", False)
+        if live.stream_ticks:
+            live.display_events = supervisor.events
         supervisor.live = live
     stop_pending(site, d, live)
     dest = d / "initial-01"
@@ -170,6 +181,7 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
         pre = original
         exclusive(path, original)
     else:
+        display_readback(live, original)
         cfg, planned_move, profile = config(
             desktop, root, dest, move.measured_deg, physical=True, goal_deg=goal, first=True, station=station
         )
@@ -715,6 +727,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
     if station is None:
         notify("post", "开位已请求停止，独立复核失能与双指空载")
     post, _ = local_read(probe, desktop, dest / "unload-after.json")
+    display_readback(live, post)
     ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
     if (
         not motion["valid"]

@@ -1,6 +1,7 @@
 """Bounded display data; these samples never enter recording or control decisions."""
 
 from collections import deque
+from itertools import takewhile
 from operator import itemgetter
 
 import numpy as np
@@ -17,11 +18,15 @@ require_package("pyqtgraph", "force-teacher-ui")
 
 
 class TelemetryCharts:
+    live_seconds = 30
+
     def __init__(self, seconds=20):
         self.seconds = seconds
         self.points = deque(maxlen=12000)
         self.last_anchor = None
-        self.origin_ns = None
+        self._capture = False
+        self._skipped_ns = 0
+        self._live = False
         self._keys = set()
         self._columns = {}
         self._times = None
@@ -58,56 +63,83 @@ class TelemetryCharts:
         self._curves[plot] = curves
         return plot
 
-    def append(self, row):
+    def append(self, row, *, capture=False):
         anchor = row.get("decision_anchor_ns")
-        if type(anchor) is not int or anchor == self.last_anchor:
+        if type(anchor) is not int:
             return
-        if self.last_anchor is not None and anchor < self.last_anchor:
+        if self._capture != capture:
+            self.clear(capture=capture)
+        if self.last_anchor is not None and anchor <= self.last_anchor:
+            if capture or anchor == self.last_anchor:
+                return
             self.points.clear()
         if self.points and row.get("run_uid") and row["run_uid"] != self.points[-1].get("run_uid"):
-            # A display-only break prevents a line through two independent Owner sessions.
-            self.points.append({"decision_anchor_ns": self.last_anchor, **dict.fromkeys(self._keys, np.nan)})
-        self.last_anchor = self.origin_ns = anchor
+            # Omit only the pause between independent sessions. Never join their endpoints.
+            if capture:
+                self._skipped_ns += anchor - self.last_anchor
+            self.points.append({"plot_ns": self.points[-1]["plot_ns"], **dict.fromkeys(self._keys, np.nan)})
+        self.last_anchor = anchor
         display_row = {k: self._number(row.get(k)) for k in self._keys}
-        display_row["decision_anchor_ns"] = anchor
-        display_row["run_uid"] = row.get("run_uid")
+        plot_ns = anchor - self._skipped_ns
+        display_row.update(decision_anchor_ns=anchor, plot_ns=plot_ns, run_uid=row.get("run_uid"))
         if row.get("force_valid") is False:
             for key in ("force_left_N", "force_right_N", "force_mean_N"):
                 display_row[key] = np.nan
         self.points.append(display_row)
         self._times = None
-        self.advance(anchor)
-
-    def advance(self, now_ns):
-        """Scroll through gaps without manufacturing position or force samples."""
-        self.origin_ns = now_ns
-        oldest = now_ns - int(self.seconds * 1e9)
-        while self.points and self.points[0]["decision_anchor_ns"] < oldest:
-            self.points.popleft()
-            self._times = None
-        if not self.points:
-            self.clear()
-            return
         self.revision += 1
+        if not capture:
+            oldest = plot_ns - int(self.seconds * 1e9)
+            while self.points[0]["plot_ns"] < oldest:
+                self.points.popleft()
 
     def arrays(self):
         """Materialize each column once for both the plots and their visible extrema."""
         if self._times is None:
-            self._times = np.fromiter(map(itemgetter("decision_anchor_ns"), self.points), dtype=np.int64)
+            points = self.points
+            if self._live and points:
+                # Only the visible tail is repainted at 50 Hz, regardless of batch length.
+                cutoff = points[-1]["plot_ns"] - self.live_seconds * 1_000_000_000
+                points = list(takewhile(lambda r: r["plot_ns"] >= cutoff, reversed(points)))
+                points.reverse()
+            self._times = np.fromiter(map(itemgetter("plot_ns"), points), dtype=np.int64)
             self._columns = {
-                key: np.fromiter(map(itemgetter(key), self.points), dtype=float) for key in self._keys
+                key: np.fromiter(map(itemgetter(key), points), dtype=float) for key in self._keys
             }
-        return (self._times - (self.origin_ns or 0)) / 1e9, self._columns
+        return (self._times - (self._times[-1] if self._times.size else 0)) / 1e9, self._columns
 
-    def clear(self):
-        self.points.clear()
-        self.last_anchor = self.origin_ns = None
+    def clear(self, *, capture=False):
+        self.points = deque(maxlen=15000 if capture else 12000)
+        self._capture = self._live = capture
+        self.last_anchor = None
+        self._skipped_ns = 0
         self._times = None
         self._columns.clear()
         self.revision += 1
         for curves in self._curves.values():
             for _, curve in curves:
                 curve.clear()
+                if capture:
+                    curve.setPen(pg.mkPen(curve.opts["pen"].color(), width=1))
+        for plot in self._plots:
+            plot.setLabel("bottom", "相对采样时间（略去等待）" if capture else "相对时间", units="s")
+            plot.setXRange(-self.live_seconds if capture else -self.seconds, 0, padding=0)
+
+    def finish_capture(self):
+        """Expose the retained history once, after the last live frame."""
+        self._live = False
+        for curves in self._curves.values():
+            for _, curve in curves:
+                curve.setPen(pg.mkPen(curve.opts["pen"].color(), width=1.5))
+        if not self.points:
+            return
+        self._times = None
+        self.revision += 1
+        duration = (self.points[-1]["plot_ns"] - self.points[0]["plot_ns"]) / 1e9
+        for plot in self._plots:
+            if plot.isVisible():
+                plot.setXRange(-max(self.live_seconds, duration), 0, padding=0)
+        self.render()
 
     def render(self):
         if not self.points:

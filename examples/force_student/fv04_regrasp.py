@@ -511,6 +511,13 @@ def local_read(probe, desktop, path):
     return raw, state
 
 
+def display_readback(live, raw):
+    """Hand the existing readback to the desktop after I/O. The control path never renders it."""
+    events = getattr(live, "display_events", None)
+    if events is not None:
+        events.put_nowait(("readback", raw))
+
+
 def verify_operator(doc, item, site):
     if doc.get("decision") == "01-A":
         from lerobot.force_student.fv01a import check_ready
@@ -677,6 +684,7 @@ def attended_hold(
         supervisor.state = "hold"
     else:
         pre, state = local_read(probe, desktop, d / "open-passive.json")
+    display_readback(live, pre)
     errors = inspect_open(pre, info)
     if collection:
         check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=g.start_deg)
@@ -711,7 +719,8 @@ def attended_hold(
             raise RuntimeError("Transport closure unconfirmed. Stop at the site now.")
         if not collection:
             notify("post", "已请求停止，独立只读核验中，请勿触碰")
-        _, after = local_read(probe, desktop, d / "post-stop.json")
+        post, after = local_read(probe, desktop, d / "post-stop.json")
+        display_readback(live, post)
     stopped = live.observed_stop_ns is not None or (d / "STOP").exists() or (site / "STOP").exists()
     disposition = (v.get("shutdown") or {}).get("fault_disposition") or {}
     confirmed = bool(disposition.get("disabled_feedback_observed") and after["observed_seven_disabled"])

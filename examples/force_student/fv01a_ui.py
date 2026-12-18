@@ -99,6 +99,42 @@ def display_row(live, previous):
     return live.latest if stream is not None and not stream.closed else None
 
 
+def readback_rows(raw):
+    """Pair real gripper feedback with the latest force available at that time, for plotting only."""
+    pairs = raw["raw_force"]
+    if not pairs:
+        return []
+    uid = f"readback-{pairs[0]['timestamp_ns']}"
+    rows = []
+    i = -1
+    for group in raw["angle_batches"]:
+        for joint in group["feedback"]:
+            if joint["name"] != "gripper":
+                continue
+            t = joint["receive_timestamp_ns"]
+            while i + 1 < len(pairs) and pairs[i + 1]["arrival_timestamp_ns"] <= t:
+                i += 1
+            if i < 0:
+                continue
+            row = {"decision_anchor_ns": t, "run_uid": uid, "q_measured_deg": joint["position_deg"]}
+            pair = pairs[i]
+            if pair["is_valid"] and 0 <= t - pair["timestamp_ns"] <= 20_000_000:
+                left = pair["values"]["left.normal_force"]
+                right = pair["values"]["right.normal_force"]
+                row.update(force_left_N=left, force_right_N=right, force_mean_N=(left + right) / 2)
+            rows.append(row)
+    return rows
+
+
+def emit_events(capture):
+    while not capture.events.empty():
+        kind, value = capture.events.get_nowait()
+        if kind == "readback":
+            emit("history", readback_rows(value))
+        else:
+            emit("phase", value)
+
+
 def supervise(capture):
     """One click starts the batch. Esc or loss of the desktop latches a stop."""
     plan = capture.batch
@@ -133,12 +169,12 @@ def supervise(capture):
         try:
             previous = None
             while not job.done():
-                while not capture.events.empty():
-                    emit("phase", capture.events.get_nowait()[1])
+                emit_events(capture)
                 row = display_row(capture.live, previous)
                 if row is not previous:
                     previous = row
                     emit("row", {key: row[key] for key in PLOT_FIELDS if key in row} if row else {})
+            emit_events(capture)
             job.result()
             capture.guard()
         except BaseException:

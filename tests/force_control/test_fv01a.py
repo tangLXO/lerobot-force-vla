@@ -329,6 +329,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             "drive_percent": 85,
         },
     )
+    batch.stream_ticks = True
     item = batch.row = batch.batch["order"][0]
     d = batch.base / item["station"]
     cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
@@ -483,6 +484,9 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     ] + (["open-passive.json", "hold", "post-stop.json", "opening-01", "unload-after.json"] if repeat else [])
     assert fv01a._batch_profile.cache_info().misses == initial_builds + 1
     assert all(not any(k in msg for k in ("假设备", "核验", "复核")) for _, msg in batch.events.queue)
+    readbacks = [data for kind, data in batch.events.queue if kind == "readback"]
+    assert len(readbacks) == 3 * batch.batch["count"] + int(moved)
+    assert all(data["angle_batches"] and data["raw_force"] for data in readbacks)
     if repeat:
         second = batch.base / "G0002"
         assert c.read(second / "result.json")["opening"] == fv04_station.opening_manifest(second)
@@ -701,6 +705,33 @@ def test_one_grasp_three_targets_keeps_history_and_returns_once(offline_modules,
         prior = [x for x in labels if x["target_version"] == i - 1]
         assert prior[-1]["future_N"][50] is None
         assert prior[0]["future_N"][200] is not None
+
+
+def test_readbacks_use_arrived_pairs_without_fabricating_commands(modules):
+    from fv01a_ui import readback_rows
+
+    def pair(t, value):
+        return {
+            "timestamp_ns": t,
+            "arrival_timestamp_ns": t + 1,
+            "is_valid": True,
+            "values": {"left.normal_force": value, "right.normal_force": value + 2},
+        }
+
+    raw = {
+        "raw_force": [pair(10, 2), pair(20, 4)],
+        "angle_batches": [
+            {"feedback": [{"name": "gripper", "receive_timestamp_ns": t, "position_deg": -198}]}
+            for t in (5, 20, 21)
+        ],
+    }
+    rows = readback_rows(raw)
+    assert [r["decision_anchor_ns"] for r in rows] == [20, 21]
+    assert [r["force_mean_N"] for r in rows] == [3, 5]
+    assert all(
+        r["q_measured_deg"] == -198 and "q_sent_deg" not in r and "force_target_requested_N" not in r
+        for r in rows
+    )
 
 
 def test_display_backpressure_never_replays_old_rows_or_cancels_capture(modules):
