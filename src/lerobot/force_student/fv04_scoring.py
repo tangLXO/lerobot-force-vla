@@ -71,6 +71,59 @@ class RandomCycleScore(Window):
             raise ValueError("Invalid random force scoring window")
 
 
+@dataclass(frozen=True)
+class CaptureSequence:
+    """Contact-relative, equal-duration I-P setpoints for a single 01-A grasp."""
+
+    goals: tuple[float, ...]
+    hold_ns: int
+
+    def __post_init__(self):
+        """Keep the scheduled references immutable during control and replay."""
+        object.__setattr__(self, "goals", tuple(self.goals))
+        if (
+            type(self.hold_ns) is not int
+            or self.hold_ns <= 0
+            or len(self.goals) < 2
+            or any(not math.isfinite(g) or g <= 0 for g in self.goals)
+        ):
+            raise ValueError("Invalid 01-A target sequence")
+
+    @property
+    def deadlines_ns(self):
+        """End times of individual segments measured from contact."""
+        return tuple(self.hold_ns * i for i in range(1, len(self.goals) + 1))
+
+    def stage(self, elapsed_ns):
+        """Select the target on the first decision at or after each boundary."""
+        if not 0 <= elapsed_ns < self.hold_ns * len(self.goals):
+            raise ValueError("Outside 01-A hold")
+        return elapsed_ns // self.hold_ns
+
+    def at(self, stage):
+        """Return the registered setpoint for one version."""
+        return self.goals[stage]
+
+
+@dataclass(frozen=True)
+class CaptureScore(Window):
+    """Use the existing per-segment score without a training or probe program."""
+
+    cycle: CaptureSequence
+    program: str = "01-A"
+
+    def __post_init__(self):
+        """Bind the first target and the entire contact clock."""
+        super().__post_init__()
+        if (
+            self.program != "01-A"
+            or self.target_n != self.cycle.at(0)
+            or self.duration_ns != self.cycle.deadlines_ns[-1]
+            or self.cycle.hold_ns < self.dwell_ns
+        ):
+            raise ValueError("Inconsistent 01-A target schedule")
+
+
 def force_passed(primary, threshold):
     """Require sustained success and the prescribed band time separately on every target."""
     if "segments" in primary and (
@@ -85,6 +138,8 @@ def force_passed(primary, threshold):
 
 def read_window(data):
     """Decode a registered score without upgrading a historical three-second attempt."""
+    if data.get("program") == "01-A":
+        return CaptureScore(**{**data, "cycle": CaptureSequence(**data["cycle"])})
     if data.get("program") == RANDOM:
         if not isinstance(data.get("cycle"), dict) or data["cycle"].get("protocol") != RANDOM:
             raise ValueError("Missing random scoring target sequence")
@@ -93,7 +148,7 @@ def read_window(data):
 
 
 def _goal(window, row):
-    if isinstance(window, RandomCycleScore):
+    if isinstance(window, (RandomCycleScore, CaptureScore)):
         version = row.get("target_version")
         if type(version) is not int or not 0 <= version < len(window.cycle.goals):
             return None
@@ -224,7 +279,7 @@ def qualified(row, method, sha, window, alignment):
 def _cycle_integral(samples, start, end, stop, window, switches):
     """Separate plateau integrals. Never bridge a sample across an effective reference change."""
     if (
-        not isinstance(window, (CycleScore, RandomCycleScore))
+        not isinstance(window, (CycleScore, RandomCycleScore, CaptureScore))
         or start is None
         or end is None
         or not start < end
@@ -238,7 +293,7 @@ def _cycle_integral(samples, start, end, stop, window, switches):
         item = _integrate(samples, lo, hi, stop, window, target=target)
         parts.append({**item, "target_N": target})
     out = dict(parts[0])
-    if isinstance(window, RandomCycleScore):
+    if isinstance(window, (RandomCycleScore, CaptureScore)):
         out["expected_segments"] = len(window.cycle.goals)
     time = end - start
     support = [(part["end_ns"] - part["start_ns"]) * part["coverage"] for part in parts]
@@ -257,7 +312,8 @@ def _cycle_integral(samples, start, end, stop, window, switches):
     out["excursions"] = sum(x["excursions"] for x in parts)
     out["recoveries"] = sum(x["recoveries"] for x in parts)
     out["recovery_ms"] = [t for x in parts for t in x["recovery_ms"]]
-    out["initial_3s"] = _integrate(samples, start, min(start + 3 * NS, end), stop, window)
+    if not isinstance(window, CaptureScore):
+        out["initial_3s"] = _integrate(samples, start, min(start + 3 * NS, end), stop, window)
     return out
 
 
@@ -469,7 +525,7 @@ def score_attempt(rows, raw, window, identity, *, events=None):
     failures = []
     timeline = []
     switches = []
-    if isinstance(window, RandomCycleScore):
+    if isinstance(window, (RandomCycleScore, CaptureScore)):
         cycle = window.cycle
         edges = cycle.deadlines_ns[:-1]
     else:

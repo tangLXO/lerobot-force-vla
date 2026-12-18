@@ -507,7 +507,11 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         raise ValueError("A v3b window and its dedicated screening purpose are inseparable")
     expected_mock = info
     uid = approval["authority_id"]
-    if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
+    if (
+        getattr(context.supported, "cycle", None) is not None
+        and not collection
+        and approval["purpose"] != "fv05_between_grasp"
+    ):
         raise ValueError("A staircase requires its own FV05 batch grant")
     if collection:
         from .fv01a import verify_hold
@@ -569,7 +573,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or digest(asdict(config.runtime)) != digest(info["runtime"])
         or asdict(config.safety) != info["safety"]
         or asdict(config.teacher) != info["teacher"]
-        or asdict(context.supported) != info["supported"]
+        or digest(asdict(context.supported)) != digest(info["supported"])
         or context.coordinate_token != info["calibration_sha256"]
         or (
             not observed

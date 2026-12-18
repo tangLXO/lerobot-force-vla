@@ -307,7 +307,7 @@ class History:
             raise ValueError("Nonmonotonic write time")
         self.commands.append((write, row["tick_id"], row["q_sent_deg"]))
 
-    def batch(self, row, raw):
+    def batch(self, row, raw, *, validate_only=False):
         """Encode native samples already published to the Owner, with no changes to the peak queue."""
         t = self.last_anchor
         lower = max(t - WINDOW_NS, self.start - 1)
@@ -321,10 +321,7 @@ class History:
         ordered = sorted(by_id, key=lambda k: (by_id[k][0], k))
         if not ordered or ordered[-1] != row["force_sequence"]:
             raise ValueError("Owner and raw current force identities differ")
-        f = np.asarray([by_id[k][2:] for k in ordered], dtype=np.float32)[None]
-        ft = np.asarray([[by_id[k][0] for k in ordered]], dtype=np.int64)
-        arrival = np.asarray([[by_id[k][1] for k in ordered]], dtype=np.int64)
-        if ft[0, -1] != row["force_timestamp_ns"] or arrival[0, -1] != row["force_arrival_timestamp_ns"]:
+        if by_id[ordered[-1]][:2] != (row["force_timestamp_ns"], row["force_arrival_timestamp_ns"]):
             raise ValueError("Changed current force timestamps")
         if (
             not self.commands
@@ -333,6 +330,11 @@ class History:
             or self.commands[-1][0] > t
         ):
             raise ValueError("Last reference is not a previous successful command")
+        if validate_only:
+            return None
+        f = np.asarray([by_id[k][2:] for k in ordered], dtype=np.float32)[None]
+        ft = np.asarray([[by_id[k][0] for k in ordered]], dtype=np.int64)
+        arrival = np.asarray([[by_id[k][1] for k in ordered]], dtype=np.int64)
         sign = row["close_sign"]
         q = np.array([[sign * v for _, _, v in self.positions]])
         u = np.array([[sign * v for _, _, v in self.commands]])
@@ -398,6 +400,7 @@ class SingleTarget:
         self.batch = None
         self.decision = None
         self.owner_identity = None
+        self.validate_history_only = False
         self.first_touch = None
         self.consumed = None
         self.granted = None
@@ -419,10 +422,25 @@ class SingleTarget:
         ):
             raise ValueError("Bind one new target and its exact policy digest")
         if getattr(context.supported, "cycle", None) is not None:
+            from .fv01a import CaptureWindow
+            from .fv04_scoring import CaptureSequence
             from .fv05_online import LearningWindow
 
             w = context.supported
-            if (
+            if type(w) is CaptureWindow:
+                if (
+                    type(self) is not ClassicalFeedback
+                    or self.adaptive is not None
+                    or type(w.cycle) is not CaptureSequence
+                    or not w.stop_on_loss
+                    or w.cycle.at(0) != context.target.target_force_N
+                    or w.duration_ns != w.cycle.deadlines_ns[-1]
+                    or context.stamp.sequence != 1
+                ):
+                    raise ValueError("Unbound 01-A I-P targets")
+                for goal in w.cycle.goals:
+                    self.config.validate_target(goal)
+            elif (
                 not isinstance(w, LearningWindow)
                 or w.cycle.initial != context.target.target_force_N
                 or context.stamp.sequence != 1
@@ -450,7 +468,7 @@ class SingleTarget:
             or c.target.target_force_N != ctrl.config.force_target_N
             or stage not in (self.plateau, self.plateau + 1)
         ):
-            raise ValueError("Discontinuous FV05 target program")
+            raise ValueError("Discontinuous target program")
         if stage == self.plateau:
             return
         goal = self.cycle.at(stage)
@@ -990,11 +1008,13 @@ class SingleTarget:
             raise ValueError("Unexpected FV04 command path")
         row["fv04"]["expires_ns"] = self.deadline_ns
         if self.cycle is not None and row["target_version"] != self.plateau:
-            raise ValueError("Unexpected FV05 target version")
+            raise ValueError("Unexpected target version")
         self.history.observe(row)
         self.decision = row["tick_id"]
         if stage == FeedbackStage.FORCE_FEEDBACK:
-            self.batch = self.history.batch(row, native_samples(owner, t))
+            self.batch = self.history.batch(
+                row, native_samples(owner, t), validate_only=self.validate_history_only
+            )
 
     def finish(self, row):
         """Advance alignment and history only after the actual final per-axis receipt."""
@@ -1129,6 +1149,11 @@ class ClassicalFeedback(SingleTarget):
         super().preflight(owner)
         if owner.controller.config != self.config:
             raise ValueError("Classical I-P does not match frozen settings")
+        # 01-A uses raw observations and the I-P controller. Only offline readers need model arrays.
+        if self.adaptive is None:
+            from .fv01a import CaptureWindow
+
+            self.validate_history_only = type(self.context.supported) is CaptureWindow
 
     def propose(self, row, proposal):
         """Use the actual I-P proposal; log every effective estimate, multiplier and fallback."""

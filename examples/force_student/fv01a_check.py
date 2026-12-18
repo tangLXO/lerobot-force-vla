@@ -13,14 +13,17 @@ from fv04_unload import read_rows, verify_return
 
 from lerobot.force_control.opening import FirstPosition, OpeningPosition
 from lerobot.force_control.trace import validate_trace
+from lerobot.force_student.fv01a import scheduled_goals
 from lerobot.force_student.fv04_online import WINDOW_NS, History, successful_write
 from lerobot.force_student.fv04_scoring import (
+    CaptureScore,
     Window,
     _matches_raw,
     _pure_reset,
     first_interruption,
     native_limits,
     qualified,
+    read_window,
 )
 from lerobot.force_student.fv04_station import check_return_read, opening_manifest
 from lerobot.force_student.pilot_data import sha256_file
@@ -64,7 +67,14 @@ def examples(rows, raw, uid, window, sha, stop):
             break
     index = {s[0]: s for s in raw}
     history = History()
-    reset = previous = None
+    cycle = window.cycle if isinstance(window, CaptureScore) else None
+    edges = {}
+    if cycle:
+        for row in rows:
+            if row.get("target_version") and row.get("fv04"):
+                edges.setdefault(row["target_version"] - 1, row["decision_anchor_ns"])
+    reset = previous = origin = None
+    version = 0
     for row in rows:
         t = row["decision_anchor_ns"]
         if row["run_uid"] != uid:
@@ -76,6 +86,8 @@ def examples(rows, raw, uid, window, sha, stop):
                 break
             continue
         sent = successful_write(row)
+        expected = cycle.stage(t - origin) if cycle and origin is not None else 0
+        goal = cycle.at(expected) if cycle else window.target_n
         if (
             sent is None
             or sent >= stop
@@ -84,9 +96,11 @@ def examples(rows, raw, uid, window, sha, stop):
             or row.get("student_prediction")
             or row.get("rl")
             or row["fv04"]["axes"] != ["gripper"]
-            or row["force_target_effective_N"] != window.target_n
-            or row["force_target_requested_N"] != window.target_n
-            or row["target_version"] != 0
+            or row["force_target_effective_N"] != goal
+            or row["force_target_requested_N"] != goal
+            or row["fv04"]["target_N"] != goal
+            or row["target_version"] != expected
+            or row["fv04"]["target_sequence"] != expected + 1
             or row["close_sign"] != 1
         ):
             break
@@ -96,12 +110,18 @@ def examples(rows, raw, uid, window, sha, stop):
             or previous["commit_check_ns"] >= t
         ):
             break
+        if expected != version:
+            if expected != version + 1 or row["fv04"]["target_effective_ns"] != t:
+                raise ValueError("换力时刻或顺序不符")
+            history.target_edge(expected)
+            version = expected
         history.observe(row)
         stage = row["feedback_stage"]
         if stage == "reset":
             if reset or not _pure_reset(row) or not row["contact_estimate_valid"] or row["clip_flags"]:
                 break
             reset = row["send_end_ns"]
+            origin = row["fv04"]["joint_start_ns"]
         elif reset:
             if not qualified(row, "fixed_ip", sha, window, reset) or row["phase_before"] != "FORCE_TRACK":
                 break
@@ -120,13 +140,15 @@ def examples(rows, raw, uid, window, sha, stop):
                 yield {
                     "tick": row["tick_id"],
                     "state": state,
-                    "error_N": window.target_n - row["force_mean_N"],
+                    "target_version": version,
+                    "target_N": goal,
+                    "error_N": goal - row["force_mean_N"],
                     "force_change": np.diff(state.force[0], axis=0),
                     "position_change": np.diff(state.position[0]),
                     "command_change": np.diff(state.command[0]),
                     "write_ns": sent,
                     "action_deg": delta,
-                    "future_N": future(raw, times, sent, stop),
+                    "future_N": future(raw, times, sent, min(stop, edges.get(version, stop))),
                 }
         elif stage != "pre_contact":
             break
@@ -139,6 +161,9 @@ def check(folder):
     plan = read(folder.parent / "lock.json")
     result = read(folder / "result.json")
     item = result["item"]
+    goals = scheduled_goals(plan, item)
+    hold_ns = round(plan.get("hold_s", 3.0) * 1e9)
+    sequence = {"goals": goals, "hold_ns": hold_ns} if len(goals) > 1 else None
     physical = plan["backend"] == "b601"
     run = folder / ("physical-01" if physical else "mock-01")
     path = run / "trace"
@@ -167,7 +192,10 @@ def check(folder):
         or info["policy"] != meta["fv04_comparison"]
         or info["supported"] != meta["fv04_supported"]["contract"]
         or info["supported"]["start_deg"] != plan["return_limits"]["goal_deg"]
-        or info["supported"]["duration_ns"] != round(plan.get("hold_s", 3.0) * 1e9)
+        or info["supported"]["duration_ns"] != hold_ns * len(goals)
+        or info.get("targets_N") != item.get("targets_N")
+        or info["supported"].get("cycle") != sequence
+        or info["score"].get("cycle") != sequence
         or info["score"]["duration_ns"] != info["supported"]["duration_ns"]
         or info.get("return_limits", plan["return_limits"]) != plan["return_limits"]
         or meta["backend"] != plan["backend"]
@@ -223,9 +251,10 @@ def check(folder):
         receipt["score"]["reset_ns"],
     )
     stop = min(end, cutoff or end, (meta.get("fv04_operator_stop") or {}).get("observed_ns", end))
-    samples = list(examples(rows, raw, uid, Window(**info["score"]), info["policy"]["sha256"], stop))
-    if not samples:
-        raise ValueError("无合格固定 I-P 标签")
+    window = read_window(info["score"]) if sequence else Window(**info["score"])
+    samples = list(examples(rows, raw, uid, window, info["policy"]["sha256"], stop))
+    if {s["target_version"] for s in samples} != set(range(len(goals))):
+        raise ValueError("有目标力段缺少有效固定 I-P 标签")
     opening = folder / "opening-01"
     motion = read(opening / "return.json")
     proof = opening_manifest(folder) if physical else sha256_file(opening / "return.json")
@@ -247,6 +276,7 @@ def check(folder):
         "run_uid": uid,
         "backend": plan["backend"],
         "target_N": item["target_N"],
+        "targets_N": goals,
         "arm_commands": arms,
         "raw": len(raw),
         "control_rows": len(rows),

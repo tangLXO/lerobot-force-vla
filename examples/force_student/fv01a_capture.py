@@ -27,7 +27,7 @@ OUTPUT = ROOT / "outputs/01-A"
 PROBE = STATION_PROBE
 
 
-def targets(low, high, count, seed):
+def targets(low, high, count, seed, per_grasp=1):
     """Sample on the 0.1 N grid in balanced 1 N strata. Only the last is closed."""
     if not (0 < low <= high and low == round(low, 1) and high == round(high, 1)):
         raise ValueError("请按 0.1 N 设置正数目标范围")
@@ -38,12 +38,31 @@ def targets(low, high, count, seed):
     rng = random.Random(seed)
     order = list(range(bins))
     rng.shuffle(order)
+    if type(per_grasp) is not int or per_grasp < 1:
+        raise ValueError("每抓目标力个数须为正整数")
+    strata = [order[i % bins] for i in range(count * per_grasp)]
+    if per_grasp > 1:
+        rng.shuffle(strata)
     values = []
-    for i in range(count):
-        j = order[i % bins]
-        values.append(rng.randint(start + j * 10, end if j == bins - 1 else start + j * 10 + 9) / 10)
-    rng.shuffle(values)
+    used = set()
+    previous = None
+    for i, j in enumerate(strata):
+        if i % per_grasp == 0:
+            used.clear()
+        choices = range(start + j * 10, (end + 1) if j == bins - 1 else start + j * 10 + 10)
+        available = [v for v in choices if v not in used]
+        if not available:
+            available = [v for v in choices if v != previous]
+        previous = rng.choice(available or choices)
+        used.add(previous)
+        values.append(previous / 10)
+    if per_grasp == 1:
+        rng.shuffle(values)  # Preserve the original seed-to-list mapping.
     return values
+
+
+def format_goals(item):
+    return " → ".join(f"{v:.1f}" for v in item.get("targets_N", [item["target_N"]]))
 
 
 def source_digest():
@@ -90,6 +109,7 @@ def plan_batch(
     open_deg=RETURN_LIMITS["goal_deg"],
     return_speed=RETURN_LIMITS["speed_deg_s"],
     hold_s=3.0,
+    targets_per_grasp=1,
     interval_s=1.0,
     tuning=None,
     enabled=None,
@@ -126,6 +146,7 @@ def plan_batch(
         "low": low,
         "high": high,
         "count": count,
+        "targets_per_grasp": targets_per_grasp,
         "continuous": continuous,
         "seed": seed,
         "code": revision(),
@@ -142,10 +163,20 @@ def plan_batch(
     # Reject an invalid range before sizing the list, even when a bad endpoint wouldn't be sampled.
     cfg = profile(settings, base, plan, {"target_N": low})
     plan.update(safety=digest(asdict(cfg.safety)), calibration_sha256=CALIBRATION)
-    plan["order"] = [
-        {"station": f"G{i:04}", "number": i, "slot": plan["placement"], "method": "fixed_ip", "target_N": t}
-        for i, t in enumerate(targets(low, high, count, seed), 1)
-    ]
+    values = targets(low, high, count, seed, targets_per_grasp)
+    plan["order"] = []
+    for i in range(1, count + 1):
+        goals = values[(i - 1) * targets_per_grasp : i * targets_per_grasp]
+        item = {
+            "station": f"G{i:04}",
+            "number": i,
+            "slot": plan["placement"],
+            "method": "fixed_ip",
+            "target_N": goals[0],
+        }
+        if targets_per_grasp > 1:
+            item["targets_N"] = goals
+        plan["order"].append(item)
     if sha256_file(PROBE) != STATION_PROBE_SHA:
         raise ValueError("只读核验程序校验失败")
     base.mkdir(parents=True, exist_ok=False)
@@ -303,7 +334,7 @@ class Capture(Supervisor):
             }
             try:
                 self.notify(
-                    "phase", f"第 {self.index + 1}/{self.batch['count']} 抓 · {self.row['target_N']:.1f} N"
+                    "phase", f"第 {self.index + 1}/{self.batch['count']} 抓 · {format_goals(self.row)} N"
                 )
                 opening = self.attended(d, click) if self.physical else self.fake_cycle(d)
                 self.guard()

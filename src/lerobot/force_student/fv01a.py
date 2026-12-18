@@ -14,7 +14,7 @@ from lerobot.force_control.tuning import FIELD_PAGES, OPTIONAL_GROUPS, build_con
 from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibration
 
 from .fv04_online import ClassicalFeedback, TeacherApproachWindow
-from .fv04_scoring import Window
+from .fv04_scoring import CaptureScore, CaptureSequence, Window
 from .fv04_station import (
     RETURN_LIMITS,
     check_opening_start,
@@ -70,6 +70,7 @@ class CaptureWindow(TeacherApproachWindow):
     stop_on_loss: bool = True
     start_deg: float = RETURN_LIMITS["goal_deg"]
     start_tolerance_deg: float = RETURN_LIMITS["tolerance_deg"]
+    cycle: CaptureSequence | None = None
 
 
 def profile(settings, folder, plan, item):
@@ -120,6 +121,9 @@ def _batch_profile(settings, snapshot):
         or not switches["soft_limits"]
     ):
         raise ValueError("夹爪参数范围或保护开关不符")
+    n = plan.get("targets_per_grasp", 1)
+    if type(n) is not int or n <= 0:
+        raise ValueError("每抓目标力个数须为正整数")
     hold, interval = plan["hold_s"], plan["interval_s"]
     if not math.isfinite(hold) or hold < 0.4 or not math.isfinite(interval) or interval < 0:
         raise ValueError("控力时长须至少 0.4 秒以覆盖稳态评分窗，抓间隔须为非负数")
@@ -149,12 +153,13 @@ def _batch_profile(settings, snapshot):
         initial_mode="approach",
     )
     # Six-second approach, requested hold, original one-second runner margin.
-    cfg = replace(cfg, duration_s=7.0 + hold)
+    total_hold = hold * n
+    cfg = replace(cfg, duration_s=7.0 + total_hold)
     if not cfg.safety.soft_q_min_deg < limits["goal_deg"] < cfg.safety.soft_q_max_deg:
         raise ValueError("开位须在夹爪工作范围内")
     if limits["speed_deg_s"] > cfg.safety.max_open_speed_deg_s:
         raise ValueError("回开速度超过最大张开位置变化率")
-    if cfg.safety.max_run_time_s is not None and cfg.safety.max_run_time_s <= hold:
+    if cfg.safety.max_run_time_s is not None and cfg.safety.max_run_time_s <= total_hold:
         raise ValueError("运行时长保护需覆盖接近和控力过程")
     cfg.validate()
     for value in (plan["low"], plan["high"]):
@@ -173,17 +178,38 @@ def _batch_profile(settings, snapshot):
     return cfg
 
 
-def windows(cfg, plan):
-    """Keep the original single-target contact and scoring clocks."""
+def scheduled_goals(plan, item):
+    """Validate every segment, including later setpoints, against the frozen force range."""
+    goals = item.get("targets_N", [item["target_N"]])
+    if (
+        not goals
+        or len(goals) != plan.get("targets_per_grasp", 1)
+        or goals[0] != item["target_N"]
+        or any(
+            type(v) not in (float, int) or not plan["low"] <= v <= plan["high"] or v != round(v, 1)
+            for v in goals
+        )
+    ):
+        raise ValueError("本抓目标力序列与采集计划不一致")
+    return goals
+
+
+def windows(cfg, plan, item):
+    """One contact clock and one grant for all scheduled I-P setpoints."""
+    goals = scheduled_goals(plan, item)
+    hold_ns = round(plan["hold_s"] * NS)
+    cycle = CaptureSequence(tuple(goals), hold_ns) if len(goals) > 1 else None
     score = Window(
         cfg.teacher.force_target_N,
-        round(plan["hold_s"] * NS),
+        hold_ns * len(goals),
         400_000_000,
         0.25,
         10_000_000,
         0.10,
         40_000_000,
     )
+    if cycle:
+        score = CaptureScore(**asdict(score), cycle=cycle)
     guard = CaptureWindow(
         score.duration_ns,
         cfg.teacher.contact_force_threshold_N,
@@ -192,6 +218,7 @@ def windows(cfg, plan):
         start_deg=capture_return(plan)["goal_deg"],
         approach_ns=6 * NS,
         last_slot_min_ns=5_000_000,
+        cycle=cycle,
     )
     return score, guard
 
@@ -199,7 +226,7 @@ def windows(cfg, plan):
 def setup(plan, item, folder):
     """Derive the fixed I-P contract for a single scheduled grasp."""
     cfg = profile(Path(plan["settings"]), folder, plan, item)
-    score, guard = windows(cfg, plan)
+    score, guard = windows(cfg, plan, item)
     agent = ClassicalFeedback(cfg.teacher)
     info = dict(
         revision=plan["code"],
@@ -331,7 +358,7 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
     item = ready["item"]
     plan, batch = check_ready(site.parent, item, ready, now)
     expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
-    score, guard = windows(expected, plan)
+    score, guard = windows(expected, plan, item)
     check_return_read(pre, plan["settings_sha256"], ending=True, goal_deg=guard.start_deg)
     if item["number"] == 1:
         from .fv05_station import verify_first_position
@@ -346,7 +373,8 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
         or policy.source != "fixed_ip"
         or context.supported != guard
         or info["return_limits"] != plan["return_limits"]
-        or info["score"] != asdict(score)
+        or info.get("targets_N") != item.get("targets_N")
+        or digest(info["score"]) != digest(asdict(score))
         or info["profile"] != "01-A"
         or info["revision"] != plan["code"]
         or info["settings_sha256"] != plan["settings_sha256"]
@@ -390,6 +418,7 @@ def verify_opening(site, batch, plan, request, item, approval, hold, cfg, stop):
         or not hold["validation"]["valid"]
         or hold["shutdown"]["fault_disposition"].get("error")
         or hold["controller"]["target_N"] != item["target_N"]
+        or hold["controller"].get("targets_N") != item.get("targets_N")
         or hold["controller"]["teacher"] != asdict(expected.teacher)
         or cfg.teacher != replace(expected.teacher, force_target_N=0.0)
         or cfg.b601 != expected.b601

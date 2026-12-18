@@ -10,7 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fv01a_capture import ROOT, SETTINGS, plan_batch
+from fv01a_capture import ROOT, SETTINGS, format_goals, plan_batch
 from fv05_pipe import supervisor_read
 
 from lerobot.force_control.tuning import read_settings
@@ -34,6 +34,7 @@ def from_form(form, physical):
         object_name=data["object_name"],
         placement=data["placement"],
         count=int(data["count"]),
+        targets_per_grasp=int(data.get("targets_per_grasp", "1")),
         seed=data["seed"] or None,
         continuous=form["continuous"],
         kp=values["kp_deg_per_N"],
@@ -56,10 +57,13 @@ def emit(kind, value):
 def supervise(capture):
     """Require one operator click per single grasp. A closed pipe latches the same stop as Esc."""
     plan = capture.batch
-    targets = "  ".join(f"{r['target_N']:.1f}" for r in plan["order"])
+    if plan["targets_per_grasp"] > 1:
+        targets = "\n".join(f"第 {r['number']} 抓  {format_goals(r)}" for r in plan["order"])
+    else:
+        targets = "  ".join(format_goals(r) for r in plan["order"])
     emit(
         "plan",
-        f"均力 (N)  {targets}\n种子 {plan['seed']}   Kp {plan['kp']}   Ki {plan['ki']}   "
+        f"均力 (N) · 每段 {plan['hold_s']:g} 秒\n{targets}\n种子 {plan['seed']}   Kp {plan['kp']}   Ki {plan['ki']}   "
         f"开位 {plan['return_limits']['goal_deg']}°\n{capture.base}",
     )
     ready, start = threading.Event(), threading.Event()

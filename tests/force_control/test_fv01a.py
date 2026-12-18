@@ -184,7 +184,7 @@ def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
 @pytest.mark.parametrize("cause", ["loss", "operator"])
 def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
     c, _ = modules
-    batch = planned(c, tmp_path)
+    batch = planned(c, tmp_path, targets_per_grasp=3)
     devices = []
 
     class Device(FakeGripper):
@@ -254,7 +254,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         tmp_path,
         physical=True,
         continuous=repeat,
-        low=6.7,
+        targets_per_grasp=3 if repeat else 1,
+        low=2.0 if repeat else 6.7,
         high=6.7,
         count=2 if repeat else 1,
         open_deg=248,
@@ -271,10 +272,13 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     item = batch.row = batch.batch["order"][0]
     d = batch.base / item["station"]
     cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
-    assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == 6.7
+    assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == item["target_N"]
     assert cfg.teacher.contact_force_threshold_N == 0.15 and cfg.teacher.gripper_follow_speed_deg_s == 65
     assert cfg.teacher.integral_deadband_N == 0.05 and cfg.b601.control.profiles[0].torque_ratio == 0.85
-    assert info["supported"]["start_deg"] == -248 and info["score"]["duration_ns"] == 4_500_000_000
+    assert (
+        info["supported"]["start_deg"] == -248
+        and info["score"]["duration_ns"] == 4_500_000_000 * batch.batch["targets_per_grasp"]
+    )
 
     def passive(probe, desktop, path):
         assert probe == c.PROBE
@@ -325,6 +329,14 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         bad = replace(fv04_context, supported=replace(fv04_context.supported, stop_on_loss=False))
         with pytest.raises(ValueError):
             runner._validate_fv04_comparison(config, fv04_comparison, bad, fv04_permission, live)
+        if repeat:
+            cycle = fv04_context.supported.cycle
+            expected = batch.row["targets_N"]
+            assert list(cycle.goals) == expected and config.teacher.force_target_N == expected[0]
+            changed = replace(cycle, goals=(*cycle.goals[:-1], cycle.at(0)))
+            wrong = replace(fv04_context, supported=replace(fv04_context.supported, cycle=changed))
+            with pytest.raises(ValueError):
+                runner._validate_fv04_comparison(config, fv04_comparison, wrong, fv04_permission, live)
         runner._validate_fv04_comparison(config, fv04_comparison, fv04_context, fv04_permission, live)
         with pytest.raises(FileExistsError):
             fv04_station.claim_comparison(config, fv04_comparison, fv04_context, live)
@@ -455,6 +467,10 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
     assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
     assert not list(pending.base.glob("G*"))
+    form["batch"]["targets_per_grasp"] = "3"
+    multi = ui.from_form(form, True)
+    assert all(len(row["targets_N"]) == 3 for row in multi.batch["order"])
+    assert not list(multi.base.glob("G*"))
     values["left_channel"] = values["right_channel"]
     with pytest.raises(ValueError, match="left_channel"):
         ui.from_form(form, True)
@@ -541,3 +557,62 @@ def test_position_without_total_deadline_still_stops(modules, tmp_path, monkeypa
     else:
         reason = {"contact": "检测到接触", "loaded": "未卸载", "stalled": "停滞"}[cause]
         assert reason in str(result)
+
+
+def test_multi_target_sampling_and_limits(modules, tmp_path):
+    c, _ = modules
+    sample = c.targets(1, 8, 70, 144, 3)
+    assert sample == c.targets(1, 8, 70, 144, 3)
+    assert Counter(min(7, int(x)) for x in sample) == dict.fromkeys(range(1, 8), 30)
+    assert all(len(set(sample[k : k + 3])) == 3 for k in range(0, len(sample), 3))
+    narrow = c.targets(1, 1.1, 1, 9, 6)
+    assert all(a != b for a, b in zip(narrow, narrow[1:], strict=False))
+    for n in (0, -1, 1.2, True):
+        with pytest.raises(ValueError):
+            c.targets(1, 8, 1, 2, n)
+    batch = planned(c, tmp_path, targets_per_grasp=3, physical=True)
+    row = batch.batch["order"][0]
+    for bad in ([row["target_N"], 1.2], [row["target_N"], 1.2, 9.1], [row["target_N"], 1.22, 3.1]):
+        with pytest.raises(ValueError):
+            c.setup(batch.batch, {**row, "targets_N": bad}, tmp_path)
+
+
+def test_one_grasp_three_targets_keeps_history_and_returns_once(modules, tmp_path, monkeypatch):
+    c, reader = modules
+    batch = planned(c, tmp_path, count=1, targets_per_grasp=3, hold_s=0.8)
+    goals = batch.batch["order"][0]["targets_N"]
+    assert c.format_goals(batch.batch["order"][0]) == "5.2 → 3.9 → 7.1"
+
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            "lerobot.force_student.fv04_online.FeedbackBatch",
+            lambda *a, **kw: pytest.fail("No model input arrays on a fixed I-P tick"),
+        )
+        batch.collect()
+    d = batch.base / "G0001"
+    stats, labels = reader.check(d)
+    assert stats["targets_N"] == goals and stats["arm_commands"] == 0
+    assert len(list(d.glob("opening-*"))) == 1 and abs(stats["returned_deg"] + 252) <= 1
+    rows = reader.read_rows(d / "mock-01/trace", "control.jsonl")
+    (reset,) = (r for r in rows if r.get("feedback_stage") == "reset")
+    start = reset["fv04"]["joint_start_ns"]
+    assert reset["fv04"]["supported_end_ns"] == start + 2_400_000_000
+    tracked = [r for r in rows if r.get("feedback_stage") == "force_feedback"]
+    assert {r["target_version"] for r in tracked} == {0, 1, 2}
+    for r in tracked:
+        version = (r["decision_anchor_ns"] - start) // 800_000_000
+        assert r["target_version"] == version
+        assert r["force_target_requested_N"] == r["force_target_effective_N"] == goals[version]
+        assert r["gripper_action_source"] == "fixed_ip" and r["send_status"] == "submitted"
+    for i in (1, 2):
+        first = next(r for r in tracked if r["target_version"] == i)
+        edge = first["decision_anchor_ns"]
+        assert 0 <= edge - start - i * 800_000_000 <= 40_000_000
+        label = next(x for x in labels if x["target_version"] == i)
+        assert label["target_N"] == goals[i] and label["state"].target_n[0] == goals[i]
+        assert label["state"].command_time_ns.min() < edge
+        assert label["state"].force_time_ns.min() < edge
+        assert label["error_N"] == pytest.approx(goals[i] - first["force_mean_N"])
+        prior = [x for x in labels if x["target_version"] == i - 1]
+        assert prior[-1]["future_N"][50] is None
+        assert prior[0]["future_N"][200] is not None

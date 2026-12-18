@@ -33,8 +33,9 @@ class CaptureBox(CollapsibleBox):
                 ("high", "最大均力 N", "8.0"),
                 ("open_deg", "开位 °", "-252"),
                 ("return_speed", "回开 °/s", "20"),
-                ("hold_s", "控力 s", "3"),
+                ("hold_s", "每段控力 s", "3"),
                 ("interval_s", "抓间隔 s", "1"),
+                ("targets_per_grasp", "每抓目标力个数", "1"),
                 ("seed", "种子", ""),
             )
         ):
@@ -47,13 +48,16 @@ class CaptureBox(CollapsibleBox):
         self.fields["open_deg"].setToolTip("首抓空载定位和正常回开共用。250 或 -250 均表示 -250°。")
         self.fields["placement"].setPlaceholderText("重摆后更新")
         self.continuous = QtWidgets.QCheckBox("连续采集")
-        grid.addWidget(self.continuous, 5, 2, 1, 2)
+        grid.addWidget(self.continuous, 6, 0)
+        self.fields["targets_per_grasp"].setToolTip(
+            "同一抓内依次切换，每段保持指定时长，最后一段结束后回开。"
+        )
         self.plan = QtWidgets.QPushButton("生成并保存目标力列表")
         self.plan.clicked.connect(self.prepare)
-        grid.addWidget(self.plan, 6, 0, 1, 4)
+        grid.addWidget(self.plan, 6, 1, 1, 3)
         self.preview = QtWidgets.QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setFixedHeight(78)
+        self.preview.setFixedHeight(96)
         self.preview.setPlaceholderText(
             "请保持工作台未连接。沿用下方 I-P 参数和接近速度。目标力按列表执行，首抓自动空载定位。"
         )
@@ -174,6 +178,15 @@ class CaptureBox(CollapsibleBox):
                     else f"第 {value - 1} 抓已保存。请确认下一抓。"
                 )
             elif kind == "row":
+                if value.get("feedback_stage") == "force_feedback" and (
+                    value.get("target_version") != self.telemetry.get("target_version")
+                    or self.telemetry.get("feedback_stage") != "force_feedback"
+                ):
+                    n = int(self.draft["batch"]["targets_per_grasp"])
+                    if n > 1:
+                        self.window.feedback.setText(
+                            f"第 {value['target_version'] + 1}/{n} 段 · 目标 {value['force_target_effective_N']:.1f} N"
+                        )
                 self.telemetry = value
                 self.window.charts.append(value)
             elif kind in ("phase", "done"):
