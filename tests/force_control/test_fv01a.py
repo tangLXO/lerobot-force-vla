@@ -85,8 +85,17 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
         batch.verify()
 
 
-def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
+def test_custom_pose_and_tuning_roundtrip(modules, tmp_path, monkeypatch):
     c, v = modules
+    streams = []
+    subscribe = runner.OwnerService.subscribe
+
+    def watch(service):
+        stream = subscribe(service)
+        streams.append(stream)
+        return stream
+
+    monkeypatch.setattr(runner.OwnerService, "subscribe", watch)
     batch = planned(
         c,
         tmp_path,
@@ -102,8 +111,16 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
             "integral_deadband_N": 0.05,
         },
     )
+    batch.stream_ticks = True
     batch.collect()
     d = batch.base / "G0001"
+    assert len(streams) == 2
+    for stream, name in zip(streams, ("mock-01", "opening-01"), strict=True):
+        assert stream.closed and not stream.error
+        recorded = c.read_rows(d / name / "trace", "control.jsonl")
+        expected = [r["decision_anchor_ns"] for r in recorded if r["send_status"] == "submitted"]
+        observed = [stream.get(timeout=0).row for _ in range(stream.queue.qsize())]
+        assert [r["decision_anchor_ns"] for r in observed if r["send_status"] == "submitted"] == expected
     assert not (batch.base / "G0002").exists()
     stats, samples = v.check(d)
     assert abs(stats["returned_deg"] + 249.5) <= 1 and stats["arm_commands"] == 0 and samples
@@ -616,3 +633,20 @@ def test_one_grasp_three_targets_keeps_history_and_returns_once(modules, tmp_pat
         prior = [x for x in labels if x["target_version"] == i - 1]
         assert prior[-1]["future_N"][50] is None
         assert prior[0]["future_N"][200] is not None
+
+
+def test_display_backpressure_never_replays_old_rows_or_cancels_capture(modules):
+    from types import SimpleNamespace
+
+    from fv01a_ui import display_row
+
+    from lerobot.force_control.owner import OwnerSubscription
+
+    stream = OwnerSubscription(1)
+    live = SimpleNamespace(display_ticks=stream, latest={"decision_anchor_ns": 99})
+    stream.queue.put_nowait(SimpleNamespace(row={"decision_anchor_ns": 1}))
+    assert display_row(live, None)["decision_anchor_ns"] == 1
+    stream.error = "display queue overflow"
+    assert display_row(live, None) == live.latest
+    stream.closed = True
+    assert display_row(live, live.latest) is None

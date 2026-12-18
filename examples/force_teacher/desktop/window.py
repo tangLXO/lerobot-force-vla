@@ -8,6 +8,7 @@ from collections import deque
 from collections.abc import Mapping
 from pathlib import Path
 
+import numpy as np
 from b601_session import DEFAULT_SETTINGS
 from communication_options import communication_description
 
@@ -240,6 +241,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         self.status_timer.timeout.connect(self.poll)
         self.status_timer.start()
         self.plot_timer = QtCore.QTimer(self)
+        self.plot_timer.setTimerType(QtCore.Qt.TimerType.PreciseTimer)
         self.plot_timer.setInterval(50)
         self.plot_timer.timeout.connect(self._render_charts)
         self.plot_timer.start()
@@ -856,7 +858,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         for plot in self._tuning_plots:
             plot.getViewBox().queueUpdateAutoRange()
         if self._snapshot is not None:
-            self._refresh_tuning_force_values(self._snapshot)
+            self._refresh_tuning_force_values(self.fv01a if self.fv01a.running else self._snapshot)
 
     def _home_force_x_range_changed(self, view, _x_range):
         view.queueUpdateAutoRange()
@@ -865,16 +867,14 @@ class DesktopWindow(QtWidgets.QMainWindow):
     def _visible_force_extrema(self, plot, keys):
         extrema = {key: [math.inf, -math.inf] for key in keys}
         if self.charts.points:
-            origin = self.charts.points[-1]["decision_anchor_ns"]
+            x, columns = self.charts.arrays()
             start, end = plot.getViewBox().viewRange()[0]
-            for sample in self.charts.points:
-                elapsed = (sample["decision_anchor_ns"] - origin) / 1e9
-                if start <= elapsed <= end:
-                    for key in keys:
-                        number = self.charts._number(sample.get(key))
-                        if math.isfinite(number):
-                            extrema[key][0] = min(extrema[key][0], number)
-                            extrema[key][1] = max(extrema[key][1], number)
+            visible = (start <= x) & (x <= end)
+            for key in keys:
+                data = columns[key][visible]
+                finite = data[np.isfinite(data)]
+                if finite.size:
+                    extrema[key] = [float(finite.min()), float(finite.max())]
         return extrema
 
     def _refresh_home_force_extrema(self):
@@ -2176,7 +2176,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
         if state in {"disconnected", "recovery_required", "closed"}:
             text = "当前无实时反馈；曲线显示最近历史。"
         elif not row:
-            text = "反馈状态：等待连接"
+            text = "等待下一段夹爪反馈" if self.fv01a.running else "反馈状态：等待连接"
         else:
             invalid = []
             if row.get("feedback_valid") is False or row.get("joint_valid") is False:
@@ -2395,7 +2395,9 @@ class DesktopWindow(QtWidgets.QMainWindow):
     def _render_charts(self):
         try:
             previous_revision = self.charts.revision
-            if self.pages.currentIndex() in (0, 1) and not self.fv01a.active:
+            if self.fv01a.running and not self.fv01a.telemetry and self.charts.points:
+                self.charts.advance(time.perf_counter_ns())
+            elif self.pages.currentIndex() in (0, 1) and not self.fv01a.active:
                 self.charts.append(self.controller.snapshot().telemetry or {})
             self.charts.render()
             if (

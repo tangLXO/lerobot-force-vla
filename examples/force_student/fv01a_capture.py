@@ -189,8 +189,14 @@ class Capture(Supervisor):
     def __init__(self, base, plan):
         super().__init__(Path(plan["settings"]).parent, ROOT, base, base, plan)
         self.index = 0
+        self.stream_ticks = False
         self.physical = plan["backend"] == "b601"
         self.plan_hash = sha256_file(base / "lock.json")
+
+    def channel(self):
+        live = super().channel()
+        live.stream_ticks = self.stream_ticks
+        return live
 
     def verify(self):
         self.guard()

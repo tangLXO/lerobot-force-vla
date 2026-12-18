@@ -1,6 +1,7 @@
 """Bounded display data; these samples never enter recording or control decisions."""
 
 from collections import deque
+from operator import itemgetter
 
 import numpy as np
 
@@ -20,6 +21,10 @@ class TelemetryCharts:
         self.seconds = seconds
         self.points = deque(maxlen=12000)
         self.last_anchor = None
+        self.origin_ns = None
+        self._keys = set()
+        self._columns = {}
+        self._times = None
         self.revision = 0
         self._rendered = {}
         self._plots = []
@@ -32,7 +37,7 @@ class TelemetryCharts:
         plot.setTitle(title, color="#334155", size="11pt")
         plot.showGrid(x=True, y=True, alpha=0.12)
         plot.addLegend(offset=(12, 4), labelTextColor="#475569", labelTextSize="9pt", colCount=legend_columns)
-        plot.setLabel("bottom", "距最新反馈", units="s")
+        plot.setLabel("bottom", "相对时间", units="s")
         plot.setMouseEnabled(x=True, y=True)
         plot.setMenuEnabled(False)
         plot.setClipToView(True)
@@ -40,6 +45,11 @@ class TelemetryCharts:
         plot.setXRange(-self.seconds, 0, padding=0)
         curves = []
         for key, label, color in fields:
+            if key not in self._keys:
+                self._keys.add(key)
+                for row in self.points:
+                    row[key] = self._number(row.get(key))
+                self._times = None
             curve = plot.plot(name=label, pen=pg.mkPen(color, width=1.5), connect="finite")
             curve.setClipToView(True)
             curve.setDownsampling(auto=True, method="peak")
@@ -54,16 +64,50 @@ class TelemetryCharts:
             return
         if self.last_anchor is not None and anchor < self.last_anchor:
             self.points.clear()
-        self.last_anchor = anchor
-        display_row = dict(row)
-        if display_row.get("force_valid") is False:
+        if self.points and row.get("run_uid") and row["run_uid"] != self.points[-1].get("run_uid"):
+            # A display-only break prevents a line through two independent Owner sessions.
+            self.points.append({"decision_anchor_ns": self.last_anchor, **dict.fromkeys(self._keys, np.nan)})
+        self.last_anchor = self.origin_ns = anchor
+        display_row = {k: self._number(row.get(k)) for k in self._keys}
+        display_row["decision_anchor_ns"] = anchor
+        display_row["run_uid"] = row.get("run_uid")
+        if row.get("force_valid") is False:
             for key in ("force_left_N", "force_right_N", "force_mean_N"):
-                display_row[key] = None
+                display_row[key] = np.nan
         self.points.append(display_row)
-        oldest = anchor - int(self.seconds * 1e9)
+        self._times = None
+        self.advance(anchor)
+
+    def advance(self, now_ns):
+        """Scroll through gaps without manufacturing position or force samples."""
+        self.origin_ns = now_ns
+        oldest = now_ns - int(self.seconds * 1e9)
         while self.points and self.points[0]["decision_anchor_ns"] < oldest:
             self.points.popleft()
+            self._times = None
+        if not self.points:
+            self.clear()
+            return
         self.revision += 1
+
+    def arrays(self):
+        """Materialize each column once for both the plots and their visible extrema."""
+        if self._times is None:
+            self._times = np.fromiter(map(itemgetter("decision_anchor_ns"), self.points), dtype=np.int64)
+            self._columns = {
+                key: np.fromiter(map(itemgetter(key), self.points), dtype=float) for key in self._keys
+            }
+        return (self._times - (self.origin_ns or 0)) / 1e9, self._columns
+
+    def clear(self):
+        self.points.clear()
+        self.last_anchor = self.origin_ns = None
+        self._times = None
+        self._columns.clear()
+        self.revision += 1
+        for curves in self._curves.values():
+            for _, curve in curves:
+                curve.clear()
 
     def render(self):
         if not self.points:
@@ -71,13 +115,10 @@ class TelemetryCharts:
         visible = [p for p in self._plots if p.isVisible() and self._rendered.get(p) != self.revision]
         if not visible:
             return
-        rows = tuple(self.points)
-        origin = rows[-1]["decision_anchor_ns"]
-        x = np.asarray([(row["decision_anchor_ns"] - origin) / 1e9 for row in rows])
+        x, columns = self.arrays()
         for plot in visible:
             for key, curve in self._curves[plot]:
-                y = np.asarray([self._number(row.get(key)) for row in rows])
-                curve.setData(x=x, y=y, connect="finite")
+                curve.setData(x=x, y=columns[key], connect="finite")
             self._rendered[plot] = self.revision
 
     @staticmethod

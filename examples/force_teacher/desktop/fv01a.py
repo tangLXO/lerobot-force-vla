@@ -139,12 +139,14 @@ class CaptureBox(CollapsibleBox):
         self.running = True
         self.window.pages.setEnabled(False)
         self.start.setEnabled(False)
-        self.window.charts.points.clear()
+        self.window.charts.clear()
+        self.window.plot_timer.setInterval(20)
         self.window.feedback.setText("01-A 正在准备采集，停止请按 Esc")
         if self.worker.write(b"G") != 1:
             self.stop()
 
     def read(self):
+        revision = self.window.charts.revision
         while self.worker.canReadLine():
             line = bytes(self.worker.readLine()).decode("utf-8", errors="replace")
             if not line.startswith("01A "):
@@ -184,6 +186,8 @@ class CaptureBox(CollapsibleBox):
                 self.telemetry = {}
                 self.complete = kind == "done"
                 self.window.feedback.setText(value)
+        if self.running and self.window.charts.revision != revision:
+            self.window._render_charts()
 
     def stop(self, closing=False):
         self.closing |= closing
@@ -206,6 +210,7 @@ class CaptureBox(CollapsibleBox):
 
     def idle(self):
         self.running = False
+        self.window.plot_timer.setInterval(50)
         self.telemetry = {}
         self.window.pages.setEnabled(True)
         self.window.state_badge.setText("未连接")

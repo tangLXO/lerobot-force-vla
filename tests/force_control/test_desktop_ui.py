@@ -2196,3 +2196,51 @@ def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
     assert sent[-1] == b"S" and not controller.calls
     box.finished(1)
     assert not box.active and window.navigation.isEnabled()
+
+
+def test_capture_renders_every_tick_in_a_pipe_burst_and_leaves_gaps(desktop, application, monkeypatch):
+    window, _ = desktop
+    window.navigation.setCurrentRow(1)
+    application.processEvents()
+    window.plot_timer.stop()
+    box = window.fv01a
+    box.active = box.running = True
+    box.draft = {"batch": {"targets_per_grasp": "1"}}
+    replies = []
+    monkeypatch.setattr(box.worker, "canReadLine", lambda: bool(replies))
+    monkeypatch.setattr(box.worker, "readLine", lambda: replies.pop(0))
+    base = time.perf_counter_ns()
+    curve = dict(window.charts._curves[window.tuning_force_plot])["force_mean_N"]
+
+    def tick(i, uid="hold"):
+        row = {
+            "run_uid": uid,
+            "decision_anchor_ns": base + i * 20_000_000,
+            "force_mean_N": i,
+            "feedback_stage": "force_feedback",
+            "target_version": 0,
+            "force_valid": i != 3,
+        }
+        replies.append(("01A " + json.dumps(["row", row]) + "\n").encode())
+
+    try:
+        for i in (0, 1, 2, 2, 3, 4):
+            tick(i)
+        box.read()
+        x, y = curve.getData()
+        assert x == pytest.approx([-0.08, -0.06, -0.04, -0.02, 0])
+        assert list(y[:3]) == [0, 1, 2] and math.isnan(y[3]) and y[4] == 4
+        replies.append(b'01A ["row", {}]\n')
+        box.read()
+        window.charts.advance(base + 1_080_000_000)
+        window.charts.render()
+        assert curve.getData()[0][-1] == -1
+        assert not box.telemetry
+        tick(100, "return")
+        box.read()
+        x, y = curve.getData()
+        assert math.isnan(y[-2]) and y[-1] == 100 and x[-1] == 0
+        window.charts.advance(base + 23_000_000_000)
+        assert not window.charts.points and curve.getData()[0] is None
+    finally:
+        box.active = box.running = False

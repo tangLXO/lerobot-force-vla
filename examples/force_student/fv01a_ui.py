@@ -9,6 +9,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Empty
 
 from fv01a_capture import ROOT, SETTINGS, format_goals, plan_batch
 from fv05_pipe import supervisor_read
@@ -57,6 +58,49 @@ def emit(kind, value):
     sys.stdout.flush()
 
 
+# Only scalar fields used by the tuning page cross the desktop pipe.
+PLOT_FIELDS = (
+    "decision_anchor_ns",
+    "run_uid",
+    "phase",
+    "feedback_stage",
+    "target_version",
+    "feedback_valid",
+    "joint_valid",
+    "force_valid",
+    "force_target_requested_N",
+    "force_target_effective_N",
+    "force_left_N",
+    "force_right_N",
+    "force_mean_N",
+    "q_sent_deg",
+    "q_measured_deg",
+    "hold_target_deg",
+    "delta_i_deg",
+    "delta_p_deg",
+    "delta_contact_deg",
+    "delta_raw_deg",
+    "delta_final_deg",
+)
+
+
+def display_row(live, previous):
+    """Wait for a completed tick off the control thread. Never let display loss invalidate a grasp."""
+    stream = getattr(live, "display_ticks", None)
+    if stream is not None and not stream.error:
+        try:
+            return stream.get(timeout=0.02).row
+        except Empty:
+            return None if stream.closed else previous
+        except RuntimeError:
+            if not stream.error:
+                raise
+    # The bounded display queue can overflow if the desktop is suspended.
+    # Use the latest snapshot for this session instead of replaying stale frames.
+    time.sleep(0.01)
+    return live.latest if stream is not None and not stream.closed else None
+
+
 def supervise(capture):
     """One click starts the batch. Esc or loss of the desktop latches a stop."""
     plan = capture.batch
@@ -84,6 +128,7 @@ def supervise(capture):
 
     threading.Thread(target=listen, daemon=True).start()
     capture.guard()
+    capture.stream_ticks = True
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(capture.collect, confirmed=capture.physical)
         try:
@@ -91,12 +136,10 @@ def supervise(capture):
             while not job.done():
                 while not capture.events.empty():
                     emit("phase", capture.events.get_nowait()[1])
-                live = capture.live
-                row = live.latest if live and not getattr(live, "resources_released", False) else None
+                row = display_row(capture.live, previous)
                 if row is not previous:
                     previous = row
-                    emit("row", dict(row or {}))
-                time.sleep(0.04)
+                    emit("row", {key: row[key] for key in PLOT_FIELDS if key in row} if row else {})
             job.result()
             capture.guard()
         except BaseException:

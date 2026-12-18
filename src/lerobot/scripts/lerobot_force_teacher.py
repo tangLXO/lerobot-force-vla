@@ -824,6 +824,10 @@ def run(
         runtime.opening_guard.stop = live.stop
         trace.metadata["opening_position"] = asdict(opening)
     service = OwnerService(runtime)
+    # Optional bounded desktop subscriber. The Owner never waits for plotting or pipe I/O.
+    display = service.subscribe() if getattr(live, "stream_ticks", False) is True else None
+    if display is not None:
+        live.display_ticks = display
     leader = _leader_worker(config)
     leader_version = None
     capture = None
@@ -1252,6 +1256,8 @@ def run(
             if not any(exc is existing for existing in errors):
                 errors.append(exc)
             complete = False
+        if display is not None:
+            service.unsubscribe(display)
         if monitor is not None:
             try:
                 monitor.close_site_monitor()

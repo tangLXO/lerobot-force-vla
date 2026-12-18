@@ -149,6 +149,7 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     site = d.parent
     live = SupervisedStop(site, d, abort)
     if supervisor is not None:
+        live.stream_ticks = getattr(supervisor, "stream_ticks", False)
         supervisor.live = live
     stop_pending(site, d, live)
     dest = d / "initial-01"
