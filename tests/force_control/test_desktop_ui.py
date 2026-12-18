@@ -2174,7 +2174,12 @@ def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
     box.plan.click()
     assert len(sent) == 1 and "--b601" not in sent[0] and not controller.calls
     assert json.loads(sent[0][-1])["values"]["kp_deg_per_N"] == "1.2"
-    box.selection()
+    assert not box.start.isEnabled()
+    replies = [b'01A ["ready", 1]\n']
+    monkeypatch.setattr(box.worker, "canReadLine", lambda: bool(replies))
+    monkeypatch.setattr(box.worker, "readLine", replies.pop)
+    box.read()
+    assert box.start.isEnabled() and len(sent) == 1
     box.fields["open_deg"].setText("-249")
     box.start.click()
     assert len(sent) == 1 and not box.running

@@ -58,25 +58,13 @@ class CaptureBox(CollapsibleBox):
             "请保持工作台未连接。沿用下方 I-P 参数和接近速度。目标力按列表执行，首抓自动空载定位。"
         )
         grid.addWidget(self.preview, 7, 0, 1, 4)
-        self.checks = []
-        if not window.demo:
-            for i, caption in enumerate(
-                (
-                    "物体完好、摆位和承托牢固，已核实力区、增益和行程",
-                    "六轴静止、夹爪空载有间隙，手已移开，有人值守急停",
-                    "允许首抓空载定位、单轴采集、正常回开及卸载核验",
-                )
-            ):
-                check = QtWidgets.QCheckBox(caption)
-                check.setEnabled(False)
-                check.toggled.connect(self.selection)
-                grid.addWidget(check, 8 + i, 0, 1, 4)
-                self.checks.append(check)
         self.start = QtWidgets.QPushButton("开始采集")
         self.start.setObjectName("primary")
         self.start.setEnabled(False)
         self.start.clicked.connect(self.trigger)
-        grid.addWidget(self.start, 11, 0, 1, 4)
+        if not window.demo:
+            self.start.setToolTip("确认现场、承托、力区和行程安全，允许首抓空载定位、单轴采集及正常回开。")
+        grid.addWidget(self.start, 8, 0, 1, 4)
         self.worker = QtCore.QProcess(self)
         self.worker.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.ForwardedErrorChannel)
         self.worker.readyReadStandardOutput.connect(self.read)
@@ -140,14 +128,6 @@ class CaptureBox(CollapsibleBox):
             args.append("--b601")
         self.worker.start(sys.executable, args)
 
-    def selection(self):
-        self.start.setEnabled(
-            self.active
-            and not self.running
-            and not self.stopping
-            and all(c.isEnabled() and c.isChecked() for c in self.checks)
-        )
-
     def trigger(self):
         if not self.start.isEnabled():
             return
@@ -182,13 +162,12 @@ class CaptureBox(CollapsibleBox):
                 self.preview.setPlainText(value)
             elif kind == "ready":
                 self.idle()
-                for check in self.checks:
-                    check.setChecked(False)
-                    check.setEnabled(True)
                 n = self.draft["batch"]["count"]
                 action = f"连续 {n} 抓" if self.draft["continuous"] else f"第 {value}/{n} 抓"
-                self.start.setText(("假设备 · 开始" if self.window.demo else "B601 · 开始") + action)
-                self.selection()
+                self.start.setText(
+                    ("假设备 · 开始" if self.window.demo else "B601 · 确认现场并开始") + action
+                )
+                self.start.setEnabled(self.active and not self.closing)
                 self.window.feedback.setText(
                     "请核对目标列表与开位。首抓空载定位，核实到位和空载后再接近。"
                     if value == 1
@@ -237,9 +216,6 @@ class CaptureBox(CollapsibleBox):
         self.plan.setText("生成并保存目标力列表")
         self.start.setEnabled(False)
         self.start.setText("开始采集")
-        for check in self.checks:
-            check.setChecked(False)
-            check.setEnabled(False)
         if code or not self.complete:
             if was_running:
                 message = (
