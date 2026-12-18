@@ -560,7 +560,7 @@ def approval_for(auth, info, item, clicked, site, fixture):
         "code": info["revision"],
         "batch_lock": auth["lock"],
         "number": item["number"],
-        "fixture": fixture,
+        **({"fixture": fixture} if fixture is not None else {}),
         "grasp_point": "A round body" if item["slot"] == "A" else "B opposing broad faces",
         **dict.fromkeys(
             (
@@ -635,11 +635,13 @@ def attended_hold(
     d = site / item["station"]
     physical = d / "physical-01"
     cfg, agent, w, g, info = setup
-    (d / "isolated-mock").mkdir()
-    with (d / "isolated-mock/execution.json").open("xb") as f:
-        f.write(check.read_bytes())
-    approved = approval_for(auth, info, item, clicked, d, check.parent.name)
-    if auth["purpose"] == "01-A":
+    collection = auth["purpose"] == "01-A"
+    if not collection:
+        (d / "isolated-mock").mkdir()
+        with (d / "isolated-mock/execution.json").open("xb") as f:
+            f.write(check.read_bytes())
+    approved = approval_for(auth, info, item, clicked, d, None if collection else check.parent.name)
+    if collection:
         approved.update(
             profile=info["profile"],
             grasp_point=item["slot"],
@@ -650,10 +652,11 @@ def attended_hold(
         del approved["bottle_body"], approved["intact_and_closed"]
     exclusive(d / "approval.json", approved)
     stop_pending(site, d, live)
-    notify("read", "正在只读核验七轴状态和双指空载")
+    if not collection:
+        notify("read", "正在只读核验七轴状态和双指空载")
     gc.collect(2)
     stop_pending(site, d, live)
-    if auth["purpose"] == "01-A" and item["number"] == 1:
+    if collection and item["number"] == 1:
         from fv04_unload import position_unloaded
 
         supervisor.state = "initial"
@@ -675,7 +678,7 @@ def attended_hold(
     else:
         pre, state = local_read(probe, desktop, d / "open-passive.json")
     errors = inspect_open(pre, info)
-    if auth["purpose"] == "01-A":
+    if collection:
         check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=g.start_deg)
     if auth.get("mode") == FIXED_PLACEMENT:
         check_start_with_observation(pre, info["settings_sha256"], auth, item, state)
@@ -689,12 +692,13 @@ def attended_hold(
         "approval": sha256_file(d / "approval.json"),
         "authority_id": clicked["id"],
         "passive": sha256_file(d / "open-passive.json"),
-        "mock": sha256_file(d / "isolated-mock/execution.json"),
         "contract": sha256_file(physical / "preflight.json"),
         "target": w.target_n,
         "session": physical.name,
         "purpose": auth["purpose"],
     }
+    if not collection:
+        token["mock"] = sha256_file(d / "isolated-mock/execution.json")
     exclusive(d / "physical-consumed.json", token)
     stop_pending(site, d, live)
     notify("active", f"接近、接触与 {w.duration_ns / NS:g} 秒控力中，请保持承托并远离夹点")
@@ -705,7 +709,8 @@ def attended_hold(
         shutdown = live.shutdown or {}
         if not getattr(live, "resources_released", False) or not shutdown.get("transport_closed"):
             raise RuntimeError("Transport closure unconfirmed. Stop at the site now.")
-        notify("post", "已请求停止，独立只读核验中，请勿触碰")
+        if not collection:
+            notify("post", "已请求停止，独立只读核验中，请勿触碰")
         _, after = local_read(probe, desktop, d / "post-stop.json")
     stopped = live.observed_stop_ns is not None or (d / "STOP").exists() or (site / "STOP").exists()
     disposition = (v.get("shutdown") or {}).get("fault_disposition") or {}

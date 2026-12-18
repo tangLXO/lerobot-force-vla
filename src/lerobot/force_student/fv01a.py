@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import math
 import time
+from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 from lerobot.force_control.tuning import FIELD_PAGES, OPTIONAL_GROUPS, build_config, read_settings
@@ -71,10 +73,30 @@ class CaptureWindow(TeacherApproachWindow):
 
 
 def profile(settings, folder, plan, item):
-    """Construct and validate the single-axis configuration without creating a transport."""
+    """Reuse the batch profile, checking live file identities and the current target."""
+    fixed = {k: v for k, v in plan.items() if k not in ("order", "safety", "calibration_sha256")}
+    cfg = _batch_profile(settings, json.dumps(fixed, sort_keys=True, allow_nan=False))
+    if (
+        sha256_file(settings) != plan["settings_sha256"]
+        or sha256_file(Path(cfg.b601.control.calibration_file)) != CALIBRATION
+    ):
+        raise ValueError("工位参数或标定文件已变化")
     target = item["target_N"]
+    cfg.teacher.validate_target(target)
+    if not plan["low"] <= target <= plan["high"] or target != round(target, 1):
+        raise ValueError("01-A 目标力不在计划范围内")
+    # Never share mutable runtime or sensor objects with an Owner.
+    return replace(
+        deepcopy(cfg), trace_root=folder / "trace", teacher=replace(cfg.teacher, force_target_N=target)
+    )
+
+
+@lru_cache(maxsize=1)
+def _batch_profile(settings, snapshot):
+    """Build and validate only the invariant configuration of this one batch."""
+    plan = json.loads(snapshot)
     overrides = {
-        "target_N": str(target),
+        "target_N": str(plan["low"]),
         "kp_deg_per_N": str(plan["kp"]),
         "ki_deg_per_N_s": str(plan["ki"]),
         "object_id": plan["object"],
@@ -123,7 +145,7 @@ def profile(settings, folder, plan, item):
         effective,
         switches,
         B601GripperCalibration.load(calibration),
-        folder / "trace",
+        Path("trace"),
         initial_mode="approach",
     )
     # Six-second approach, requested hold, original one-second runner margin.
@@ -135,11 +157,10 @@ def profile(settings, folder, plan, item):
     if cfg.safety.max_run_time_s is not None and cfg.safety.max_run_time_s <= hold:
         raise ValueError("运行时长保护需覆盖接近和控力过程")
     cfg.validate()
-    for value in (plan["low"], plan["high"], target):
+    for value in (plan["low"], plan["high"]):
         cfg.teacher.validate_target(value)
     if (
-        not 0 < plan["low"] <= target <= plan["high"]
-        or target != round(target, 1)
+        not 0 < plan["low"] <= plan["high"]
         or cfg.runtime.joint_names != ("gripper",)
         or cfg.runtime.control_hz != 50
         or cfg.sensors[cfg.runtime.force_instance].sample_rate_hz != 400
@@ -173,6 +194,34 @@ def windows(cfg, plan):
         last_slot_min_ns=5_000_000,
     )
     return score, guard
+
+
+def setup(plan, item, folder):
+    """Derive the fixed I-P contract for a single scheduled grasp."""
+    cfg = profile(Path(plan["settings"]), folder, plan, item)
+    score, guard = windows(cfg, plan)
+    agent = ClassicalFeedback(cfg.teacher)
+    info = dict(
+        revision=plan["code"],
+        source_sha256=plan["source_sha256"],
+        profile="01-A",
+        batch=plan["batch"],
+        dataset=plan["dataset"],
+        **item,
+        policy=agent.identity,
+        settings_sha256=plan["settings_sha256"],
+        calibration_sha256=CALIBRATION,
+        runtime=asdict(cfg.runtime),
+        safety=asdict(cfg.safety),
+        teacher=asdict(cfg.teacher),
+        gripper_profile=asdict(cfg.b601.control.profiles[0]),
+        score=asdict(score),
+        supported=asdict(guard),
+        minimum_coverage=0.95,
+        required_band=0.80,
+        return_limits=plan["return_limits"],
+    )
+    return cfg, agent, score, guard, info
 
 
 def check_ready(base, item, doc, now):
@@ -223,12 +272,11 @@ def check_ready(base, item, doc, now):
 
 
 def initial_scope(site, ready, approval, cfg):
-    """Bind the first unloaded positioning to the same click, fixture and controller as grasp one."""
+    """Bind unloaded positioning to the same click and controller as grasp one."""
     item = ready["item"]
     plan, batch = check_ready(site.parent, item, ready, time.perf_counter_ns())
-    expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
+    expected, _, _, _, info = setup(plan, item, cfg.trace_root.parent)
     limits = plan["first_position"]
-    mock = json.loads((site / "isolated-mock/execution.json").read_bytes())
     if (
         item["number"] != 1
         or batch.get("first") != 1
@@ -254,12 +302,10 @@ def initial_scope(site, ready, approval, cfg):
                 "post_readback",
             )
         )
-        or mock["physical"] is not False
-        or mock["window_pass"] is not True
-        or digest(mock["controller"]) != approval["contract_sha256"]
-        or mock["controller"]["batch"] != plan["batch"]
-        or mock["controller"]["station"] != site.name
-        or mock["controller"]["teacher"] != asdict(expected.teacher)
+        or approval["contract_sha256"] != digest(info)
+        or approval["code"] != plan["code"]
+        or approval["method"] != item["method"]
+        or approval["slot"] != plan["placement"]
         or plan["calibration_sha256"] != CALIBRATION
         or plan["safety"] != digest(asdict(expected.safety))
         or cfg
@@ -280,7 +326,7 @@ def initial_scope(site, ready, approval, cfg):
 
 
 def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
-    """Recompute the approved stationary profile before the Owner opens any device."""
+    """Match the actual hold to the approved batch before the Owner opens any device."""
     ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
     item = ready["item"]
     plan, batch = check_ready(site.parent, item, ready, now)
@@ -306,6 +352,8 @@ def verify_hold(site, approval, info, cfg, policy, context, live, pre, now):
         or info["settings_sha256"] != plan["settings_sha256"]
         or info["calibration_sha256"] != CALIBRATION
         or info["batch"] != plan["batch"]
+        or info["station"] != site.name
+        or info["source_sha256"] != plan["source_sha256"]
         or info["slot"] != plan["placement"]
         or approval["authority_id"] != ready["id"]
         or approval["batch_sha256"] != digest(batch)
@@ -354,4 +402,4 @@ def verify_opening(site, batch, plan, request, item, approval, hold, cfg, stop):
         or state["deg"] != json.loads((site / "closed.json").read_bytes())["after_deg"]
     ):
         raise ValueError("01-A 未核实正常结束、回开配置或独立停机读回")
-    return limits
+    return limits, state

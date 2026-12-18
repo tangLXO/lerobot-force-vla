@@ -91,13 +91,11 @@ def supervise(capture):
                 while not job.done():
                     while not capture.events.empty():
                         emit("phase", capture.events.get_nowait()[1])
-                    state = capture.state
                     live = capture.live
-                    if live and (not capture.physical or (state != "mock" and state == capture.state)):
-                        row = live.latest
-                        if row and row is not previous:
-                            previous = row
-                            emit("row", dict(row))
+                    row = live.latest if live and not getattr(live, "resources_released", False) else None
+                    if row is not previous:
+                        previous = row
+                        emit("row", dict(row or {}))
                     time.sleep(0.04)
                 job.result()
                 capture.guard()
@@ -105,7 +103,7 @@ def supervise(capture):
                 capture.stop()
                 raise
 
-    emit("done", "本批完成，回位与卸载已核验")
+    emit("done", "本批采集完成，数据已保存")
 
 
 def main():

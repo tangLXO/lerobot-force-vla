@@ -489,12 +489,13 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         raise ValueError("Unknown or consumed supported comparison")
     token = json.loads((site / "physical-consumed.json").read_bytes())
     approval = read_bound(site, token, "approval.json", "approval")
+    collection = approval["purpose"] == "01-A"
     observed = approval.get("fixture") == "recorded-inputs.json"
     if observed:
         if approval["purpose"] != "fv05_between_grasp" or getattr(context.supported, "cycle", None) is None:
             raise ValueError("Observed field preflight outside the target program")
         inputs = read_bound(site, token, "recorded-inputs.json", "observed")
-    else:
+    elif not collection:
         mock = read_bound(site, token, "isolated-mock/execution.json", "mock")
     pre = read_bound(site, token, "open-passive.json", "passive")
     info = read_bound(site, token, "physical-01/preflight.json", "contract")
@@ -508,7 +509,6 @@ def verify_station_bytes(config, policy, context, live, observed_at):
     uid = approval["authority_id"]
     if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
         raise ValueError("A staircase requires its own FV05 batch grant")
-    collection = approval["purpose"] == "01-A"
     if collection:
         from .fv01a import verify_hold
 
@@ -573,6 +573,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or context.coordinate_token != info["calibration_sha256"]
         or (
             not observed
+            and not collection
             and (
                 mock["controller"] != expected_mock
                 or mock["physical"]
@@ -1242,7 +1243,12 @@ def opening_manifest(parent):
     dest = parent / "opening-01"
     outcome = json.loads((dest / "closed.json").read_bytes())
     user = read_bound(dest, outcome, "request.json", "request")
-    pre = read_bound(dest, outcome, "unload-before.json", "before")
+    shared = user.get("trigger") == "01-A" and user.get("before_source") == "post-stop.json"
+    pre = (
+        read_bound(parent, outcome, "post-stop.json", "before")
+        if shared
+        else read_bound(dest, outcome, "unload-before.json", "before")
+    )
     post = read_bound(dest, outcome, "unload-after.json", "after")
     motion = read_bound(dest, outcome, "return.json", "motion")
     recovery = user.get("trigger") in RELEASES
@@ -1287,6 +1293,10 @@ def opening_manifest(parent):
             or parent.name != item["station"]
         ):
             raise ValueError("01-A return does not match the attended plan")
+        if shared:
+            hold = read_bound(parent, previous, "physical-01/execution.json", "receipt")
+            if outcome["before"] != previous["post"] or not _fresh_stop_read(hold, pre, user, owner["when"]):
+                raise ValueError("回开起点与本抓停机读回不一致")
         expected = capture_return(plan, replay=True)
     if user.get("trigger") == "fv05_v3b_screen_outward":
         from .fv05_screen import check_return
@@ -1337,15 +1347,31 @@ def opening_manifest(parent):
         or motion["interruption"] is not None
         or outcome["state"] != state
         or outcome["item"] != item
-        or not user["when"]
-        < pre["angle_batches"][0]["started_ns"]
-        < pre["raw_force"][-1]["arrival_timestamp_ns"]
-        < owner["when"]
-        < motion["shutdown"]["completed_ns"]
-        < post["angle_batches"][0]["started_ns"]
+        or (
+            not shared
+            and not user["when"]
+            < pre["angle_batches"][0]["started_ns"]
+            < pre["raw_force"][-1]["arrival_timestamp_ns"]
+            < owner["when"]
+        )
+        or not owner["when"] < motion["shutdown"]["completed_ns"] < post["angle_batches"][0]["started_ns"]
     ):
         raise ValueError("Unverified one-click position return")
     return hashlib.sha256((dest / "closed.json").read_bytes()).hexdigest()
+
+
+def _fresh_stop_read(hold, stop, request, now):
+    """Use only this hold's disabled readback, between shutdown and its immediate outward request."""
+    last = stop["raw_force"][-1]["arrival_timestamp_ns"]
+    return (
+        request.get("before_source") == "post-stop.json"
+        and hold["shutdown"]["completed_ns"]
+        < stop["angle_batches"][0]["started_ns"]
+        < last
+        < request["when"]
+        < now
+        and now - last < 30_000_000_000
+    )
 
 
 def claim_opening(config, limits, live):
@@ -1394,7 +1420,9 @@ def claim_opening(config, limits, live):
         batch = json.loads((base / "onsite.json").read_bytes())
         version = batch["code"]
     lock = read_bound(source.parent, batch, "lock.json", "lock")
-    before = read_bound(dest, token, "unload-before.json", "before")
+    collection = user.get("trigger") == "01-A"
+    if not collection:
+        before = read_bound(dest, token, "unload-before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
     if user.get("trigger") == EMPTY_RETURN:
         return claim_empty(config, limits, live, dest, user, token, before, profile)
@@ -1425,13 +1453,14 @@ def claim_opening(config, limits, live):
     if screen != (user.get("trigger") == OUTWARD):
         raise ValueError("A screening return cannot use a legacy or recovery ticket")
     expected = RETURN_LIMITS
-    collection = batch["purpose"] == "01-A"
-    if collection != (user.get("trigger") == "01-A"):
+    if collection != (batch["purpose"] == "01-A"):
         raise ValueError("Mismatched collection return")
     if collection:
         from .fv01a import verify_opening
 
-        expected = verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
+        if token["before"] != closed["post"]:
+            raise ValueError("回开起点没有绑定本抓停机读回")
+        expected, state = verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
     elif screen:
         expected = check_return(base, batch, lock, user, row, grip, closed, hold)
     elif gap_return:
@@ -1452,7 +1481,8 @@ def claim_opening(config, limits, live):
         expected = approved_return(batch, row)
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
-    state = check_opening_start(before, ctrl["settings_sha256"], expected)
+    if not collection:
+        state = check_opening_start(before, ctrl["settings_sha256"], expected)
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open" or gap_return:
         from .fv05_station import rechecked_start
@@ -1524,7 +1554,7 @@ def claim_opening(config, limits, live):
         or user["limits"] != expected
         or profile["limits"] != expected
         or config.initial_position_deg != expected["goal_deg"]
-        or (not recovery and batch["opening_rehearsal"] != user["rehearsal"])
+        or (not collection and not recovery and batch["opening_rehearsal"] != user["rehearsal"])
         or user["settings_sha256"] != ctrl["settings_sha256"]
         or profile["settings_sha256"] != ctrl["settings_sha256"]
         or profile["calibration_sha256"] != ctrl["calibration_sha256"]
@@ -1541,11 +1571,15 @@ def claim_opening(config, limits, live):
         or owner["authority_id"] != grip["authority_id"]
         or hold["code"] != closed["version"]
         or not 0 < now - user["when"] < 30_000_000_000
-        or not stop["raw_force"][-1]["arrival_timestamp_ns"]
-        < user["when"]
-        < before["angle_batches"][0]["started_ns"]
-        < before["raw_force"][-1]["arrival_timestamp_ns"]
-        < now
+        or not (
+            _fresh_stop_read(hold, stop, user, now)
+            if collection
+            else stop["raw_force"][-1]["arrival_timestamp_ns"]
+            < user["when"]
+            < before["angle_batches"][0]["started_ns"]
+            < before["raw_force"][-1]["arrival_timestamp_ns"]
+            < now
+        )
         or abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]
         or asdict(limits) != {**expected, "measured_deg": state["deg"]}
         or config.dry_run

@@ -1,4 +1,4 @@
-"""Stationary 01-A collection. No transport is opened by planning or rehearsal."""
+"""Stationary 01-A collection. Planning and the offline demo open no transports."""
 
 from __future__ import annotations
 
@@ -18,8 +18,7 @@ from fv04_supported import session
 from fv04_unload import config as opening_config, local_return_request, outward_once, read_rows, run_motion
 
 from lerobot.force_control.tuning import read_settings
-from lerobot.force_student.fv01a import CALIBRATION, position_limits, profile, windows
-from lerobot.force_student.fv04_online import ClassicalFeedback
+from lerobot.force_student.fv01a import CALIBRATION, position_limits, profile, setup
 from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -154,36 +153,6 @@ def plan_batch(
     return Capture(base, plan)
 
 
-def setup(plan, item, folder):
-    cfg = profile(Path(plan["settings"]), folder, plan, item)
-    score, guard = windows(cfg, plan)
-    agent = ClassicalFeedback(cfg.teacher)
-    info = dict(
-        revision=plan["code"],
-        source_sha256=plan["source_sha256"],
-        profile="01-A",
-        batch=plan["batch"],
-        dataset=plan["dataset"],
-        **item,
-        policy=agent.identity,
-        settings_sha256=plan["settings_sha256"],
-        calibration_sha256=CALIBRATION,
-        runtime=asdict(cfg.runtime),
-        safety=asdict(cfg.safety),
-        teacher=asdict(cfg.teacher),
-        gripper_profile=asdict(cfg.b601.control.profiles[0]),
-        score=asdict(score),
-        supported=asdict(guard),
-        minimum_coverage=0.95,
-        required_band=0.80,
-        return_limits=plan["return_limits"],
-        fixture_start=guard.start_deg,
-        fixture_contact=guard.start_deg + 10.5,
-        fixture_slope=0.65,
-    )
-    return cfg, agent, score, guard, info
-
-
 class Capture(Supervisor):
     """Use the original stop channel across a fixed placement, including between Owners."""
 
@@ -199,8 +168,6 @@ class Capture(Supervisor):
             self.plan_hash != sha256_file(self.base / "lock.json")
             or self.batch != read(self.base / "lock.json")
             or self.physical != (self.batch["backend"] == "b601")
-            or self.batch["code"] != revision()
-            or self.batch["source_sha256"] != source_digest()
         ):
             raise ValueError("计划或代码已变化，请重新生成")
 
@@ -209,6 +176,7 @@ class Capture(Supervisor):
         dest = d / "mock-01"
         dest.mkdir()
         cfg, agent, score, guard, info = setup(self.batch, self.row, dest)
+        info.update(fixture_start=guard.start_deg, fixture_contact=guard.start_deg + 10.5, fixture_slope=0.65)
         live = self.channel()
         result = session(cfg, agent, score, guard, info, physical=False, live=live)
         self.guard()
@@ -244,11 +212,10 @@ class Capture(Supervisor):
                 "假设备回位未核实 "
                 + str(motion.get("error") or motion.get("audit_error") or motion.get("faults"))
             )
-        return dest / "execution.json", sha256_file(opening / "return.json")
+        return sha256_file(opening / "return.json")
 
-    def attended(self, d, click, check, rehearsal):
+    def attended(self, d, click):
         plan, item = self.batch, self.row
-        self.verify()
         station = setup(plan, item, d / "physical-01")
         auth = {
             "purpose": "01-A",
@@ -257,7 +224,6 @@ class Capture(Supervisor):
             "lock": self.plan_hash,
             "code": plan["code"],
             "through": plan["count"],
-            "opening_rehearsal": rehearsal,
             "authorization_source": "01-A local operator",
             "opening_authorization": "normal timed stop only",
         }
@@ -290,7 +256,7 @@ class Capture(Supervisor):
             self.channel(),
             auth,
             PROBE,
-            check,
+            None,
             station,
             supervisor=self,
         )
@@ -301,7 +267,7 @@ class Capture(Supervisor):
             raise RuntimeError(f"未核实正常停机与失能，禁止自动回开或续抓。{reason}")
         self.state = "opening"
         request = local_return_request(self.base, item, auth)
-        request.update(trigger="01-A", limits=plan["return_limits"])
+        request.update(trigger="01-A", limits=plan["return_limits"], before_source="post-stop.json")
         outward_once(
             self.desktop,
             ROOT,
@@ -319,6 +285,10 @@ class Capture(Supervisor):
         if self.physical and confirmed is not True:
             raise ValueError("未确认本次工位、力区、承托、停机权限和回开许可")
         click = time.perf_counter_ns()
+        if not self.index and (
+            self.batch["code"] != revision() or self.batch["source_sha256"] != source_digest()
+        ):
+            raise ValueError("代码已变化，请重新生成计划")
         while self.index < self.batch["count"]:
             self.verify()
             self.row = self.batch["order"][self.index]
@@ -333,17 +303,9 @@ class Capture(Supervisor):
             }
             try:
                 self.notify(
-                    "phase",
-                    f"第 {self.index + 1}/{self.batch['count']} 抓   ·   {self.row['target_N']:.1f} N   ·   假设备校验",
+                    "phase", f"第 {self.index + 1}/{self.batch['count']} 抓 · {self.row['target_N']:.1f} N"
                 )
-                mock = d
-                if self.physical:
-                    mock = self.base.parents[2] / "rehearsal" / self.base.name / d.name
-                    mock.mkdir(parents=True, exist_ok=False)
-                check, opening = self.fake_cycle(mock)
-                if self.physical:
-                    self.live = None  # Never present rehearsal telemetry as physical feedback.
-                    opening = self.attended(d, click, check, opening)
+                opening = self.attended(d, click) if self.physical else self.fake_cycle(d)
                 self.guard()
                 record.update(status="complete", opening=opening)
             except BaseException as exc:
@@ -355,7 +317,7 @@ class Capture(Supervisor):
                 exclusive(d / "result.json", record)
                 self.index += 1
             self.live = None
-            self.notify("phase", f"第 {self.index} 抓已保存，回位与卸载已核验")
+            self.notify("phase", f"第 {self.index} 抓已保存")
             if not self.batch["continuous"]:
                 break
             if self.index < self.batch["count"] and self.abort.wait(self.batch["interval_s"]):

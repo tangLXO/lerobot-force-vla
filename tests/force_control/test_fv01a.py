@@ -242,23 +242,25 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     import fv04_supported as supported
     import fv04_unload as unload
 
+    from lerobot.force_student import fv01a
     from lerobot.force_student.fv05_station import claim_first_position
 
     events = []
     first_q = start
-
+    repeat = start == -166.10 and fault is None
+    initial_builds = fv01a._batch_profile.cache_info().misses
     batch = planned(
         c,
         tmp_path,
         physical=True,
-        continuous=False,
+        continuous=repeat,
         low=6.7,
         high=6.7,
-        count=1,
+        count=2 if repeat else 1,
         open_deg=248,
         return_speed=18,
         hold_s=4.5,
-        interval_s=2,
+        interval_s=0,
         tuning={
             "contact_force_threshold_N": 0.15,
             "integral_deadband_N": 0.05,
@@ -268,23 +270,11 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     )
     item = batch.row = batch.batch["order"][0]
     d = batch.base / item["station"]
-    d.mkdir()
     cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
     assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == 6.7
     assert cfg.teacher.contact_force_threshold_N == 0.15 and cfg.teacher.gripper_follow_speed_deg_s == 65
     assert cfg.teacher.integral_deadband_N == 0.05 and cfg.b601.control.profiles[0].torque_ratio == 0.85
     assert info["supported"]["start_deg"] == -248 and info["score"]["duration_ns"] == 4_500_000_000
-    fixture = tmp_path / "synthetic.json"
-    c.exclusive(
-        fixture,
-        {
-            "controller": info,
-            "physical": False,
-            "window_pass": True,
-            "code": batch.batch["code"],
-            "identity": agent.identity,
-        },
-    )
 
     def passive(probe, desktop, path):
         assert probe == c.PROBE
@@ -390,6 +380,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             },
         }
 
+    monkeypatch.setattr(batch, "fake_cycle", lambda *_: pytest.fail("Real collection must never rehearse"))
     monkeypatch.setattr(grasp, "local_read", passive)
     monkeypatch.setattr(unload, "local_read", passive)
     monkeypatch.setattr(unload, "run_motion", outward)
@@ -397,13 +388,18 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     monkeypatch.setattr(runner, "run", hold)
     if fault:
         with pytest.raises((ValueError, RuntimeError)):
-            batch.attended(d, time.perf_counter_ns(), fixture, "synthetic")
+            batch.collect(confirmed=True)
         assert "hold" not in events and "opening-01" not in events
         assert not (d / "physical-01").exists() and not (d / "physical-consumed.json").exists()
         if fault in ("loaded", "soft_limit"):
             assert events == ["before.json"]
         return
-    assert batch.attended(d, time.perf_counter_ns(), fixture, "synthetic") == fv04_station.opening_manifest(d)
+    batch.collect(confirmed=True)
+    assert c.read(d / "result.json")["opening"] == fv04_station.opening_manifest(d)
+    assert not (d / "isolated-mock").exists() and not (tmp_path / "rehearsal").exists()
+    assert "mock" not in c.read(d / "physical-consumed.json")
+    assert not (d / "opening-01/unload-before.json").exists()
+    assert c.read(d / "opening-01/closed.json")["before"] == c.read(d / "closed.json")["post"]
     moved = abs(first_q + 248) > 1
     assert c.read(d / "initial-01/closed.json")["moved"] == moved
     assert events == [
@@ -411,10 +407,19 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         *(["initial-01", "open-passive.json"] if moved else []),
         "hold",
         "post-stop.json",
-        "unload-before.json",
         "opening-01",
         "unload-after.json",
-    ]
+    ] + (["open-passive.json", "hold", "post-stop.json", "opening-01", "unload-after.json"] if repeat else [])
+    assert fv01a._batch_profile.cache_info().misses == initial_builds + 1
+    assert all(not any(k in msg for k in ("假设备", "核验", "复核")) for _, msg in batch.events.queue)
+    if repeat:
+        second = batch.base / "G0002"
+        assert c.read(second / "result.json")["opening"] == fv04_station.opening_manifest(second)
+        assert not (second / "initial-01").exists()
+        with (second / "post-stop.json").open("ab") as f:
+            f.write(b" ")
+        with pytest.raises(ValueError, match="evidence changed"):
+            fv04_station.opening_manifest(second)
 
 
 def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path, monkeypatch):

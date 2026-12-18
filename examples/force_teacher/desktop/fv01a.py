@@ -119,7 +119,7 @@ class CaptureBox(CollapsibleBox):
         self.active = True
         self.stopping = self.complete = False
         self.error = ""
-        self.preview.setPlainText("正在核验参数并生成计划，未连接设备…")
+        self.preview.setPlainText("正在生成目标力列表，未连接设备…")
         self.plan.setText("取消本批")
         self.window.navigation.setEnabled(False)
         self.window.confirmed.setChecked(False)
@@ -139,7 +139,7 @@ class CaptureBox(CollapsibleBox):
         self.window.pages.setEnabled(False)
         self.start.setEnabled(False)
         self.window.charts.points.clear()
-        self.window.feedback.setText("01-A 正在核验，停止请按 Esc")
+        self.window.feedback.setText("01-A 正在准备采集，停止请按 Esc")
         if self.worker.write(b"G") != 1:
             self.stop()
 
@@ -169,9 +169,9 @@ class CaptureBox(CollapsibleBox):
                 )
                 self.start.setEnabled(self.active and not self.closing)
                 self.window.feedback.setText(
-                    "请核对目标列表与开位。首抓空载定位，核实到位和空载后再接近。"
+                    "目标力列表已生成。首抓将自动定位到开位。"
                     if value == 1
-                    else f"第 {value - 1} 抓已保存，回位与卸载已核验。请确认下一抓。"
+                    else f"第 {value - 1} 抓已保存。请确认下一抓。"
                 )
             elif kind == "row":
                 self.telemetry = value

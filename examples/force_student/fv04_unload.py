@@ -25,6 +25,7 @@ from lerobot.force_student.fv04_station import (
     check_opening_start,
     check_return_read,
     digest,
+    read_bound,
     return_limits,
 )
 from lerobot.force_student.pilot_data import sha256_file
@@ -207,7 +208,8 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
         # A successful position ends its own Owner session. Never clear its stop event.
         handoff = SupervisedStop(site, d, abort)
         stop_pending(site, d, handoff)
-        notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
+        if station is None:
+            notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
         pre, state = local_read(probe, desktop, path)
         stop_pending(site, d, handoff)
         receipt.update(
@@ -217,7 +219,8 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     receipt["after"] = sha256_file(path)
     exclusive(dest / "closed.json", receipt)
     verify_first_position(d, grant, info, pre)
-    notify("initial", f"首抓起点核实通过，实测 {state['gripper_last_deg']:.2f}°，继续抓取。")
+    if station is None:
+        notify("initial", f"首抓起点核实通过，实测 {state['gripper_last_deg']:.2f}°，继续抓取。")
     return pre, state
 
 
@@ -592,7 +595,7 @@ def local_return_request(site, item, auth, *, ordinal=None):
         "trigger": FIXED_PLACEMENT if scheduled else "explicit_local_click",
         "ordinal": ordinal,
         "scope": digest(auth),
-        "rehearsal": auth["opening_rehearsal"],
+        **({} if auth.get("purpose") == "01-A" else {"rehearsal": auth["opening_rehearsal"]}),
     }
 
 
@@ -660,9 +663,15 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
     stop_pending(site, d, live)
     dest.mkdir(exist_ok=False)
     exclusive(dest / "request.json", request)
-    notify("read", "开位前独立核验，请保持承托并远离夹点")
-    stop_pending(site, d, live)
-    pre, _ = local_read(probe, desktop, dest / "unload-before.json")
+    if station is not None:
+        # 01-A returns immediately after the independent post-stop observation.
+        pre = read_bound(d, result, "post-stop.json", "post")
+        before_hash = result["post"]
+    else:
+        notify("read", "开位前独立核验，请保持承托并远离夹点")
+        stop_pending(site, d, live)
+        pre, _ = local_read(probe, desktop, dest / "unload-before.json")
+        before_hash = sha256_file(dest / "unload-before.json")
     state = check_opening_start(pre, request["settings_sha256"], limits)
     reference = result["after_deg"]
     if request.get("trigger") in ("fv05_step_separate_open", "fv05_gap_open"):
@@ -687,14 +696,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         dest / "bound.json",
         {
             "request": sha256_file(dest / "request.json"),
-            "before": sha256_file(dest / "unload-before.json"),
+            "before": before_hash,
             "profile": sha256_file(dest / "profile.json"),
         },
     )
     stop_pending(site, d, live)
     notify(
         "active",
-        f"正在向外回到 {goal:g}°，到位后核验卸载。勿触碰，异常立即急停"
+        f"正在回开至 {goal:g}°，请勿触碰"
         if move.max_seconds is None
         else f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
     )
@@ -702,7 +711,8 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
     shutdown = motion["shutdown"] or {}
     if not motion["released"] or not shutdown.get("transport_closed"):
         raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
-    notify("post", "开位已请求停止，独立复核失能与双指空载")
+    if station is None:
+        notify("post", "开位已请求停止，独立复核失能与双指空载")
     post, _ = local_read(probe, desktop, dest / "unload-after.json")
     ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
     if (
@@ -714,14 +724,15 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         raise RuntimeError("开位回执或停止状态需复核，不能自动重试。")
     closed = {
         "request": sha256_file(dest / "request.json"),
-        "before": sha256_file(dest / "unload-before.json"),
+        "before": before_hash,
         "motion": sha256_file(dest / "return.json"),
         "after": sha256_file(dest / "unload-after.json"),
         "state": ended,
         "item": item,
     }
     exclusive(dest / "closed.json", closed)
-    opening_manifest(d)
+    if station is None:
+        opening_manifest(d)
     return ended
 
 
