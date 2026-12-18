@@ -1043,7 +1043,11 @@ def run(
         while finish_deadline is not None or until is None or time.monotonic() < until:
             if monitor is not None and monitor.check_site_stop():
                 break
-            if opening is not None and time.perf_counter_ns() >= runtime.opening_guard.end_ns:
+            if (
+                opening is not None
+                and runtime.opening_guard.end_ns is not None
+                and time.perf_counter_ns() >= runtime.opening_guard.end_ns
+            ):
                 runtime.request_stop("return_time_exhausted")
                 break
             if supported and time.perf_counter_ns() >= window_controller.end_ns:
@@ -1186,7 +1190,7 @@ def run(
                     raise TimeoutError("release_and_finish did not reach DISABLED within its release budget")
             # Wake on user stop; control cadence remains solely in OwnerService.
             delay = 1 / config.runtime.control_hz
-            if opening is not None:
+            if opening is not None and runtime.opening_guard.end_ns is not None:
                 delay = min(delay, max(0.0, (runtime.opening_guard.end_ns - time.perf_counter_ns()) * 1e-9))
             if supported:
                 delay = min(delay, max(0.0, (window_controller.end_ns - time.perf_counter_ns()) * 1e-9))

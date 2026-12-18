@@ -15,10 +15,10 @@ class OpeningPosition:
     measured_deg: float
     goal_deg: float
     speed_deg_s: float
-    max_seconds: float
+    max_seconds: float | None
     unloaded_n: float
     tolerance_deg: float
-    max_travel_deg: float
+    max_travel_deg: float | None
 
     @property
     def direction(self):
@@ -28,17 +28,35 @@ class OpeningPosition:
     def __post_init__(self):
         """Validate the entire planned stroke before enabling the drive."""
         if (
-            not all(math.isfinite(x) for x in vars(self).values())
-            or min(
-                self.speed_deg_s, self.unloaded_n, self.tolerance_deg, self.max_seconds, self.max_travel_deg
+            not all(
+                math.isfinite(x)
+                for x in (
+                    self.measured_deg,
+                    self.goal_deg,
+                    self.speed_deg_s,
+                    self.unloaded_n,
+                    self.tolerance_deg,
+                )
             )
-            <= 0
-            or not self.tolerance_deg
-            < self.direction * (self.goal_deg - self.measured_deg)
-            <= self.max_travel_deg
-            or self.max_travel_deg / self.speed_deg_s >= self.max_seconds
+            or min(self.speed_deg_s, self.unloaded_n, self.tolerance_deg) <= 0
+            or not self.valid_start(self.measured_deg)
         ):
             raise ValueError("Position does not describe a bounded move in the permitted direction")
+        if self.max_travel_deg is None and self.max_seconds is None:
+            return  # 01-A is bounded by the measured start, commanded endpoint and independent Safety.
+        if (
+            self.max_seconds is None
+            or self.max_travel_deg is None
+            or not math.isfinite(self.max_seconds)
+            or not math.isfinite(self.max_travel_deg)
+            or self.max_travel_deg / self.speed_deg_s >= self.max_seconds
+        ):
+            raise ValueError("Invalid travel or time budget")
+
+    def valid_start(self, q: float) -> bool:
+        """Require the permitted side of the goal and any applicable legacy travel budget."""
+        stroke = self.direction * (self.goal_deg - q)
+        return self.tolerance_deg < stroke and (self.max_travel_deg is None or stroke <= self.max_travel_deg)
 
 
 @dataclass(frozen=True)
@@ -59,6 +77,10 @@ class OpeningGuard:
     def __init__(self, limits: OpeningPosition):
         """Start without assuming a successful approach or a release."""
         self.limits = limits
+        self.started = False
+        self.stall_timeout_s = None
+        self.best_distance = math.inf
+        self.last_progress_ns = None
         self.end_ns = None
         self.confirmed = 0
         self.observations = 0
@@ -71,24 +93,24 @@ class OpeningGuard:
     def check_pose(self, q: float):
         """Do not arm from the other side of the endpoint or a changed support condition."""
         x = self.limits
-        if (
-            not math.isfinite(q)
-            or not x.tolerance_deg < x.direction * (x.goal_deg - q) <= x.max_travel_deg
-            or abs(q - x.measured_deg) > x.tolerance_deg
-        ):
+        if not math.isfinite(q) or not x.valid_start(q) or abs(q - x.measured_deg) > x.tolerance_deg:
             raise RuntimeError("return_pose_changed_before_start")
 
     def start(self, q: float, now: int):
         """Start a new budget only after the ordinary pre-enable alignment has completed."""
-        if self.end_ns is not None:
+        if self.started:
             raise RuntimeError("return_already_started")
         self.check_pose(q)
-        self.end_ns = now + round(self.limits.max_seconds * 1e9)
+        self.started = True
+        if self.limits.max_seconds is not None:
+            self.end_ns = now + round(self.limits.max_seconds * 1e9)
 
     def bind_native(self, owner, first_queued):
         """Bridge the recorder start to the single Owner's subscription boundary."""
         if self.next_seq is not None:
             raise RuntimeError("return_subscription_reused")
+        if self.limits.max_seconds is None:
+            self.stall_timeout_s = owner.safety.config.stall_timeout_s
         begin = owner.trace.start_sequence
         self.next_seq = begin
         if begin is None or first_queued < begin:
@@ -136,7 +158,7 @@ class OpeningGuard:
         """Check the same stop latch and absolute deadline at each non-fault write."""
         if self.stop is not None and self.stop.is_set():
             raise RuntimeError("return_stop_requested")
-        if self.end_ns is None or now >= self.end_ns:
+        if not self.started or (self.end_ns is not None and now >= self.end_ns):
             raise RuntimeError("return_time_exhausted")
 
     def guard_preload(self, measured: float, wire: float):
@@ -149,7 +171,7 @@ class OpeningGuard:
     def before_send(self, inputs, proposal, decision, angle_time: int):
         """Compare to the latest real angle as well as the prior wire reference."""
         self.guard_wire(inputs.now_ns)
-        if self.end_ns - inputs.now_ns < 5_000_000:
+        if self.end_ns is not None and self.end_ns - inputs.now_ns < 5_000_000:
             raise RuntimeError("return_insufficient_remaining_time")
         x = self.limits
         eps = self.wire_epsilon
@@ -179,16 +201,29 @@ class OpeningGuard:
         self.observations += 1
         # At the endpoint the Owner stops without transmitting another position.
         # Count native pairs, not polls of the same observation. The stopped readback is separate.
-        if (
+        at_goal = (
             abs(before - x.goal_deg) <= eps
             and -x.tolerance_deg <= direction * (x.goal_deg - q) <= min(0.25, x.tolerance_deg)
-            and self.confirmed >= 5
             and self.last_angle is not None
             and angle_time > self.last_angle
-            and max(abs(inputs.force.left_N), abs(inputs.force.right_N)) < x.unloaded_n
-        ):
+        )
+        unloaded = max(abs(inputs.force.left_N), abs(inputs.force.right_N)) < x.unloaded_n
+        if at_goal and self.confirmed >= 5 and unloaded:
             self.reached = True
             return
+        if self.end_ns is None:
+            # Never keep driving an already reached but still loaded endpoint. Use the
+            # configured stall protection only for lack of measured progress.
+            if at_goal and not unloaded:
+                raise RuntimeError("回开到位但双指未卸载")
+            distance = abs(q - x.goal_deg)
+            if self.last_progress_ns is None or distance + eps < self.best_distance:
+                self.best_distance, self.last_progress_ns = distance, inputs.now_ns
+            elif (
+                self.stall_timeout_s is not None
+                and (inputs.now_ns - self.last_progress_ns) / 1e9 >= self.stall_timeout_s
+            ):
+                raise RuntimeError("夹爪定位停滞")
         if not -eps <= direction * (command - q) <= 4.5:
             raise RuntimeError("return_would_close_or_excessive_lag")
         self.last_angle = angle_time

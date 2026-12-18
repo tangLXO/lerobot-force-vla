@@ -1398,7 +1398,7 @@ class B601ControlBackend(ReadonlyB601Transport):
             "command_settings": self.command_settings,
         }
         deadline = time.perf_counter_ns() + int(self.config.startup_budget_s * 1e9)
-        if opening is not None:
+        if opening is not None and opening.end_ns is not None:
             deadline = min(deadline, opening.end_ns)
         try:
             self._guard_startup(guard)

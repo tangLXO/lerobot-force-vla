@@ -13,7 +13,7 @@ import pytest
 from lerobot.force_control.fake_hardware import FakeGripper
 from lerobot.force_student import fv04_station
 from lerobot.scripts import lerobot_force_teacher as runner
-from tests.force_control.test_fv04_unload import extended_read
+from tests.force_control.test_fv04_unload import extended_read, reading
 
 
 @pytest.fixture
@@ -65,7 +65,8 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
         {"open_deg": 0},
         {"open_deg": 270},
         {"open_deg": float("nan")},
-        {"return_speed": 13},
+        {"return_speed": 0},
+        {"return_speed": float("nan")},
         {"hold_s": 0.2},
         {"interval_s": -1},
         {"tuning": {"hard_force_left_kg": 2}},
@@ -91,7 +92,7 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
         c,
         tmp_path,
         open_deg=-249.5,
-        return_speed=18,
+        return_speed=10,
         hold_s=1.5,
         interval_s=0.2,
         continuous=False,
@@ -115,7 +116,7 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path):
     assert meta["config"]["teacher"]["integral_deadband_N"] == 0.05
     assert meta["config"]["teacher"]["gripper_follow_speed_deg_s"] == 65
     assert meta["config"]["teacher"]["p_force_filter_tau_s"] == 0.01
-    assert c.read(d / "opening-01/return.json")["limits"]["speed_deg_s"] == 18
+    assert c.read(d / "opening-01/return.json")["limits"]["speed_deg_s"] == 10
 
 
 def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
@@ -229,7 +230,8 @@ def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
         (-241.0, "off_target"),
         (-253.0, "stop"),
         (-253.0, "loaded"),
-        (-219.0, "travel"),
+        (-166.10, None),
+        (-270.0, "soft_limit"),
         (-241.0, "disable"),
     ],
 )
@@ -287,7 +289,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     def passive(probe, desktop, path):
         assert probe == c.PROBE
         events.append(path.name)
-        q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -235.0
+        q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -166.10
         if path.name == "before.json":
             q = first_q
         if path.name == "open-passive.json" and fault == "off_target":
@@ -343,6 +345,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     def outward(config, move, live, dest):
         events.append(dest.name)
         initial = dest.name == "initial-01"
+        assert config.duration_s is move.max_seconds is move.max_travel_deg is None
         assert move.goal_deg == -248 and move.speed_deg_s == (20 if initial else 18)
         claim = claim_first_position if initial else fv04_station.claim_opening
         with pytest.raises(ValueError):
@@ -397,7 +400,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             batch.attended(d, time.perf_counter_ns(), fixture, "synthetic")
         assert "hold" not in events and "opening-01" not in events
         assert not (d / "physical-01").exists() and not (d / "physical-consumed.json").exists()
-        if fault in ("loaded", "travel"):
+        if fault in ("loaded", "soft_limit"):
             assert events == ["before.json"]
         return
     assert batch.attended(d, time.perf_counter_ns(), fixture, "synthetic") == fv04_station.opening_manifest(d)
@@ -450,3 +453,86 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     values["left_channel"] = values["right_channel"]
     with pytest.raises(ValueError, match="left_channel"):
         ui.from_form(form, True)
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_long_01a_position_through_owner(modules, tmp_path, first):
+    """Reproduce the 85.9 degree field stroke with fake I/O only, including the opposite first motion."""
+    c, _ = modules
+    import fv04_unload as unload
+
+    from lerobot.force_student.fv05_station import first_position_plan
+
+    start, goal = (-252, -166.10) if first else (-166.10, -252)
+    batch = planned(c, tmp_path, open_deg=goal)
+    item = batch.batch["order"][0]
+    dest = batch.base / ("initial-01" if first else "opening-01")
+    dest.mkdir()
+    cfg, _, _, _, info = c.setup(batch.batch, item, dest)
+    config, move, _ = unload.config(
+        batch.desktop, c.ROOT, dest, start, physical=False, goal_deg=goal, first=first, station=(cfg, info)
+    )
+    assert config.duration_s is move.max_seconds is move.max_travel_deg is None
+    if first:
+        assert move == first_position_plan(
+            reading(start), "fixture", info["safety"], batch.batch["first_position"], collection=True
+        )
+    else:
+        assert (
+            fv04_station.check_opening_start(reading(start), "fixture", info["return_limits"])["deg"] == start
+        )
+        with pytest.raises(ValueError):
+            fv04_station.check_opening_start(reading(-255), "fixture", info["return_limits"])
+    # Locate the fake contact beyond the entire unloaded first stroke.
+    result = unload.run_motion(
+        config,
+        move,
+        unload.StopChannel(dest / "STOP"),
+        dest,
+        mock=(start, -65 if first else 4.65, 0.65, 0.042),
+    )
+    assert result["valid"] and result["control_ms"] > 2000
+    assert result["stroke_deg"] == pytest.approx(85.90, abs=0.001)
+    assert abs(result["last_deg"] - goal) < 1
+    assert c.read(dest / "trace/manifest.json")["metadata"]["opening_deadline_ns"] is None
+
+
+@pytest.mark.parametrize("cause", ["loaded", "stalled", "stop", "contact"])
+def test_position_without_total_deadline_still_stops(modules, tmp_path, monkeypatch, cause):
+    c, _ = modules
+    import fv04_unload as unload
+
+    first = cause == "contact"
+    batch = planned(c, tmp_path, tuning={"stall_timeout_s": "0.3"})
+    live = unload.StopChannel(tmp_path / "STOP")
+    dest = batch.base / ("initial-01" if first else "opening-01")
+    dest.mkdir()
+    cfg, _, _, _, info = c.setup(batch.batch, batch.batch["order"][0], dest)
+    start = -249 if cause == "stalled" else -166.10 if cause == "stop" else -240
+    config, move, _ = unload.config(
+        batch.desktop, c.ROOT, dest, start, physical=False, first=first, station=(cfg, info)
+    )
+    if cause == "stop":
+
+        class Device(FakeGripper):
+            def send_gripper_position(self, *args, **kwargs):
+                result = super().send_gripper_position(*args, **kwargs)
+                if self.plant.position_deg < start - 45:
+                    live.request_local_stop()
+                return result
+
+        monkeypatch.setattr(runner, "FakeGripper", Device)
+    result = unload.run_motion(
+        config, move, live, dest, mock=(start, 2.0, 0.05, 1e8 if cause == "stalled" else 0.042)
+    )
+    assert not result["valid"] and not result["reached"] and result["released"]
+    if cause == "stop":
+        assert result["interruption"] == "operator_local_stop"
+        rows = unload.read_rows(config.trace_root, "control.jsonl")
+        sent = [r for r in rows if r["send_status"] == "submitted"]
+        assert start - sent[-1]["q_measured_deg"] > 45
+        assert all(row["send_start_ns"] < live.observed_stop_ns for row in sent)
+        assert rows[-1]["failure_reason"] == "operator_local_stop"
+    else:
+        reason = {"contact": "检测到接触", "loaded": "未卸载", "stalled": "停滞"}[cause]
+        assert reason in str(result)

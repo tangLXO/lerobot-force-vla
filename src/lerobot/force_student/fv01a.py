@@ -15,6 +15,7 @@ from .fv04_online import ClassicalFeedback, TeacherApproachWindow
 from .fv04_scoring import Window
 from .fv04_station import (
     RETURN_LIMITS,
+    check_opening_start,
     check_return_read,
     digest,
     opening_manifest,
@@ -34,18 +35,29 @@ LINKED_FIELDS = {"kp_deg_per_N", "ki_deg_per_N_s", "target_N", "position_target_
 TUNABLE = {k for k, page in FIELD_PAGES.items() if page == "gripper"} - FIXED_FIELDS - LINKED_FIELDS
 
 
-def capture_return(plan):
-    """Keep travel, timeout, unloaded criterion and position tolerance independent of the chosen open pose."""
+def position_limits(goal_deg, speed_deg_s=RETURN_LIMITS["speed_deg_s"]):
+    """Bind 01-A positioning to the measured start and the chosen opening."""
+    if goal_deg is None:
+        raise ValueError("未设置开位")
+    if type(speed_deg_s) not in (int, float) or not math.isfinite(speed_deg_s) or speed_deg_s <= 0:
+        raise ValueError("定位或回开速度必须是有限正数")
+    return {
+        **return_limits(goal_deg),
+        "speed_deg_s": speed_deg_s,
+        "max_seconds": None,
+        "max_travel_deg": None,
+    }
+
+
+def capture_return(plan, *, replay=False):
+    """Only old receipts may carry the original fixed travel and time budgets."""
     limits = plan["return_limits"]
     goal, speed = limits["goal_deg"], limits["speed_deg_s"]
-    if (
-        limits != {**RETURN_LIMITS, "goal_deg": goal, "speed_deg_s": speed}
-        or not -270.0 < goal < 0.0
-        or not math.isfinite(speed)
-    ):
-        raise ValueError("开位应在标定范围内，回开保护参数不可更改")
-    if speed * limits["max_seconds"] <= limits["max_travel_deg"]:
-        raise ValueError("回开速度须大于 13 °/s，才能在原 2 秒超时内覆盖 26° 行程")
+    expected = position_limits(goal, speed)
+    if replay and limits["max_seconds"] is not None:
+        expected = {**return_limits(goal), "speed_deg_s": speed}
+    if limits != expected:
+        raise ValueError("回开参数与 01-A 工位不一致")
     return limits
 
 
@@ -173,7 +185,7 @@ def check_ready(base, item, doc, now):
         plan["purpose"] != "01-A"
         or plan["backend"] != "b601"
         or batch["purpose"] != "01-A"
-        or plan["first_position"] != return_limits(capture_return(plan)["goal_deg"])
+        or plan["first_position"] != position_limits(capture_return(plan)["goal_deg"])
         or doc.get("first_position") is not (index == 0)
         or batch.get("first_position") != (plan["first_position"] if index == 0 else None)
         or doc["scope"] != digest(batch)
@@ -313,13 +325,14 @@ def verify_opening(site, batch, plan, request, item, approval, hold, cfg, stop):
     """Bind the independent return to this successful, disabled hold."""
     expected = profile(Path(plan["settings"]), cfg.trace_root.parent, plan, item)
     limits = capture_return(plan)
-    state = check_return_read(stop, plan["settings_sha256"], goal_deg=limits["goal_deg"])
+    state = check_opening_start(stop, plan["settings_sha256"], limits)
     if (
         plan["backend"] != "b601"
         or approval["purpose"] != "01-A"
         or approval["batch_sha256"] != digest(batch)
         or request["scope"] != digest(batch)
         or hold["controller"]["return_limits"] != limits
+        or cfg.duration_s != limits["max_seconds"]
         or cfg.initial_position_speed_deg_s != limits["speed_deg_s"]
         or cfg.initial_position_deg != limits["goal_deg"]
         or hold["identity"]["method"] != "fixed_ip"

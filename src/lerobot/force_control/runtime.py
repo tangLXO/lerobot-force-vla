@@ -1446,7 +1446,8 @@ class ForceRuntime:
             send_deadline_ns = min(send_deadline_ns, self._fv04.deadline_ns)
         if self.opening_guard is not None:
             self.opening_guard.before_send(inputs, proposal, decision, inputs.joint_received_ns)
-            send_deadline_ns = min(send_deadline_ns, self.opening_guard.end_ns)
+            if self.opening_guard.end_ns is not None:
+                send_deadline_ns = min(send_deadline_ns, self.opening_guard.end_ns)
             row["opening_return_confirmations"] = self.opening_guard.confirmed
             row["opening_last_native"] = self.opening_guard.next_seq - 1
             if self.opening_guard.reached:

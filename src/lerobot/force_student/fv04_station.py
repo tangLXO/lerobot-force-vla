@@ -784,12 +784,28 @@ def check_unloaded_position(raw, settings_sha256, safety):
 
 def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None, travel=None, timeout=None):
     """Check the independently measured position against this grasp's registered target."""
-    return _disabled_read(
-        raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg, travel=travel, timeout=timeout
+    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
+    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, limits=limits)
+
+
+def check_opening_start(raw, settings_sha256, limits):
+    """Check the same bound return profile before motion, at Owner claim and on readback."""
+    if limits["max_travel_deg"] is None:
+        from .fv01a import position_limits
+
+        if limits != position_limits(limits["goal_deg"], limits["speed_deg_s"]):
+            raise ValueError("Invalid 01-A return profile")
+        return _disabled_read(raw, settings_sha256, ending=False, initial=None, limits=limits)
+    return check_return_read(
+        raw,
+        settings_sha256,
+        goal_deg=limits["goal_deg"],
+        travel=limits["max_travel_deg"],
+        timeout=limits["max_seconds"],
     )
 
 
-def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, travel=None, timeout=None):
+def _disabled_read(raw, settings_sha256, *, ending, initial, limits=RETURN_LIMITS):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -859,7 +875,6 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, trav
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
     if raw.get("phase_seconds") == [1.5]:
         check_passive_density(raw)
-    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
     gripper = []
     for q in axes:
         (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
@@ -879,6 +894,9 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, trav
                 f"开位不符，读回 {min(gripper):.2f} 至 {max(gripper):.2f}°，"
                 f"设定 {pose['goal_deg']:g}°，允许偏差 ±{pose['tolerance_deg']:g}°"
             )
+    elif limits["max_travel_deg"] is None:
+        if not all(limits["goal_deg"] + limits["tolerance_deg"] < q <= 0 for q in gripper):
+            raise ValueError("回开起点不符，正常回开只允许向外运动")
     elif not all(
         limits["tolerance_deg"] < q - limits["goal_deg"] <= limits["max_travel_deg"] for q in gripper
     ):
@@ -1269,7 +1287,7 @@ def opening_manifest(parent):
             or parent.name != item["station"]
         ):
             raise ValueError("01-A return does not match the attended plan")
-        expected = capture_return(plan)
+        expected = capture_return(plan, replay=True)
     if user.get("trigger") == "fv05_v3b_screen_outward":
         from .fv05_screen import check_return
 
@@ -1300,13 +1318,7 @@ def opening_manifest(parent):
             raise ValueError("Return receipt detached from the approved schedule")
         expected = approved_return(batch, item)
     state = check_return_read(post, user["settings_sha256"], ending=True, goal_deg=expected["goal_deg"])
-    start = check_return_read(
-        pre,
-        user["settings_sha256"],
-        goal_deg=expected["goal_deg"],
-        travel=expected["max_travel_deg"],
-        timeout=expected["max_seconds"],
-    )
+    start = check_opening_start(pre, user["settings_sha256"], expected)
     if (
         owner["request"] != outcome["request"]
         or owner["id"] != user["id"]
@@ -1440,13 +1452,7 @@ def claim_opening(config, limits, live):
         expected = approved_return(batch, row)
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
-    state = check_return_read(
-        before,
-        ctrl["settings_sha256"],
-        goal_deg=expected["goal_deg"],
-        travel=expected["max_travel_deg"],
-        timeout=expected["max_seconds"],
-    )
+    state = check_opening_start(before, ctrl["settings_sha256"], expected)
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open" or gap_return:
         from .fv05_station import rechecked_start

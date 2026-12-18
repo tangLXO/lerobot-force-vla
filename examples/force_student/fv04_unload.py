@@ -22,6 +22,7 @@ from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     RETURN_LIMITS,
     check_cycle_return,
+    check_opening_start,
     check_return_read,
     digest,
     return_limits,
@@ -55,20 +56,23 @@ def config(
 ):
     if station is None:
         base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
+        limits = return_limits(goal_deg, travel=travel, timeout=timeout)
+        if first and limits != return_limits(goal_deg):
+            raise ValueError("First positioning travel cannot be extended")
     else:
+        from lerobot.force_student.fv01a import capture_return, position_limits
+
         base, info = station
         base = replace(base, trace_root=dest / "trace")
-    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
-    if station is not None:
-        from lerobot.force_student.fv01a import capture_return
-
-        if info["profile"] != "01-A":
-            raise ValueError("Expected an attended 01-A return")
-        limits = return_limits(capture_return(info)["goal_deg"]) if first else capture_return(info)
+        if info["profile"] != "01-A" or travel is not None or timeout is not None:
+            raise ValueError("Expected an attended 01-A position profile")
+        limits = capture_return(info)
+        if first:
+            limits = position_limits(limits["goal_deg"])
         if goal_deg is not None and limits["goal_deg"] != goal_deg:
             raise ValueError("Changed 01-A return goal")
-    if first and limits != return_limits(goal_deg):
-        raise ValueError("First positioning travel cannot be extended")
+        if not base.safety.soft_q_min_deg <= start <= base.safety.soft_q_max_deg:
+            raise ValueError("定位起点超出工位软限位")
     kind = FirstPosition if first else OpeningPosition
     move = kind(measured_deg=start, **limits)
     if first and station is not None:
@@ -153,7 +157,9 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     path = d / "open-passive.json"
     original, state = local_read(probe, desktop, dest / "before.json")
     stop_pending(site, d, live)
-    move = first_position_plan(original, info["settings_sha256"], info["safety"], limits)
+    move = first_position_plan(
+        original, info["settings_sha256"], info["safety"], limits, collection=grant.get("purpose") == "01-A"
+    )
     if inspect_open(original, info):
         raise ValueError("首抓定位前无法确认空载、开位或失能")
     receipt = {"scope": digest(grant), "before": sha256_file(dest / "before.json"), "moved": move is not None}
@@ -294,7 +300,8 @@ def verify_return(path, move, physical):
             or end["q_prev_sent_deg"] != last["q_sent_deg"]
             or abs(last["q_sent_deg"] - move.goal_deg) > 1e-4
             or max(abs(end["force_left_N"]), abs(end["force_right_N"])) >= move.unloaded_n
-            or meta["opening_deadline_ns"] <= end["decision_anchor_ns"]
+            or (meta["opening_deadline_ns"] is None) != (move.max_seconds is None)
+            or (move.max_seconds is not None and meta["opening_deadline_ns"] <= end["decision_anchor_ns"])
         ):
             raise ValueError("Invalid independent endpoint readback")
         confirmations = {}
@@ -656,13 +663,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
     notify("read", "开位前独立核验，请保持承托并远离夹点")
     stop_pending(site, d, live)
     pre, _ = local_read(probe, desktop, dest / "unload-before.json")
-    state = check_return_read(
-        pre,
-        request["settings_sha256"],
-        goal_deg=goal,
-        travel=limits["max_travel_deg"],
-        timeout=limits["max_seconds"],
-    )
+    state = check_opening_start(pre, request["settings_sha256"], limits)
     reference = result["after_deg"]
     if request.get("trigger") in ("fv05_step_separate_open", "fv05_gap_open"):
         from lerobot.force_student.fv05_station import rechecked_start
@@ -693,7 +694,9 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
     stop_pending(site, d, live)
     notify(
         "active",
-        f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
+        f"正在向外回到 {goal:g}°，到位后核验卸载。勿触碰，异常立即急停"
+        if move.max_seconds is None
+        else f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
     )
     motion = run_motion(cfg, move, live, dest)
     shutdown = motion["shutdown"] or {}

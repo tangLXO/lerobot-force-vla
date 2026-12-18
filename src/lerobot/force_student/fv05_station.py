@@ -530,18 +530,26 @@ def verify_placement(base, item, grant, placement):
             raise ValueError("Exploration pair changed session, instance or grasp point")
 
 
-def first_position_plan(raw, settings_sha256, safety, limits):
+def first_position_plan(raw, settings_sha256, safety, limits, *, collection=False):
     """Choose at most one unloaded, monotonic stroke from the independent disabled read."""
     q = check_unloaded_position(raw, settings_sha256, safety)["deg"]
     goal = limits["goal_deg"]
-    if limits != return_limits(goal) or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
+    expected = return_limits(goal)
+    if collection:
+        from .fv01a import position_limits
+
+        expected = position_limits(goal)
+    if limits != expected or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
         raise ValueError("首抓定位参数与工位不符")
     readings = [
         j["position_deg"] for b in raw["angle_batches"] for j in b["feedback"] if j["name"] == "gripper"
     ]
     if all(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
         return None
-    if max(abs(value - goal) for value in readings) > limits["max_travel_deg"]:
+    if (
+        limits["max_travel_deg"] is not None
+        and max(abs(value - goal) for value in readings) > limits["max_travel_deg"]
+    ):
         raise ValueError(f"首抓定位从 {q:.2f}° 到 {goal:g}° 超过单次 {limits['max_travel_deg']:g}° 行程")
     if any(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
         raise ValueError("首抓读回跨越到位边界，开位不稳定")
@@ -585,7 +593,11 @@ def claim_first_position(config, move, live):
     before = read_bound(dest, token, "before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
     expected = first_position_plan(
-        before, lock["settings_sha256"], asdict(config.safety), lock["first_position"]
+        before,
+        lock["settings_sha256"],
+        asdict(config.safety),
+        lock["first_position"],
+        collection=decision == "01-A",
     )
     stamp = time.perf_counter_ns()
     if (
@@ -658,7 +670,14 @@ def verify_first_position(site, grant, info, pre):
     dest = site / "initial-01"
     receipt = read_json(dest / "closed.json")
     before = read_bound(dest, receipt, "before.json", "before")
-    move = first_position_plan(before, info["settings_sha256"], info["safety"], grant["first_position"])
+    limits = grant["first_position"]
+    move = first_position_plan(
+        before,
+        info["settings_sha256"],
+        info["safety"],
+        limits,
+        collection=grant.get("purpose") == "01-A" and limits["max_travel_deg"] is None,
+    )
     if receipt["after"] != sha256_file(site / "open-passive.json") or receipt["scope"] != digest(grant):
         raise ValueError("首抓定位读回与本批不一致")
     if move is None:

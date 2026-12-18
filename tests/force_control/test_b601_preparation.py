@@ -287,7 +287,8 @@ def test_attended_return_rejects_a_rebound_before_enabled_target(prepared_backen
     device.disconnect()
 
 
-def test_return_stop_before_motion_write_keeps_fault_disable(prepared_backend, monkeypatch):
+@pytest.mark.parametrize("timeout,travel", [(2.0, 26.0), (None, None)])
+def test_return_stop_before_motion_write_keeps_fault_disable(prepared_backend, monkeypatch, timeout, travel):
     import threading
 
     from lerobot.force_control.opening import OpeningGuard, OpeningPosition
@@ -297,7 +298,7 @@ def test_return_stop_before_motion_write_keeps_fault_disable(prepared_backend, m
     device.connect()
     snap = snapshot(device, clock)
     q = snap.get("gripper").position_deg
-    guard = OpeningGuard(OpeningPosition(q, -12.0, 20.0, 2.0, 0.1, 1.0, 26.0))
+    guard = OpeningGuard(OpeningPosition(q, -12.0, 20.0, timeout, 0.1, 1.0, travel))
     guard.start(q, clock.now)
     guard.stop = threading.Event()
     original = device._audit_io

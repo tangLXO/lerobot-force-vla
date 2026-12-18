@@ -18,9 +18,9 @@ from fv04_supported import session
 from fv04_unload import config as opening_config, local_return_request, outward_once, read_rows, run_motion
 
 from lerobot.force_control.tuning import read_settings
-from lerobot.force_student.fv01a import CALIBRATION, profile, windows
+from lerobot.force_student.fv01a import CALIBRATION, position_limits, profile, windows
 from lerobot.force_student.fv04_online import ClassicalFeedback
-from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest, return_limits
+from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
 from lerobot.force_student.pilot_data import sha256_file
 
 SETTINGS = Path.home() / "Desktop/lerobot-force-vla/b601_capture_parameters.json"
@@ -114,6 +114,7 @@ def plan_batch(
     base = (output / backend / dataset / batch).resolve()
     seed = secrets.randbits(48) if seed is None else int(seed)
     settings = settings.resolve()
+    goal = -abs(float(open_deg))
     plan = {
         "purpose": "01-A",
         "batch": batch,
@@ -132,12 +133,8 @@ def plan_batch(
         "source_sha256": source_digest(),
         "settings": str(settings),
         "settings_sha256": sha256_file(settings),
-        "return_limits": {
-            **RETURN_LIMITS,
-            "goal_deg": -abs(float(open_deg)),
-            "speed_deg_s": float(return_speed),
-        },
-        "first_position": return_limits(-abs(float(open_deg))),
+        "return_limits": position_limits(goal, float(return_speed)),
+        "first_position": position_limits(goal),
         "hold_s": float(hold_s),
         "interval_s": float(interval_s),
         "tuning": {k: str(v) for k, v in (tuning or {}).items()},
