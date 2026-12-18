@@ -19,20 +19,19 @@ from lerobot.force_student.fv01a import CALIBRATION, LINKED_FIELDS, TUNABLE
 from lerobot.force_student.pilot_data import sha256_file
 
 
-def from_form(form, physical):
+def from_form(form):
     values = form["values"]
     installed, _, _ = read_settings(SETTINGS)
-    if physical:
-        if sha256_file(Path(form["calibration"])) != CALIBRATION:
-            raise ValueError("工作台标定与工位不一致")
-        fixed = installed.keys() - TUNABLE - LINKED_FIELDS - {"object_id", "contact_condition_id"}
-        for key in fixed:
-            if not key.startswith("leader_") and values.get(key) != installed[key]:
-                raise ValueError(f"01-A 固定工位参数不一致，请检查 {key}")
+    if sha256_file(Path(form["calibration"])) != CALIBRATION:
+        raise ValueError("工作台标定与工位不一致")
+    fixed = installed.keys() - TUNABLE - LINKED_FIELDS - {"object_id", "contact_condition_id"}
+    for key in fixed:
+        if not key.startswith("leader_") and values.get(key) != installed[key]:
+            raise ValueError(f"01-A 固定工位参数不一致，请检查 {key}")
     data = form["batch"]
     count = int(data["count"])
     # A still-open older panel can explicitly authorize only the first grasp.
-    if physical and count > 1 and form.get("continuous") is False:
+    if count > 1 and form.get("continuous") is False:
         raise ValueError("旧版窗口只确认了一抓，请重启工作台后按计划抓数开始。")
     return plan_batch(
         dataset=data["dataset"],
@@ -45,7 +44,6 @@ def from_form(form, physical):
         ki=values["ki_deg_per_N_s"],
         tuning={k: values[k] for k in TUNABLE},
         enabled=form["toggles"],
-        physical=physical,
         **{
             k: float(data[k].replace("−", "-"))
             for k in ("low", "high", "open_deg", "return_speed", "hold_s", "interval_s")
@@ -114,7 +112,8 @@ def supervise(capture):
         f"开位 {plan['return_limits']['goal_deg']}°\n{capture.base}",
     )
     emit("ready", 1)
-    if supervisor_read(1) != b"G":
+    confirmed = supervisor_read(1) == b"G"
+    if not confirmed:
         capture.stop()
         return
 
@@ -130,7 +129,7 @@ def supervise(capture):
     capture.guard()
     capture.stream_ticks = True
     with ThreadPoolExecutor(max_workers=1) as pool:
-        job = pool.submit(capture.collect, confirmed=capture.physical)
+        job = pool.submit(capture.collect, confirmed=confirmed)
         try:
             previous = None
             while not job.done():
@@ -159,9 +158,11 @@ def main():
         from fv01a_check import check
 
         print(json.dumps(check(args.check)[0], indent=2))
-    elif args.workbench:
+    elif args.workbench is not None:
+        if not args.b601:
+            parser.error("请从 B601 工作台启动采集")
         try:
-            supervise(from_form(json.loads(args.workbench), args.b601))
+            supervise(from_form(json.loads(args.workbench)))
         except Exception as exc:
             emit("error", str(exc))
             raise SystemExit(1) from exc
@@ -170,4 +171,4 @@ def main():
         from b601_desktop import main as desktop
 
         flags = ["--no-deployment-defaults", "--settings-file", str(SETTINGS)]
-        raise SystemExit(desktop(flags if args.b601 else [*flags, "--demo"], open_capture=True))
+        raise SystemExit(desktop(flags, open_capture=True))

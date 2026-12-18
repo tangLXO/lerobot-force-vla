@@ -114,11 +114,9 @@ def main(argv=None, *, open_capture=False):
     window.show()
     if defaults is not None:
         apply_defaults(window, defaults)
-    if open_capture:
+    if open_capture and not args.demo:
         window.navigation.setCurrentRow(1)
         window.fv01a.toggle.setChecked(True)
-        if args.demo:
-            window.dispatch("load_settings", {"path": str(args.settings_file)}, update=False)
     if args.fv05_training:
         window.navigation.setCurrentRow(window.pages.indexOf(window.fv05.page))
     if args.smoke_test:

@@ -2175,8 +2175,13 @@ def test_capture_fold_uses_tuning_draft_and_routes_stop(desktop, monkeypatch):
     monkeypatch.setattr(box.worker, "start", lambda _, args: sent.append(args))
     monkeypatch.setattr(box.worker, "write", lambda data: sent.append(data) or len(data))
     monkeypatch.setattr(box.worker, "closeWriteChannel", lambda: None)
+    assert box.isHidden()
     box.plan.click()
-    assert len(sent) == 1 and "--b601" not in sent[0] and not controller.calls
+    assert not sent and not controller.calls
+    monkeypatch.setattr(window, "demo", False)
+    box.show()
+    box.plan.click()
+    assert len(sent) == 1 and "--b601" in sent[0] and not controller.calls
     assert json.loads(sent[0][-1])["values"]["kp_deg_per_N"] == "1.2"
     assert json.loads(sent[0][-1])["batch"]["targets_per_grasp"] == "3"
     assert "continuous" not in json.loads(sent[0][-1])

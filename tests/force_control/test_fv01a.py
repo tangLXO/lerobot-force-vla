@@ -22,6 +22,51 @@ def modules(monkeypatch):
     return importlib.import_module("fv01a_capture"), importlib.import_module("fv01a_check")
 
 
+@pytest.fixture
+def offline_modules(modules, monkeypatch):
+    """Inject the test plant only in pytest, writing to the test's temporary directory."""
+    from fv04_supported import session
+    from fv04_unload import config, read_rows, run_motion
+
+    c, _ = modules
+
+    def cycle(self, d, click):
+        dest = d / "mock-01"
+        dest.mkdir()
+        cfg, agent, score, guard, info = c.setup(self.batch, self.row, dest)
+        info.update(fixture_start=guard.start_deg, fixture_contact=guard.start_deg + 10.5, fixture_slope=0.65)
+        live = self.channel()
+        result = session(cfg, agent, score, guard, info, physical=False, live=live)
+        self.guard()
+        if not result["window_pass"]:
+            raise RuntimeError(result.get("failure") or result["outcome"])
+        assert result["last_fault"] in (
+            ["fv04_supported_window_end"],
+            ["RuntimeError('fv04_supported_window_end')"],
+        )
+        assert not result.get("trace_error") and live.resources_released and live.shutdown["transport_closed"]
+        rows = read_rows(cfg.trace_root, "control.jsonl")
+        end = next(r for r in reversed(rows) if r.get("feedback_valid") and r.get("force_valid"))
+        start = end["q_measured_deg"]
+        opening = d / "opening-01"
+        opening.mkdir()
+        ret, move, _ = config(self.desktop, c.ROOT, opening, start, physical=False, station=(cfg, info))
+        motion = run_motion(
+            ret,
+            move,
+            self.channel(),
+            opening,
+            mock=(start, end["force_mean_N"], info["fixture_slope"], 0.042),
+        )
+        self.guard()
+        assert motion["valid"], motion
+        return c.sha256_file(opening / "return.json")
+
+    monkeypatch.setattr(c.Capture, "attended", cycle)
+    monkeypatch.setattr(c, "BACKEND", "fake")
+    return modules
+
+
 def planned(c, tmp_path, **changes):
     if not c.SETTINGS.is_file():
         pytest.skip("Installed B601 settings and offline calibration files not present")
@@ -76,7 +121,8 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
     ):
         with pytest.raises(ValueError):
             planned(c, tmp_path, **invalid)
-    batch = planned(c, tmp_path, physical=True)
+    batch = planned(c, tmp_path)
+    assert batch.batch["backend"] == "b601" and not hasattr(batch, "fake_cycle")
     with pytest.raises(ValueError):
         batch.collect()
     assert not list(batch.base.glob("G*"))
@@ -85,8 +131,8 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
         batch.verify()
 
 
-def test_custom_pose_and_tuning_roundtrip(modules, tmp_path, monkeypatch):
-    c, v = modules
+def test_custom_pose_and_tuning_roundtrip(offline_modules, tmp_path, monkeypatch):
+    c, v = offline_modules
     streams = []
     subscribe = runner.OwnerService.subscribe
 
@@ -112,12 +158,12 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path, monkeypatch):
         },
     )
     batch.stream_ticks = True
-    batch.collect()
+    batch.collect(confirmed=True)
     d = batch.base / "G0001"
     assert len(streams) == 2
     for stream, name in zip(streams, ("mock-01", "opening-01"), strict=True):
         assert stream.closed and not stream.error
-        recorded = c.read_rows(d / name / "trace", "control.jsonl")
+        recorded = v.read_rows(d / name / "trace", "control.jsonl")
         expected = [r["decision_anchor_ns"] for r in recorded if r["send_status"] == "submitted"]
         observed = [stream.get(timeout=0).row for _ in range(stream.queue.qsize())]
         assert [r["decision_anchor_ns"] for r in observed if r["send_status"] == "submitted"] == expected
@@ -135,15 +181,15 @@ def test_custom_pose_and_tuning_roundtrip(modules, tmp_path, monkeypatch):
     assert c.read(d / "opening-01/return.json")["limits"]["speed_deg_s"] == 10
 
 
-def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
-    c, v = modules
+def test_two_fake_cycles_and_labels(offline_modules, tmp_path, monkeypatch):
+    c, v = offline_modules
     batch = planned(c, tmp_path)
 
     def no_arm(*args, **kwargs):
         pytest.fail("No multi-axis API")
 
     monkeypatch.setattr(FakeGripper, "send_joint_positions_partial", no_arm)
-    batch.collect()
+    batch.collect(confirmed=True)
     ids = set()
     for item in batch.batch["order"]:
         d = batch.base / item["station"]
@@ -153,7 +199,7 @@ def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
         assert stats["target_N"] == item["target_N"] and stats["arm_commands"] == 0
         assert stats["labels"] > 130 and all(stats["future_valid"][k] > 110 for k in v.HORIZONS)
         assert all(x is None for x in samples[-1]["future_N"].values())
-        rows = c.read_rows(path, "control.jsonl")
+        rows = v.read_rows(path, "control.jsonl")
         r = {r["tick_id"]: r for r in rows}
         reset = next(x for x in rows if x.get("feedback_stage") == "reset")
         assert rows[2]["phase"] == "APPROACH" and reset["tick_id"] + 1 == samples[0]["tick"]
@@ -174,7 +220,7 @@ def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
         # Preserve the successful reference of clipped commands, but never their labels.
         r[samples[1]["tick"]]["clip_flags"] = ["driver_clip"]
         r[samples[3]["tick"]]["safety_override"] = True
-        pairs = c.read_rows(path, "raw_force.jsonl")
+        pairs = v.read_rows(path, "raw_force.jsonl")
         raw = [
             (
                 p["sequence"],
@@ -198,8 +244,8 @@ def test_two_fake_cycles_and_labels(modules, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("cause", ["loss", "operator"])
-def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
-    c, _ = modules
+def test_stop_cancels_pending_fake_goal(offline_modules, tmp_path, monkeypatch, cause):
+    c, v = offline_modules
     batch = planned(c, tmp_path, targets_per_grasp=3)
     devices = []
 
@@ -216,7 +262,7 @@ def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
 
     monkeypatch.setattr(runner, "FakeGripper", Device)
     with pytest.raises(RuntimeError):
-        batch.collect()
+        batch.collect(confirmed=True)
     d = batch.base / "G0001"
     assert not (batch.base / "G0002").exists() and not (d / "opening-01").exists()
     assert c.read(d / "result.json")["status"] == "failed"
@@ -231,7 +277,7 @@ def test_stop_cancels_pending_fake_goal(modules, tmp_path, monkeypatch, cause):
     )
     assert all(
         r["send_start_ns"] < when
-        for r in c.read_rows(d / "mock-01/trace", "control.jsonl")
+        for r in v.read_rows(d / "mock-01/trace", "control.jsonl")
         if r["send_status"] == "submitted"
     )
 
@@ -268,7 +314,6 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     batch = planned(
         c,
         tmp_path,
-        physical=True,
         targets_per_grasp=3 if repeat else 1,
         low=2.0 if repeat else 6.7,
         high=6.7,
@@ -407,7 +452,6 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             },
         }
 
-    monkeypatch.setattr(batch, "fake_cycle", lambda *_: pytest.fail("Real collection must never rehearse"))
     monkeypatch.setattr(grasp, "local_read", passive)
     monkeypatch.setattr(unload, "local_read", passive)
     monkeypatch.setattr(unload, "run_motion", outward)
@@ -449,6 +493,30 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             fv04_station.opening_manifest(second)
 
 
+def test_capture_entry_opens_disconnected_and_rejects_legacy_worker(modules, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    import fv01a_ui as ui
+
+    calls = []
+    monkeypatch.setitem(
+        sys.modules, "b601_desktop", SimpleNamespace(main=lambda args, **kw: calls.append((args, kw)))
+    )
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(sys, "argv", ["fv01a_ui"])
+    with pytest.raises(SystemExit):
+        ui.main()
+    assert calls == [
+        (["--no-deployment-defaults", "--settings-file", str(ui.SETTINGS)], {"open_capture": True})
+    ]
+    monkeypatch.setattr(sys, "argv", ["fv01a_ui", "--workbench", "{}"])
+    monkeypatch.setattr(ui, "from_form", lambda *_: pytest.fail("Worker must have explicit B601 selection"))
+    with pytest.raises(SystemExit) as exc:
+        ui.main()
+    assert exc.value.code == 2
+
+
 def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path, monkeypatch):
     capture, _ = modules
     if not capture.SETTINGS.is_file():
@@ -475,22 +543,22 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
             "interval_s": "1",
         },
     }
-    pending = ui.from_form(form, True)
+    pending = ui.from_form(form)
     plan = pending.batch
     assert (plan["kp"], plan["ki"], plan["return_limits"]["goal_deg"]) == (1.2, 20.0, -250)
     assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
     assert plan["continuous"] is True
     assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
     with pytest.raises(ValueError, match="旧版窗口"):
-        ui.from_form({**form, "continuous": False}, True)
+        ui.from_form({**form, "continuous": False})
     assert not list(pending.base.glob("G*"))
     form["batch"]["targets_per_grasp"] = "3"
-    multi = ui.from_form(form, True)
+    multi = ui.from_form(form)
     assert all(len(row["targets_N"]) == 3 for row in multi.batch["order"])
     assert not list(multi.base.glob("G*"))
     values["left_channel"] = values["right_channel"]
     with pytest.raises(ValueError, match="left_channel"):
-        ui.from_form(form, True)
+        ui.from_form(form)
 
 
 @pytest.mark.parametrize("first", [True, False])
@@ -587,15 +655,15 @@ def test_multi_target_sampling_and_limits(modules, tmp_path):
     for n in (0, -1, 1.2, True):
         with pytest.raises(ValueError):
             c.targets(1, 8, 1, 2, n)
-    batch = planned(c, tmp_path, targets_per_grasp=3, physical=True)
+    batch = planned(c, tmp_path, targets_per_grasp=3)
     row = batch.batch["order"][0]
     for bad in ([row["target_N"], 1.2], [row["target_N"], 1.2, 9.1], [row["target_N"], 1.22, 3.1]):
         with pytest.raises(ValueError):
             c.setup(batch.batch, {**row, "targets_N": bad}, tmp_path)
 
 
-def test_one_grasp_three_targets_keeps_history_and_returns_once(modules, tmp_path, monkeypatch):
-    c, reader = modules
+def test_one_grasp_three_targets_keeps_history_and_returns_once(offline_modules, tmp_path, monkeypatch):
+    c, reader = offline_modules
     batch = planned(c, tmp_path, count=1, targets_per_grasp=3, hold_s=0.8)
     goals = batch.batch["order"][0]["targets_N"]
     assert c.format_goals(batch.batch["order"][0]) == "5.2 → 3.9 → 7.1"
@@ -605,7 +673,7 @@ def test_one_grasp_three_targets_keeps_history_and_returns_once(modules, tmp_pat
             "lerobot.force_student.fv04_online.FeedbackBatch",
             lambda *a, **kw: pytest.fail("No model input arrays on a fixed I-P tick"),
         )
-        batch.collect()
+        batch.collect(confirmed=True)
     d = batch.base / "G0001"
     stats, labels = reader.check(d)
     assert stats["targets_N"] == goals and stats["arm_commands"] == 0

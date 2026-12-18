@@ -1,4 +1,4 @@
-"""Stationary 01-A collection. Planning and the offline demo open no transports."""
+"""Stationary 01-A collection. Planning opens no transports."""
 
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ from pathlib import Path
 from fv04_bench import ROOT, revision
 from fv04_cycles import Supervisor
 from fv04_regrasp import STATION_PROBE, STATION_PROBE_SHA, attended_hold, exclusive, read, verify_operator
-from fv04_supported import session
-from fv04_unload import config as opening_config, local_return_request, outward_once, read_rows, run_motion
+from fv04_unload import local_return_request, outward_once
 
 from lerobot.force_control.tuning import read_settings
 from lerobot.force_student.fv01a import CALIBRATION, position_limits, profile, setup
@@ -24,6 +23,7 @@ from lerobot.force_student.pilot_data import sha256_file
 
 SETTINGS = Path.home() / "Desktop/lerobot-force-vla/b601_capture_parameters.json"
 OUTPUT = ROOT / "outputs/01-A"
+BACKEND = "b601"
 PROBE = STATION_PROBE
 
 
@@ -112,7 +112,6 @@ def plan_batch(
     interval_s=1.0,
     tuning=None,
     enabled=None,
-    physical=False,
     settings=SETTINGS,
     output=OUTPUT,
 ):
@@ -125,18 +124,15 @@ def plan_batch(
         or not placement.strip()
     ):
         raise ValueError("数据集名仅用中文、字母、数字、下划线、点或短横线。物体和摆位必填")
-    if not isinstance(physical, bool):
-        raise ValueError("设备类型无效")
     batch = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:12]
-    backend = "b601" if physical else "fake"
-    base = (output / backend / dataset / batch).resolve()
+    base = (output / BACKEND / dataset / batch).resolve()
     seed = secrets.randbits(48) if seed is None else int(seed)
     settings = settings.resolve()
     goal = -abs(float(open_deg))
     plan = {
         "purpose": "01-A",
         "batch": batch,
-        "backend": backend,
+        "backend": BACKEND,
         "dataset": dataset,
         "object": object_name.strip(),
         "placement": placement.strip(),
@@ -190,7 +186,6 @@ class Capture(Supervisor):
         super().__init__(Path(plan["settings"]).parent, ROOT, base, base, plan)
         self.index = 0
         self.stream_ticks = False
-        self.physical = plan["backend"] == "b601"
         self.plan_hash = sha256_file(base / "lock.json")
 
     def channel(self):
@@ -203,52 +198,9 @@ class Capture(Supervisor):
         if (
             self.plan_hash != sha256_file(self.base / "lock.json")
             or self.batch != read(self.base / "lock.json")
-            or self.physical != (self.batch["backend"] == "b601")
+            or self.batch["backend"] != BACKEND
         ):
             raise ValueError("计划或代码已变化，请重新生成")
-
-    def fake_cycle(self, d):
-        self.state = "mock"
-        dest = d / "mock-01"
-        dest.mkdir()
-        cfg, agent, score, guard, info = setup(self.batch, self.row, dest)
-        info.update(fixture_start=guard.start_deg, fixture_contact=guard.start_deg + 10.5, fixture_slope=0.65)
-        live = self.channel()
-        result = session(cfg, agent, score, guard, info, physical=False, live=live)
-        self.guard()
-        if (
-            not result["window_pass"]
-            or result.get("last_fault")
-            not in (["fv04_supported_window_end"], ["RuntimeError('fv04_supported_window_end')"])
-            or result.get("trace_error")
-            or not getattr(live, "resources_released", False)
-            or not (live.shutdown or {}).get("transport_closed")
-        ):
-            raise RuntimeError(
-                result.get("failure")
-                or result.get("trace_error")
-                or f"假设备控力窗未通过 {result.get('last_fault')} {result['outcome']}"
-            )
-        rows = read_rows(cfg.trace_root, "control.jsonl")
-        end = next(r for r in reversed(rows) if r.get("feedback_valid") and r.get("force_valid"))
-        start = end["q_measured_deg"]
-        opening = d / "opening-01"
-        opening.mkdir()
-        ret, move, _ = opening_config(self.desktop, ROOT, opening, start, physical=False, station=(cfg, info))
-        motion = run_motion(
-            ret,
-            move,
-            self.channel(),
-            opening,
-            mock=(start, end["force_mean_N"], info["fixture_slope"], 0.042),
-        )
-        self.guard()
-        if not motion["valid"]:
-            raise RuntimeError(
-                "假设备回位未核实 "
-                + str(motion.get("error") or motion.get("audit_error") or motion.get("faults"))
-            )
-        return sha256_file(opening / "return.json")
 
     def attended(self, d, click):
         plan, item = self.batch, self.row
@@ -318,7 +270,7 @@ class Capture(Supervisor):
         return opening_manifest(d)
 
     def collect(self, *, confirmed=False):
-        if self.physical and confirmed is not True:
+        if confirmed is not True:
             raise ValueError("未确认本次工位、力区、承托、停机权限和回开许可")
         click = time.perf_counter_ns()
         if not self.index and (
@@ -341,7 +293,7 @@ class Capture(Supervisor):
                 self.notify(
                     "phase", f"第 {self.index + 1}/{self.batch['count']} 抓 · {format_goals(self.row)} N"
                 )
-                opening = self.attended(d, click) if self.physical else self.fake_cycle(d)
+                opening = self.attended(d, click)
                 self.guard()
                 record.update(status="complete", opening=opening)
             except BaseException as exc:

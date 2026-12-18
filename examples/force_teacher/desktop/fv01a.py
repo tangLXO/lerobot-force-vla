@@ -64,8 +64,9 @@ class CaptureBox(CollapsibleBox):
         self.start.setObjectName("primary")
         self.start.setEnabled(False)
         self.start.clicked.connect(self.trigger)
-        if not window.demo:
-            self.start.setToolTip("确认现场、承托、力区和行程安全，允许首抓空载定位、单轴采集及正常回开。")
+        if window.demo:
+            self.hide()
+        self.start.setToolTip("确认现场、承托、力区和行程安全，允许首抓空载定位、单轴采集及正常回开。")
         grid.addWidget(self.start, 8, 0, 1, 4)
         self.worker = QtCore.QProcess(self)
         self.worker.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.ForwardedErrorChannel)
@@ -87,10 +88,7 @@ class CaptureBox(CollapsibleBox):
         }
 
     def reason(self):
-        snapshot = self.window.controller.snapshot()
-        if self.window.demo:
-            return "" if snapshot.state == "disconnected" else "请先停止演示并断开"
-        return self.window.fv05._reason(snapshot)
+        return self.window.fv05._reason(self.window.controller.snapshot())
 
     def prepare(self):
         if self.active:
@@ -124,9 +122,7 @@ class CaptureBox(CollapsibleBox):
         self.plan.setText("取消本批")
         self.window.navigation.setEnabled(False)
         self.window.confirmed.setChecked(False)
-        args = ["-u", str(root / script), "--01-a", "--workbench", json.dumps(self.draft)]
-        if not self.window.demo:
-            args.append("--b601")
+        args = ["-u", str(root / script), "--01-a", "--b601", "--workbench", json.dumps(self.draft)]
         self.worker.start(sys.executable, args)
 
     def trigger(self):
@@ -166,8 +162,7 @@ class CaptureBox(CollapsibleBox):
             elif kind == "ready":
                 self.idle()
                 n = self.draft["batch"]["count"]
-                prefix = "假设备 · 开始" if self.window.demo else "B601 · 确认现场并开始"
-                self.start.setText(f"{prefix} {n} 抓")
+                self.start.setText(f"B601 · 确认现场并开始 {n} 抓")
                 self.start.setEnabled(self.active and not self.closing)
                 self.window.feedback.setText("目标力列表已生成。首抓将自动定位到开位。")
             elif kind == "row":
@@ -227,11 +222,8 @@ class CaptureBox(CollapsibleBox):
         self.start.setText("开始采集")
         if code or not self.complete:
             if was_running:
-                message = (
-                    "假设备采集中止。" if self.window.demo else "本批中止，无法确认已失能或卸载，请核实现场。"
-                )
-                if not self.window.demo:
-                    self.window.state_badge.setText("01-A 待现场复核")
+                message = "本批中止，无法确认已失能或卸载，请核实现场。"
+                self.window.state_badge.setText("01-A 待现场复核")
             else:
                 message = "本批已取消。" if self.stopping else "计划生成失败。"
             if not was_running and self.stopping:
