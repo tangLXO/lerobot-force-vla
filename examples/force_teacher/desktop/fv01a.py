@@ -177,12 +177,10 @@ class CaptureBox(CollapsibleBox):
                         )
                 self.telemetry = value
                 self.window.charts.append(value, capture=True)
-            elif kind == "history":
-                for sample in value:
-                    self.window.charts.append(sample, capture=True)
             elif kind in ("phase", "done"):
-                self.telemetry = {}
                 self.complete = kind == "done"
+                if self.complete:
+                    self.telemetry = {}
                 self.window.feedback.setText(value)
         if self.running and self.window.charts.revision != revision:
             self.window._render_charts()

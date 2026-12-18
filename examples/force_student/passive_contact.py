@@ -20,13 +20,16 @@ SIDES = ("left.normal_force", "right.normal_force")
 PHASES = ("baseline", "manual_close_hold", "manual_unload_rest")
 
 
-def read_disabled(device, names, result):
+def read_disabled(device, names, result, batch_force=None):
     """Retain the complete query, including failed and partial packets."""
     batch = device.read_feedback(names=names, max_read_duration_s=0.1)
     result["angle_batches"].append(asdict(batch))
     if not batch.is_valid or not batch.feedback or any(f.status_code != 0 for f in batch.feedback):
         raise RuntimeError(f"Missing disabled feedback or enabled drive: {batch.error}")
-    return next(f for f in batch.feedback if f.name == "gripper")
+    gripper = next(f for f in batch.feedback if f.name == "gripper")
+    if batch_force is not None:
+        batch_force.gripper = gripper
+    return gripper
 
 
 def drain(subscription, destination):
@@ -38,9 +41,22 @@ def drain(subscription, destination):
             return
 
 
-def record(device, sensor, durations, result, clock=time.perf_counter_ns, sleep=time.sleep, announce=print):
+def record(
+    device,
+    sensor,
+    durations,
+    result,
+    clock=time.perf_counter_ns,
+    sleep=time.sleep,
+    announce=print,
+    *,
+    batch_force=None,
+):
     """Run read queries with one serial owner and a concurrent read-only sensor subscription."""
     sub = None
+    sensor_scope = sensor if batch_force is None else batch_force
+    if batch_force is not None:
+        result["force_resource_scope"] = "batch_subscription"
     result.update(angle_batches=[], raw_force=[], cues=[], cleanup_errors=[])
     try:
         device.open()
@@ -48,8 +64,8 @@ def record(device, sensor, durations, result, clock=time.perf_counter_ns, sleep=
         result["mapping"] = asdict(mapping)
         if not mapping.is_valid:
             raise RuntimeError(f"Read-only mapping unavailable: {mapping.error}")
-        read_disabled(device, None, result)
-        sensor.connect()
+        read_disabled(device, None, result, batch_force)
+        sensor_scope.connect()
         sub = sensor.subscribe(sensor.config.resolve_recorder_queue_capacity())
         first = sub.get(timeout=1)
         result["raw_force"].append(asdict(first))
@@ -57,14 +73,14 @@ def record(device, sensor, durations, result, clock=time.perf_counter_ns, sleep=
             raise RuntimeError(f"Initial X518 sample invalid: {first.status}")
         for phase, duration in zip(result.get("phases", PHASES), durations, strict=True):
             # Every phase cue starts only after observing a fresh disabled ID7.
-            read_disabled(device, ("gripper",), result)
+            read_disabled(device, ("gripper",), result, batch_force)
             start = clock()
             end = start + round(duration * NS)
             result["cues"].append({"phase": phase, "start_ns": start, "scheduled_end_ns": end})
             announce(f"{phase}: {duration:g} s | cue_ns={start}", flush=True)
             next_poll = start
             while clock() < end:
-                read_disabled(device, ("gripper",), result)
+                read_disabled(device, ("gripper",), result, batch_force)
                 drain(sub, result["raw_force"])
                 if sub.overflow_count:
                     raise RuntimeError("X518 subscription overflow")
@@ -78,7 +94,7 @@ def record(device, sensor, durations, result, clock=time.perf_counter_ns, sleep=
                 else:
                     next_poll = clock()
             result["cues"][-1]["actual_end_ns"] = clock()
-        read_disabled(device, None, result)
+        read_disabled(device, None, result, batch_force)
         result["final_disabled_observed"] = True
     except (Exception, KeyboardInterrupt) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
@@ -91,7 +107,10 @@ def record(device, sensor, durations, result, clock=time.perf_counter_ns, sleep=
                 result["force_overflow"] = sub.overflow_count
             except Exception as exc:
                 result["cleanup_errors"].append(f"subscription: {exc}")
-        for name, resource, close in (("angle", device, device.close), ("force", sensor, sensor.disconnect)):
+        for name, resource, close in (
+            ("angle", device, device.close),
+            ("force", sensor_scope, sensor_scope.disconnect),
+        ):
             try:
                 if resource.has_resources:
                     close()
@@ -168,7 +187,7 @@ def aligned_summary(result, close_sign, max_lag_ms):
     }
 
 
-def main():
+def main(*, batch_force=None):
     """Run an explicitly passive acquisition or inspect the prospective file configuration."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--settings", type=Path, required=True)
@@ -210,8 +229,10 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as outfile:
         device = ReadonlyB601Transport(vals["port"], baudrate=vals["baudrate"])
-        sensor = X518Sensor(cfg)
-        record(device, sensor, result["phase_seconds"], result)
+        sensor = X518Sensor(cfg) if batch_force is None else batch_force.sensor
+        if sensor.config != cfg:
+            raise ValueError("Readback sensor differs from the station configuration")
+        record(device, sensor, result["phase_seconds"], result, batch_force=batch_force)
         result["analysis"] = aligned_summary(result, vals["close_sign"], args.pair_max_age_ms)
         json.dump(result, outfile, indent=2, allow_nan=False)
     print(json.dumps({key: val for key, val in result["analysis"].items() if key != "aligned"}, indent=2))

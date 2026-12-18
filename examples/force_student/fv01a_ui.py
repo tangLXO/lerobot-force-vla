@@ -59,6 +59,7 @@ def emit(kind, value):
 # Only scalar fields used by the tuning page cross the desktop pipe.
 PLOT_FIELDS = (
     "decision_anchor_ns",
+    "display_ns",
     "run_uid",
     "phase",
     "feedback_stage",
@@ -82,57 +83,52 @@ PLOT_FIELDS = (
 )
 
 
-def display_row(live, previous):
-    """Wait for a completed tick off the control thread. Never let display loss invalidate a grasp."""
+def monitor_row(batch_force):
+    """Read only the published X518 cache. Display samples never enter a control trace."""
+    protection = batch_force.protection if batch_force is not None else None
+    if protection is None or batch_force.closing:
+        return None
+    now = time.perf_counter_ns()
+    row = {"display_ns": now, "phase": "只读监测", "force_valid": False}
+    joint = batch_force.gripper
+    if joint is not None and 0 <= now - joint.receive_timestamp_ns <= batch_force.joint_age_ns:
+        row["q_measured_deg"] = joint.position_deg
+    try:
+        sample = batch_force.sensor.read_latest_before(now, minimum_sequence=protection.start_sequence)
+    except (RuntimeError, ConnectionError, TimeoutError):
+        return row
+    left = sample.values["left.normal_force"]
+    right = sample.values["right.normal_force"]
+    row.update(force_valid=True, force_left_N=left, force_right_N=right, force_mean_N=(left + right) / 2)
+    return row
+
+
+def display_row(live, previous, batch_force=None):
+    """Prefer completed ticks during motion, otherwise keep displaying the continuous sensor."""
     stream = getattr(live, "display_ticks", None)
-    if stream is not None and not stream.error:
+    if stream is not None and not stream.error and not (stream.closed and stream.queue.empty()):
         try:
-            return stream.get(timeout=0.02).row
+            row = stream.get(timeout=0.025).row
+            if (row.get("fault_disposition") or {}).get("reason") in (
+                "fv04_supported_window_end",
+                "fv04_open_position_reached",
+            ):
+                return monitor_row(batch_force) or row
+            return row
         except Empty:
-            return None if stream.closed else previous
+            return monitor_row(batch_force) or (None if stream.closed else previous)
         except RuntimeError:
             if not stream.error:
                 raise
-    # The bounded display queue can overflow if the desktop is suspended.
-    # Use the latest snapshot for this session instead of replaying stale frames.
-    time.sleep(0.01)
-    return live.latest if stream is not None and not stream.closed else None
-
-
-def readback_rows(raw):
-    """Pair real gripper feedback with the latest force available at that time, for plotting only."""
-    pairs = raw["raw_force"]
-    if not pairs:
-        return []
-    uid = f"readback-{pairs[0]['timestamp_ns']}"
-    rows = []
-    i = -1
-    for group in raw["angle_batches"]:
-        for joint in group["feedback"]:
-            if joint["name"] != "gripper":
-                continue
-            t = joint["receive_timestamp_ns"]
-            while i + 1 < len(pairs) and pairs[i + 1]["arrival_timestamp_ns"] <= t:
-                i += 1
-            if i < 0:
-                continue
-            row = {"decision_anchor_ns": t, "run_uid": uid, "q_measured_deg": joint["position_deg"]}
-            pair = pairs[i]
-            if pair["is_valid"] and 0 <= t - pair["timestamp_ns"] <= 20_000_000:
-                left = pair["values"]["left.normal_force"]
-                right = pair["values"]["right.normal_force"]
-                row.update(force_left_N=left, force_right_N=right, force_mean_N=(left + right) / 2)
-            rows.append(row)
-    return rows
+    time.sleep(0.02)
+    if stream is not None and not stream.closed and live.latest is not None:
+        return live.latest
+    return monitor_row(batch_force)
 
 
 def emit_events(capture):
     while not capture.events.empty():
-        kind, value = capture.events.get_nowait()
-        if kind == "readback":
-            emit("history", readback_rows(value))
-        else:
-            emit("phase", value)
+        emit("phase", capture.events.get_nowait()[1])
 
 
 def supervise(capture):
@@ -170,7 +166,12 @@ def supervise(capture):
             previous = None
             while not job.done():
                 emit_events(capture)
-                row = display_row(capture.live, previous)
+                row = display_row(capture.live, previous, capture.batch_force)
+                if row and "display_ns" in row:
+                    # A new Owner can publish its first tick while the monitor is waiting.
+                    pending = getattr(capture.live, "display_ticks", None)
+                    if pending is not None and not pending.error and not pending.queue.empty():
+                        continue
                 if row is not previous:
                     previous = row
                     emit("row", {key: row[key] for key in PLOT_FIELDS if key in row} if row else {})

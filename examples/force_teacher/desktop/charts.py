@@ -25,7 +25,6 @@ class TelemetryCharts:
         self.points = deque(maxlen=12000)
         self.last_anchor = None
         self._capture = False
-        self._skipped_ns = 0
         self._live = False
         self._keys = set()
         self._columns = {}
@@ -64,7 +63,7 @@ class TelemetryCharts:
         return plot
 
     def append(self, row, *, capture=False):
-        anchor = row.get("decision_anchor_ns")
+        anchor = row.get("display_ns", row.get("decision_anchor_ns"))
         if type(anchor) is not int:
             return
         if self._capture != capture:
@@ -73,15 +72,14 @@ class TelemetryCharts:
             if capture or anchor == self.last_anchor:
                 return
             self.points.clear()
-        if self.points and row.get("run_uid") and row["run_uid"] != self.points[-1].get("run_uid"):
-            # Omit only the pause between independent sessions. Never join their endpoints.
-            if capture:
-                self._skipped_ns += anchor - self.last_anchor
-            self.points.append({"plot_ns": self.points[-1]["plot_ns"], **dict.fromkeys(self._keys, np.nan)})
+        if self.points:
+            new_owner = row.get("run_uid") and row["run_uid"] != self.points[-1].get("run_uid")
+            # During 01-A, the force stream spans Owners. Only a real gap breaks its line.
+            if (not capture and new_owner) or (capture and anchor - self.last_anchor > 50_000_000):
+                self.points.append({"plot_ns": self.last_anchor, **dict.fromkeys(self._keys, np.nan)})
         self.last_anchor = anchor
         display_row = {k: self._number(row.get(k)) for k in self._keys}
-        plot_ns = anchor - self._skipped_ns
-        display_row.update(decision_anchor_ns=anchor, plot_ns=plot_ns, run_uid=row.get("run_uid"))
+        display_row.update(plot_ns=anchor, run_uid=row.get("run_uid"))
         if row.get("force_valid") is False:
             for key in ("force_left_N", "force_right_N", "force_mean_N"):
                 display_row[key] = np.nan
@@ -89,7 +87,7 @@ class TelemetryCharts:
         self._times = None
         self.revision += 1
         if not capture:
-            oldest = plot_ns - int(self.seconds * 1e9)
+            oldest = anchor - int(self.seconds * 1e9)
             while self.points[0]["plot_ns"] < oldest:
                 self.points.popleft()
 
@@ -112,7 +110,6 @@ class TelemetryCharts:
         self.points = deque(maxlen=15000 if capture else 12000)
         self._capture = self._live = capture
         self.last_anchor = None
-        self._skipped_ns = 0
         self._times = None
         self._columns.clear()
         self.revision += 1
@@ -122,7 +119,6 @@ class TelemetryCharts:
                 if capture:
                     curve.setPen(pg.mkPen(curve.opts["pen"].color(), width=1))
         for plot in self._plots:
-            plot.setLabel("bottom", "相对采样时间（略去等待）" if capture else "相对时间", units="s")
             plot.setXRange(-self.live_seconds if capture else -self.seconds, 0, padding=0)
 
     def finish_capture(self):

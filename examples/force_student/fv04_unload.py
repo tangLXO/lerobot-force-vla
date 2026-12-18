@@ -15,7 +15,6 @@ from fv04_bench import revision, save_json
 from fv04_observed import read
 from fv04_regrasp import (
     STATION_PROBE,
-    display_readback,
     exclusive,
     local_read,
     pin_sources,
@@ -159,8 +158,7 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     live = SupervisedStop(site, d, abort)
     if supervisor is not None:
         live.stream_ticks = getattr(supervisor, "stream_ticks", False)
-        if live.stream_ticks:
-            live.display_events = supervisor.events
+        live.batch_force = getattr(supervisor, "batch_force", None)
         supervisor.live = live
     stop_pending(site, d, live)
     dest = d / "initial-01"
@@ -168,7 +166,7 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
     limits = grant["first_position"]
     goal = limits["goal_deg"]
     path = d / "open-passive.json"
-    original, state = local_read(probe, desktop, dest / "before.json")
+    original, state = local_read(probe, desktop, dest / "before.json", live=live)
     stop_pending(site, d, live)
     move = first_position_plan(
         original, info["settings_sha256"], info["safety"], limits, collection=grant.get("purpose") == "01-A"
@@ -181,7 +179,6 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
         pre = original
         exclusive(path, original)
     else:
-        display_readback(live, original)
         cfg, planned_move, profile = config(
             desktop, root, dest, move.measured_deg, physical=True, goal_deg=goal, first=True, station=station
         )
@@ -223,7 +220,7 @@ def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, st
         stop_pending(site, d, handoff)
         if station is None:
             notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
-        pre, state = local_read(probe, desktop, path)
+        pre, state = local_read(probe, desktop, path, live=live)
         stop_pending(site, d, handoff)
         receipt.update(
             owner=sha256_file(dest / "owner-claimed.json"), motion=sha256_file(dest / "return.json")
@@ -726,8 +723,7 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
     if station is None:
         notify("post", "开位已请求停止，独立复核失能与双指空载")
-    post, _ = local_read(probe, desktop, dest / "unload-after.json")
-    display_readback(live, post)
+    post, _ = local_read(probe, desktop, dest / "unload-after.json", live=live)
     ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
     if (
         not motion["valid"]

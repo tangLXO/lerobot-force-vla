@@ -341,7 +341,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         and info["score"]["duration_ns"] == 4_500_000_000 * batch.batch["targets_per_grasp"]
     )
 
-    def passive(probe, desktop, path):
+    def passive(probe, desktop, path, *, live):
+        assert live.batch_force is batch.batch_force is not None
         assert probe == c.PROBE
         events.append(path.name)
         q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -166.10
@@ -385,6 +386,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         return live.shutdown
 
     def hold(config, *, live, fv04_context, fv04_permission, fv04_comparison):
+        assert live.batch_force is batch.batch_force is not None
         events.append("hold")
         assert (d / "initial-01/closed.json").is_file()
         bad = replace(fv04_context, supported=replace(fv04_context.supported, stop_on_loss=False))
@@ -406,6 +408,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         return {"shutdown_evidence": shutdown(live)}
 
     def outward(config, move, live, dest):
+        assert live.batch_force is batch.batch_force is not None
         events.append(dest.name)
         initial = dest.name == "initial-01"
         assert config.duration_s is move.max_seconds is move.max_travel_deg is None
@@ -484,9 +487,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     ] + (["open-passive.json", "hold", "post-stop.json", "opening-01", "unload-after.json"] if repeat else [])
     assert fv01a._batch_profile.cache_info().misses == initial_builds + 1
     assert all(not any(k in msg for k in ("假设备", "核验", "复核")) for _, msg in batch.events.queue)
-    readbacks = [data for kind, data in batch.events.queue if kind == "readback"]
-    assert len(readbacks) == 3 * batch.batch["count"] + int(moved)
-    assert all(data["angle_batches"] and data["raw_force"] for data in readbacks)
+    assert batch.batch_force.closing and not batch.batch_force.sensor.has_resources
     if repeat:
         second = batch.base / "G0002"
         assert c.read(second / "result.json")["opening"] == fv04_station.opening_manifest(second)
@@ -707,31 +708,76 @@ def test_one_grasp_three_targets_keeps_history_and_returns_once(offline_modules,
         assert prior[0]["future_N"][200] is not None
 
 
-def test_readbacks_use_arrived_pairs_without_fabricating_commands(modules):
-    from fv01a_ui import readback_rows
+def test_batch_force_monitor_spans_trace_boundaries(modules, tmp_path):
+    from types import SimpleNamespace
 
-    def pair(t, value):
-        return {
-            "timestamp_ns": t,
-            "arrival_timestamp_ns": t + 1,
-            "is_valid": True,
-            "values": {"left.normal_force": value, "right.normal_force": value + 2},
-        }
+    from fv01a_ui import display_row, monitor_row
 
-    raw = {
-        "raw_force": [pair(10, 2), pair(20, 4)],
-        "angle_batches": [
-            {"feedback": [{"name": "gripper", "receive_timestamp_ns": t, "position_deg": -198}]}
-            for t in (5, 20, 21)
-        ],
-    }
-    rows = readback_rows(raw)
-    assert [r["decision_anchor_ns"] for r in rows] == [20, 21]
-    assert [r["force_mean_N"] for r in rows] == [3, 5]
-    assert all(
-        r["q_measured_deg"] == -198 and "q_sent_deg" not in r and "force_target_requested_N" not in r
-        for r in rows
-    )
+    from lerobot.force_control.trace import BenchTrace
+    from lerobot.force_student.fv01a import BatchForce
+    from lerobot.sensors.x518 import X518ChannelConfig, X518SensorConfig
+    from tests.sensors.x518_fake_server import ModbusServer
+
+    with ModbusServer() as server:
+        config = X518SensorConfig(
+            host="127.0.0.1",
+            port=server.port,
+            required=True,
+            sample_rate_hz=400,
+            expected_unit=None,
+            max_age_ms=50,
+            channels={
+                "left.normal_force": X518ChannelConfig(channel=2),
+                "right.normal_force": X518ChannelConfig(channel=1),
+            },
+        )
+        force = BatchForce(config, 50)
+        assert monitor_row(force) is None and not force.sensor.has_resources
+        seen = []
+        try:
+            for i in (1, 2):
+                force.connect()
+                trace = BenchTrace(tmp_path / str(i), force.sensor, {})
+                trace.start()
+                try:
+                    for _ in range(5):
+                        row = display_row(None, None, force)
+                        assert row["force_valid"]
+                        seen.append(row["force_right_N"])
+                finally:
+                    receipt = trace.close(terminal_state="DISABLED", complete=True)
+                    force.disconnect()
+                assert not force.has_resources and force.sensor.is_connected
+                rows = modules[1].read_rows(trace.root, "raw_force.jsonl")
+                assert [r["sequence"] for r in rows] == list(
+                    range(receipt["start_sequence"], receipt["end_sequence"])
+                )
+                if i == 1:
+                    first_end = receipt["end_sequence"]
+                else:
+                    assert receipt["start_sequence"] > first_end
+                force.gripper = SimpleNamespace(
+                    receive_timestamp_ns=time.perf_counter_ns(), position_deg=-180
+                )
+                assert monitor_row(force)["q_measured_deg"] == -180
+                for _ in range(5):
+                    row = display_row(None, None, force)
+                    assert row["force_valid"] and "q_sent_deg" not in row
+                    seen.append(row["force_right_N"])
+                assert "q_measured_deg" not in row
+            assert all(b > a for a, b in zip(seen, seen[1:], strict=False))
+            assert server.connections == 1
+            server.fail.set()
+            deadline = time.monotonic() + 2
+            while force.sensor.is_connected and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert not monitor_row(force)["force_valid"]
+            with pytest.raises(RuntimeError):
+                force.connect()
+            assert server.connections == 1
+        finally:
+            force.close()
+        assert not force.sensor.has_resources and monitor_row(force) is None
 
 
 def test_display_backpressure_never_replays_old_rows_or_cancels_capture(modules):

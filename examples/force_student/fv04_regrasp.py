@@ -67,7 +67,7 @@ from lerobot.force_student.inference import load_inference
 from lerobot.force_student.pilot_data import sha256_file
 
 STATION_PROBE = Path(__file__).with_name("passive_contact.py")
-STATION_PROBE_SHA = "27c671cc9c2b0515a1a142390d5208dc279c2cc530cfa99044281770ffd8920d"
+STATION_PROBE_SHA = "442259c9b1248d930b73a83bcda0f7d7e3f10b59d3981476d0c9b4eee2d8bb5f"
 PASSIVE = "393ac83e43f177af2745aeeae8d541662e9357eec8a7cec16ebba76660d4a49e"
 CAL_DIGEST = "d5fe6d6c16de92f02acd852bf3cb8a38d0e3f06166f86500d03a2acbd071802e"
 TUNE_DIGEST = "b411ae2c036e236166f92b9ffe2c94656ba2186f81846414c15453c02a77974d"
@@ -472,8 +472,8 @@ def next_row(site, limit):
     return None
 
 
-def local_read(probe, desktop, path):
-    """Use the pinned, previously exercised read-only transport, each time with a new connection."""
+def local_read(probe, desktop, path, *, live=None):
+    """Open the independent motor readback and a fresh, bounded native force subscription."""
     expected = STATION_PROBE_SHA if probe == STATION_PROBE else PASSIVE
     if sha256_file(probe) != expected or path.exists():
         raise ValueError("Different acquisition helper or old result")
@@ -494,7 +494,13 @@ def local_read(probe, desktop, path):
         str(path),
     ]
     with patch.object(sys, "argv", argv):
-        module.main()
+        shared = getattr(live, "batch_force", None)
+        if shared is None:
+            module.main()
+        else:
+            if probe != STATION_PROBE:
+                raise ValueError("Batch sensing is only available on the pinned station")
+            module.main(batch_force=shared)
     raw = read(path)
     check_passive_density(raw)
     state = passive(raw)
@@ -509,13 +515,6 @@ def local_read(probe, desktop, path):
         (r["values"]["left.normal_force"] + r["values"]["right.normal_force"]) * 0.5 for r in raw["raw_force"]
     ) / len(raw["raw_force"])
     return raw, state
-
-
-def display_readback(live, raw):
-    """Hand the existing readback to the desktop after I/O. The control path never renders it."""
-    events = getattr(live, "display_events", None)
-    if events is not None:
-        events.put_nowait(("readback", raw))
 
 
 def verify_operator(doc, item, site):
@@ -661,7 +660,9 @@ def attended_hold(
     stop_pending(site, d, live)
     if not collection:
         notify("read", "正在只读核验七轴状态和双指空载")
-    gc.collect(2)
+    # Full GC stalls the X518 receiver. Run it before the continuous stream starts.
+    if getattr(live, "batch_force", None) is None or item["number"] == 1:
+        gc.collect(2)
     stop_pending(site, d, live)
     if collection and item["number"] == 1:
         from fv04_unload import position_unloaded
@@ -683,8 +684,7 @@ def attended_hold(
         live = supervisor.channel()
         supervisor.state = "hold"
     else:
-        pre, state = local_read(probe, desktop, d / "open-passive.json")
-    display_readback(live, pre)
+        pre, state = local_read(probe, desktop, d / "open-passive.json", live=live)
     errors = inspect_open(pre, info)
     if collection:
         check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=g.start_deg)
@@ -719,8 +719,7 @@ def attended_hold(
             raise RuntimeError("Transport closure unconfirmed. Stop at the site now.")
         if not collection:
             notify("post", "已请求停止，独立只读核验中，请勿触碰")
-        post, after = local_read(probe, desktop, d / "post-stop.json")
-        display_readback(live, post)
+        _, after = local_read(probe, desktop, d / "post-stop.json", live=live)
     stopped = live.observed_stop_ns is not None or (d / "STOP").exists() or (site / "STOP").exists()
     disposition = (v.get("shutdown") or {}).get("fault_disposition") or {}
     confirmed = bool(disposition.get("disabled_feedback_observed") and after["observed_seven_disabled"])

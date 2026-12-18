@@ -780,11 +780,26 @@ def run(
             relaxation_N_s=config.fake_relaxation_N_s,
         )
     )
-    sensor = (
-        make_sensors_from_configs(config.sensors)[config.runtime.force_instance]
-        if config.sensors
-        else FakeForceSensor(plant, config.fake_sample_rate_hz)
-    )
+    batch_force = getattr(live, "batch_force", None)
+    if batch_force is not None:
+        from lerobot.force_student.fv01a import BatchForce
+
+        if (
+            type(batch_force) is not BatchForce
+            or config.backend != "b601"
+            or not (supported or opening is not None)
+            or batch_force.sensor.config != config.sensors[config.runtime.force_instance]
+        ):
+            raise ValueError("Unexpected shared force stream")
+        sensor = batch_force.sensor
+        sensor_scope = batch_force
+    else:
+        sensor = (
+            make_sensors_from_configs(config.sensors)[config.runtime.force_instance]
+            if config.sensors
+            else FakeForceSensor(plant, config.fake_sample_rate_hz)
+        )
+        sensor_scope = sensor
     device = config.b601.make_device() if config.backend == "b601" else FakeGripper(plant)
     controller = ForceTeacher(config.teacher, config.close_sign)
     trace = BenchTrace(
@@ -970,7 +985,9 @@ def run(
                     raise TimeoutError(f"102 has no valid snapshot: {leader.latest().error}")
                 time.sleep(min(0.005, max(0, deadline - time.monotonic())))
         check_site_stop("sensor_connect")
-        sensor.connect()
+        sensor_scope.connect()
+        if batch_force is not None:
+            trace.metadata["force_resource_scope"] = "batch_subscription"
         trace.start()
         started = True
         first_force, witnessed_at = wait_fresh_sample()
@@ -1324,13 +1341,13 @@ def run(
             gc.callbacks.remove(gc_callback)
             trace.metadata["gc_events"] = list(gc_events)
         retained = (
-            (service, sensor, trace, leader, capture, rl_session)
+            (service, sensor_scope, trace, leader, capture, rl_session)
             if rl_session is not None
-            else (service, sensor, trace, leader, capture)
+            else (service, sensor_scope, trace, leader, capture)
             if capture is not None
-            else (service, sensor, trace, leader)
+            else (service, sensor_scope, trace, leader)
             if leader is not None
-            else (service, sensor, trace)
+            else (service, sensor_scope, trace)
         )
         if (
             service.has_resources
@@ -1349,14 +1366,14 @@ def run(
             _remember_exit_errors(trace, errors)
         else:
             _close_trace_then_sensor(
-                sensor,
+                sensor_scope,
                 trace,
                 terminal_state=str(controller.phase),
                 complete=complete,
                 started=started,
                 errors=errors,
             )
-            if sensor.has_resources or trace.has_resources:
+            if sensor_scope.has_resources or trace.has_resources:
                 _UNSTOPPED_BENCHES.append(retained)
         if live is not None:
             # The supervisor must retain closure facts even if preparation failed
@@ -1364,7 +1381,10 @@ def run(
             live.shutdown = shutdown
             if supported or opening is not None:
                 live.resources_released = not (
-                    service.has_resources or sensor.has_resources or trace.has_resources or _UNSTOPPED_BENCHES
+                    service.has_resources
+                    or sensor_scope.has_resources
+                    or trace.has_resources
+                    or _UNSTOPPED_BENCHES
                 )
     if errors:
         if len(errors) == 1:

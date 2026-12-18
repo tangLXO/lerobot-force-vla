@@ -2235,27 +2235,20 @@ def test_capture_renders_every_tick_in_a_pipe_burst_and_leaves_gaps(desktop, app
         x, y = curve.getData()
         assert x == pytest.approx([-0.08, -0.06, -0.04, -0.02, 0])
         assert list(y[:3]) == [0, 1, 2] and math.isnan(y[3]) and y[4] == 4
-        replies.append(b'01A ["row", {}]\n')
+        replies.append(b'01A ["phase", "saving"]\n')
         box.read()
-        with monkeypatch.context() as mp:
-            mp.setattr(time, "perf_counter_ns", lambda: base + 40_000_000_000)
-            window._render_charts()
-        assert list(curve.getData()[0]) == list(x)
-        assert not box.telemetry
-        history = [
-            {"run_uid": "passive", "decision_anchor_ns": base + i * 20_000_000, "force_mean_N": 1.5}
-            for i in (2050, 2051)
-        ]
-        replies.append(("01A " + json.dumps(["history", history]) + "\n").encode())
+        assert box.telemetry["force_mean_N"] == 4
+        for i in (5, 6):
+            row = {"display_ns": base + i * 20_000_000, "force_mean_N": 1.5}
+            replies.append(("01A " + json.dumps(["row", row]) + "\n").encode())
         box.read()
-        assert not box.telemetry
-        tick(2200, "return")
-        tick(2201, "return")
+        assert box.telemetry["force_mean_N"] == 1.5
+        tick(7, "return")
+        tick(8, "return")
         box.read()
         x, y = curve.getData()
-        assert x[0] == pytest.approx(-0.12) and x[-1] == 0
-        assert math.isnan(y[5]) and list(y[6:8]) == [1.5, 1.5]
-        assert math.isnan(y[8]) and list(y[9:]) == [2200, 2201]
+        assert x[0] == pytest.approx(-0.16) and x[-1] == 0
+        assert list(y[4:]) == [4, 1.5, 1.5, 7, 8]
         tick(2202, "second")
         tick(3802, "second")
         box.read()
@@ -2265,7 +2258,7 @@ def test_capture_renders_every_tick_in_a_pipe_burst_and_leaves_gaps(desktop, app
         window.plot_timer.stop()
         window._render_charts()
         x, y = curve.getData()
-        assert x[0] == pytest.approx(-32.12) and y[0] == 0 and y[-1] == 3802
+        assert x[0] == pytest.approx(-76.04) and y[0] == 0 and y[-1] == 3802
         assert all(p.getViewBox().viewRange()[0][0] <= x[0] for p in window._tuning_plots)
         window.charts.clear(capture=True)
         assert curve.getData()[0] is None

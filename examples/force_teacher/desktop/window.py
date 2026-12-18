@@ -2191,7 +2191,7 @@ class DesktopWindow(QtWidgets.QMainWindow):
                 f"反馈：{PHASE_LABELS.get(phase, phase) or '未知'}"
                 f" · 夹爪位置 {self._format(row.get('q_measured_deg'))}°"
             )
-            anchor = row.get("decision_anchor_ns")
+            anchor = row.get("display_ns", row.get("decision_anchor_ns"))
             if type(anchor) is int and anchor > 0:
                 age = (time.perf_counter_ns() - anchor) / 1e9
                 text += (

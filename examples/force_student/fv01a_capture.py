@@ -17,7 +17,7 @@ from fv04_regrasp import STATION_PROBE, STATION_PROBE_SHA, attended_hold, exclus
 from fv04_unload import local_return_request, outward_once
 
 from lerobot.force_control.tuning import read_settings
-from lerobot.force_student.fv01a import CALIBRATION, position_limits, profile, setup
+from lerobot.force_student.fv01a import CALIBRATION, BatchForce, position_limits, profile, setup
 from lerobot.force_student.fv04_station import RETURN_LIMITS, digest, opening_manifest
 from lerobot.force_student.pilot_data import sha256_file
 
@@ -186,13 +186,13 @@ class Capture(Supervisor):
         super().__init__(Path(plan["settings"]).parent, ROOT, base, base, plan)
         self.index = 0
         self.stream_ticks = False
+        self.batch_force = None
         self.plan_hash = sha256_file(base / "lock.json")
 
     def channel(self):
         live = super().channel()
         live.stream_ticks = self.stream_ticks
-        if self.stream_ticks:
-            live.display_events = self.events
+        live.batch_force = self.batch_force
         return live
 
     def verify(self):
@@ -207,6 +207,11 @@ class Capture(Supervisor):
     def attended(self, d, click):
         plan, item = self.batch, self.row
         station = setup(plan, item, d / "physical-01")
+        if self.stream_ticks and self.batch_force is None:
+            cfg = station[0]
+            self.batch_force = BatchForce(
+                cfg.sensors[cfg.runtime.force_instance], cfg.safety.joint_feedback_max_age_ms
+            )
         auth = {
             "purpose": "01-A",
             "authority_id": uuid.uuid4().hex,
@@ -279,6 +284,13 @@ class Capture(Supervisor):
             self.batch["code"] != revision() or self.batch["source_sha256"] != source_digest()
         ):
             raise ValueError("代码已变化，请重新生成计划")
+        try:
+            self._collect(click)
+        finally:
+            if self.batch_force is not None:
+                self.batch_force.close()
+
+    def _collect(self, click):
         while self.index < self.batch["count"]:
             self.verify()
             self.row = self.batch["order"][self.index]

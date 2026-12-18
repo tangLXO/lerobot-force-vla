@@ -12,6 +12,7 @@ from pathlib import Path
 
 from lerobot.force_control.tuning import FIELD_PAGES, OPTIONAL_GROUPS, build_config, read_settings
 from lerobot.robots.rebot_b601_follower.calibration import B601GripperCalibration
+from lerobot.sensors.x518 import X518Sensor, X518SensorConfig
 
 from .fv04_online import ClassicalFeedback, TeacherApproachWindow
 from .fv04_scoring import CaptureScore, CaptureSequence, Window
@@ -35,6 +36,57 @@ NS = 1_000_000_000
 FIXED_FIELDS = {"close_sign", "control_hz", "target_min_N", "start_feedback_max_age_ms"}
 LINKED_FIELDS = {"kp_deg_per_N", "ki_deg_per_N_s", "target_N", "position_target_deg", "position_speed_deg_s"}
 TUNABLE = {k for k, page in FIELD_PAGES.items() if page == "gripper"} - FIXED_FIELDS - LINKED_FIELDS
+
+
+class BatchForce:
+    """One X518 transport for the batch, with an exclusive recorder lease per read or motion."""
+
+    def __init__(self, config, joint_age_ms):
+        """Prepare the shared stream without opening a transport."""
+        if not isinstance(config, X518SensorConfig) or not config.required or config.sample_rate_hz != 400:
+            raise ValueError("01-A 需要原工位的 400 Hz 双指力配置")
+        self.sensor = X518Sensor(config)
+        self.joint_age_ns = int(joint_age_ms * 1e6)
+        self.gripper = None
+        self.protection = self.stage = None
+        self.closing = False
+
+    @property
+    def has_resources(self):
+        """Whether the current stage still owns its part of the stream."""
+        return self.stage is not None
+
+    def connect(self):
+        """Called only at the existing authorized sensor-connect point."""
+        if self.closing or self.stage is not None:
+            raise RuntimeError("01-A 测力会话尚未交接")
+        if self.protection is None:
+            self.sensor.connect()
+            self.protection = self.sensor.acquire_recorder()
+        self.stage = self.sensor.acquire_recorder()
+
+    def disconnect(self):
+        """Release only after this stage's native subscriptions have drained."""
+        if self.sensor.subscriber_count:
+            raise RuntimeError("01-A 测力记录尚未关闭")
+        self.sensor.release_recorder(self.stage)
+        self.stage = None
+        if self.closing:
+            self.close()
+        else:
+            self.sensor._check_recorder_fault()
+
+    def close(self):
+        """Release the batch lease before disconnecting the transport."""
+        self.closing = True
+        if self.has_resources:
+            # A retained bench still owns the stream. Its deferred disconnect will finish cleanup.
+            raise RuntimeError("01-A 记录尚未退出，保留测力连接等待清理")
+        if self.protection is not None:
+            self.sensor.release_recorder(self.protection)
+            self.protection = None
+        if self.sensor.has_resources:
+            self.sensor.disconnect()
 
 
 def position_limits(goal_deg, speed_deg_s=RETURN_LIMITS["speed_deg_s"]):
@@ -86,7 +138,7 @@ def profile(settings, folder, plan, item):
     cfg.teacher.validate_target(target)
     if not plan["low"] <= target <= plan["high"] or target != round(target, 1):
         raise ValueError("01-A 目标力不在计划范围内")
-    # Never share mutable runtime or sensor objects with an Owner.
+    # Each Owner receives a private configuration.
     return replace(
         deepcopy(cfg), trace_root=folder / "trace", teacher=replace(cfg.teacher, force_target_N=target)
     )
