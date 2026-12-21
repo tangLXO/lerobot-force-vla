@@ -1515,6 +1515,19 @@ class DesktopWindow(QtWidgets.QMainWindow):
     def _outcome_payload(self):
         return {"task_result": self.outcome.currentData() or "unknown"}
 
+    def device_start_reason(self, snapshot):
+        if self.fv05.field_active:
+            return "现场窗口已打开"
+        if self.demo:
+            return "演示模式不接入设备"
+        if snapshot.state != "disconnected" or not snapshot.exit_confirmed:
+            return "请先停止、断开设备并确认退出"
+        if self._closing or self.fv05.pending or any(job.busy for job in self.fv05.offline_jobs):
+            return "请等待当前任务结束"
+        if snapshot.capabilities.get("verify_dataset", True) or snapshot.capabilities.get("connect", True):
+            return "请等待设备和预览资源退出"
+        return ""
+
     def _form_payload(self):
         result = {
             "values": {key: edits[0].text() for key, edits in self._field_edits.items()},

@@ -26,9 +26,9 @@ from fv05_between import ContinuousTraining
 from fv05_checkpoint import stage_start
 from fv05_field import single
 from fv05_owner import assemble
-from fv05_pipe import supervisor_read
 from fv05_publish import install_inputs, verified_batch
 from fv05_train_v3 import SOURCE, pinned_inputs, train
+from supervisor_pipe import supervisor_read
 
 from lerobot.force_rl.fv05_bursts import MAX_DEG, nominal_ticks
 from lerobot.force_rl.fv05_continuous import CONTINUOUS, GROUP, Program, first_grasp

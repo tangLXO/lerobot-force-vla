@@ -10,18 +10,10 @@ from contextlib import nullcontext
 from dataclasses import asdict, replace
 from unittest.mock import patch
 
-from fv04_approach import StopChannel, inspect_open, profile
+from fv04_approach import StopChannel, profile
 from fv04_bench import revision, save_json
 from fv04_observed import read
-from fv04_regrasp import (
-    STATION_PROBE,
-    exclusive,
-    local_read,
-    pin_sources,
-    readiness,
-    stop_pending,
-    unchanged,
-)
+from fv04_regrasp import exclusive, local_read, pin_sources, readiness, stop_pending, unchanged
 
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.opening import FirstPosition, OpeningGuard, OpeningPosition
@@ -30,10 +22,8 @@ from lerobot.force_student.fv04_station import (
     FIXED_PLACEMENT,
     RETURN_LIMITS,
     check_cycle_return,
-    check_opening_start,
     check_return_read,
     digest,
-    read_bound,
     return_limits,
 )
 from lerobot.force_student.pilot_data import sha256_file
@@ -50,42 +40,13 @@ MOCK_STARTS = (
 )
 
 
-def config(
-    desktop,
-    root,
-    dest,
-    start,
-    *,
-    physical,
-    goal_deg=None,
-    first=False,
-    travel=None,
-    timeout=None,
-    station=None,
-):
-    if station is None:
-        base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
-        limits = return_limits(goal_deg, travel=travel, timeout=timeout)
-        if first and limits != return_limits(goal_deg):
-            raise ValueError("First positioning travel cannot be extended")
-    else:
-        from lerobot.force_student.fv01a import capture_return
-
-        base, info = station
-        base = replace(base, trace_root=dest / "trace")
-        if info["profile"] != "01-A" or travel is not None or timeout is not None:
-            raise ValueError("Expected an attended 01-A position profile")
-        limits = capture_return(info)
-        if goal_deg is not None and limits["goal_deg"] != goal_deg:
-            raise ValueError("Changed 01-A return goal")
-        if not base.safety.soft_q_min_deg <= start <= base.safety.soft_q_max_deg:
-            raise ValueError("定位起点超出工位软限位")
+def config(desktop, root, dest, start, *, physical, goal_deg=None, first=False, travel=None, timeout=None):
+    base, _, _, _, info = profile(desktop, root, dest, teacher_limits=True, model=None)
+    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
+    if first and limits != return_limits(goal_deg):
+        raise ValueError("First positioning travel cannot be extended")
     kind = FirstPosition if first else OpeningPosition
     move = kind(measured_deg=start, **limits)
-    if first and station is not None:
-        cap = base.safety.max_open_speed_deg_s if move.direction < 0 else base.safety.max_close_speed_deg_s
-        if move.speed_deg_s > cap:
-            raise ValueError("首抓定位速度超出当前工位速度上限")
     if not base.safety.soft_q_min_deg < move.goal_deg < base.safety.soft_q_max_deg:
         raise ValueError("Opening target outside the loaded station profile")
     cfg = replace(
@@ -129,107 +90,10 @@ def config(
             "teacher": asdict(cfg.teacher),
             "settings_sha256": info["settings_sha256"],
             "calibration_sha256": info["calibration_sha256"],
-            "profile_sha256": info["original_profile_sha256"] if station is None else info["settings_sha256"],
+            "profile_sha256": info["original_profile_sha256"],
             "runtime": asdict(cfg.runtime),
         },
     )
-
-
-class SupervisedStop(StopChannel):
-    """Latch operator disconnection even if writing the STOP file failed."""
-
-    def __init__(self, site, d, abort):
-        super().__init__(d / "STOP", batch_stop=site / "STOP")
-        self.abort = abort
-
-    def check_site_stop(self):
-        if self.abort is not None and self.abort.is_set():
-            self.request_local_stop("operator_channel_lost")
-        return super().check_site_stop()
-
-
-def position_unloaded(desktop, root, probe, d, grant, info, abort, *, notify, station=None, supervisor=None):
-    """Execute the first-grasp positioning once, using its own stop channel and no training samples."""
-    from lerobot.force_student.fv05_station import first_position_plan, verify_first_position
-
-    site = d.parent
-    live = SupervisedStop(site, d, abort)
-    if supervisor is not None:
-        live.stream_ticks = getattr(supervisor, "stream_ticks", False)
-        live.batch_force = getattr(supervisor, "batch_force", None)
-        supervisor.live = live
-    stop_pending(site, d, live)
-    dest = d / "initial-01"
-    dest.mkdir(exist_ok=False)
-    limits = grant["first_position"]
-    goal = limits["goal_deg"]
-    path = d / "open-passive.json"
-    original, state = local_read(probe, desktop, dest / "before.json", live=live)
-    stop_pending(site, d, live)
-    move = first_position_plan(
-        original, info["settings_sha256"], info["safety"], limits, collection=grant.get("purpose") == "01-A"
-    )
-    if inspect_open(original, info):
-        raise ValueError("首抓定位前无法确认空载、开位或失能")
-    receipt = {"scope": digest(grant), "before": sha256_file(dest / "before.json"), "moved": move is not None}
-    if move is None:
-        notify("initial", f"首抓已在设定开位 {goal:g}° ±1° 内，跳过定位。")
-        pre = original
-        exclusive(path, original)
-    else:
-        cfg, planned_move, profile = config(
-            desktop, root, dest, move.measured_deg, physical=True, goal_deg=goal, first=True, station=station
-        )
-        if planned_move != move:
-            raise ValueError("首抓定位与本批设定不一致")
-        exclusive(dest / "profile.json", profile)
-        exclusive(
-            dest / "bound.json",
-            {
-                "before": receipt["before"],
-                "approval": sha256_file(d / "approval.json"),
-                "profile": sha256_file(dest / "profile.json"),
-            },
-        )
-        if supervisor is None:
-            unchanged(grant["code"])
-        else:
-            supervisor.verify()
-        stop_pending(site, d, live)
-        direction = "张开" if move.direction == -1 else "收拢"
-        notify("initial", f"首抓自动定位，空载{direction} {move.measured_deg:.2f}° → {goal:g}°")
-        motion = run_motion(cfg, move, live, dest)
-        shutdown = motion.get("shutdown") or {}
-        if not motion["released"] or not shutdown.get("transport_closed"):
-            raise RuntimeError("首抓定位后资源关闭未确认，请现场核实。")
-        if not motion["valid"] or live.observed_stop_ns is not None:
-            reason = (
-                motion.get("error")
-                or motion.get("audit_error")
-                or motion.get("faults")
-                or motion.get("interruption")
-            )
-            raise RuntimeError(f"首抓定位中止，未开始抓取。{reason}")
-        disposition = shutdown.get("fault_disposition") or {}
-        if not disposition.get("disabled_feedback_observed") or disposition.get("error"):
-            raise RuntimeError("首抓定位未确认夹爪失能，禁止开始采集")
-        # A successful position ends its own Owner session. Never clear its stop event.
-        handoff = SupervisedStop(site, d, abort)
-        stop_pending(site, d, handoff)
-        if station is None:
-            notify("initial", "定位结束，独立核对实际角度、双指空载和七轴失能。")
-        pre, state = local_read(probe, desktop, path, live=live)
-        stop_pending(site, d, handoff)
-        receipt.update(
-            owner=sha256_file(dest / "owner-claimed.json"), motion=sha256_file(dest / "return.json")
-        )
-    check_return_read(pre, info["settings_sha256"], ending=True, goal_deg=goal)
-    receipt["after"] = sha256_file(path)
-    exclusive(dest / "closed.json", receipt)
-    verify_first_position(d, grant, info, pre)
-    if station is None:
-        notify("initial", f"首抓起点核实通过，实测 {state['gripper_last_deg']:.2f}°，继续抓取。")
-    return pre, state
 
 
 def read_rows(path, name):
@@ -311,8 +175,7 @@ def verify_return(path, move, physical):
             or end["q_prev_sent_deg"] != last["q_sent_deg"]
             or abs(last["q_sent_deg"] - move.goal_deg) > 1e-4
             or max(abs(end["force_left_N"]), abs(end["force_right_N"])) >= move.unloaded_n
-            or (meta["opening_deadline_ns"] is None) != (move.max_seconds is None)
-            or (move.max_seconds is not None and meta["opening_deadline_ns"] <= end["decision_anchor_ns"])
+            or meta["opening_deadline_ns"] <= end["decision_anchor_ns"]
         ):
             raise ValueError("Invalid independent endpoint readback")
         confirmations = {}
@@ -603,7 +466,7 @@ def local_return_request(site, item, auth, *, ordinal=None):
         "trigger": FIXED_PLACEMENT if scheduled else "explicit_local_click",
         "ordinal": ordinal,
         "scope": digest(auth),
-        **({} if auth.get("purpose") == "01-A" else {"rehearsal": auth["opening_rehearsal"]}),
+        "rehearsal": auth["opening_rehearsal"],
     }
 
 
@@ -637,15 +500,13 @@ def return_after_grasp(desktop, root, frozen, site, item, request, notify, live)
     return outward_once(desktop, root, site, d, result, request, notify, live)
 
 
-def outward_once(desktop, root, site, d, result, request, notify, live, *, station=None):
+def outward_once(desktop, root, site, d, result, request, notify, live):
     """Shared guarded trajectory. The physical Owner checks each type of grant before opening a port."""
     from lerobot.force_student.fv04_station import opening_manifest
 
     item = request["item"]
     limits = RETURN_LIMITS
-    if request.get("trigger") == "01-A" and station is not None:
-        limits = station[1]["return_limits"]
-    elif request.get("trigger") == "fv05_v3b_screen_outward":
+    if request.get("trigger") == "fv05_v3b_screen_outward":
         from lerobot.force_student.fv05_screen import LIMITS
 
         limits = LIMITS
@@ -662,25 +523,20 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         raise ValueError("Return request differs from the approved goal")
     goal = limits["goal_deg"]
     dest = d / "opening-01"
-    if request.get("trigger") == "01-A" and station is not None:
-        probe = STATION_PROBE
-    else:
-        if station is not None:
-            raise ValueError("Unexpected return profile")
-        probe, _ = pin_sources(desktop, root)
+    probe, _ = pin_sources(desktop, root)
     stop_pending(site, d, live)
     dest.mkdir(exist_ok=False)
     exclusive(dest / "request.json", request)
-    if station is not None:
-        # 01-A returns immediately after the independent post-stop observation.
-        pre = read_bound(d, result, "post-stop.json", "post")
-        before_hash = result["post"]
-    else:
-        notify("read", "开位前独立核验，请保持承托并远离夹点")
-        stop_pending(site, d, live)
-        pre, _ = local_read(probe, desktop, dest / "unload-before.json")
-        before_hash = sha256_file(dest / "unload-before.json")
-    state = check_opening_start(pre, request["settings_sha256"], limits)
+    notify("read", "开位前独立核验，请保持承托并远离夹点")
+    stop_pending(site, d, live)
+    pre, _ = local_read(probe, desktop, dest / "unload-before.json")
+    state = check_return_read(
+        pre,
+        request["settings_sha256"],
+        goal_deg=goal,
+        travel=limits["max_travel_deg"],
+        timeout=limits["max_seconds"],
+    )
     reference = result["after_deg"]
     if request.get("trigger") in ("fv05_step_separate_open", "fv05_gap_open"):
         from lerobot.force_student.fv05_station import rechecked_start
@@ -697,38 +553,28 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         goal_deg=goal,
         travel=limits["max_travel_deg"],
         timeout=limits["max_seconds"],
-        station=station,
     )
     exclusive(dest / "profile.json", info)
     exclusive(
         dest / "bound.json",
         {
             "request": sha256_file(dest / "request.json"),
-            "before": before_hash,
+            "before": sha256_file(dest / "unload-before.json"),
             "profile": sha256_file(dest / "profile.json"),
         },
     )
     stop_pending(site, d, live)
     notify(
         "active",
-        f"正在回开至 {goal:g}°，请勿触碰"
-        if move.max_seconds is None
-        else f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
+        f"正在向外回到 {goal:g}°，上限 {move.max_travel_deg:g}°，超时 {move.max_seconds:g} 秒。勿触碰，异常立即急停",
     )
     motion = run_motion(cfg, move, live, dest)
     shutdown = motion["shutdown"] or {}
     if not motion["released"] or not shutdown.get("transport_closed"):
         raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
-    if station is None:
-        notify("post", "开位已请求停止，独立复核失能与双指空载")
-    try:
-        post, _ = local_read(probe, desktop, dest / "unload-after.json", live=live)
-        ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
-    except (ValueError, RuntimeError) as exc:
-        if station is None or motion["valid"]:
-            raise
-        reason = motion.get("error") or motion.get("audit_error") or motion.get("faults")
-        raise RuntimeError(f"回开中止（{reason}），停后未确认卸载（{exc}）") from exc
+    notify("post", "开位已请求停止，独立复核失能与双指空载")
+    post, _ = local_read(probe, desktop, dest / "unload-after.json")
+    ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
     if (
         not motion["valid"]
         or live.observed_stop_ns is not None
@@ -738,15 +584,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         raise RuntimeError("开位回执或停止状态需复核，不能自动重试。")
     closed = {
         "request": sha256_file(dest / "request.json"),
-        "before": before_hash,
+        "before": sha256_file(dest / "unload-before.json"),
         "motion": sha256_file(dest / "return.json"),
         "after": sha256_file(dest / "unload-after.json"),
         "state": ended,
         "item": item,
     }
     exclusive(dest / "closed.json", closed)
-    if station is None:
-        opening_manifest(d)
+    opening_manifest(d)
     return ended
 
 

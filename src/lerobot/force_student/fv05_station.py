@@ -530,26 +530,18 @@ def verify_placement(base, item, grant, placement):
             raise ValueError("Exploration pair changed session, instance or grasp point")
 
 
-def first_position_plan(raw, settings_sha256, safety, limits, *, collection=False):
+def first_position_plan(raw, settings_sha256, safety, limits):
     """Choose at most one unloaded, monotonic stroke from the independent disabled read."""
     q = check_unloaded_position(raw, settings_sha256, safety)["deg"]
     goal = limits["goal_deg"]
-    expected = return_limits(goal)
-    if collection:
-        from .fv01a import position_limits
-
-        expected = position_limits(goal, limits["speed_deg_s"])
-    if limits != expected or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
+    if limits != return_limits(goal) or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
         raise ValueError("首抓定位参数与工位不符")
     readings = [
         j["position_deg"] for b in raw["angle_batches"] for j in b["feedback"] if j["name"] == "gripper"
     ]
     if all(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
         return None
-    if (
-        limits["max_travel_deg"] is not None
-        and max(abs(value - goal) for value in readings) > limits["max_travel_deg"]
-    ):
+    if max(abs(value - goal) for value in readings) > limits["max_travel_deg"]:
         raise ValueError(f"首抓定位从 {q:.2f}° 到 {goal:g}° 超过单次 {limits['max_travel_deg']:g}° 行程")
     if any(abs(value - goal) <= limits["tolerance_deg"] for value in readings):
         raise ValueError("首抓读回跨越到位边界，开位不稳定")
@@ -563,55 +555,39 @@ def claim_first_position(config, move, live):
     token = read_json(dest / "bound.json")
     approval = read_bound(site, token, "approval.json", "approval")
     ready = read_bound(site, approval, "local-ready.json", "operator_sha256")
-    if approval["purpose"] == "01-A":
-        from .fv01a import initial_scope
-
-        grant, lock, item = initial_scope(site, ready, approval, config)
-        click_ns = ready["click_ns"]
-        decision = "01-A"
-    else:
-        grant = read_bound(site, approval, "batch.json", "batch_sha256")
-        lock = read_bound(base, grant, "lock.json", "lock")
-        item = check_scope(base, grant, lock, grant["first"])
-        verify_placement(base, item, grant, ready["placement"])
-        click = read_json(base / "local-click.json")
-        if (
-            grant.get("study") != CONTINUOUS
-            or grant["mode"] != FIXED
-            or grant != read_json(base / "grant.json")
-            or click.get("first_position") is not True
-            or click["action"] != "start"
-            or click["lock"] != grant["lock"]
-            or click["return"] is not True
-            or click["ready"] is not True
-            or click["supervised"] is not True
-            or approval["purpose"] != PURPOSE
-        ):
-            raise ValueError("未核实首抓自动定位许可")
-        click_ns = click["when"]
-        decision = FIXED
+    grant = read_bound(site, approval, "batch.json", "batch_sha256")
+    lock = read_bound(base, grant, "lock.json", "lock")
+    item = check_scope(base, grant, lock, grant["first"])
+    verify_placement(base, item, grant, ready["placement"])
     before = read_bound(dest, token, "before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
+    click = read_json(base / "local-click.json")
     expected = first_position_plan(
-        before,
-        lock["settings_sha256"],
-        asdict(config.safety),
-        lock["first_position"],
-        collection=decision == "01-A",
+        before, lock["settings_sha256"], asdict(config.safety), lock["first_position"]
     )
     stamp = time.perf_counter_ns()
     if (
-        approval["number"] != grant["first"]
+        grant.get("study") != CONTINUOUS
+        or grant["mode"] != FIXED
+        or grant != read_json(base / "grant.json")
+        or click.get("first_position") is not True
+        or click["action"] != "start"
+        or click["lock"] != grant["lock"]
+        or click["return"] is not True
+        or click["ready"] is not True
+        or click["supervised"] is not True
+        or approval["purpose"] != PURPOSE
+        or approval["number"] != grant["first"]
         or approval["batch"] != grant["authority_id"]
         or approval["code"] != grant["code"]
         or approval["authority_id"] != ready["id"]
         or ready["scope"] != digest(grant)
         or ready["batch"] != grant["authority_id"]
-        or ready["decision"] != decision
+        or ready["decision"] != FIXED
         or ready["safety_confirmed"] is not True
         or ready["item"] != item
         or ready["site"] != base.as_posix()
-        or not click_ns
+        or not click["when"]
         <= ready["when"]
         < before["angle_batches"][0]["started_ns"]
         < before["raw_force"][-1]["arrival_timestamp_ns"]
@@ -631,7 +607,6 @@ def claim_first_position(config, move, live):
                 "owner-claimed.json",
                 "open-passive.json",
                 "record.json",
-                "result.json",
                 "opening-01",
             )
         )
@@ -639,7 +614,6 @@ def claim_first_position(config, move, live):
         or live.stopfile.resolve() != site / "STOP"
         or live.batch_stop.resolve() != base / "STOP"
         or getattr(live, "abort", None) is None
-        or live.abort.is_set()
         or live.check_site_stop()
         or live.stop.is_set()
         or config.backend != "b601"
@@ -670,14 +644,7 @@ def verify_first_position(site, grant, info, pre):
     dest = site / "initial-01"
     receipt = read_json(dest / "closed.json")
     before = read_bound(dest, receipt, "before.json", "before")
-    limits = grant["first_position"]
-    move = first_position_plan(
-        before,
-        info["settings_sha256"],
-        info["safety"],
-        limits,
-        collection=grant.get("purpose") == "01-A" and limits["max_travel_deg"] is None,
-    )
+    move = first_position_plan(before, info["settings_sha256"], info["safety"], grant["first_position"])
     if receipt["after"] != sha256_file(site / "open-passive.json") or receipt["scope"] != digest(grant):
         raise ValueError("首抓定位读回与本批不一致")
     if move is None:

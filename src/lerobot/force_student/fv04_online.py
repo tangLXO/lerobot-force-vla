@@ -4,24 +4,21 @@ from __future__ import annotations
 
 import hashlib
 import time
-from collections import deque
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import ClassVar
 
 import numpy as np
 
-from lerobot.force_control.hardware_types import valid_write_timing
 from lerobot.force_control.types import FeedbackStage
 
+from . import feedback_history
+from .feedback_history import WINDOW_NS, valid_observation as valid_observation
 from .fv04 import CONTRACT, INPUT, TARGET, UNIT, WIDTH, features, load_policy
 from .fv05_live import live_features
-from .multiscale_feedback import FeedbackBatch
 from .pilot_data import sha256_file
 from .portable_feedback import FORCE_DEFINITION, PortableCondition, SourceStamp, SupportEvidence
 from .task_condition import FeedbackAction
-
-WINDOW_NS = 200_000_000
 
 
 @dataclass(frozen=True)
@@ -120,36 +117,6 @@ class Release:
     received_ns: int
 
 
-def valid_observation(row):
-    """Match flattened Owner fields to the joint receipt and recompute the two-finger mean."""
-    try:
-        snapshot = row["joint_snapshot"]
-        (grip,) = (j for j in snapshot["joints"] if j["name"] == "gripper")
-        t = row["decision_anchor_ns"]
-        sample = row["force_timestamp_ns"]
-        receive = grip["receive_timestamp_ns"]
-        return bool(
-            row["force_valid"] is True
-            and row["feedback_valid"] is True
-            and grip["is_valid"] is True
-            and not grip.get("error")
-            and not snapshot.get("error")
-            and type(receive) is int
-            and type(grip["receive_sequence"]) is int
-            and grip["receive_sequence"] == row["feedback_sequence"]
-            and receive == row["feedback_received_ns"]
-            and np.isfinite(grip["position_deg"])
-            and grip["position_deg"] == row["q_measured_deg"]
-            and 0 <= t - receive <= row["joint_feedback_max_age_ms"] * 1e6
-            and sample <= row["force_arrival_timestamp_ns"] <= t
-            and 0 <= t - sample <= row["force_max_age_ms"] * 1e6
-            and np.isfinite(row["force_mean_N"])
-            and abs((row["force_left_N"] + row["force_right_N"]) * 0.5 - row["force_mean_N"]) < 1e-6
-        )
-    except (ValueError, KeyError, TypeError):
-        return False
-
-
 def _current_receipt(row, results, deadline):
     """Require the current FV04 transport evidence without reinterpreting archived receipts."""
     times = [
@@ -185,182 +152,21 @@ def _current_receipt(row, results, deadline):
 
 
 def successful_write(row):
-    """Return the original write timestamp only for an acknowledged software submission."""
-    if (
-        row.get("send_status") != "submitted"
-        or row.get("phase") == "FAULT"
-        or row.get("deadline_miss")
-        or row.get("submission_deadline_miss")
-        or row.get("failure_reason")
-        or row.get("safety_override")
-        or row.get("q_sent_deg") is None
-    ):
-        return None
-    results = row.get("per_joint_results") or []
-    grip = [r for r in results if r.get("name") == "gripper"]
-    required = set((row.get("fv04") or {}).get("axes", ()))
-    deadline = row.get("effective_send_deadline_ns")
-    if row.get("fv04") and not _current_receipt(row, results, deadline):
-        return None
-    if (
-        len(grip) != 1
-        or (required and (len(required) != len(results) or required != {r["name"] for r in results}))
-        or not all(
-            r.get("status") == "success"
-            and valid_write_timing(r, deadline, fault=False)
-            and row.get("submitted_action", {}).get(r["name"] + ".pos") == r.get("submitted_deg")
-            and r.get("submitted_deg") is not None
-            and (r.get("write_deadline_ns") is None or deadline is None or r["write_deadline_ns"] <= deadline)
-            for r in results
-        )
-    ):
-        return None
-    joint = grip[0]
-    io = (
-        ((row.get("device_io_evidence") or {}).get("command_feedback_group") or {}).get("commands") or {}
-    ).get("gripper") or {}
-    if io and io.get("submission") != "complete":
-        return None
-    write = joint.get("write_completed_ns")
-    if write is None:
-        write = io.get("write_completed_ns")
-    if (
-        type(write) is not int
-        or joint.get("submitted_deg") != row["q_sent_deg"]
-        or not row["decision_anchor_ns"]
-        <= joint["send_start_ns"]
-        <= write
-        <= joint["send_end_ns"]
-        <= row["send_end_ns"]
-        or (io.get("write_completed_ns") is not None and io["write_completed_ns"] != write)
-    ):
-        return None
-    until = row.get("effective_send_deadline_ns")
-    if until is not None and max(write, row["send_end_ns"], row.get("commit_check_ns") or 0) >= until:
-        return None
-    return write
-
-
-class History:
-    """Keep deduplicated positions and only previously committed command events."""
-
-    def __init__(self):
-        """Start without synthetic samples."""
-        self.positions = deque(maxlen=64)
-        self.commands = deque(maxlen=64)
-        self.last_anchor = -1
-        self.last_tick = None
-        self.start = None
-        self.identity = None
-
-    def target_edge(self, version):
-        """Advance only the registered target version, keeping measured pre-step history."""
-        if self.identity is None or self.identity[-1] + 1 != version:
-            raise ValueError("Skipped or replayed target transition")
-        self.identity = (*self.identity[:-1], version)
-
-    def observe(self, row):
-        """Take a fresh position before selecting the action. A cached packet retains its original age."""
-        anchor = row["decision_anchor_ns"]
-        identity = (row["run_uid"], row["epoch"], row["segment_id"], row["target_version"])
-        if self.last_tick is not None and (
-            row["tick_id"] != self.last_tick + 1
-            or identity != self.identity
-            or not 0 < anchor - self.last_anchor <= 60_000_000
-        ):
-            raise ValueError("Discontinuous decision history")
-        self.identity = identity
-        self.previous = self.last_anchor
-        self.last_anchor = anchor
-        self.last_tick = row["tick_id"]
-        if self.start is None:
-            self.start = anchor
-        rx, seq = row["feedback_received_ns"], row["feedback_sequence"]
-        if (
-            not row["feedback_valid"]
-            or not row["force_valid"]
-            or type(rx) is not int
-            or type(seq) is not int
-            or not 0 <= anchor - rx <= 50_000_000
-        ):
-            raise ValueError("Missing or stale gripper readback")
-        if not valid_observation(row):
-            raise ValueError("Joint, freshness or force receipt disagrees with current observation")
-        position = (rx, seq, row["q_measured_deg"])
-        if self.positions and self.positions[-1][1] == seq:
-            if self.positions[-1] != position:
-                raise ValueError("Reused observation changed")
-        else:
-            if self.positions and (self.positions[-1][1] > seq or self.positions[-1][0] > rx):
-                raise ValueError("Nonmonotonic joint identity")
-            self.positions.append(position)
-        for stream in (self.positions, self.commands):
-            while stream and stream[0][0] <= anchor - WINDOW_NS:
-                stream.popleft()
-
-    def commit(self, row):
-        """An unknown, partial or late return is never the origin of a new prediction."""
-        write = successful_write(row)
-        if write is None or self.last_tick != row["tick_id"]:
-            raise ValueError("Missing successful write in current feedback history")
-        if self.commands and write <= self.commands[-1][0]:
-            raise ValueError("Nonmonotonic write time")
-        self.commands.append((write, row["tick_id"], row["q_sent_deg"]))
-
-    def batch(self, row, raw, *, validate_only=False):
-        """Encode native samples already published to the Owner, with no changes to the peak queue."""
-        t = self.last_anchor
-        lower = max(t - WINDOW_NS, self.start - 1)
-        by_id = {}
-        for seq, source, arrival, left, right in raw:
-            if lower < source <= arrival <= t and np.isfinite(left) and np.isfinite(right):
-                v = (source, arrival, left, right)
-                if seq in by_id and by_id[seq] != v:
-                    raise ValueError("Changed native sequence")
-                by_id[seq] = v
-        ordered = sorted(by_id, key=lambda k: (by_id[k][0], k))
-        if not ordered or ordered[-1] != row["force_sequence"]:
-            raise ValueError("Owner and raw current force identities differ")
-        if by_id[ordered[-1]][:2] != (row["force_timestamp_ns"], row["force_arrival_timestamp_ns"]):
-            raise ValueError("Changed current force timestamps")
-        if (
-            not self.commands
-            or self.commands[-1][1] != row["prev_successful_tick_id"]
-            or self.commands[-1][2] != row["q_prev_sent_deg"]
-            or self.commands[-1][0] > t
-        ):
-            raise ValueError("Last reference is not a previous successful command")
-        if validate_only:
+    """Also require the authorized axes and timing of FV04 receipts."""
+    if row.get("fv04"):
+        results = row.get("per_joint_results") or []
+        required = set(row["fv04"].get("axes", ()))
+        if required and (len(required) != len(results) or required != {r["name"] for r in results}):
             return None
-        f = np.asarray([by_id[k][2:] for k in ordered], dtype=np.float32)[None]
-        ft = np.asarray([[by_id[k][0] for k in ordered]], dtype=np.int64)
-        arrival = np.asarray([[by_id[k][1] for k in ordered]], dtype=np.int64)
-        sign = row["close_sign"]
-        q = np.array([[sign * v for _, _, v in self.positions]])
-        u = np.array([[sign * v for _, _, v in self.commands]])
-        return FeedbackBatch(
-            anchor_ns=np.array([t]),
-            dt_s=np.array([row["dt_control_s"]]),
-            target_n=np.array([row["force_target_effective_N"]]),
-            mode_feedback=np.ones(1),
-            measured_close_deg=np.array([sign * row["q_measured_deg"]]),
-            prev_command_close_deg=np.array([sign * row["q_prev_sent_deg"]]),
-            prev_feedback_delta_deg=np.zeros(1),
-            force_now=np.array([[row["force_left_N"], row["force_right_N"]]]),
-            force=f,
-            force_time_ns=ft,
-            force_arrival_ns=arrival,
-            force_mask=np.ones(ft.shape, dtype=bool),
-            position=q,
-            position_time_ns=np.array([[v[0] for v in self.positions]]),
-            position_mask=np.ones_like(q, bool),
-            command=u,
-            command_delta=np.zeros_like(u),
-            command_time_ns=np.array([[v[0] for v in self.commands]]),
-            command_mask=np.ones_like(u, bool),
-            command_delta_mask=np.zeros_like(u, bool),
-            previous_anchor_ns=np.array([self.previous]),
-        )
+        if not _current_receipt(row, results, row.get("effective_send_deadline_ns")):
+            return None
+    return feedback_history.successful_write(row)
+
+
+class History(feedback_history.History):
+    """Keep the station-specific receipt checks for historical experiments."""
+
+    write_time = staticmethod(successful_write)
 
 
 def native_samples(owner, anchor):
@@ -400,7 +206,6 @@ class SingleTarget:
         self.batch = None
         self.decision = None
         self.owner_identity = None
-        self.validate_history_only = False
         self.first_touch = None
         self.consumed = None
         self.granted = None
@@ -422,25 +227,10 @@ class SingleTarget:
         ):
             raise ValueError("Bind one new target and its exact policy digest")
         if getattr(context.supported, "cycle", None) is not None:
-            from .fv01a import CaptureWindow
-            from .fv04_scoring import CaptureSequence
             from .fv05_online import LearningWindow
 
             w = context.supported
-            if type(w) is CaptureWindow:
-                if (
-                    type(self) is not ClassicalFeedback
-                    or self.adaptive is not None
-                    or type(w.cycle) is not CaptureSequence
-                    or not w.stop_on_loss
-                    or w.cycle.at(0) != context.target.target_force_N
-                    or w.duration_ns != w.cycle.deadlines_ns[-1]
-                    or context.stamp.sequence != 1
-                ):
-                    raise ValueError("Unbound 01-A I-P targets")
-                for goal in w.cycle.goals:
-                    self.config.validate_target(goal)
-            elif (
+            if (
                 not isinstance(w, LearningWindow)
                 or w.cycle.initial != context.target.target_force_N
                 or context.stamp.sequence != 1
@@ -468,7 +258,7 @@ class SingleTarget:
             or c.target.target_force_N != ctrl.config.force_target_N
             or stage not in (self.plateau, self.plateau + 1)
         ):
-            raise ValueError("Discontinuous target program")
+            raise ValueError("Discontinuous FV05 target program")
         if stage == self.plateau:
             return
         goal = self.cycle.at(stage)
@@ -792,11 +582,6 @@ class SingleTarget:
                 or measured is None
                 or (self.context.supported.approach_ns and self.first_touch is not None)
                 or not cfg.soft_q_min_deg < measured < cfg.soft_q_max_deg
-                or (
-                    hasattr(self.context.supported, "start_deg")
-                    and abs(measured - self.context.supported.start_deg)
-                    > self.context.supported.start_tolerance_deg
-                )
             ):
                 raise ValueError("Unconfirmed support or outside reviewed angle")
         if command.kind == "arm":
@@ -1008,13 +793,11 @@ class SingleTarget:
             raise ValueError("Unexpected FV04 command path")
         row["fv04"]["expires_ns"] = self.deadline_ns
         if self.cycle is not None and row["target_version"] != self.plateau:
-            raise ValueError("Unexpected target version")
+            raise ValueError("Unexpected FV05 target version")
         self.history.observe(row)
         self.decision = row["tick_id"]
         if stage == FeedbackStage.FORCE_FEEDBACK:
-            self.batch = self.history.batch(
-                row, native_samples(owner, t), validate_only=self.validate_history_only
-            )
+            self.batch = self.history.batch(row, native_samples(owner, t))
 
     def finish(self, row):
         """Advance alignment and history only after the actual final per-axis receipt."""
@@ -1149,11 +932,6 @@ class ClassicalFeedback(SingleTarget):
         super().preflight(owner)
         if owner.controller.config != self.config:
             raise ValueError("Classical I-P does not match frozen settings")
-        # 01-A uses raw observations and the I-P controller. Only offline readers need model arrays.
-        if self.adaptive is None:
-            from .fv01a import CaptureWindow
-
-            self.validate_history_only = type(self.context.supported) is CaptureWindow
 
     def propose(self, row, proposal):
         """Use the actual I-P proposal; log every effective estimate, multiplier and fallback."""

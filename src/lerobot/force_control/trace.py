@@ -163,6 +163,8 @@ class BenchTrace:
         self.join_timeout_s = join_timeout_s
         self._queue: queue.Queue[dict[str, Any]] = queue.Queue(capacity)
         self._wake = threading.Event()
+        self._flush_request = None
+        self._flushed = threading.Event()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._lease: SensorRecorderLease | None = None
@@ -290,6 +292,18 @@ class BenchTrace:
     def _write_row(self, handle: Any, row: dict[str, Any]) -> None:
         handle.write(_encode(row) + "\n")
 
+    def checkpoint(self, tick_id: int, force_sequence: int) -> dict[str, int]:
+        """Flush both streams through a completed tick outside the Owner, without interrupting capture."""
+        self.check_health()
+        self._flushed.clear()
+        self._flush_request = (tick_id, force_sequence)
+        self._wake.set()
+        if not self._flushed.wait(self.join_timeout_s):
+            self.check_health()
+            raise TraceError("Trace checkpoint timed out")
+        self.check_health()
+        return self._offsets.copy()
+
     def _worker(self) -> None:
         try:
             with (
@@ -319,6 +333,17 @@ class BenchTrace:
                         row["run_uid"] = self.run_uid
                         self._write_row(raw, row)
                         self._counts[RAW_FILE] += 1
+                    request = self._flush_request
+                    if (
+                        request is not None
+                        and self._counts[CONTROL_FILE] > request[0]
+                        and self.start_sequence + self._counts[RAW_FILE] > request[1]
+                    ):
+                        control.flush()
+                        raw.flush()
+                        self._offsets = {CONTROL_FILE: control.tell(), RAW_FILE: raw.tell()}
+                        self._flush_request = None
+                        self._flushed.set()
                     empty = self._queue.empty() and self._subscription.queue.empty()
                     if self._stop.is_set() and empty:
                         break

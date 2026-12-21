@@ -489,13 +489,12 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         raise ValueError("Unknown or consumed supported comparison")
     token = json.loads((site / "physical-consumed.json").read_bytes())
     approval = read_bound(site, token, "approval.json", "approval")
-    collection = approval["purpose"] == "01-A"
     observed = approval.get("fixture") == "recorded-inputs.json"
     if observed:
         if approval["purpose"] != "fv05_between_grasp" or getattr(context.supported, "cycle", None) is None:
             raise ValueError("Observed field preflight outside the target program")
         inputs = read_bound(site, token, "recorded-inputs.json", "observed")
-    elif not collection:
+    else:
         mock = read_bound(site, token, "isolated-mock/execution.json", "mock")
     pre = read_bound(site, token, "open-passive.json", "passive")
     info = read_bound(site, token, "physical-01/preflight.json", "contract")
@@ -507,17 +506,9 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         raise ValueError("A v3b window and its dedicated screening purpose are inseparable")
     expected_mock = info
     uid = approval["authority_id"]
-    if (
-        getattr(context.supported, "cycle", None) is not None
-        and not collection
-        and approval["purpose"] != "fv05_between_grasp"
-    ):
+    if getattr(context.supported, "cycle", None) is not None and approval["purpose"] != "fv05_between_grasp":
         raise ValueError("A staircase requires its own FV05 batch grant")
-    if collection:
-        from .fv01a import verify_hold
-
-        verify_hold(site, approval, info, config, policy, context, live, pre, observed_at)
-    elif approval["purpose"] in (SCREEN, ADAPT):
+    if approval["purpose"] in (SCREEN, ADAPT):
         expected_mock = verify_screen(
             site, approval, info, config, policy, context, live, pre, observed_at, mock
         )
@@ -565,7 +556,7 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or approval["method"] != info["method"]
         or not (token["target"] == info["target_N"] == approval["target_N"] == context.target.target_force_N)
         or info["slot"] != approval["slot"]
-        or (not collection and info["slot"] not in ("A", "B"))
+        or info["slot"] not in ("A", "B")
         or info["policy"] != policy.identity
         or context.checkpoint_sha256 != policy.identity["sha256"]
         or approval["code"] != info["revision"]
@@ -573,11 +564,10 @@ def verify_station_bytes(config, policy, context, live, observed_at):
         or digest(asdict(config.runtime)) != digest(info["runtime"])
         or asdict(config.safety) != info["safety"]
         or asdict(config.teacher) != info["teacher"]
-        or digest(asdict(context.supported)) != digest(info["supported"])
+        or asdict(context.supported) != info["supported"]
         or context.coordinate_token != info["calibration_sha256"]
         or (
             not observed
-            and not collection
             and (
                 mock["controller"] != expected_mock
                 or mock["physical"]
@@ -606,9 +596,9 @@ def verify_station_bytes(config, policy, context, live, observed_at):
                 "stationary_arm",
                 "single_attempt",
                 "teacher_limits",
-                "object_range_confirmed" if collection else "bottle_body",
+                "bottle_body",
                 "unloaded_start",
-                "object_intact" if collection else "intact_and_closed",
+                "intact_and_closed",
                 "post_readback",
             )
         )
@@ -789,28 +779,12 @@ def check_unloaded_position(raw, settings_sha256, safety):
 
 def check_return_read(raw, settings_sha256, *, ending=False, goal_deg=None, travel=None, timeout=None):
     """Check the independently measured position against this grasp's registered target."""
-    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
-    return _disabled_read(raw, settings_sha256, ending=ending, initial=None, limits=limits)
-
-
-def check_opening_start(raw, settings_sha256, limits):
-    """Check the same bound return profile before motion, at Owner claim and on readback."""
-    if limits["max_travel_deg"] is None:
-        from .fv01a import position_limits
-
-        if limits != position_limits(limits["goal_deg"], limits["speed_deg_s"]):
-            raise ValueError("Invalid 01-A return profile")
-        return _disabled_read(raw, settings_sha256, ending=False, initial=None, limits=limits)
-    return check_return_read(
-        raw,
-        settings_sha256,
-        goal_deg=limits["goal_deg"],
-        travel=limits["max_travel_deg"],
-        timeout=limits["max_seconds"],
+    return _disabled_read(
+        raw, settings_sha256, ending=ending, initial=None, goal_deg=goal_deg, travel=travel, timeout=timeout
     )
 
 
-def _disabled_read(raw, settings_sha256, *, ending, initial, limits=RETURN_LIMITS):
+def _disabled_read(raw, settings_sha256, *, ending, initial, goal_deg=None, travel=None, timeout=None):
     """Verify independently observed disabled drive states, released transports and both fingers."""
     axes = raw["angle_batches"]
     pairs = raw["raw_force"]
@@ -880,6 +854,7 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, limits=RETURN_LIMIT
         raise ValueError("Insufficient distinct passive pairs or missing time coverage")
     if raw.get("phase_seconds") == [1.5]:
         check_passive_density(raw)
+    limits = return_limits(goal_deg, travel=travel, timeout=timeout)
     gripper = []
     for q in axes:
         (reading,) = (j["position_deg"] for j in q["feedback"] if j["name"] == "gripper")
@@ -899,9 +874,6 @@ def _disabled_read(raw, settings_sha256, *, ending, initial, limits=RETURN_LIMIT
                 f"开位不符，读回 {min(gripper):.2f} 至 {max(gripper):.2f}°，"
                 f"设定 {pose['goal_deg']:g}°，允许偏差 ±{pose['tolerance_deg']:g}°"
             )
-    elif limits["max_travel_deg"] is None:
-        if not all(limits["goal_deg"] + limits["tolerance_deg"] < q <= 0 for q in gripper):
-            raise ValueError("回开起点不符，正常回开只允许向外运动")
     elif not all(
         limits["tolerance_deg"] < q - limits["goal_deg"] <= limits["max_travel_deg"] for q in gripper
     ):
@@ -1247,12 +1219,7 @@ def opening_manifest(parent):
     dest = parent / "opening-01"
     outcome = json.loads((dest / "closed.json").read_bytes())
     user = read_bound(dest, outcome, "request.json", "request")
-    shared = user.get("trigger") == "01-A" and user.get("before_source") == "post-stop.json"
-    pre = (
-        read_bound(parent, outcome, "post-stop.json", "before")
-        if shared
-        else read_bound(dest, outcome, "unload-before.json", "before")
-    )
+    pre = read_bound(dest, outcome, "unload-before.json", "before")
     post = read_bound(dest, outcome, "unload-after.json", "after")
     motion = read_bound(dest, outcome, "return.json", "motion")
     recovery = user.get("trigger") in RELEASES
@@ -1285,23 +1252,6 @@ def opening_manifest(parent):
     owner = json.loads((dest / "owner-claimed.json").read_bytes())
     limits = motion["limits"]
     expected = user["limits"] if user.get("trigger") == "fv05_gap_open" else RETURN_LIMITS
-    if user.get("trigger") == "01-A":
-        from .fv01a import capture_return
-
-        batch = json.loads((parent / "onsite.json").read_bytes())
-        plan = read_bound(parent.parent, batch, "lock.json", "lock")
-        if (
-            plan["purpose"] != "01-A"
-            or user["scope"] != digest(batch)
-            or item != plan["order"][item["number"] - 1]
-            or parent.name != item["station"]
-        ):
-            raise ValueError("01-A return does not match the attended plan")
-        if shared:
-            hold = read_bound(parent, previous, "physical-01/execution.json", "receipt")
-            if outcome["before"] != previous["post"] or not _fresh_stop_read(hold, pre, user, owner["when"]):
-                raise ValueError("回开起点与本抓停机读回不一致")
-        expected = capture_return(plan, replay=True)
     if user.get("trigger") == "fv05_v3b_screen_outward":
         from .fv05_screen import check_return
 
@@ -1332,7 +1282,13 @@ def opening_manifest(parent):
             raise ValueError("Return receipt detached from the approved schedule")
         expected = approved_return(batch, item)
     state = check_return_read(post, user["settings_sha256"], ending=True, goal_deg=expected["goal_deg"])
-    start = check_opening_start(pre, user["settings_sha256"], expected)
+    start = check_return_read(
+        pre,
+        user["settings_sha256"],
+        goal_deg=expected["goal_deg"],
+        travel=expected["max_travel_deg"],
+        timeout=expected["max_seconds"],
+    )
     if (
         owner["request"] != outcome["request"]
         or owner["id"] != user["id"]
@@ -1351,31 +1307,15 @@ def opening_manifest(parent):
         or motion["interruption"] is not None
         or outcome["state"] != state
         or outcome["item"] != item
-        or (
-            not shared
-            and not user["when"]
-            < pre["angle_batches"][0]["started_ns"]
-            < pre["raw_force"][-1]["arrival_timestamp_ns"]
-            < owner["when"]
-        )
-        or not owner["when"] < motion["shutdown"]["completed_ns"] < post["angle_batches"][0]["started_ns"]
+        or not user["when"]
+        < pre["angle_batches"][0]["started_ns"]
+        < pre["raw_force"][-1]["arrival_timestamp_ns"]
+        < owner["when"]
+        < motion["shutdown"]["completed_ns"]
+        < post["angle_batches"][0]["started_ns"]
     ):
         raise ValueError("Unverified one-click position return")
     return hashlib.sha256((dest / "closed.json").read_bytes()).hexdigest()
-
-
-def _fresh_stop_read(hold, stop, request, now):
-    """Use only this hold's disabled readback, between shutdown and its immediate outward request."""
-    last = stop["raw_force"][-1]["arrival_timestamp_ns"]
-    return (
-        request.get("before_source") == "post-stop.json"
-        and hold["shutdown"]["completed_ns"]
-        < stop["angle_batches"][0]["started_ns"]
-        < last
-        < request["when"]
-        < now
-        and now - last < 30_000_000_000
-    )
 
 
 def claim_opening(config, limits, live):
@@ -1412,9 +1352,6 @@ def claim_opening(config, limits, live):
         source, batch, version = release_authority(base, user)
         if (base / "completed.json").exists() or parent != base / source.name:
             raise ValueError("Consumed separate release")
-    elif user.get("trigger") == "01-A":
-        batch = json.loads((source / "onsite.json").read_bytes())
-        version = batch["code"]
     elif user.get("trigger") == "fv05_batch_return":
         batch = json.loads((source / "batch.json").read_bytes())
         if batch.get("purpose") != "fv05_between_grasp":
@@ -1424,9 +1361,7 @@ def claim_opening(config, limits, live):
         batch = json.loads((base / "onsite.json").read_bytes())
         version = batch["code"]
     lock = read_bound(source.parent, batch, "lock.json", "lock")
-    collection = user.get("trigger") == "01-A"
-    if not collection:
-        before = read_bound(dest, token, "unload-before.json", "before")
+    before = read_bound(dest, token, "unload-before.json", "before")
     profile = read_bound(dest, token, "profile.json", "profile")
     if user.get("trigger") == EMPTY_RETURN:
         return claim_empty(config, limits, live, dest, user, token, before, profile)
@@ -1457,15 +1392,7 @@ def claim_opening(config, limits, live):
     if screen != (user.get("trigger") == OUTWARD):
         raise ValueError("A screening return cannot use a legacy or recovery ticket")
     expected = RETURN_LIMITS
-    if collection != (batch["purpose"] == "01-A"):
-        raise ValueError("Mismatched collection return")
-    if collection:
-        from .fv01a import verify_opening
-
-        if token["before"] != closed["post"]:
-            raise ValueError("回开起点没有绑定本抓停机读回")
-        expected, state = verify_opening(source, batch, lock, user, row, grip, hold, config, stop)
-    elif screen:
+    if screen:
         expected = check_return(base, batch, lock, user, row, grip, closed, hold)
     elif gap_return:
         from .fv05_station import approved_return
@@ -1485,8 +1412,13 @@ def claim_opening(config, limits, live):
         expected = approved_return(batch, row)
     elif not recovery:
         check_cycle_return(base, batch, lock, user, row)
-    if not collection:
-        state = check_opening_start(before, ctrl["settings_sha256"], expected)
+    state = check_return_read(
+        before,
+        ctrl["settings_sha256"],
+        goal_deg=expected["goal_deg"],
+        travel=expected["max_travel_deg"],
+        timeout=expected["max_seconds"],
+    )
     reference = closed["after_deg"]
     if user.get("trigger") == "fv05_step_separate_open" or gap_return:
         from .fv05_station import rechecked_start
@@ -1513,15 +1445,7 @@ def claim_opening(config, limits, live):
         or not batch["authorization_source"].strip()
         or not batch["opening_authorization"].strip()
         or batch["purpose"]
-        not in (
-            "two_bottle_development",
-            DEMO_PURPOSE,
-            Q_PURPOSE,
-            "fv05_between_grasp",
-            SCREEN,
-            ADAPT,
-            "01-A",
-        )
+        not in ("two_bottle_development", DEMO_PURPOSE, Q_PURPOSE, "fv05_between_grasp", SCREEN, ADAPT)
         or lock["purpose"] != batch["purpose"]
         or (
             _is_demo(batch)
@@ -1538,7 +1462,6 @@ def claim_opening(config, limits, live):
             not paired
             and not learning
             and not screen
-            and not collection
             and batch["through"] not in ((24,) if _is_demo(batch) else (32, 48))
         )
         or not 1 <= row["number"] <= batch["through"]
@@ -1553,12 +1476,12 @@ def claim_opening(config, limits, live):
             (not learning or recovery)
             and not gap_return
             and not screen
-            and lock["return_limits"] != (expected if collection else RETURN_LIMITS)
+            and lock["return_limits"] != RETURN_LIMITS
         )
         or user["limits"] != expected
         or profile["limits"] != expected
         or config.initial_position_deg != expected["goal_deg"]
-        or (not collection and not recovery and batch["opening_rehearsal"] != user["rehearsal"])
+        or (not recovery and batch["opening_rehearsal"] != user["rehearsal"])
         or user["settings_sha256"] != ctrl["settings_sha256"]
         or profile["settings_sha256"] != ctrl["settings_sha256"]
         or profile["calibration_sha256"] != ctrl["calibration_sha256"]
@@ -1575,15 +1498,11 @@ def claim_opening(config, limits, live):
         or owner["authority_id"] != grip["authority_id"]
         or hold["code"] != closed["version"]
         or not 0 < now - user["when"] < 30_000_000_000
-        or not (
-            _fresh_stop_read(hold, stop, user, now)
-            if collection
-            else stop["raw_force"][-1]["arrival_timestamp_ns"]
-            < user["when"]
-            < before["angle_batches"][0]["started_ns"]
-            < before["raw_force"][-1]["arrival_timestamp_ns"]
-            < now
-        )
+        or not stop["raw_force"][-1]["arrival_timestamp_ns"]
+        < user["when"]
+        < before["angle_batches"][0]["started_ns"]
+        < before["raw_force"][-1]["arrival_timestamp_ns"]
+        < now
         or abs(state["deg"] - reference) > RETURN_LIMITS["tolerance_deg"]
         or asdict(limits) != {**expected, "measured_deg": state["deg"]}
         or config.dry_run

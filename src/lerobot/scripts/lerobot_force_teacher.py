@@ -666,6 +666,7 @@ def run(
     fv04_permission=None,
     fv04_comparison=None,
     opening=None,
+    gripper_sequence=None,
 ) -> dict:
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
@@ -780,26 +781,11 @@ def run(
             relaxation_N_s=config.fake_relaxation_N_s,
         )
     )
-    batch_force = getattr(live, "batch_force", None)
-    if batch_force is not None:
-        from lerobot.force_student.fv01a import BatchForce
-
-        if (
-            type(batch_force) is not BatchForce
-            or config.backend != "b601"
-            or not (supported or opening is not None)
-            or batch_force.sensor.config != config.sensors[config.runtime.force_instance]
-        ):
-            raise ValueError("Unexpected shared force stream")
-        sensor = batch_force.sensor
-        sensor_scope = batch_force
-    else:
-        sensor = (
-            make_sensors_from_configs(config.sensors)[config.runtime.force_instance]
-            if config.sensors
-            else FakeForceSensor(plant, config.fake_sample_rate_hz)
-        )
-        sensor_scope = sensor
+    sensor = (
+        make_sensors_from_configs(config.sensors)[config.runtime.force_instance]
+        if config.sensors
+        else FakeForceSensor(plant, config.fake_sample_rate_hz)
+    )
     device = config.b601.make_device() if config.backend == "b601" else FakeGripper(plant)
     controller = ForceTeacher(config.teacher, config.close_sign)
     trace = BenchTrace(
@@ -838,6 +824,18 @@ def run(
         runtime.opening_guard = OpeningGuard(opening)
         runtime.opening_guard.stop = live.stop
         trace.metadata["opening_position"] = asdict(opening)
+    if gripper_sequence is not None:
+        if (
+            live is None
+            or config.initial_mode != "position"
+            or not config.explicit_arm
+            or tuple(config.runtime.joint_names) != ("gripper",)
+            or any(
+                x is not None for x in (config.student, config.rl, config.recording, opening, contact_probe)
+            )
+        ):
+            raise ValueError("A gripper sequence requires a standalone position-mode Teacher")
+        runtime.gripper_sequence = gripper_sequence
     service = OwnerService(runtime)
     # Optional bounded desktop subscriber. The Owner never waits for plotting or pipe I/O.
     display = service.subscribe() if getattr(live, "stream_ticks", False) is True else None
@@ -985,9 +983,7 @@ def run(
                     raise TimeoutError(f"102 has no valid snapshot: {leader.latest().error}")
                 time.sleep(min(0.005, max(0, deadline - time.monotonic())))
         check_site_stop("sensor_connect")
-        sensor_scope.connect()
-        if batch_force is not None:
-            trace.metadata["force_resource_scope"] = "batch_subscription"
+        sensor.connect()
         trace.start()
         started = True
         first_force, witnessed_at = wait_fresh_sample()
@@ -1106,7 +1102,15 @@ def run(
                     live.applied = snapshot.row["parameter_update"]
                 if live.stop.is_set():
                     break
-                pending = live.take() if finish_deadline is None and opening is None else None
+                pending = None
+                if gripper_sequence is not None:
+                    if live.save_if_ready(snapshot.row, trace):
+                        gripper_sequence.finish_requested = True
+                        service.wait_for_phase(ControlPhase.DISABLED, timeout_s=config.shutdown_timeout_s)
+                        service.quiesce_after_release(timeout_s=config.shutdown_timeout_s)
+                        break
+                elif finish_deadline is None and opening is None:
+                    pending = live.take()
                 if pending is not None:
                     kind, value = pending
                     if rl_session is not None:
@@ -1341,13 +1345,13 @@ def run(
             gc.callbacks.remove(gc_callback)
             trace.metadata["gc_events"] = list(gc_events)
         retained = (
-            (service, sensor_scope, trace, leader, capture, rl_session)
+            (service, sensor, trace, leader, capture, rl_session)
             if rl_session is not None
-            else (service, sensor_scope, trace, leader, capture)
+            else (service, sensor, trace, leader, capture)
             if capture is not None
-            else (service, sensor_scope, trace, leader)
+            else (service, sensor, trace, leader)
             if leader is not None
-            else (service, sensor_scope, trace)
+            else (service, sensor, trace)
         )
         if (
             service.has_resources
@@ -1366,30 +1370,33 @@ def run(
             _remember_exit_errors(trace, errors)
         else:
             _close_trace_then_sensor(
-                sensor_scope,
+                sensor,
                 trace,
                 terminal_state=str(controller.phase),
                 complete=complete,
                 started=started,
                 errors=errors,
             )
-            if sensor_scope.has_resources or trace.has_resources:
+            if sensor.has_resources or trace.has_resources:
                 _UNSTOPPED_BENCHES.append(retained)
         if live is not None:
             # The supervisor must retain closure facts even if preparation failed
             # before trace.start() could create a manifest. This is no motor-off claim.
             live.shutdown = shutdown
-            if supported or opening is not None:
+            if supported or opening is not None or gripper_sequence is not None:
                 live.resources_released = not (
-                    service.has_resources
-                    or sensor_scope.has_resources
-                    or trace.has_resources
-                    or _UNSTOPPED_BENCHES
+                    service.has_resources or sensor.has_resources or trace.has_resources or _UNSTOPPED_BENCHES
                 )
     if errors:
         if len(errors) == 1:
             raise errors[0]
         raise BaseExceptionGroup("I-P session failed, including cleanup evidence", errors)
+    # A continuous capture has per-grasp checkpoints. Do not materialize an entire
+    # batch of 400 Hz observations in RAM on exit. Its reader verifies each grasp.
+    if gripper_sequence is not None:
+        if trace.failed or not trace.closed:
+            raise RuntimeError(trace.failure_reason or "Trace did not close")
+        return {"shutdown_evidence": runtime.shutdown_evidence}
     report = validate_trace(config.trace_root)
     report.update(
         hardware_status="hardware_not_tested",

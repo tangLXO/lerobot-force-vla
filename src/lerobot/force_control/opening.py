@@ -130,14 +130,15 @@ class OpeningGuard:
             "checked": first_queued - begin,
         }
 
-    def observe(self, sample, owner):
+    def observe(self, sample, owner, *, require_unloaded=None):
         """Require consecutive, valid native pairs throughout startup and unloading."""
+        if not sample.is_valid:
+            raise RuntimeError("invalid_native_force")
         cfg = owner.config
         left, right = (sample.values[k] for k in (cfg.left_feature, cfg.right_feature))
         safe = owner.safety.config
         if (
-            not sample.is_valid
-            or sample.sequence != self.next_seq
+            sample.sequence != self.next_seq
             or not self.last_time < sample.timestamp_ns <= sample.arrival_timestamp_ns <= owner.clock()
             or not math.isfinite(left)
             or not math.isfinite(right)
@@ -147,12 +148,15 @@ class OpeningGuard:
             raise RuntimeError("return_invalid_force_or_limit")
         self.last_time = sample.timestamp_ns
         self.next_seq += 1
+        if require_unloaded is None:
+            require_unloaded = isinstance(self.limits, FirstPosition)
         if max(abs(left), abs(right)) < self.limits.unloaded_n:
             self.confirmed += 1
-        elif isinstance(self.limits, FirstPosition):
-            raise RuntimeError("首抓定位检测到接触，已中止定位")
+        elif require_unloaded:
+            raise RuntimeError("空载阶段检测到接触，已停止")
         else:
             self.confirmed = 0
+        return left, right
 
     def guard_wire(self, now: int):
         """Check the same stop latch and absolute deadline at each non-fault write."""
@@ -191,7 +195,9 @@ class OpeningGuard:
             or direction * (x.goal_deg - command) < -eps
             or direction * (before - x.measured_deg) < -x.tolerance_deg
             or not -eps <= direction * (command - before) <= x.speed_deg_s * inputs.dt_control_s + eps
-            or abs(command - proposal.q_candidate_deg) > eps
+            # A normal Safety limit may shorten the proposed step, never extend or reverse it.
+            or direction * (proposal.q_candidate_deg - command) < -eps
+            or (x.max_seconds is not None and abs(command - proposal.q_candidate_deg) > eps)
             or direction * (q - x.measured_deg) < -x.tolerance_deg
             or direction * (x.goal_deg - q) < -x.tolerance_deg
             or angle_time is None

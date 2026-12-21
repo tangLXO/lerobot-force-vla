@@ -11,29 +11,31 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Empty
 
-from fv01a_capture import ROOT, SETTINGS, format_goals, plan_batch
-from fv05_pipe import supervisor_read
-
-from lerobot.force_control.tuning import read_settings
-from lerobot.force_student.fv01a import CALIBRATION, LINKED_FIELDS, TUNABLE
-from lerobot.force_student.pilot_data import sha256_file
+from supervisor_pipe import supervisor_read
 
 
 def from_form(form):
+    from fv01a_capture import SETTINGS, plan_batch
+
+    from lerobot.force_control.tuning import read_settings
+    from lerobot.force_student.fv01a import LINKED_FIELDS, TUNABLE
+
     values = form["values"]
-    installed, _, _ = read_settings(SETTINGS)
-    if sha256_file(Path(form["calibration"])) != CALIBRATION:
+    settings = Path(form.get("settings") or SETTINGS)
+    installed, _, calibration = read_settings(settings)
+    if Path(form["calibration"]).resolve() != calibration.resolve():
         raise ValueError("工作台标定与工位不一致")
     fixed = installed.keys() - TUNABLE - LINKED_FIELDS - {"object_id", "contact_condition_id"}
     for key in fixed:
         if not key.startswith("leader_") and values.get(key) != installed[key]:
-            raise ValueError(f"01-A 固定工位参数不一致，请检查 {key}")
+            raise ValueError(f"01-A 与当前设备配置不一致，请检查 {key}")
     data = form["batch"]
     count = int(data["count"])
     # A still-open older panel can explicitly authorize only the first grasp.
     if count > 1 and form.get("continuous") is False:
         raise ValueError("旧版窗口只确认了一抓，请重启工作台后按计划抓数开始。")
     return plan_batch(
+        settings=settings,
         dataset=data["dataset"],
         object_name=data["object_name"],
         placement=data["placement"],
@@ -64,6 +66,9 @@ PLOT_FIELDS = (
     "phase",
     "feedback_stage",
     "target_version",
+    "target_segment",
+    "grasp_number",
+    "grasp_stage",
     "feedback_valid",
     "joint_valid",
     "force_valid",
@@ -83,56 +88,30 @@ PLOT_FIELDS = (
 )
 
 
-def monitor_row(batch_force):
-    """Read only the published X518 cache. Display samples never enter a control trace."""
-    protection = batch_force.protection if batch_force is not None else None
-    if protection is None or batch_force.closing:
-        return None
-    now = time.perf_counter_ns()
-    row = {"display_ns": now, "phase": "只读监测", "force_valid": False}
-    joint = batch_force.gripper
-    if joint is not None and 0 <= now - joint.receive_timestamp_ns <= batch_force.joint_age_ns:
-        row["q_measured_deg"] = joint.position_deg
-    try:
-        sample = batch_force.sensor.read_latest_before(now, minimum_sequence=protection.start_sequence)
-    except (RuntimeError, ConnectionError, TimeoutError):
-        return row
-    left = sample.values["left.normal_force"]
-    right = sample.values["right.normal_force"]
-    row.update(force_valid=True, force_left_N=left, force_right_N=right, force_mean_N=(left + right) / 2)
-    return row
-
-
-def display_row(live, previous, batch_force=None):
-    """Prefer completed ticks during motion, otherwise keep displaying the continuous sensor."""
+def display_row(live, previous):
+    """Plot completed ticks, falling back to the latest snapshot under display backpressure."""
     stream = getattr(live, "display_ticks", None)
-    if stream is not None and not stream.error and not (stream.closed and stream.queue.empty()):
+    if stream is not None and not stream.error and not stream.closed:
         try:
-            row = stream.get(timeout=0.025).row
-            if (row.get("fault_disposition") or {}).get("reason") in (
-                "fv04_supported_window_end",
-                "fv04_open_position_reached",
-            ):
-                return monitor_row(batch_force) or row
-            return row
+            return stream.get(timeout=0.025).row
         except Empty:
-            return monitor_row(batch_force) or (None if stream.closed else previous)
+            return previous
         except RuntimeError:
             if not stream.error:
                 raise
     time.sleep(0.02)
-    if stream is not None and not stream.closed and live.latest is not None:
-        return live.latest
-    return monitor_row(batch_force)
+    return None if stream is not None and stream.closed else live.latest
 
 
 def emit_events(capture):
     while not capture.events.empty():
-        emit("phase", capture.events.get_nowait()[1])
+        emit("phase", capture.events.get_nowait())
 
 
 def supervise(capture):
     """One click starts the batch. Esc or loss of the desktop latches a stop."""
+    from fv01a_capture import format_goals
+
     plan = capture.batch
     if plan["targets_per_grasp"] > 1:
         targets = "\n".join(f"第 {r['number']} 抓  {format_goals(r)}" for r in plan["order"])
@@ -146,7 +125,7 @@ def supervise(capture):
     emit("ready", 1)
     confirmed = supervisor_read(1) == b"G"
     if not confirmed:
-        capture.stop()
+        capture.cancel()
         return
 
     def listen():
@@ -155,7 +134,7 @@ def supervise(capture):
         except OSError:
             pass
         finally:
-            capture.stop()
+            capture.cancel()
 
     threading.Thread(target=listen, daemon=True).start()
     capture.guard()
@@ -166,12 +145,7 @@ def supervise(capture):
             previous = None
             while not job.done():
                 emit_events(capture)
-                row = display_row(capture.live, previous, capture.batch_force)
-                if row and "display_ns" in row:
-                    # A new Owner can publish its first tick while the monitor is waiting.
-                    pending = getattr(capture.live, "display_ticks", None)
-                    if pending is not None and not pending.error and not pending.queue.empty():
-                        continue
+                row = display_row(capture, previous)
                 if row is not previous:
                     previous = row
                     emit("row", {key: row[key] for key in PLOT_FIELDS if key in row} if row else {})
@@ -179,7 +153,7 @@ def supervise(capture):
             job.result()
             capture.guard()
         except BaseException:
-            capture.stop()
+            capture.cancel()
             raise
 
     emit("done", "本批采集完成，数据已保存")
@@ -187,6 +161,7 @@ def supervise(capture):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--smoke-test", action="store_true")
     parser.add_argument("--check", metavar="GRASP")
     parser.add_argument("--b601", action="store_true")
     parser.add_argument("--workbench", help=argparse.SUPPRESS)
@@ -204,8 +179,16 @@ def main():
             emit("error", str(exc))
             raise SystemExit(1) from exc
     else:
+        from fv01a_capture import ROOT, SETTINGS
+
         sys.path.insert(0, str(ROOT / "examples/force_teacher"))
         from b601_desktop import main as desktop
 
-        flags = ["--no-deployment-defaults", "--settings-file", str(SETTINGS)]
+        flags = ["--no-deployment-defaults", "--gripper-only", "--settings-file", str(SETTINGS)]
+        if args.smoke_test:
+            flags.append("--smoke-test")
         raise SystemExit(desktop(flags, open_capture=True))
+
+
+if __name__ == "__main__":
+    main()

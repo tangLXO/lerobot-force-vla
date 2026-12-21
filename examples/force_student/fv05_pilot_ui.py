@@ -17,8 +17,8 @@ from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
-from fv05_pipe import supervisor_read
 from fv05_sources import list_sources, resume_warning
+from supervisor_pipe import supervisor_read
 
 from lerobot.force_rl.fv05_bursts import (
     MAX_DEG,

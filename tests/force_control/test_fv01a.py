@@ -3,17 +3,23 @@
 from __future__ import annotations
 
 import importlib
-import time
+import json
+import math
+import struct
 from collections import Counter
-from dataclasses import asdict, replace
+from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
-from lerobot.force_control.fake_hardware import FakeGripper
-from lerobot.force_student import fv04_station
+from lerobot.force_control.fake_hardware import FakeForceSensor, FakeGripper, FakePlant
+from lerobot.force_control.trace import validate_trace
+from lerobot.force_student.fv01a import scheduled_goals
+from lerobot.robots.rebot_b601_follower import readonly_transport
 from lerobot.scripts import lerobot_force_teacher as runner
-from tests.force_control.test_fv04_unload import extended_read, reading
+from tests.force_control.hardware_helpers import Clock, PreparationSerial, bridge_packet, commands
 
 
 @pytest.fixture
@@ -22,65 +28,78 @@ def modules(monkeypatch):
     return importlib.import_module("fv01a_capture"), importlib.import_module("fv01a_check")
 
 
-@pytest.fixture
-def offline_modules(modules, monkeypatch):
-    """Inject the test plant only in pytest, writing to the test's temporary directory."""
-    from fv04_supported import session
-    from fv04_unload import config, read_rows, run_motion
-
-    c, _ = modules
-
-    def cycle(self, d, click):
-        dest = d / "mock-01"
-        dest.mkdir()
-        cfg, agent, score, guard, info = c.setup(self.batch, self.row, dest)
-        info.update(fixture_start=guard.start_deg, fixture_contact=guard.start_deg + 10.5, fixture_slope=0.65)
-        live = self.channel()
-        result = session(cfg, agent, score, guard, info, physical=False, live=live)
-        self.guard()
-        if not result["window_pass"]:
-            raise RuntimeError(result.get("failure") or result["outcome"])
-        assert result["last_fault"] in (
-            ["fv04_supported_window_end"],
-            ["RuntimeError('fv04_supported_window_end')"],
-        )
-        assert not result.get("trace_error") and live.resources_released and live.shutdown["transport_closed"]
-        rows = read_rows(cfg.trace_root, "control.jsonl")
-        end = next(r for r in reversed(rows) if r.get("feedback_valid") and r.get("force_valid"))
-        start = end["q_measured_deg"]
-        opening = d / "opening-01"
-        opening.mkdir()
-        ret, move, _ = config(self.desktop, c.ROOT, opening, start, physical=False, station=(cfg, info))
-        motion = run_motion(
-            ret,
-            move,
-            self.channel(),
-            opening,
-            mock=(start, end["force_mean_N"], info["fixture_slope"], 0.042),
-        )
-        self.guard()
-        assert motion["valid"], motion
-        return c.sha256_file(opening / "return.json")
-
-    monkeypatch.setattr(c.Capture, "attended", cycle)
-    monkeypatch.setattr(c, "BACKEND", "fake")
-    return modules
-
-
 def planned(c, tmp_path, **changes):
-    if not c.SETTINGS.is_file():
-        pytest.skip("Installed B601 settings and offline calibration files not present")
+    settings = tmp_path / "config.json"
+    if not settings.exists():
+        doc = json.loads((c.ROOT / "b601_capture_parameters.json").read_bytes())
+        calibration = tmp_path / "id7.json"
+        calibration.write_text(
+            json.dumps(
+                {"gripper": {"id": 7, "drive_mode": 0, "homing_offset": 0, "range_min": -275, "range_max": 5}}
+            )
+        )
+        doc["calibration_file"] = str(calibration)
+        doc["values"]["port"] = "FAKE_CAPTURE"
+        settings.write_text(json.dumps(doc))
     params = {
         "dataset": "test",
         "object_name": "模拟物体",
         "placement": "P09",
         "count": 2,
-        "kp": 1.2,
-        "ki": 20,
+        "kp": 0.25,
+        "ki": 15,
         "seed": 732,
         "output": tmp_path,
+        "settings": settings,
     }
     return c.plan_batch(**{**params, **changes})
+
+
+def simulated(
+    modules,
+    tmp_path,
+    monkeypatch,
+    *,
+    start=-9,
+    device=FakeGripper,
+    sensor=FakeForceSensor,
+    contact=-5,
+    **changes,
+):
+    """Replace the physical plant only. Use the production runner, trace, Owner, Safety and Teacher."""
+    c, _ = modules
+    defaults = {
+        "open_deg": -12,
+        "return_speed": 40,
+        "hold_s": 0.34,
+        "interval_s": 0.08,
+        "low": 1,
+        "high": 3,
+        "tuning": {"gripper_follow_speed_deg_s": 20},
+    }
+    pending = planned(c, tmp_path, **{**defaults, **changes})
+    plan = deepcopy(pending.batch)
+    plan["backend"] = "fake"
+    base = tmp_path / "fake"
+    cfg = replace(
+        pending.cfg,
+        backend="fake",
+        b601=None,
+        sensors={},
+        dry_run=True,
+        fake_sample_rate_hz=400,
+        trace_root=base / "trace",
+    )
+    plant = FakePlant(position_deg=start, contact_position_deg=contact)
+    gripper = device(plant)
+    monkeypatch.setattr(runner, "FakePlant", lambda **kw: plant)
+    monkeypatch.setattr(runner, "FakeGripper", lambda x: gripper)
+    monkeypatch.setattr(runner, "FakeForceSensor", sensor)
+    return c.Capture(base, plan, cfg, pending.calibration), gripper
+
+
+def rows(cap):
+    return [json.loads(line) for line in (cap.base / "trace/control.jsonl").read_bytes().splitlines()]
 
 
 def test_balance_and_independent_time_matches(modules):
@@ -111,7 +130,7 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
         {"open_deg": float("nan")},
         {"return_speed": 0},
         {"return_speed": float("nan")},
-        {"hold_s": 0.2},
+        {"hold_s": 0},
         {"interval_s": -1},
         {"tuning": {"hard_force_left_kg": 2}},
         {"tuning": {"control_hz": 40}},
@@ -131,385 +150,6 @@ def test_non_actuating_plan_and_limits(modules, tmp_path):
         batch.verify()
 
 
-def test_custom_pose_and_tuning_roundtrip(offline_modules, tmp_path, monkeypatch):
-    c, v = offline_modules
-    streams = []
-    subscribe = runner.OwnerService.subscribe
-
-    def watch(service):
-        stream = subscribe(service)
-        streams.append(stream)
-        return stream
-
-    monkeypatch.setattr(runner.OwnerService, "subscribe", watch)
-    batch = planned(
-        c,
-        tmp_path,
-        open_deg=-249.5,
-        return_speed=10,
-        hold_s=1.5,
-        interval_s=0.2,
-        count=1,
-        tuning={
-            "gripper_follow_speed_deg_s": 65,
-            "contact_force_threshold_N": 0.15,
-            "p_force_filter_tau_s": 0.01,
-            "integral_deadband_N": 0.05,
-        },
-    )
-    batch.stream_ticks = True
-    batch.collect(confirmed=True)
-    d = batch.base / "G0001"
-    assert len(streams) == 2
-    for stream, name in zip(streams, ("mock-01", "opening-01"), strict=True):
-        assert stream.closed and not stream.error
-        recorded = v.read_rows(d / name / "trace", "control.jsonl")
-        expected = [r["decision_anchor_ns"] for r in recorded if r["send_status"] == "submitted"]
-        observed = [stream.get(timeout=0).row for _ in range(stream.queue.qsize())]
-        assert [r["decision_anchor_ns"] for r in observed if r["send_status"] == "submitted"] == expected
-    assert not (batch.base / "G0002").exists()
-    stats, samples = v.check(d)
-    assert abs(stats["returned_deg"] + 249.5) <= 1 and stats["arm_commands"] == 0 and samples
-    meta = c.read(d / "mock-01/trace/manifest.json")["metadata"]
-    witness = meta["fv04_supported"]
-    assert witness["hold_deadline_ns"] - witness["contact_available_ns"] == 1_500_000_000
-    assert witness["contract"]["start_deg"] == -249.5
-    assert witness["contract"]["minimum_contact_n"] == 0.15
-    assert meta["config"]["teacher"]["integral_deadband_N"] == 0.05
-    assert meta["config"]["teacher"]["gripper_follow_speed_deg_s"] == 65
-    assert meta["config"]["teacher"]["p_force_filter_tau_s"] == 0.01
-    assert c.read(d / "opening-01/return.json")["limits"]["speed_deg_s"] == 10
-
-
-def test_two_fake_cycles_and_labels(offline_modules, tmp_path, monkeypatch):
-    c, v = offline_modules
-    batch = planned(c, tmp_path)
-
-    def no_arm(*args, **kwargs):
-        pytest.fail("No multi-axis API")
-
-    monkeypatch.setattr(FakeGripper, "send_joint_positions_partial", no_arm)
-    batch.collect(confirmed=True)
-    ids = set()
-    for item in batch.batch["order"]:
-        d = batch.base / item["station"]
-        path = d / "mock-01/trace"
-        stats, samples = v.check(d)
-        ids.add(stats["run_uid"])
-        assert stats["target_N"] == item["target_N"] and stats["arm_commands"] == 0
-        assert stats["labels"] > 130 and all(stats["future_valid"][k] > 110 for k in v.HORIZONS)
-        assert all(x is None for x in samples[-1]["future_N"].values())
-        rows = v.read_rows(path, "control.jsonl")
-        r = {r["tick_id"]: r for r in rows}
-        reset = next(x for x in rows if x.get("feedback_stage") == "reset")
-        assert rows[2]["phase"] == "APPROACH" and reset["tick_id"] + 1 == samples[0]["tick"]
-        for x in samples:
-            a = r[x["tick"]]
-            t = a["decision_anchor_ns"]
-            assert (
-                a["gripper_action_source"] == "fixed_ip" and not a["label_valid"] and not a["teacher_active"]
-            )
-            assert a["force_target_effective_N"] == a["force_target_requested_N"] == item["target_N"]
-            assert x["action_deg"] == a["close_sign"] * (a["q_sent_deg"] - a["q_prev_sent_deg"])
-            assert x["write_ns"] == a["per_joint_results"][0]["write_completed_ns"]
-            for stream in ("force_time_ns", "force_arrival_ns", "position_time_ns", "command_time_ns"):
-                clock = getattr(x["state"], stream)
-                assert t - 200_000_000 < clock.min() <= clock.max() <= t
-            assert x["state"].command[0, -1] == a["q_prev_sent_deg"]
-        assert len(samples[20]["state"].force[0]) > 65
-        # Preserve the successful reference of clipped commands, but never their labels.
-        r[samples[1]["tick"]]["clip_flags"] = ["driver_clip"]
-        r[samples[3]["tick"]]["safety_override"] = True
-        pairs = v.read_rows(path, "raw_force.jsonl")
-        raw = [
-            (
-                p["sequence"],
-                p["timestamp_ns"],
-                p["arrival_timestamp_ns"],
-                p["values"]["left.normal_force"],
-                p["values"]["right.normal_force"],
-            )
-            for p in pairs
-        ]
-        info = c.read(d / "mock-01/execution.json")["controller"]
-        stop = samples[3]["write_ns"]
-        rebuilt = list(
-            v.examples(rows, raw, stats["run_uid"], v.Window(**info["score"]), info["policy"]["sha256"], stop)
-        )
-        assert [x["tick"] for x in rebuilt] == [samples[0]["tick"], samples[2]["tick"]]
-        assert rebuilt[0]["future_N"][100] is None and rebuilt[0]["future_N"][200] is None
-        assert all(x is None for x in rebuilt[1]["future_N"].values())
-    assert len(ids) == 2
-    assert planned(c, tmp_path).base != batch.base
-
-
-@pytest.mark.parametrize("cause", ["loss", "operator"])
-def test_stop_cancels_pending_fake_goal(offline_modules, tmp_path, monkeypatch, cause):
-    c, v = offline_modules
-    batch = planned(c, tmp_path, targets_per_grasp=3)
-    devices = []
-
-    class Device(FakeGripper):
-        def send_gripper_position(self, *args, **kwargs):
-            result = super().send_gripper_position(*args, **kwargs)
-            if self.plant.forces()[0] > 1 and not devices:
-                devices.append(self)
-                if cause == "loss":
-                    self.plant.disturbance_N = -100
-                else:
-                    batch.stop()
-            return result
-
-    monkeypatch.setattr(runner, "FakeGripper", Device)
-    with pytest.raises(RuntimeError):
-        batch.collect(confirmed=True)
-    d = batch.base / "G0001"
-    assert not (batch.base / "G0002").exists() and not (d / "opening-01").exists()
-    assert c.read(d / "result.json")["status"] == "failed"
-    (dev,) = devices
-    assert not dev.connected and dev.plant.position_deg == dev.plant.target_deg
-    meta = c.read(d / "mock-01/trace/manifest.json")["metadata"]
-    assert meta["shutdown_evidence"]["fault_disposition"]["status"] == "submitted"
-    when = (
-        meta["fv04_first_native_failure"]["decision_ns"]
-        if cause == "loss"
-        else meta["fv04_operator_stop"]["observed_ns"]
-    )
-    assert all(
-        r["send_start_ns"] < when
-        for r in v.read_rows(d / "mock-01/trace", "control.jsonl")
-        if r["send_status"] == "submitted"
-    )
-
-
-@pytest.mark.parametrize(
-    "start,fault",
-    [
-        (-248.4, None),
-        (-253.0, None),
-        (-241.0, None),
-        (-253.0, "residual"),
-        (-241.0, "off_target"),
-        (-253.0, "stop"),
-        (-253.0, "loaded"),
-        (-166.10, None),
-        (-270.0, "soft_limit"),
-        (-241.0, "disable"),
-        (-248.0, "opening_fault"),
-    ],
-)
-def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
-    """Exercise both real permission checks against synthetic files, with all I/O replaced."""
-    c, _ = modules
-    import fv04_regrasp as grasp
-    import fv04_supported as supported
-    import fv04_unload as unload
-
-    from lerobot.force_student import fv01a
-    from lerobot.force_student.fv05_station import claim_first_position
-
-    events = []
-    first_q = start
-    repeat = start == -166.10 and fault is None
-    initial_builds = fv01a._batch_profile.cache_info().misses
-    batch = planned(
-        c,
-        tmp_path,
-        targets_per_grasp=3 if repeat else 1,
-        low=2.0 if repeat else 6.7,
-        high=6.7,
-        count=2 if repeat else 1,
-        open_deg=248,
-        return_speed=18,
-        hold_s=4.5,
-        interval_s=0,
-        tuning={
-            "contact_force_threshold_N": 0.15,
-            "integral_deadband_N": 0.05,
-            "gripper_follow_speed_deg_s": 65,
-            "drive_percent": 85,
-        },
-    )
-    batch.stream_ticks = True
-    item = batch.row = batch.batch["order"][0]
-    d = batch.base / item["station"]
-    cfg, agent, _, _, info = c.setup(batch.batch, item, d / "physical-01")
-    assert cfg.runtime.joint_names == ("gripper",) and cfg.teacher.force_target_N == item["target_N"]
-    assert cfg.teacher.contact_force_threshold_N == 0.15 and cfg.teacher.gripper_follow_speed_deg_s == 65
-    assert cfg.teacher.integral_deadband_N == 0.05 and cfg.b601.control.profiles[0].torque_ratio == 0.85
-    assert (
-        info["supported"]["start_deg"] == -248
-        and info["score"]["duration_ns"] == 4_500_000_000 * batch.batch["targets_per_grasp"]
-    )
-
-    def passive(probe, desktop, path, *, live):
-        assert live.batch_force is batch.batch_force is not None
-        assert probe == c.PROBE
-        events.append(path.name)
-        q = -248.0 if path.name in ("open-passive.json", "unload-after.json") else -166.10
-        if path.name == "before.json":
-            q = first_q
-        if path.name == "open-passive.json" and fault == "off_target":
-            q = -250.0
-        start = time.perf_counter_ns()
-        raw = extended_read()
-        raw["settings_sha256"] = info["settings_sha256"]
-        for group in raw["angle_batches"]:
-            group["started_ns"] += start
-            group["completed_ns"] += start
-            for j in group["feedback"]:
-                j["receive_timestamp_ns"] += start
-                if j["name"] == "gripper":
-                    j["position_deg"] = q
-        for r in raw["raw_force"]:
-            r["timestamp_ns"] += start
-            r["arrival_timestamp_ns"] += start
-        if fault == "opening_fault" and path.name == "unload-after.json":
-            raw["raw_force"][0]["values"]["left.normal_force"] = 5.1
-        if (fault == "loaded" and path.name == "before.json") or (
-            fault == "residual" and path.name == "open-passive.json"
-        ):
-            raw["raw_force"][77]["values"]["right.normal_force"] = 0.10
-        time.sleep(1.51)
-        c.exclusive(path, raw)
-        return raw, {
-            "gripper_last_deg": q,
-            "mean_N": 0.0,
-            "transport_released": True,
-            "observed_seven_disabled": True,
-        }
-
-    def shutdown(live):
-        live.resources_released = True
-        live.shutdown = {
-            "transport_closed": True,
-            "completed_ns": time.perf_counter_ns(),
-            "fault_disposition": {"disabled_feedback_observed": True},
-        }
-        return live.shutdown
-
-    def hold(config, *, live, fv04_context, fv04_permission, fv04_comparison):
-        assert live.batch_force is batch.batch_force is not None
-        events.append("hold")
-        assert (d / "initial-01/closed.json").is_file()
-        bad = replace(fv04_context, supported=replace(fv04_context.supported, stop_on_loss=False))
-        with pytest.raises(ValueError):
-            runner._validate_fv04_comparison(config, fv04_comparison, bad, fv04_permission, live)
-        if repeat:
-            cycle = fv04_context.supported.cycle
-            expected = batch.row["targets_N"]
-            assert list(cycle.goals) == expected and config.teacher.force_target_N == expected[0]
-            changed = replace(cycle, goals=(*cycle.goals[:-1], cycle.at(0)))
-            wrong = replace(fv04_context, supported=replace(fv04_context.supported, cycle=changed))
-            with pytest.raises(ValueError):
-                runner._validate_fv04_comparison(config, fv04_comparison, wrong, fv04_permission, live)
-        runner._validate_fv04_comparison(config, fv04_comparison, fv04_context, fv04_permission, live)
-        with pytest.raises(FileExistsError):
-            fv04_station.claim_comparison(config, fv04_comparison, fv04_context, live)
-        config.trace_root.mkdir()
-        c.exclusive(config.trace_root / "manifest.json", {"synthetic": True})
-        return {"shutdown_evidence": shutdown(live)}
-
-    def outward(config, move, live, dest):
-        assert live.batch_force is batch.batch_force is not None
-        events.append(dest.name)
-        initial = dest.name == "initial-01"
-        assert config.duration_s is move.max_seconds is move.max_travel_deg is None
-        assert move.goal_deg == -248 and move.speed_deg_s == config.initial_position_speed_deg_s == 18
-        claim = claim_first_position if initial else fv04_station.claim_opening
-        with pytest.raises(ValueError):
-            claim(config, replace(move, goal_deg=-252), live)
-        if initial:
-            assert not (d / "physical-01").exists()
-            assert move.direction == (1 if first_q < -248 else -1)
-            if fault == "stop":
-                batch.stop()
-        claim(config, move, live)
-        if initial:
-            with pytest.raises(FileExistsError):
-                claim(config, move, live)
-        receipt = {
-            "physical": True,
-            "valid": True,
-            "reached": True,
-            "released": True,
-            "limits": asdict(move),
-            "interruption": None,
-            "shutdown": shutdown(live),
-            "code": batch.batch["code"],
-            "synthetic": True,
-        }
-        if fault == "opening_fault":
-            receipt.update(valid=False, reached=False, error="return_direction_or_scope")
-        if fault == "disable":
-            receipt["shutdown"]["fault_disposition"]["disabled_feedback_observed"] = False
-        c.exclusive(dest / "return.json", receipt)
-        return receipt
-
-    def synthetic(*args):
-        return {
-            "validation": {"valid": True},
-            "last_fault": ["fv04_supported_window_end"],
-            "identity": agent.identity,
-            "score": {
-                "complete": True,
-                "within_window_fault": False,
-                "evidence_errors": [],
-                "intervention": False,
-                "accepted": 149,
-                "primary": {"coverage": 1, "settled_ns": 1, "in_band": 1},
-            },
-        }
-
-    monkeypatch.setattr(grasp, "local_read", passive)
-    monkeypatch.setattr(unload, "local_read", passive)
-    monkeypatch.setattr(unload, "run_motion", outward)
-    monkeypatch.setattr(supported, "trace_evidence", synthetic)
-    monkeypatch.setattr(runner, "run", hold)
-    if fault == "opening_fault":
-        with pytest.raises(RuntimeError, match="return_direction_or_scope.*Unconfirmed bilateral unload"):
-            batch.collect(confirmed=True)
-        assert events.count("opening-01") == 1 and events[-1] == "unload-after.json"
-        assert c.read(d / "result.json")["status"] == "failed"
-        assert not (d / "opening-01/closed.json").exists()
-        return
-    if fault:
-        with pytest.raises((ValueError, RuntimeError)):
-            batch.collect(confirmed=True)
-        assert "hold" not in events and "opening-01" not in events
-        assert not (d / "physical-01").exists() and not (d / "physical-consumed.json").exists()
-        if fault in ("loaded", "soft_limit"):
-            assert events == ["before.json"]
-        return
-    batch.collect(confirmed=True)
-    assert c.read(d / "result.json")["opening"] == fv04_station.opening_manifest(d)
-    assert not (d / "isolated-mock").exists() and not (tmp_path / "rehearsal").exists()
-    assert "mock" not in c.read(d / "physical-consumed.json")
-    assert not (d / "opening-01/unload-before.json").exists()
-    assert c.read(d / "opening-01/closed.json")["before"] == c.read(d / "closed.json")["post"]
-    moved = abs(first_q + 248) > 1
-    assert c.read(d / "initial-01/closed.json")["moved"] == moved
-    assert events == [
-        "before.json",
-        *(["initial-01", "open-passive.json"] if moved else []),
-        "hold",
-        "post-stop.json",
-        "opening-01",
-        "unload-after.json",
-    ] + (["open-passive.json", "hold", "post-stop.json", "opening-01", "unload-after.json"] if repeat else [])
-    assert fv01a._batch_profile.cache_info().misses == initial_builds + 1
-    assert all(not any(k in msg for k in ("假设备", "核验", "复核")) for _, msg in batch.events.queue)
-    assert batch.batch_force.closing and not batch.batch_force.sensor.has_resources
-    if repeat:
-        second = batch.base / "G0002"
-        assert c.read(second / "result.json")["opening"] == fv04_station.opening_manifest(second)
-        assert not (second / "initial-01").exists()
-        with (second / "post-stop.json").open("ab") as f:
-            f.write(b" ")
-        with pytest.raises(ValueError, match="evidence changed"):
-            fv04_station.opening_manifest(second)
-
-
 def test_capture_entry_opens_disconnected_and_rejects_legacy_worker(modules, monkeypatch):
     import sys
     from types import SimpleNamespace
@@ -525,7 +165,10 @@ def test_capture_entry_opens_disconnected_and_rejects_legacy_worker(modules, mon
     with pytest.raises(SystemExit):
         ui.main()
     assert calls == [
-        (["--no-deployment-defaults", "--settings-file", str(ui.SETTINGS)], {"open_capture": True})
+        (
+            ["--no-deployment-defaults", "--gripper-only", "--settings-file", str(modules[0].SETTINGS)],
+            {"open_capture": True},
+        )
     ]
     monkeypatch.setattr(sys, "argv", ["fv01a_ui", "--workbench", "{}"])
     monkeypatch.setattr(ui, "from_form", lambda *_: pytest.fail("Worker must have explicit B601 selection"))
@@ -536,10 +179,11 @@ def test_capture_entry_opens_disconnected_and_rejects_legacy_worker(modules, mon
 
 def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path, monkeypatch):
     capture, _ = modules
-    if not capture.SETTINGS.is_file():
-        pytest.skip("Installed B601 settings and calibration required for offline planning")
     ui = importlib.import_module("fv01a_ui")
-    monkeypatch.setattr(ui, "plan_batch", lambda **kw: capture.plan_batch(output=tmp_path, **kw))
+    planned(capture, tmp_path)
+    monkeypatch.setattr(capture, "SETTINGS", tmp_path / "config.json")
+    plan_batch = capture.plan_batch
+    monkeypatch.setattr(capture, "plan_batch", lambda **kw: plan_batch(output=tmp_path, **kw))
     values, toggles, calibration = capture.read_settings(capture.SETTINGS)
     values.update(kp_deg_per_N="1.2", ki_deg_per_N_s="20", gripper_follow_speed_deg_s="16")
     form = {
@@ -563,10 +207,8 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     pending = ui.from_form(form)
     plan = pending.batch
     assert (plan["kp"], plan["ki"], plan["return_limits"]["goal_deg"]) == (1.2, 20.0, -250)
-    assert plan["first_position"] == plan["return_limits"]
-    assert plan["first_position"]["speed_deg_s"] == 137.5
+    assert pending.cfg.initial_position_speed_deg_s == plan["return_limits"]["speed_deg_s"] == 137.5
     assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
-    assert plan["continuous"] is True
     assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
     with pytest.raises(ValueError, match="旧版窗口"):
         ui.from_form({**form, "continuous": False})
@@ -578,105 +220,6 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     values["left_channel"] = values["right_channel"]
     with pytest.raises(ValueError, match="left_channel"):
         ui.from_form(form)
-
-
-@pytest.mark.parametrize(
-    "first,speed,start,goal",
-    [
-        (True, 20, -252, -166.10),
-        (False, 20, -166.10, -252),
-        (False, 150, -165.03081682060278, -255),
-        (True, 150, -165.03081682060278, -255),
-        (True, 150, -255, -165.03081682060278),
-    ],
-)
-def test_long_01a_position_through_owner(modules, tmp_path, first, speed, start, goal):
-    """Cover long returns and both unloaded first-position directions at the batch speed."""
-    c, _ = modules
-    import fv04_unload as unload
-
-    from lerobot.force_student.fv05_station import first_position_plan
-
-    batch = planned(c, tmp_path, open_deg=goal, return_speed=speed)
-    item = batch.batch["order"][0]
-    dest = batch.base / ("initial-01" if first else "opening-01")
-    dest.mkdir()
-    cfg, _, _, _, info = c.setup(batch.batch, item, dest)
-    config, move, _ = unload.config(
-        batch.desktop, c.ROOT, dest, start, physical=False, goal_deg=goal, first=first, station=(cfg, info)
-    )
-    assert config.duration_s is move.max_seconds is move.max_travel_deg is None
-    assert config.initial_position_speed_deg_s == move.speed_deg_s == speed
-    if first:
-        assert move == first_position_plan(
-            reading(start), "fixture", info["safety"], batch.batch["first_position"], collection=True
-        )
-    else:
-        assert (
-            fv04_station.check_opening_start(reading(start), "fixture", info["return_limits"])["deg"] == start
-        )
-        with pytest.raises(ValueError):
-            fv04_station.check_opening_start(reading(-255), "fixture", info["return_limits"])
-    # Locate the fake contact beyond the entire unloaded first stroke.
-    result = unload.run_motion(
-        config,
-        move,
-        unload.StopChannel(dest / "STOP"),
-        dest,
-        mock=(start, -65 if first else 4.65, 0.65, 0.042),
-    )
-    assert result["valid"] and result["control_ms"] > 0
-    assert result["stroke_deg"] == pytest.approx(abs(start - goal), abs=0.001)
-    if speed == 150:
-        sent = [
-            r for r in unload.read_rows(config.trace_root, "control.jsonl") if r["send_status"] == "submitted"
-        ]
-        assert max(move.direction * (r["q_sent_deg"] - r["q_measured_deg"]) for r in sent) > 4.5
-    else:
-        assert result["control_ms"] > 2000
-    assert abs(result["last_deg"] - goal) < 1
-    assert c.read(dest / "trace/manifest.json")["metadata"]["opening_deadline_ns"] is None
-
-
-@pytest.mark.parametrize("cause", ["loaded", "stalled", "stop", "contact"])
-def test_position_without_total_deadline_still_stops(modules, tmp_path, monkeypatch, cause):
-    c, _ = modules
-    import fv04_unload as unload
-
-    first = cause == "contact"
-    batch = planned(c, tmp_path, tuning={"stall_timeout_s": "0.3"})
-    live = unload.StopChannel(tmp_path / "STOP")
-    dest = batch.base / ("initial-01" if first else "opening-01")
-    dest.mkdir()
-    cfg, _, _, _, info = c.setup(batch.batch, batch.batch["order"][0], dest)
-    start = -249 if cause == "stalled" else -166.10 if cause == "stop" else -240
-    config, move, _ = unload.config(
-        batch.desktop, c.ROOT, dest, start, physical=False, first=first, station=(cfg, info)
-    )
-    if cause == "stop":
-
-        class Device(FakeGripper):
-            def send_gripper_position(self, *args, **kwargs):
-                result = super().send_gripper_position(*args, **kwargs)
-                if self.plant.position_deg < start - 45:
-                    live.request_local_stop()
-                return result
-
-        monkeypatch.setattr(runner, "FakeGripper", Device)
-    result = unload.run_motion(
-        config, move, live, dest, mock=(start, 2.0, 0.05, 1e8 if cause == "stalled" else 0.042)
-    )
-    assert not result["valid"] and not result["reached"] and result["released"]
-    if cause == "stop":
-        assert result["interruption"] == "operator_local_stop"
-        rows = unload.read_rows(config.trace_root, "control.jsonl")
-        sent = [r for r in rows if r["send_status"] == "submitted"]
-        assert start - sent[-1]["q_measured_deg"] > 45
-        assert all(row["send_start_ns"] < live.observed_stop_ns for row in sent)
-        assert rows[-1]["failure_reason"] == "operator_local_stop"
-    else:
-        reason = {"contact": "检测到接触", "loaded": "未卸载", "stalled": "停滞"}[cause]
-        assert reason in str(result)
 
 
 def test_multi_target_sampling_and_limits(modules, tmp_path):
@@ -694,120 +237,7 @@ def test_multi_target_sampling_and_limits(modules, tmp_path):
     row = batch.batch["order"][0]
     for bad in ([row["target_N"], 1.2], [row["target_N"], 1.2, 9.1], [row["target_N"], 1.22, 3.1]):
         with pytest.raises(ValueError):
-            c.setup(batch.batch, {**row, "targets_N": bad}, tmp_path)
-
-
-def test_one_grasp_three_targets_keeps_history_and_returns_once(offline_modules, tmp_path, monkeypatch):
-    c, reader = offline_modules
-    batch = planned(c, tmp_path, count=1, targets_per_grasp=3, hold_s=0.8)
-    goals = batch.batch["order"][0]["targets_N"]
-    assert c.format_goals(batch.batch["order"][0]) == "5.2 → 3.9 → 7.1"
-
-    with monkeypatch.context() as mp:
-        mp.setattr(
-            "lerobot.force_student.fv04_online.FeedbackBatch",
-            lambda *a, **kw: pytest.fail("No model input arrays on a fixed I-P tick"),
-        )
-        batch.collect(confirmed=True)
-    d = batch.base / "G0001"
-    stats, labels = reader.check(d)
-    assert stats["targets_N"] == goals and stats["arm_commands"] == 0
-    assert len(list(d.glob("opening-*"))) == 1 and abs(stats["returned_deg"] + 252) <= 1
-    rows = reader.read_rows(d / "mock-01/trace", "control.jsonl")
-    (reset,) = (r for r in rows if r.get("feedback_stage") == "reset")
-    start = reset["fv04"]["joint_start_ns"]
-    assert reset["fv04"]["supported_end_ns"] == start + 2_400_000_000
-    tracked = [r for r in rows if r.get("feedback_stage") == "force_feedback"]
-    assert {r["target_version"] for r in tracked} == {0, 1, 2}
-    for r in tracked:
-        version = (r["decision_anchor_ns"] - start) // 800_000_000
-        assert r["target_version"] == version
-        assert r["force_target_requested_N"] == r["force_target_effective_N"] == goals[version]
-        assert r["gripper_action_source"] == "fixed_ip" and r["send_status"] == "submitted"
-    for i in (1, 2):
-        first = next(r for r in tracked if r["target_version"] == i)
-        edge = first["decision_anchor_ns"]
-        assert 0 <= edge - start - i * 800_000_000 <= 40_000_000
-        label = next(x for x in labels if x["target_version"] == i)
-        assert label["target_N"] == goals[i] and label["state"].target_n[0] == goals[i]
-        assert label["state"].command_time_ns.min() < edge
-        assert label["state"].force_time_ns.min() < edge
-        assert label["error_N"] == pytest.approx(goals[i] - first["force_mean_N"])
-        prior = [x for x in labels if x["target_version"] == i - 1]
-        assert prior[-1]["future_N"][50] is None
-        assert prior[0]["future_N"][200] is not None
-
-
-def test_batch_force_monitor_spans_trace_boundaries(modules, tmp_path):
-    from types import SimpleNamespace
-
-    from fv01a_ui import display_row, monitor_row
-
-    from lerobot.force_control.trace import BenchTrace
-    from lerobot.force_student.fv01a import BatchForce
-    from lerobot.sensors.x518 import X518ChannelConfig, X518SensorConfig
-    from tests.sensors.x518_fake_server import ModbusServer
-
-    with ModbusServer() as server:
-        config = X518SensorConfig(
-            host="127.0.0.1",
-            port=server.port,
-            required=True,
-            sample_rate_hz=400,
-            expected_unit=None,
-            max_age_ms=50,
-            channels={
-                "left.normal_force": X518ChannelConfig(channel=2),
-                "right.normal_force": X518ChannelConfig(channel=1),
-            },
-        )
-        force = BatchForce(config, 50)
-        assert monitor_row(force) is None and not force.sensor.has_resources
-        seen = []
-        try:
-            for i in (1, 2):
-                force.connect()
-                trace = BenchTrace(tmp_path / str(i), force.sensor, {})
-                trace.start()
-                try:
-                    for _ in range(5):
-                        row = display_row(None, None, force)
-                        assert row["force_valid"]
-                        seen.append(row["force_right_N"])
-                finally:
-                    receipt = trace.close(terminal_state="DISABLED", complete=True)
-                    force.disconnect()
-                assert not force.has_resources and force.sensor.is_connected
-                rows = modules[1].read_rows(trace.root, "raw_force.jsonl")
-                assert [r["sequence"] for r in rows] == list(
-                    range(receipt["start_sequence"], receipt["end_sequence"])
-                )
-                if i == 1:
-                    first_end = receipt["end_sequence"]
-                else:
-                    assert receipt["start_sequence"] > first_end
-                force.gripper = SimpleNamespace(
-                    receive_timestamp_ns=time.perf_counter_ns(), position_deg=-180
-                )
-                assert monitor_row(force)["q_measured_deg"] == -180
-                for _ in range(5):
-                    row = display_row(None, None, force)
-                    assert row["force_valid"] and "q_sent_deg" not in row
-                    seen.append(row["force_right_N"])
-                assert "q_measured_deg" not in row
-            assert all(b > a for a, b in zip(seen, seen[1:], strict=False))
-            assert server.connections == 1
-            server.fail.set()
-            deadline = time.monotonic() + 2
-            while force.sensor.is_connected and time.monotonic() < deadline:
-                time.sleep(0.01)
-            assert not monitor_row(force)["force_valid"]
-            with pytest.raises(RuntimeError):
-                force.connect()
-            assert server.connections == 1
-        finally:
-            force.close()
-        assert not force.sensor.has_resources and monitor_row(force) is None
+            scheduled_goals(batch.batch, {**row, "targets_N": bad})
 
 
 def test_display_backpressure_never_replays_old_rows_or_cancels_capture(modules):
@@ -825,3 +255,276 @@ def test_display_backpressure_never_replays_old_rows_or_cancels_capture(modules)
     assert display_row(live, None) == live.latest
     stream.closed = True
     assert display_row(live, live.latest) is None
+
+
+def test_batch_owner_and_training_samples(modules, tmp_path, monkeypatch):
+    _, reader = modules
+    cap, grip = simulated(modules, tmp_path, monkeypatch, targets_per_grasp=3)
+    cap.collect(confirmed=True)
+    ticks = rows(cap)
+    assert cap.saved == 2 and cap.resources_released
+    assert [name for name, _ in grip.calls].count("connect") == 1
+    assert [name for name, _ in grip.calls].count("disconnect") == 1
+    assert not any(name == "send_partial" for name, _ in grip.calls)
+    assert not any("fv04" in r or r.get("student_prediction") or r.get("rl") for r in ticks)
+    assert validate_trace(cap.cfg.trace_root)["valid"]
+    assert ticks[-1]["phase"] == "DISABLED" and not any(t["phase"] == "FAULT" for t in ticks)
+    assert [r["event"] for r in ticks if r.get("event")] == [
+        "arm",
+        "start",
+        "approach",
+        "target",
+        "target",
+        "position",
+        "target",
+        "approach",
+        "target",
+        "target",
+        "position",
+        "disable",
+    ]
+    assert len([r for r in ticks if r.get("feedback_stage") == "reset"]) == 2
+    assert len({r["run_uid"] for r in ticks}) == 1
+    for i in (1, 2):
+        folder = cap.base / f"G{i:04}"
+        result, samples = reader.check(folder)
+        assert result["arm_commands"] == 0 and abs(result["returned_deg"] + 12) < 0.25
+        assert result["force_hz"] > 300 and 42 < result["control_hz"] < 55
+        assert {s["target_segment"] for s in samples} == {0, 1, 2}
+        assert min(result["future_valid"].values()) > 0
+        changes = [s for s in samples if ticks[s["tick"]]["event"] == "target"]
+        assert len(changes) == 2
+        for s in samples:
+            tick = ticks[s["tick"]]
+            prev = ticks[s["tick"] - 1]
+            state = s["state"]
+            t = tick["decision_anchor_ns"]
+            assert (state.force_arrival_ns <= t).all() and (state.force_time_ns > t - 200_000_000).all()
+            assert state.command[0, -1] == prev["q_sent_deg"] and state.command_time_ns[0, -1] < t
+            assert s["action_deg"] == tick["q_sent_deg"] - prev["q_sent_deg"]
+            assert tick["grasp_number"] == i
+        for change in changes:
+            assert change["state"].command.shape[1] >= 8
+            prior = samples[samples.index(change) - 1]
+            assert not any(prior["future_N"].values())
+    first_result = json.loads((cap.base / "G0001/result.json").read_bytes())
+    next_close = [r for r in ticks if r["event"] == "approach"][1]
+    assert next_close["decision_anchor_ns"] - first_result["ended_ns"] >= 80_000_000
+    with (cap.base / "trace/control.jsonl").open("r+b") as f:
+        f.write(b"X")
+    with pytest.raises(ValueError, match="数据已变化"):
+        reader.check(cap.base / "G0001")
+    assert reader.check(cap.base / "G0002")[0]["labels"] > 0
+
+
+def test_feedback_limited_motion_and_threshold_dip(modules, tmp_path, monkeypatch):
+    class Ripple(FakeForceSensor):
+        dipped = False
+
+        def publish_once(self):
+            if not self.dipped and self.plant.forces()[0] > 0.7:
+                self.dipped = True
+                return self._publish_sample(
+                    {"left.normal_force": 0.09, "right.normal_force": 0.09},
+                    timestamp_ns=runner.time.perf_counter_ns(),
+                    is_valid=True,
+                    status="ok",
+                )
+            return super().publish_once()
+
+    enabled = {"acceleration": True, "soft_limits": True, "travel": False, "duration": False}
+    cap, _ = simulated(
+        modules,
+        tmp_path,
+        monkeypatch,
+        start=-16,
+        count=1,
+        low=2,
+        high=2,
+        enabled=enabled,
+        sensor=Ripple,
+        tuning={
+            "acceleration_limit_deg_s2": 250,
+            "gripper_follow_speed_deg_s": 20,
+            "max_close_speed_deg_s": 20,
+        },
+    )
+    cap.collect(confirmed=True)
+    ticks = rows(cap)
+    for stage in ("initial", "return"):
+        assert any(
+            "acceleration" in r["clip_flags"] and abs(r["q_sent_deg"] - r["q_candidate_deg"]) > 0.01
+            for r in ticks
+            if r.get("grasp_stage") == stage
+        )
+    assert any("speed" in r["clip_flags"] for r in ticks if r.get("grasp_stage") == "initial")
+    assert any(
+        json.loads(line)["values"]["left.normal_force"] == 0.09
+        for line in (cap.cfg.trace_root / "raw_force.jsonl").read_bytes().splitlines()
+    )
+    assert modules[1].check(cap.base / "G0001")[0]["labels"] > 0
+
+
+@pytest.mark.parametrize(
+    "cause", ["stop", "unknown", "peak", "loss", "unilateral", "loaded", "invalid", "interval_stop"]
+)
+def test_stop_or_fault_no_recovery(modules, tmp_path, monkeypatch, cause):
+    class Inject(FakeGripper):
+        def send_gripper_position(self, *args, **kwargs):
+            if not self.send_failure and cap.sequence.stage == "hold":
+                if cause == "stop":
+                    cap.cancel()
+                elif cause == "unknown":
+                    self.send_failure = True
+                elif cause == "peak":
+                    self.plant.disturbance_N = 20
+                elif cause == "loss":
+                    self.plant.contact_position_deg = 5
+                elif cause == "unilateral":
+                    self.plant.forces = lambda: (0.0, 2.0)
+                elif cause == "invalid":
+                    stream.invalid = True
+            if cause == "interval_stop" and cap.saved == 1:
+                cap.cancel()
+            return super().send_gripper_position(*args, **kwargs)
+
+    def make_sensor(plant, rate):
+        nonlocal stream
+        stream = FakeForceSensor(plant, rate)
+        return stream
+
+    stream = None
+    cap, grip = simulated(modules, tmp_path, monkeypatch, device=Inject, sensor=make_sensor, interval_s=0.3)
+    if cause == "loaded":
+        grip.plant.disturbance_N = 0.12
+    with pytest.raises(RuntimeError):
+        cap.collect(confirmed=True)
+    assert not grip.connected and cap.resources_released and (cap.base / "failure.json").is_file()
+    assert cap.abort.is_set() == (cause in ("stop", "interval_stop"))
+    assert sum(name == "emergency_stop" for name, _ in grip.calls) == 1
+    assert grip.plant.position_deg == grip.plant.target_deg
+    ticks = rows(cap)
+    if cause == "interval_stop":
+        assert cap.saved == 1 and modules[1].check(cap.base / "G0001")[0]["labels"] > 0
+        assert sum(r.get("event") == "approach" for r in ticks) == 1
+    else:
+        assert cap.saved == 0 and not any(r.get("event") == "position" for r in ticks)
+        if cause == "loaded":
+            assert not any(name == "send_gripper" for name, _ in grip.calls)
+        if cause in ("loss", "unilateral"):
+            assert "持续失去接触" in str(cap.shutdown)
+        if cause == "unknown":
+            assert any(r["send_status"] == "unknown" for r in ticks)
+
+
+def test_b601_serial_loopback(modules, tmp_path, monkeypatch):
+    """Run real B601 startup, wire encoding, RX feedback and disabled readback in memory."""
+    c, reader = modules
+    cap = planned(
+        c,
+        tmp_path,
+        count=1,
+        low=2,
+        high=2,
+        open_deg=-12,
+        return_speed=30,
+        tuning={"gripper_follow_speed_deg_s": 20},
+        hold_s=0.45,
+    )
+    plant = FakePlant(position_deg=-9, contact_position_deg=-5)
+    sensor = FakeForceSensor(plant, 400)
+
+    class Bus(PreparationSerial):
+        def write(self, packet):
+            if int.from_bytes(packet[13:17], "little") == 0x307:
+                plant.target_deg = math.degrees(struct.unpack("<f", packet[21:25])[0])
+            return super().write(packet)
+
+    bus = Bus(Clock())
+
+    def feedback(packet, motor_id):
+        plant.advance()
+        pmax = bus.mapping[21]
+        value = round((math.radians(plant.position_deg) + pmax) * 65535 / (2 * pmax))
+        return bridge_packet(motor_id, status=bus.status, position_uint=value)
+
+    bus.feedback_transform = feedback
+    serial = Mock(return_value=bus)
+    monkeypatch.setattr(readonly_transport.serial, "Serial", serial)
+    monkeypatch.setattr(runner, "make_sensors_from_configs", lambda _: {"gripper_force": sensor})
+    cap.collect(confirmed=True)
+    assert serial.call_count == 1 and not bus.opened and not sensor.has_resources
+    assert {int.from_bytes(p[13:17], "little") for p in commands(bus)} == {7, 0x307}
+    assert cap.shutdown["fault_disposition"]["disabled_feedback_observed"]
+    assert reader.check(cap.base / "G0001")[0]["labels"] > 0
+    report = validate_trace(cap.cfg.trace_root)
+    assert report["valid"], report["errors"][:3]
+    assert report["terminal_state"] == "DISABLED"
+
+
+@pytest.mark.parametrize(
+    "cause", ["stalled", "loaded_return", "stop_return", "stop_initial", "missing_disable"]
+)
+def test_position_failures(modules, tmp_path, monkeypatch, cause):
+    class Inject(FakeGripper):
+        def send_gripper_position(self, *args, **kwargs):
+            stage = cap.sequence.stage
+            if cause == "loaded_return" and stage == "return":
+                self.plant.disturbance_N = 0.2
+            if (cause == "stop_initial" and stage == "initial") or (
+                cause == "stop_return" and stage == "return"
+            ):
+                cap.cancel()
+            return super().send_gripper_position(*args, **kwargs)
+
+    cap, grip = simulated(
+        modules,
+        tmp_path,
+        monkeypatch,
+        count=1,
+        device=Inject,
+        tuning={"stall_timeout_s": 0.3, "gripper_follow_speed_deg_s": 20},
+    )
+    if cause == "stalled":
+        grip.plant.response_time_s = 1e12
+    if cause == "missing_disable":
+        grip.stop_failure = True
+    with pytest.raises(RuntimeError):
+        cap.collect(confirmed=True)
+    assert (cap.base / "failure.json").exists() and not grip.connected
+    if cause == "stalled":
+        assert "停滞" in str(cap.shutdown)
+    if cause == "loaded_return":
+        assert "未卸载" in str(cap.shutdown)
+    if cause == "missing_disable":
+        assert cap.shutdown["fault_disposition"]["status"] == "unknown"
+        with pytest.raises(ValueError, match="停机状态未确认"):
+            modules[1].check(cap.base / "G0001")
+    else:
+        assert cap.saved == 0
+
+
+def test_long_motion_and_poor_tracking_are_not_score_gates(modules, tmp_path, monkeypatch):
+    cap, _ = simulated(
+        modules,
+        tmp_path,
+        monkeypatch,
+        start=-165.03081682060278,
+        open_deg=-255,
+        contact=-160,
+        return_speed=150,
+        hold_s=0.25,
+        interval_s=0,
+        low=6,
+        high=6,
+        tuning={"gripper_follow_speed_deg_s": 100},
+        ki=0.1,
+    )
+    cap.collect(confirmed=True)
+    ticks = rows(cap)
+    assert cap.saved == 2
+    for stage in ("initial", "return"):
+        assert max(abs(r["command_lead_deg"]) for r in ticks if r.get("grasp_stage") == stage) > 4.5
+    report, _ = modules[1].check(cap.base / "G0001")
+    assert report["quality"][0]["mae_N"] > 1
+    assert abs(report["returned_deg"] + 255) < 0.25

@@ -328,6 +328,7 @@ class ForceRuntime:
         self._causal_student = False
         self._fv04 = None
         self.opening_guard = None
+        self.gripper_sequence = None
         if student is not None or observation_context is not None:
             self.set_student(student, observation_context=observation_context)
         self.rl_control = rl_control
@@ -534,6 +535,8 @@ class ForceRuntime:
             self._fv04.bridge_subscription(self, self._force_subscription.start_sequence)
         if self.opening_guard is not None:
             self.opening_guard.bind_native(self, self._force_subscription.start_sequence)
+        if self.gripper_sequence is not None:
+            self.gripper_sequence.stroke.bind_native(self, self._force_subscription.start_sequence)
 
     def _check_force_peaks(self):
         """Check every published valid sample, without replacing the tick's observation."""
@@ -555,6 +558,8 @@ class ForceRuntime:
                 self._fv04.guard_native(sample, self)
             if self.opening_guard is not None:
                 self.opening_guard.observe(sample, self)
+            if self.gripper_sequence is not None:
+                self.gripper_sequence.observe(sample, self)
             if not sample.is_valid:
                 if self.contact_probe is not None:
                     self.contact_probe.guard_force(False, None, None)
@@ -646,6 +651,22 @@ class ForceRuntime:
 
     def _apply_event(self, now, measured, force=None, *, row=None):
         command = self.mailbox.take(anchor_ns=now)
+        sequence = self.gripper_sequence
+        if sequence is not None and force is not None:
+            if command is not None and command.kind not in ("arm", "start"):
+                raise RuntimeError("unexpected_gripper_command")
+            if command is None and self.controller.phase not in (ControlPhase.DISABLED, ControlPhase.ARMED):
+                intent = sequence.advance(self, row, force)
+                if intent is not None:
+                    kind, value = intent
+                    command = OwnerCommand(
+                        kind,
+                        self.command_version + 1,
+                        self.epoch,
+                        now,
+                        int(self.config.command_ttl_ms * 1e6),
+                        value,
+                    )
         if command is None:
             return False
         if command.epoch != self.epoch:
@@ -723,6 +744,8 @@ class ForceRuntime:
                 }:
                     raise RuntimeError("invalid_return_position")
                 self.opening_guard.start(measured, self.clock())
+            if sequence is not None:
+                sequence.start(self, measured, now)
             if request["mode"] == "hybrid":
                 if self._hybrid_leader_required:
                     raise RuntimeError("hybrid_restart_requires_new_session")
@@ -733,9 +756,10 @@ class ForceRuntime:
                 self.device, "start_gripper"
             )
             if self._startup_performed:
-                if self.opening_guard is not None:
+                preload = self.opening_guard if sequence is None else sequence.stroke
+                if preload is not None:
                     measured = self.device.start_gripper(
-                        self.latest_joint_snapshot, self._startup_guard, opening=self.opening_guard
+                        self.latest_joint_snapshot, self._startup_guard, opening=preload
                     )
                 else:
                     measured = self.device.start_gripper(self.latest_joint_snapshot, self._startup_guard)
@@ -770,6 +794,8 @@ class ForceRuntime:
                 )
             if self.opening_guard is not None:
                 self.opening_guard.check_pose(measured)
+            if sequence is not None:
+                sequence.stroke.check_pose(measured)
             self.controller.start(
                 now_ns=self.clock(), q_measured_deg=measured, force_N=force.mean_N, **request
             )
@@ -823,12 +849,18 @@ class ForceRuntime:
         elif command.kind == "release":
             self.controller.release(now_ns=now, q_measured_deg=measured)
             self.last_success_tick = None
+        elif command.kind == "disable" and sequence is not None and sequence.finish_requested:
+            # The final unloaded position has been saved. Stop proposals now.
+            # The Owner performs and records the physical disposition in close().
+            self.controller.disable()
         elif command.kind in ("disable", "end_episode", "discard"):
             self._fault(command.kind)
         elif command.kind == "target":
             self._check_validation_target(target=command.value)
             self.controller.set_target(command.value)
-            self.last_success_tick = None
+            # A scheduled setpoint changes no physical reference or grasp history.
+            if sequence is None:
+                self.last_success_tick = None
         elif command.kind == "rl_command":
             if self.rl_control is None:
                 raise ValueError("RL Teacher session is unavailable")
@@ -1454,6 +1486,8 @@ class ForceRuntime:
                 row["opening_observed_endpoint"] = True
                 self.request_stop("fv04_open_position_reached")
                 return self._fault(self._priority_stop_reason or "return_stop_requested")
+        if self.gripper_sequence is not None:
+            self.gripper_sequence.before_send(row, inputs, proposal, decision)
         row["effective_send_deadline_ns"] = send_deadline_ns
         self._active_decision_deadline_ns = send_deadline_ns
         call_ns = self.clock()
@@ -1498,6 +1532,8 @@ class ForceRuntime:
         )
         if self.opening_guard is not None and success:
             self.opening_guard.check_receipt(q_prev, result.submitted_deg)
+        if self.gripper_sequence is not None and success and proposal.phase == ControlPhase.POSITION_HOLD:
+            self.gripper_sequence.stroke.check_receipt(q_prev, result.submitted_deg)
         if probing and success:
             self.contact_probe.check_receipt(row, result)
         fault = self._submission_fault(row, success, dt)
@@ -1979,6 +2015,7 @@ class ForceRuntime:
                 self.controller.phase == ControlPhase.FAULT
                 and (
                     self.opening_guard is not None
+                    or self.gripper_sequence is not None
                     or (self._fv04 is not None and self._fv04.context.supported is not None)
                 )
                 and self._fault_disposition is not None
@@ -2048,6 +2085,12 @@ class ForceRuntime:
                 or self.mode == "TELEOP"
             ):
                 self._fault(self._priority_stop_reason or "owner_teardown_while_active")
+            elif (
+                self.controller.phase == ControlPhase.DISABLED
+                and self.gripper_sequence is not None
+                and self.gripper_sequence.finish_requested
+            ):
+                self._fault_disposition = self.device.emergency_stop("capture_complete")
         except BaseException as exc:
             errors.append(exc)
         try:

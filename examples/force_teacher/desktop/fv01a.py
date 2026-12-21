@@ -32,7 +32,7 @@ class CaptureBox(CollapsibleBox):
                 ("low", "最小均力 N", "1.0"),
                 ("high", "最大均力 N", "8.0"),
                 ("open_deg", "开位 °", "-252"),
-                ("return_speed", "回开 °/s", "20"),
+                ("return_speed", "首抓定位及回开 °/s", "20"),
                 ("hold_s", "每段控力 s", "3"),
                 ("interval_s", "抓间隔 s", "1"),
                 ("targets_per_grasp", "每抓目标力个数", "1"),
@@ -46,6 +46,7 @@ class CaptureBox(CollapsibleBox):
             grid.addWidget(edit, row, 2 * col + 1)
         self.fields["seed"].setPlaceholderText("留空随机")
         self.fields["open_deg"].setToolTip("首抓空载定位和正常回开共用。250 或 -250 均表示 -250°。")
+        self.fields["return_speed"].setToolTip("首抓空载定位与每次回开共用此速度。闭合使用下方夹爪跟随速度。")
         self.fields["placement"].setPlaceholderText("重摆后更新")
         self.fields["targets_per_grasp"].setToolTip(
             "同一抓内依次切换，每段保持指定时长，最后一段结束后回开。"
@@ -84,11 +85,12 @@ class CaptureBox(CollapsibleBox):
             "values": draft["values"],
             "toggles": draft["toggles"],
             "calibration": str(self.window.controller.snapshot().calibration_path),
+            "settings": self.window.controller.snapshot().settings_path,
             "batch": {k: v.text().strip() for k, v in self.fields.items()},
         }
 
     def reason(self):
-        return self.window.fv05._reason(self.window.controller.snapshot())
+        return self.window.device_start_reason(self.window.controller.snapshot())
 
     def prepare(self):
         if self.active:
@@ -97,13 +99,13 @@ class CaptureBox(CollapsibleBox):
         if reason := self.reason():
             self.window.feedback.setText(reason)
             return
-        script = Path("examples/force_student/fv04_teacher_entry.py")
+        script = Path("examples/force_student/fv01a_ui.py")
         root = (
             PROJECT
-            if (PROJECT / script.with_name("fv01a_ui.py")).is_file()
+            if (PROJECT / script).is_file()
             else Path.home() / ".codex/worktrees/fv01a/lerobot-force-vla"
         )
-        if not (root / script.with_name("fv01a_ui.py")).is_file():
+        if not (root / script).is_file():
             self.window.feedback.setText("找不到 01-A 采集程序")
             return
         env = QtCore.QProcessEnvironment.systemEnvironment()
@@ -122,7 +124,7 @@ class CaptureBox(CollapsibleBox):
         self.plan.setText("取消本批")
         self.window.navigation.setEnabled(False)
         self.window.confirmed.setChecked(False)
-        args = ["-u", str(root / script), "--01-a", "--b601", "--workbench", json.dumps(self.draft)]
+        args = ["-u", str(root / script), "--b601", "--workbench", json.dumps(self.draft)]
         self.worker.start(sys.executable, args)
 
     def trigger(self):
@@ -173,7 +175,7 @@ class CaptureBox(CollapsibleBox):
                     n = int(self.draft["batch"]["targets_per_grasp"])
                     if n > 1:
                         self.window.feedback.setText(
-                            f"第 {value['target_version'] + 1}/{n} 段 · 目标 {value['force_target_effective_N']:.1f} N"
+                            f"第 {value['grasp_number']} 抓 · 第 {value['target_segment'] + 1}/{n} 段 · 目标 {value['force_target_effective_N']:.1f} N"
                         )
                 self.telemetry = value
                 self.window.charts.append(value, capture=True)

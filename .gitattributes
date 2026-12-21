@@ -19,5 +19,3 @@
 *.json !text !filter !merge !diff
 tests/artifacts/cameras/*.png filter=lfs diff=lfs merge=lfs -text
 *.bag filter=lfs diff=lfs merge=lfs -text
-
-examples/force_student/passive_contact.py text eol=lf

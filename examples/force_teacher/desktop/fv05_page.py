@@ -269,17 +269,7 @@ class FV05Page:
             self.status.setText(f"无法打开  {path}")
 
     def _reason(self, snapshot):
-        if self.field_active:
-            return "现场窗口已打开"
-        if self.window.demo:
-            return "演示模式不接入设备"
-        if snapshot.state != "disconnected" or not snapshot.exit_confirmed:
-            return "请先停止、断开设备并确认退出"
-        if self.window._closing or self.pending or any(job.busy for job in self.offline_jobs):
-            return "请等待当前任务结束"
-        if snapshot.capabilities.get("verify_dataset", True) or snapshot.capabilities.get("connect", True):
-            return "请等待设备和预览资源退出"
-        return ""
+        return self.window.device_start_reason(snapshot)
 
     def refresh(self, snapshot):
         self.pending.difference_update(r.get("request_id") for r in snapshot.operation_results or ())
