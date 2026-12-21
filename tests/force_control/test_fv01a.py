@@ -295,6 +295,7 @@ def test_stop_cancels_pending_fake_goal(offline_modules, tmp_path, monkeypatch, 
         (-166.10, None),
         (-270.0, "soft_limit"),
         (-241.0, "disable"),
+        (-248.0, "opening_fault"),
     ],
 )
 def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
@@ -363,6 +364,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         for r in raw["raw_force"]:
             r["timestamp_ns"] += start
             r["arrival_timestamp_ns"] += start
+        if fault == "opening_fault" and path.name == "unload-after.json":
+            raw["raw_force"][0]["values"]["left.normal_force"] = 5.1
         if (fault == "loaded" and path.name == "before.json") or (
             fault == "residual" and path.name == "open-passive.json"
         ):
@@ -436,6 +439,8 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
             "code": batch.batch["code"],
             "synthetic": True,
         }
+        if fault == "opening_fault":
+            receipt.update(valid=False, reached=False, error="return_direction_or_scope")
         if fault == "disable":
             receipt["shutdown"]["fault_disposition"]["disabled_feedback_observed"] = False
         c.exclusive(dest / "return.json", receipt)
@@ -461,6 +466,13 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
     monkeypatch.setattr(unload, "run_motion", outward)
     monkeypatch.setattr(supported, "trace_evidence", synthetic)
     monkeypatch.setattr(runner, "run", hold)
+    if fault == "opening_fault":
+        with pytest.raises(RuntimeError, match="return_direction_or_scope.*Unconfirmed bilateral unload"):
+            batch.collect(confirmed=True)
+        assert events.count("opening-01") == 1 and events[-1] == "unload-after.json"
+        assert c.read(d / "result.json")["status"] == "failed"
+        assert not (d / "opening-01/closed.json").exists()
+        return
     if fault:
         with pytest.raises((ValueError, RuntimeError)):
             batch.collect(confirmed=True)
@@ -566,8 +578,8 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
         ui.from_form(form)
 
 
-@pytest.mark.parametrize("first", [True, False])
-def test_long_01a_position_through_owner(modules, tmp_path, first):
+@pytest.mark.parametrize("first,speed", [(True, 20), (False, 20), (False, 150)])
+def test_long_01a_position_through_owner(modules, tmp_path, first, speed):
     """Reproduce the 85.9 degree field stroke with fake I/O only, including the opposite first motion."""
     c, _ = modules
     import fv04_unload as unload
@@ -575,7 +587,9 @@ def test_long_01a_position_through_owner(modules, tmp_path, first):
     from lerobot.force_student.fv05_station import first_position_plan
 
     start, goal = (-252, -166.10) if first else (-166.10, -252)
-    batch = planned(c, tmp_path, open_deg=goal)
+    if speed == 150:
+        start, goal = -165.03081682060278, -255
+    batch = planned(c, tmp_path, open_deg=goal, return_speed=speed)
     item = batch.batch["order"][0]
     dest = batch.base / ("initial-01" if first else "opening-01")
     dest.mkdir()
@@ -602,8 +616,15 @@ def test_long_01a_position_through_owner(modules, tmp_path, first):
         dest,
         mock=(start, -65 if first else 4.65, 0.65, 0.042),
     )
-    assert result["valid"] and result["control_ms"] > 2000
-    assert result["stroke_deg"] == pytest.approx(85.90, abs=0.001)
+    assert result["valid"] and result["control_ms"] > 0
+    assert result["stroke_deg"] == pytest.approx(abs(start - goal), abs=0.001)
+    if speed == 150:
+        sent = [
+            r for r in unload.read_rows(config.trace_root, "control.jsonl") if r["send_status"] == "submitted"
+        ]
+        assert max(r["q_measured_deg"] - r["q_sent_deg"] for r in sent) > 4.5
+    else:
+        assert result["control_ms"] > 2000
     assert abs(result["last_deg"] - goal) < 1
     assert c.read(dest / "trace/manifest.json")["metadata"]["opening_deadline_ns"] is None
 

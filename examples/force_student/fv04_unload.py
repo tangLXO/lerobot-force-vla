@@ -723,8 +723,14 @@ def outward_once(desktop, root, site, d, result, request, notify, live, *, stati
         raise RuntimeError("开位会话资源关闭未核实。请在现场核查。")
     if station is None:
         notify("post", "开位已请求停止，独立复核失能与双指空载")
-    post, _ = local_read(probe, desktop, dest / "unload-after.json", live=live)
-    ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
+    try:
+        post, _ = local_read(probe, desktop, dest / "unload-after.json", live=live)
+        ended = check_return_read(post, request["settings_sha256"], ending=True, goal_deg=goal)
+    except (ValueError, RuntimeError) as exc:
+        if station is None or motion["valid"]:
+            raise
+        reason = motion.get("error") or motion.get("audit_error") or motion.get("faults")
+        raise RuntimeError(f"回开中止（{reason}），停后未确认卸载（{exc}）") from exc
     if (
         not motion["valid"]
         or live.observed_stop_ns is not None

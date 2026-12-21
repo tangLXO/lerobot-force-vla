@@ -224,7 +224,12 @@ class OpeningGuard:
                 and (inputs.now_ns - self.last_progress_ns) / 1e9 >= self.stall_timeout_s
             ):
                 raise RuntimeError("夹爪定位停滞")
-        if not -eps <= direction * (command - q) <= 4.5:
+        lead = direction * (command - q)
+        # Only the 01-A post-grasp return uses the station's tracking limits alone.
+        if x.max_seconds is None and not isinstance(x, FirstPosition):
+            if lead < -eps:
+                raise RuntimeError("回开指令将使夹爪向内闭合")
+        elif not -eps <= lead <= 4.5:
             raise RuntimeError("return_would_close_or_excessive_lag")
         self.last_angle = angle_time
 

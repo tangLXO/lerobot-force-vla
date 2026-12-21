@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from lerobot.force_control.config import SafetyConfig, TeacherConfig
-from lerobot.force_control.opening import OpeningGuard, OpeningPosition
+from lerobot.force_control.opening import FirstPosition, OpeningGuard, OpeningPosition
 from lerobot.force_control.types import ControlPhase
 from lerobot.force_student.fv04_station import RETURN_LIMITS, check_return_read
 from lerobot.scripts.lerobot_force_teacher import ForceTeacherRunConfig
@@ -29,11 +29,21 @@ def outward():
 
 
 def step(
-    guard, *, q=-252.0, previous=-252.0, sent=-252.0, left=0.0, right=0.0, seq=1, angle=1, now=20_000_001
+    guard,
+    *,
+    q=-252.0,
+    previous=-252.0,
+    sent=-252.0,
+    left=0.0,
+    right=0.0,
+    seq=1,
+    angle=1,
+    now=20_000_001,
+    dt=0.02,
 ):
     x = SimpleNamespace(
         now_ns=now,
-        dt_control_s=0.02,
+        dt_control_s=dt,
         q_prev_sent_deg=previous,
         q_measured_deg=q,
         force=SimpleNamespace(left_N=left, right_N=right, sequence=seq),
@@ -53,6 +63,27 @@ def step(
 def test_wrong_side_or_outside_guard(wrong):
     with pytest.raises(ValueError):
         replace(outward(), measured_deg=wrong)
+
+
+def test_01a_return_accepts_recorded_third_tick_but_not_reversal_or_overspeed():
+    from lerobot.force_student.fv01a import position_limits
+
+    # Third opening tick of 20261221-110157, including actual elapsed time.
+    limits = position_limits(-255, 150)
+    move = OpeningPosition(measured_deg=-165.03081682060278, **limits)
+    guard = OpeningGuard(move)
+    guard.start(move.measured_deg, 1)
+    tick = {"previous": -169.37866469861464, "sent": -172.40963969861465, "dt": 0.0202065}
+    step(guard, q=-165.42424171998306, **tick)
+    with pytest.raises(RuntimeError, match="向内闭合"):
+        step(guard, q=-173, **tick)
+    with pytest.raises(RuntimeError, match="return_direction_or_scope"):
+        step(guard, q=-165.42424171998306, **{**tick, "dt": 0.01})
+    for kind, options in ((OpeningPosition, RETURN_LIMITS), (FirstPosition, position_limits(-252))):
+        original = OpeningGuard(kind(measured_deg=-236, **options))
+        original.start(-236, 1)
+        with pytest.raises(RuntimeError, match="return_would_close_or_excessive_lag"):
+            step(original, q=-236, previous=-240.3, sent=-240.6)
 
 
 def test_open_guard_endpoint_and_observations():
