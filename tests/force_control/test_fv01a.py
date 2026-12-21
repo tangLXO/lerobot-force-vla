@@ -415,7 +415,7 @@ def test_disconnected_b601_claims(modules, tmp_path, monkeypatch, start, fault):
         events.append(dest.name)
         initial = dest.name == "initial-01"
         assert config.duration_s is move.max_seconds is move.max_travel_deg is None
-        assert move.goal_deg == -248 and move.speed_deg_s == (20 if initial else 18)
+        assert move.goal_deg == -248 and move.speed_deg_s == config.initial_position_speed_deg_s == 18
         claim = claim_first_position if initial else fv04_station.claim_opening
         with pytest.raises(ValueError):
             claim(config, replace(move, goal_deg=-252), live)
@@ -555,7 +555,7 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
             "low": "1",
             "high": "8",
             "open_deg": "250",
-            "return_speed": "20",
+            "return_speed": "137.5",
             "hold_s": "3",
             "interval_s": "1",
         },
@@ -563,6 +563,8 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
     pending = ui.from_form(form)
     plan = pending.batch
     assert (plan["kp"], plan["ki"], plan["return_limits"]["goal_deg"]) == (1.2, 20.0, -250)
+    assert plan["first_position"] == plan["return_limits"]
+    assert plan["first_position"]["speed_deg_s"] == 137.5
     assert plan["tuning"]["gripper_follow_speed_deg_s"] == "16"
     assert plan["continuous"] is True
     assert [step["target_N"] for step in plan["order"]] == [3.6, 5.8]
@@ -578,17 +580,23 @@ def test_workbench_uses_current_ip_and_rejects_station_changes(modules, tmp_path
         ui.from_form(form)
 
 
-@pytest.mark.parametrize("first,speed", [(True, 20), (False, 20), (False, 150)])
-def test_long_01a_position_through_owner(modules, tmp_path, first, speed):
-    """Reproduce the 85.9 degree field stroke with fake I/O only, including the opposite first motion."""
+@pytest.mark.parametrize(
+    "first,speed,start,goal",
+    [
+        (True, 20, -252, -166.10),
+        (False, 20, -166.10, -252),
+        (False, 150, -165.03081682060278, -255),
+        (True, 150, -165.03081682060278, -255),
+        (True, 150, -255, -165.03081682060278),
+    ],
+)
+def test_long_01a_position_through_owner(modules, tmp_path, first, speed, start, goal):
+    """Cover long returns and both unloaded first-position directions at the batch speed."""
     c, _ = modules
     import fv04_unload as unload
 
     from lerobot.force_student.fv05_station import first_position_plan
 
-    start, goal = (-252, -166.10) if first else (-166.10, -252)
-    if speed == 150:
-        start, goal = -165.03081682060278, -255
     batch = planned(c, tmp_path, open_deg=goal, return_speed=speed)
     item = batch.batch["order"][0]
     dest = batch.base / ("initial-01" if first else "opening-01")
@@ -598,6 +606,7 @@ def test_long_01a_position_through_owner(modules, tmp_path, first, speed):
         batch.desktop, c.ROOT, dest, start, physical=False, goal_deg=goal, first=first, station=(cfg, info)
     )
     assert config.duration_s is move.max_seconds is move.max_travel_deg is None
+    assert config.initial_position_speed_deg_s == move.speed_deg_s == speed
     if first:
         assert move == first_position_plan(
             reading(start), "fixture", info["safety"], batch.batch["first_position"], collection=True
@@ -622,7 +631,7 @@ def test_long_01a_position_through_owner(modules, tmp_path, first, speed):
         sent = [
             r for r in unload.read_rows(config.trace_root, "control.jsonl") if r["send_status"] == "submitted"
         ]
-        assert max(r["q_measured_deg"] - r["q_sent_deg"] for r in sent) > 4.5
+        assert max(move.direction * (r["q_sent_deg"] - r["q_measured_deg"]) for r in sent) > 4.5
     else:
         assert result["control_ms"] > 2000
     assert abs(result["last_deg"] - goal) < 1

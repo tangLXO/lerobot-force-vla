@@ -69,15 +69,13 @@ def config(
         if first and limits != return_limits(goal_deg):
             raise ValueError("First positioning travel cannot be extended")
     else:
-        from lerobot.force_student.fv01a import capture_return, position_limits
+        from lerobot.force_student.fv01a import capture_return
 
         base, info = station
         base = replace(base, trace_root=dest / "trace")
         if info["profile"] != "01-A" or travel is not None or timeout is not None:
             raise ValueError("Expected an attended 01-A position profile")
         limits = capture_return(info)
-        if first:
-            limits = position_limits(limits["goal_deg"])
         if goal_deg is not None and limits["goal_deg"] != goal_deg:
             raise ValueError("Changed 01-A return goal")
         if not base.safety.soft_q_min_deg <= start <= base.safety.soft_q_max_deg:

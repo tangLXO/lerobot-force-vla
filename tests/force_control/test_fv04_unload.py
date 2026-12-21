@@ -79,8 +79,13 @@ def test_01a_return_accepts_recorded_third_tick_but_not_reversal_or_overspeed():
         step(guard, q=-173, **tick)
     with pytest.raises(RuntimeError, match="return_direction_or_scope"):
         step(guard, q=-165.42424171998306, **{**tick, "dt": 0.01})
-    for kind, options in ((OpeningPosition, RETURN_LIMITS), (FirstPosition, position_limits(-252))):
-        original = OpeningGuard(kind(measured_deg=-236, **options))
+    initial = OpeningGuard(FirstPosition(measured_deg=move.measured_deg, **limits))
+    initial.start(move.measured_deg, 1)
+    step(initial, q=-165.42424171998306, **tick)
+    with pytest.raises(RuntimeError, match="反向运动"):
+        step(initial, q=-173, **tick)
+    for kind in (OpeningPosition, FirstPosition):
+        original = OpeningGuard(kind(measured_deg=-236, **RETURN_LIMITS))
         original.start(-236, 1)
         with pytest.raises(RuntimeError, match="return_would_close_or_excessive_lag"):
             step(original, q=-236, previous=-240.3, sent=-240.6)

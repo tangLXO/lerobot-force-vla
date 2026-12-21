@@ -538,7 +538,7 @@ def first_position_plan(raw, settings_sha256, safety, limits, *, collection=Fals
     if collection:
         from .fv01a import position_limits
 
-        expected = position_limits(goal)
+        expected = position_limits(goal, limits["speed_deg_s"])
     if limits != expected or not safety["soft_q_min_deg"] < goal < safety["soft_q_max_deg"]:
         raise ValueError("首抓定位参数与工位不符")
     readings = [

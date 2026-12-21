@@ -225,9 +225,11 @@ class OpeningGuard:
             ):
                 raise RuntimeError("夹爪定位停滞")
         lead = direction * (command - q)
-        # Only the 01-A post-grasp return uses the station's tracking limits alone.
-        if x.max_seconds is None and not isinstance(x, FirstPosition):
+        # Both 01-A strokes use the station tracking limits. Still reject reverse motion.
+        if x.max_seconds is None:
             if lead < -eps:
+                if isinstance(x, FirstPosition):
+                    raise RuntimeError("首抓定位指令将反向运动")
                 raise RuntimeError("回开指令将使夹爪向内闭合")
         elif not -eps <= lead <= 4.5:
             raise RuntimeError("return_would_close_or_excessive_lag")

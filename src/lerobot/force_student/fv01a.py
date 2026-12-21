@@ -89,7 +89,7 @@ class BatchForce:
             self.sensor.disconnect()
 
 
-def position_limits(goal_deg, speed_deg_s=RETURN_LIMITS["speed_deg_s"]):
+def position_limits(goal_deg, speed_deg_s):
     """Bind 01-A positioning to the measured start and the chosen opening."""
     if goal_deg is None:
         raise ValueError("未设置开位")
@@ -313,7 +313,7 @@ def check_ready(base, item, doc, now):
         plan["purpose"] != "01-A"
         or plan["backend"] != "b601"
         or batch["purpose"] != "01-A"
-        or plan["first_position"] != position_limits(capture_return(plan)["goal_deg"])
+        or plan["first_position"] != capture_return(plan)
         or doc.get("first_position") is not (index == 0)
         or batch.get("first_position") != (plan["first_position"] if index == 0 else None)
         or doc["scope"] != digest(batch)
