@@ -1,0 +1,48 @@
+--- a/src/lerobot/force_control/runtime.py
++++ b/src/lerobot/force_control/runtime.py
+@@ -295,6 +295,7 @@
+                 raise ValueError(f"{key} must be a calibrated scalar semantic force in N")
+         self.clock = clock
+         self.owner = None
++        self.round_control = None
+         self.mailbox = LatestMailbox()
+         self.arm_mailbox = ArmMailbox()
+         self._metadata_intent = None
+@@ -599,6 +600,8 @@
+ 
+     def _apply_event(self, now, measured, force=None, *, row=None):
+         command = self.mailbox.take()
++        if command is None and self.round_control is not None:
++            command = self.round_control.due(self, now)
+         if command is None:
+             return False
+         if command.epoch != self.epoch:
+@@ -731,6 +734,8 @@
+                 validate_motion_request(teacher, self.safety.config, "approach")
+                 self.controller.update_config(teacher)
+                 self.controller.approach(now, measured)
++                if self.round_control is not None:
++                    self.round_control.begin(self.controller)
+                 self._parameter_update = {
+                     "timestamp_ns": now,
+                     "teacher": asdict(teacher),
+@@ -1194,7 +1199,9 @@
+                 if self.mode == "TELEOP":
+                     self.controller.reset_feedback_extensions()
+                 proposal = self.controller.propose(
+-                    inputs, force_feedback=self.student is None or self.student_mode != "student"
++                    inputs,
++                    force_feedback=(self.student is None or self.student_mode != "student")
++                    and (self.round_control is None or self.round_control.policy is None),
+                 )
+                 probing = self.contact_probe is not None and self.contact_probe.locked
+                 if probing and proposal.failure_reason is None:
+@@ -1259,6 +1266,8 @@
+                     )
+                 else:
+                     proposal = self._select_gripper_candidate(row, proposal)
++                    if self.round_control is not None:
++                        proposal = self.round_control.candidate(self, row, proposal)
+                 if self.controller.hybrid_active:
+                     row["arm_filtered_keys"] = (
+                         []

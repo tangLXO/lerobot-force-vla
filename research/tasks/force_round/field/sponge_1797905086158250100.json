@@ -1,0 +1,149 @@
+{
+  "plan": [
+    {
+      "id": "sponge_01",
+      "source": 9,
+      "method": "IP",
+      "targets": [
+        1.0,
+        4.0,
+        3.3,
+        5.5,
+        1.2
+      ]
+    },
+    {
+      "id": "sponge_02",
+      "source": 9,
+      "method": "MLP",
+      "targets": [
+        1.0,
+        4.0,
+        3.3,
+        5.5,
+        1.2
+      ]
+    },
+    {
+      "id": "sponge_03",
+      "source": 9,
+      "method": "GRU_AUX",
+      "targets": [
+        1.0,
+        4.0,
+        3.3,
+        5.5,
+        1.2
+      ]
+    },
+    {
+      "id": "sponge_04",
+      "source": 9,
+      "method": "GRU",
+      "targets": [
+        1.0,
+        4.0,
+        3.3,
+        5.5,
+        1.2
+      ]
+    },
+    {
+      "id": "sponge_05",
+      "source": 20,
+      "method": "MLP",
+      "targets": [
+        3.2,
+        6.3,
+        2.8,
+        1.2,
+        4.4
+      ]
+    },
+    {
+      "id": "sponge_06",
+      "source": 20,
+      "method": "GRU",
+      "targets": [
+        3.2,
+        6.3,
+        2.8,
+        1.2,
+        4.4
+      ]
+    },
+    {
+      "id": "sponge_07",
+      "source": 20,
+      "method": "IP",
+      "targets": [
+        3.2,
+        6.3,
+        2.8,
+        1.2,
+        4.4
+      ]
+    },
+    {
+      "id": "sponge_08",
+      "source": 20,
+      "method": "GRU_AUX",
+      "targets": [
+        3.2,
+        6.3,
+        2.8,
+        1.2,
+        4.4
+      ]
+    },
+    {
+      "id": "sponge_09",
+      "source": 21,
+      "method": "GRU",
+      "targets": [
+        5.5,
+        7.3,
+        4.2,
+        7.2,
+        2.4
+      ]
+    },
+    {
+      "id": "sponge_10",
+      "source": 21,
+      "method": "GRU_AUX",
+      "targets": [
+        5.5,
+        7.3,
+        4.2,
+        7.2,
+        2.4
+      ]
+    },
+    {
+      "id": "sponge_11",
+      "source": 21,
+      "method": "MLP",
+      "targets": [
+        5.5,
+        7.3,
+        4.2,
+        7.2,
+        2.4
+      ]
+    },
+    {
+      "id": "sponge_12",
+      "source": 21,
+      "method": "IP",
+      "targets": [
+        5.5,
+        7.3,
+        4.2,
+        7.2,
+        2.4
+      ]
+    }
+  ],
+  "stream": "sessions/37280be42fd547dbbc7afcaed06ec9ec/stream"
+}

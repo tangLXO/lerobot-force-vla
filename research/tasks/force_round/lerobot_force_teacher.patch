@@ -1,0 +1,14 @@
+--- a/src/lerobot/scripts/lerobot_force_teacher.py
++++ b/src/lerobot/scripts/lerobot_force_teacher.py
+@@ -618,6 +618,11 @@
+         student_mode=config.student.mode if config.student is not None else "teacher",
+         contact_probe=contact_probe,
+     )
++    if getattr(live, "round_plan", None) is not None:
++        from lerobot.force_round.control import RoundControl
++
++        runtime.round_control = RoundControl(live.round_plan, config)
++        trace.metadata.update(round_plan=live.round_plan, controller_algorithm="per_grasp")
+     service = OwnerService(runtime)
+     leader = _leader_worker(config)
+     leader_version = None

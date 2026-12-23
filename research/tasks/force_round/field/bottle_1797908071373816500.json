@@ -1,0 +1,125 @@
+{
+  "plan": [
+    {
+      "id": "bottle_01",
+      "source": 55,
+      "method": "MLP",
+      "targets": [
+        2.1,
+        5.2,
+        3.7
+      ]
+    },
+    {
+      "id": "bottle_02",
+      "source": 55,
+      "method": "GRU",
+      "targets": [
+        2.1,
+        5.2,
+        3.7
+      ]
+    },
+    {
+      "id": "bottle_03",
+      "source": 55,
+      "method": "IP",
+      "targets": [
+        2.1,
+        5.2,
+        3.7
+      ]
+    },
+    {
+      "id": "bottle_04",
+      "source": 55,
+      "method": "GRU_AUX",
+      "targets": [
+        2.1,
+        5.2,
+        3.7
+      ]
+    },
+    {
+      "id": "bottle_05",
+      "source": 21,
+      "method": "GRU",
+      "targets": [
+        6.4,
+        2.0,
+        3.4
+      ]
+    },
+    {
+      "id": "bottle_06",
+      "source": 21,
+      "method": "GRU_AUX",
+      "targets": [
+        6.4,
+        2.0,
+        3.4
+      ]
+    },
+    {
+      "id": "bottle_07",
+      "source": 21,
+      "method": "MLP",
+      "targets": [
+        6.4,
+        2.0,
+        3.4
+      ]
+    },
+    {
+      "id": "bottle_08",
+      "source": 21,
+      "method": "IP",
+      "targets": [
+        6.4,
+        2.0,
+        3.4
+      ]
+    },
+    {
+      "id": "bottle_09",
+      "source": 53,
+      "method": "GRU_AUX",
+      "targets": [
+        5.9,
+        3.8,
+        7.6
+      ]
+    },
+    {
+      "id": "bottle_10",
+      "source": 53,
+      "method": "IP",
+      "targets": [
+        5.9,
+        3.8,
+        7.6
+      ]
+    },
+    {
+      "id": "bottle_11",
+      "source": 53,
+      "method": "GRU",
+      "targets": [
+        5.9,
+        3.8,
+        7.6
+      ]
+    },
+    {
+      "id": "bottle_12",
+      "source": 53,
+      "method": "MLP",
+      "targets": [
+        5.9,
+        3.8,
+        7.6
+      ]
+    }
+  ],
+  "stream": "sessions/d533db1f1aa24ee2ac7d010463c4e5bf/stream"
+}

@@ -1,0 +1,568 @@
+{
+  "schema": "teacher_bench_schema_v1",
+  "run_uid": "a584cfa5-3310-452d-90f1-ba450c0ee904",
+  "complete": false,
+  "terminal_state": "FAULT",
+  "clock": "host.perf_counter_ns",
+  "created_ns": 47847165518700,
+  "metadata": {
+    "config": {
+      "backend": "b601",
+      "dry_run": false,
+      "observe_only": false,
+      "allow_motion": true,
+      "explicit_arm": true,
+      "initial_mode": "position",
+      "initial_position_deg": -255.0,
+      "initial_position_speed_deg_s": 150.0,
+      "leader_backend": null,
+      "leader_port": null,
+      "leader_readonly_transport": "protocol_v1",
+      "leader_baudrate": 1000000,
+      "leader_frequency_hz": 50.0,
+      "leader_max_age_s": 0.15,
+      "leader_read_budget_s": 0.1,
+      "leader_joint_ids": null,
+      "leader_joint_directions": null,
+      "leader_joint_ranges": null,
+      "close_sign": 1,
+      "b601": {
+        "port": "<serial-port>",
+        "baudrate": 921600,
+        "joint_specs": [
+          {
+            "name": "gripper",
+            "motor_id": 7,
+            "feedback_id": 23,
+            "model": "4310"
+          }
+        ],
+        "control": {
+          "profiles": [
+            {
+              "name": "gripper",
+              "mode": "force_pos",
+              "minimum_deg": -270.0,
+              "maximum_deg": 0.0,
+              "max_relative_deg": 100.0,
+              "velocity_deg_s": null,
+              "torque_ratio": 1.0,
+              "kp": null,
+              "kd": null,
+              "velocity_wire_code": 1000,
+              "mit_velocity_deg_s": 0.0,
+              "mit_torque_Nm": 0.0
+            }
+          ],
+          "startup_budget_s": 1.0,
+          "send_budget_s": 0.02,
+          "fault_budget_s": 0.02,
+          "feedback_max_age_s": 0.05,
+          "fault_action": "disable_gripper",
+          "fault_joint_names": [],
+          "io_event_capacity": 4096,
+          "prequery_byte_limit": 256,
+          "calibration_file": "<calibration-file>",
+          "watchdog_ticks": 2000,
+          "parameter_write_settle_s": 0.01,
+          "command_feedback_mode": "sequential",
+          "command_tx_gap_us": 120.0
+        },
+        "startup_mode": "prepare_disabled_gripper",
+        "validation": null,
+        "operator_teleoperation": null
+      },
+      "sensors": {
+        "gripper_force": {
+          "sample_rate_hz": 400.0,
+          "expected_sample_rate_hz": 400.0,
+          "max_age_ms": 50.0,
+          "history_duration_s": 2.0,
+          "startup_timeout_s": 5.0,
+          "required": true,
+          "frame_features": [
+            "left.normal_force",
+            "right.normal_force"
+          ],
+          "recorder_queue_duration_s": 2.0,
+          "recorder_queue_capacity": 4096,
+          "record_native_values": true,
+          "record_native_payload": false,
+          "recorder_flush_rows": 4096,
+          "recorder_flush_interval_s": 0.5,
+          "host": "<sensor-address>",
+          "port": 502,
+          "unit_id": 1,
+          "request_timeout_s": 0.05,
+          "reconnect_delay_s": 0.05,
+          "connect_retries": 5,
+          "connect_backoff_s": 0.2,
+          "expected_unit": "kg",
+          "acquisition_mode": "process",
+          "acquisition_queue_capacity": 1024,
+          "channels": {
+            "left.normal_force": {
+              "channel": 2
+            },
+            "right.normal_force": {
+              "channel": 1
+            }
+          }
+        }
+      },
+      "teacher": {
+        "controller_type": "ip",
+        "force_target_N": 1.0,
+        "target_min_N": 0.0,
+        "target_max_N": 11.76798,
+        "kp_deg_per_N": 2.9,
+        "ki_deg_per_N_s": 40.0,
+        "integral_deadband_N": 0.05,
+        "setpoint_gain_deg_per_N": 0.25,
+        "p_force_filter_tau_s": 0.0,
+        "gripper_follow_speed_deg_s": 100.0,
+        "contact_force_threshold_N": 0.1,
+        "release_speed_deg_s": 0.2,
+        "release_travel_deg": 0.5,
+        "max_release_time_s": 3.0,
+        "controller_id": "force_teacher_ip",
+        "profile_id": "b601_force_pos_ip"
+      },
+      "safety": {
+        "q_min_deg": -300.0,
+        "q_max_deg": 0.0,
+        "max_relative_target_deg": 100.0,
+        "max_command_tracking_error_deg": 100.0,
+        "max_close_speed_deg_s": 3000.0,
+        "max_open_speed_deg_s": 3000.0,
+        "acceleration_limit_deg_s2": null,
+        "hard_force_limit_left_N": 14.709975,
+        "hard_force_limit_right_N": 14.709975,
+        "force_max_age_ms": 50.0,
+        "joint_feedback_max_age_ms": 50.0,
+        "decision_max_age_ms": 20.0,
+        "max_dt_s": 0.06,
+        "fault_action": "stop",
+        "supported_object_bench": true,
+        "soft_q_min_deg": -270.0,
+        "soft_q_max_deg": 0.0,
+        "max_total_travel_deg": null,
+        "max_run_time_s": null,
+        "stall_position_tolerance_deg": 100.0,
+        "stall_timeout_s": 100.0
+      },
+      "runtime": {
+        "control_hz": 50.0,
+        "feedback_budget_ms": 15.0,
+        "tick_deadline_ms": 40.0,
+        "command_ttl_ms": 200.0,
+        "force_instance": "gripper_force",
+        "left_feature": "left.normal_force",
+        "right_feature": "right.normal_force",
+        "force_metric": "mean_normal",
+        "software_calibration_id": "driver_semantic_N",
+        "object_id": "海绵",
+        "contact_condition_id": "0",
+        "joint_names": [
+          "gripper"
+        ],
+        "arm_intent_required": false,
+        "handover_tolerance_deg": null,
+        "scheduler_sleep_slice_ms": 5.0
+      },
+      "trace_root": "stream",
+      "queue_capacity": 2048,
+      "duration_s": null,
+      "startup_timeout_s": 2.0,
+      "shutdown_timeout_s": 2.0,
+      "raw_queue_capacity": 4096,
+      "trace_join_timeout_s": 2.0,
+      "recording": null,
+      "student": null,
+      "rl": null,
+      "fake_sample_rate_hz": 200.0,
+      "fake_response_time_s": 0.03,
+      "fake_relaxation_N_s": 0.0
+    },
+    "controller_algorithm": "per_grasp",
+    "software_status": "software_tested",
+    "hardware_status": "hardware_not_tested",
+    "backend": "b601",
+    "force_instance": "gripper_force",
+    "left_feature": "left.normal_force",
+    "right_feature": "right.normal_force",
+    "force_max_age_ms": 50.0,
+    "joint_feedback_max_age_ms": 50.0,
+    "capture_annotation_schema": "force_capture_annotations_v1",
+    "round_plan": [
+      {
+        "id": "sponge_01",
+        "source": 9,
+        "method": "IP",
+        "targets": [
+          1.0,
+          4.0,
+          3.3,
+          5.5,
+          1.2
+        ]
+      },
+      {
+        "id": "sponge_02",
+        "source": 9,
+        "method": "MLP",
+        "targets": [
+          1.0,
+          4.0,
+          3.3,
+          5.5,
+          1.2
+        ]
+      },
+      {
+        "id": "sponge_03",
+        "source": 9,
+        "method": "GRU_AUX",
+        "targets": [
+          1.0,
+          4.0,
+          3.3,
+          5.5,
+          1.2
+        ]
+      },
+      {
+        "id": "sponge_04",
+        "source": 9,
+        "method": "GRU",
+        "targets": [
+          1.0,
+          4.0,
+          3.3,
+          5.5,
+          1.2
+        ]
+      },
+      {
+        "id": "sponge_05",
+        "source": 20,
+        "method": "MLP",
+        "targets": [
+          3.2,
+          6.3,
+          2.8,
+          1.2,
+          4.4
+        ]
+      },
+      {
+        "id": "sponge_06",
+        "source": 20,
+        "method": "GRU",
+        "targets": [
+          3.2,
+          6.3,
+          2.8,
+          1.2,
+          4.4
+        ]
+      },
+      {
+        "id": "sponge_07",
+        "source": 20,
+        "method": "IP",
+        "targets": [
+          3.2,
+          6.3,
+          2.8,
+          1.2,
+          4.4
+        ]
+      },
+      {
+        "id": "sponge_08",
+        "source": 20,
+        "method": "GRU_AUX",
+        "targets": [
+          3.2,
+          6.3,
+          2.8,
+          1.2,
+          4.4
+        ]
+      },
+      {
+        "id": "sponge_09",
+        "source": 21,
+        "method": "GRU",
+        "targets": [
+          5.5,
+          7.3,
+          4.2,
+          7.2,
+          2.4
+        ]
+      },
+      {
+        "id": "sponge_10",
+        "source": 21,
+        "method": "GRU_AUX",
+        "targets": [
+          5.5,
+          7.3,
+          4.2,
+          7.2,
+          2.4
+        ]
+      },
+      {
+        "id": "sponge_11",
+        "source": 21,
+        "method": "MLP",
+        "targets": [
+          5.5,
+          7.3,
+          4.2,
+          7.2,
+          2.4
+        ]
+      },
+      {
+        "id": "sponge_12",
+        "source": 21,
+        "method": "IP",
+        "targets": [
+          5.5,
+          7.3,
+          4.2,
+          7.2,
+          2.4
+        ]
+      }
+    ],
+    "fault_origin": {
+      "tick_id": 8098,
+      "failure_reason": "SensorDataUnavailableError('X518Sensor has no valid causal sample at 48009237739600.')",
+      "joint_error": null,
+      "joint_snapshot": {
+        "joints": [
+          {
+            "name": "gripper",
+            "position_deg": -254.46941061305446,
+            "is_valid": true,
+            "receive_timestamp_ns": 48009237686600,
+            "receive_sequence": 8109,
+            "age_ns": 41000,
+            "time_source": "host_serial_read_return_perf_counter_ns",
+            "error": null
+          }
+        ],
+        "completed_ns": 48009237727600,
+        "deadline_ns": 48009251743900,
+        "error": null
+      },
+      "tick_start_ns": 48009236743900,
+      "decision_anchor_ns": 48009237739600,
+      "loop_elapsed_s": 0.003173,
+      "epoch": 1
+    },
+    "shutdown_evidence": {
+      "transport_closed": true,
+      "fault_disposition": {
+        "action": "disable_gripper",
+        "status": "submitted",
+        "reason": "X518Sensor has no valid causal sample at 48009237739600.",
+        "hardware_ack": "unknown",
+        "hardware_stop_confirmed": false,
+        "send_start_ns": 48009238159600,
+        "send_end_ns": 48009238682500,
+        "error": null,
+        "per_joint_results": [
+          {
+            "name": "gripper",
+            "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+            "status": "submitted",
+            "send_start_ns": 48009238164100,
+            "send_end_ns": 48009238681100,
+            "hardware_ack": "unknown",
+            "error": null,
+            "intermediate_feedback": [],
+            "intermediate_feedback_byte_limit": 256,
+            "receive_budget_s": 0.05,
+            "receive_deadline_ns": 48009288417500,
+            "feedback": {
+              "position_deg": -254.46941061305446,
+              "velocity_rad_s": -0.0073260073260073,
+              "status_code": 0,
+              "receive_timestamp_ns": 48009238649000,
+              "packet_hex": "aa1108170000000752857ff7eb1b1855",
+              "time_source": "host_receive_no_device_request_token",
+              "rx_context": {
+                "operation": 24340,
+                "source": "fault_disable_feedback",
+                "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+                "deadline_ns": 48009288417500,
+                "session_signature": [
+                  "<serial-port>",
+                  30692,
+                  9700,
+                  [
+                    [
+                      "gripper",
+                      7,
+                      23,
+                      "4310"
+                    ]
+                  ],
+                  [
+                    [
+                      "gripper",
+                      21,
+                      12.5
+                    ],
+                    [
+                      "gripper",
+                      22,
+                      30.0
+                    ],
+                    [
+                      "gripper",
+                      23,
+                      10.0
+                    ]
+                  ],
+                  [
+                    "<calibration-file>",
+                    "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+                    1792050337819406000,
+                    -300.0,
+                    0.0
+                  ],
+                  [
+                    [
+                      "gripper",
+                      "force_pos",
+                      -270.0,
+                      0.0
+                    ]
+                  ]
+                ],
+                "first_receive_timestamp_ns": 48009238598100,
+                "last_receive_timestamp_ns": 48009238649000,
+                "first_audit_sequence": 48561,
+                "last_audit_sequence": 48562,
+                "inherited": false
+              },
+              "position_within_limits": true
+            }
+          }
+        ],
+        "outstanding_query_before_disable": null,
+        "query_write_inflight_before_disable": null,
+        "disabled_feedback_observed": true,
+        "packet_hex": "55aa1e03010000000a000000000700000000080000fffffffffffffffd00",
+        "outstanding_query_accounted": true
+      },
+      "device_io_evidence": {
+        "events": [],
+        "complete": true,
+        "correlation": "host_rx_only_no_request_token",
+        "hardware_ack": "unknown",
+        "outstanding_query": null,
+        "query_write_inflight": null,
+        "command_feedback_mode": "sequential",
+        "command_tx_gap_us": 120.0,
+        "command_feedback_group": null,
+        "consumed_command_feedback_group": null,
+        "retained_rx_hex": "",
+        "rx_poison": null
+      },
+      "completed_ns": 48009264893700
+    },
+    "cleanup_errors": [
+      "RuntimeError: X518Sensor has no valid causal sample at 48009237739600."
+    ]
+  },
+  "sensor_provenance": {
+    "driver": "lerobot.sensors.x518.sensor_x518.X518Sensor",
+    "hardware_model": "X518",
+    "device_id": "<sensor-address>",
+    "channel_mapping": {
+      "left.normal_force": 2,
+      "right.normal_force": 1
+    },
+    "timestamp_source": "time.perf_counter_ns_response_received",
+    "acquisition_mode": "process",
+    "device_settings": {
+      "unit": "kg",
+      "decimal": 4,
+      "sample_rate_hz": 400.0
+    }
+  },
+  "sensor_features": {
+    "left.normal_force": {
+      "dtype": "float32",
+      "unit": "N",
+      "shape": []
+    },
+    "right.normal_force": {
+      "dtype": "float32",
+      "unit": "N",
+      "shape": []
+    }
+  },
+  "native_features": {
+    "channel_1.register": {
+      "dtype": "int32",
+      "unit": "device_count",
+      "shape": []
+    },
+    "channel_2.register": {
+      "dtype": "int32",
+      "unit": "device_count",
+      "shape": []
+    }
+  },
+  "start_sequence": 2,
+  "end_sequence": 64816,
+  "capacity": 2048,
+  "raw_capacity": 4096,
+  "files": {
+    "control.jsonl": {
+      "rows": 8100,
+      "size_bytes": 50264398,
+      "sha256": "66f58965bc23a7bd18d5fed1bce5ebf1087f89d379fed5db06bc6fb9a020cd0e"
+    },
+    "raw_force.jsonl": {
+      "rows": 64814,
+      "size_bytes": 28711201,
+      "sha256": "56633916944d2d5e42b4c59e6d486db4065146f88ce514485de69a9849f5de00"
+    }
+  },
+  "failure_reason": "Session cleanup failed: RuntimeError: X518Sensor has no valid causal sample at 48009237739600.",
+  "durability": "incomplete runs are rejected; no power-loss durability guarantee",
+  "closed_ns": 48009267539500,
+  "cleanup_finished_ns": 48009484231300,
+  "publication": {
+    "original_manifest_sha256": "18af9f2327fa21edc4255de7b7e715d2a40bd1698f2959eac9fe55b94d16e2dd",
+    "original_result_sha256": "324bdf61252ed1e3351025444efa22a9db4c7a6bf24188a79dfb02dc9b3ad2da",
+    "original_files": {
+      "control.jsonl": {
+        "rows": 8100,
+        "size_bytes": 50264920,
+        "sha256": "8fa2d7d69e5056bbbd7ad584eed63286c2316ad2a48e178b4a353ca0b7d1ed1a"
+      },
+      "raw_force.jsonl": {
+        "rows": 64814,
+        "size_bytes": 28711201,
+        "sha256": "56633916944d2d5e42b4c59e6d486db4065146f88ce514485de69a9849f5de00"
+      }
+    },
+    "compression": "gzip",
+    "redacted": [
+      "local_paths",
+      "serial_port",
+      "sensor_address"
+    ]
+  }
+}
