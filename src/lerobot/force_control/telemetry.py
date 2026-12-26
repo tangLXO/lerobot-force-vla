@@ -2,6 +2,18 @@
 
 import copy
 
+_SCALARS = frozenset((type(None), bool, int, float, str, bytes))
+
+
+def detach_control_row(row: dict) -> dict:
+    """Isolate nested evidence while sharing only immutable scalar values and string keys."""
+    result = row.copy()
+    memo = {id(row): result}
+    for key, value in row.items():
+        if type(value) not in _SCALARS:
+            result[key] = copy.deepcopy(value, memo)
+    return result
+
 
 def startup_summary(receipt: dict | None) -> dict | None:
     """Copy settings and state without repeatedly copying per-packet startup evidence."""

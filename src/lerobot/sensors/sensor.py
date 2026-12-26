@@ -188,27 +188,29 @@ class Sensor(abc.ABC):
     ) -> SensorSample:
         """Validate, sequence, retain, and fan out one acquisition attempt."""
         semantic_values = {} if values is None else dict(values)
+        features = self.features
         if is_valid:
-            expected = set(self.features)
+            expected = set(features)
             actual = set(semantic_values)
             if actual != expected:
                 raise ValueError(
                     f"Valid sample values must exactly match semantic schema; missing={sorted(expected - actual)}, "
                     f"unexpected={sorted(actual - expected)}."
                 )
-            self._validate_values(semantic_values, self.features, "semantic")
+            self._validate_values(semantic_values, features, "semantic")
             if error is not None:
                 raise ValueError("A valid SensorSample cannot contain an error.")
         else:
-            unexpected = set(semantic_values) - set(self.features)
+            unexpected = set(semantic_values) - set(features)
             if unexpected:
                 raise ValueError(f"Unknown semantic sensor values: {sorted(unexpected)}.")
-            self._validate_values(semantic_values, self.features, "semantic")
+            self._validate_values(semantic_values, features, "semantic")
         if native_values is not None:
-            unexpected_native = set(native_values) - set(self.native_features)
+            native_features = self.native_features
+            unexpected_native = set(native_values) - set(native_features)
             if unexpected_native:
                 raise ValueError(f"Unknown native sensor values: {sorted(unexpected_native)}.")
-            self._validate_values(native_values, self.native_features, "native")
+            self._validate_values(native_values, native_features, "native")
         if native_payload is not None and not isinstance(native_payload, bytes):
             raise TypeError("native_payload must be bytes or None.")
 

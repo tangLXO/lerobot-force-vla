@@ -8,6 +8,32 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 
+class SubmissionExpiredError(TimeoutError):
+    """The adapter can prove that no position write was entered for this frame."""
+
+
+def valid_write_timing(item: dict, deadline_ns: int | None, *, fault: bool) -> bool:
+    """Check transport evidence when available, retaining late writes on failed frames."""
+    if "write_entered_ns" not in item:  # Historical receipts only recorded write completion.
+        return True
+    entered, completed = item["write_entered_ns"], item.get("write_completed_ns")
+    limit = item.get("write_deadline_ns")
+    if entered is None:
+        return completed is None and (item.get("status") != "success" or limit is None)
+    start, end = item.get("send_start_ns"), item.get("send_end_ns")
+    if item.get("status") == "not_attempted" or not all(type(t) is int for t in (start, entered, end)):
+        return False
+    if not start <= entered <= end:
+        return False
+    if completed is None:
+        return item.get("status") != "success"
+    return (
+        type(completed) is int
+        and entered <= completed <= end
+        and (fault or all(t is None or (type(t) is int and completed < t) for t in (limit, deadline_ns)))
+    )
+
+
 @dataclass(frozen=True)
 class JointFeedback:
     """One joint's position and real receive provenance, or explicit invalidity."""
@@ -30,6 +56,10 @@ class JointSnapshot:
     completed_ns: int
     deadline_ns: int
     error: str | None = None
+
+    def as_dict(self) -> dict:
+        """Detach the scalar feedback records without recursive dataclass traversal."""
+        return {**vars(self), "joints": tuple(vars(joint).copy() for joint in self.joints)}
 
     def get(self, name: str) -> JointFeedback:
         """Return the named evidence entry; missing entries are never zero-filled."""
@@ -54,6 +84,9 @@ class JointSendResult:
     send_end_ns: int | None
     hardware_ack: Literal["unknown"] = "unknown"
     error: str | None = None
+    write_completed_ns: int | None = None
+    write_entered_ns: int | None = None
+    write_deadline_ns: int | None = None
 
 
 @dataclass(frozen=True)

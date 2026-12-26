@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import queue
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .config import positive
 from .hardware_types import JointSnapshot
 from .runtime import ArmIntent, ForceRuntime
-from .telemetry import control_row_summary
+from .telemetry import control_row_summary, detach_control_row
 from .types import ControlPhase
 
 
@@ -27,15 +26,27 @@ class OwnerSnapshot:
     mode: str
     tick_id: int
 
+    def detached(self) -> OwnerSnapshot:
+        """The joint tuple and submitted scalar pairs are already immutable."""
+        return replace(self, row=detach_control_row(self.row))
+
+
+class _SnapshotQueue(queue.Queue[OwnerSnapshot]):
+    """Copy only on the reader thread, after releasing the queue lock."""
+
+    def get(self, block=True, timeout=None) -> OwnerSnapshot:
+        return super().get(block, timeout).detached()
+
 
 class OwnerSubscription:
     """Bounded completed-tick handoff; overflow invalidates capture, never blocks I/O."""
 
-    def __init__(self, capacity: int):
+    def __init__(self, capacity: int, *, copy_on_read: bool = False):
         """Allocate a fixed queue and a latched capture-only error."""
         if type(capacity) is not int or capacity <= 0:
             raise ValueError("Owner subscription capacity must be a positive integer")
-        self.queue: queue.Queue[OwnerSnapshot] = queue.Queue(maxsize=capacity)
+        queue_type = _SnapshotQueue if copy_on_read else queue.Queue
+        self.queue: queue.Queue[OwnerSnapshot] = queue_type(maxsize=capacity)
         self.error: str | None = None
         self.closed = False
 
@@ -71,7 +82,7 @@ class OwnerService:
 
     def subscribe(self, capacity: int = 128) -> OwnerSubscription:
         """Subscribe to future complete ticks without reading any hardware."""
-        subscription = OwnerSubscription(capacity)
+        subscription = OwnerSubscription(capacity, copy_on_read=True)
         with self._condition:
             self._subscriptions.append(subscription)
         return subscription
@@ -136,7 +147,8 @@ class OwnerService:
     def fault_origin(self) -> OwnerSnapshot | None:
         """Return the first failed tick in the current fault epoch, detached from owner state."""
         with self._condition:
-            return copy.deepcopy(self._fault_origin)
+            origin = self._fault_origin
+        return None if origin is None else origin.detached()
 
     def start(self, timeout_s=2.0):
         """Wait boundedly for first tick; startup failure never connects in the caller thread."""
@@ -153,7 +165,7 @@ class OwnerService:
 
     def _publish(self, row):
         snapshot = OwnerSnapshot(
-            copy.deepcopy(control_row_summary(row)),
+            detach_control_row(control_row_summary(row)),
             self.runtime.latest_joint_snapshot,
             tuple(self.runtime.last_submitted.items()),
             self.runtime.epoch,
@@ -170,7 +182,7 @@ class OwnerService:
             for subscription in self._subscriptions:
                 if subscription.error is None:
                     try:
-                        subscription.queue.put_nowait(copy.deepcopy(snapshot))
+                        subscription.queue.put_nowait(snapshot)
                     except queue.Full:
                         subscription.error = (
                             "Completed control-tick queue overflow; demonstration is incomplete"
@@ -291,7 +303,10 @@ class OwnerService:
                 if allow_empty:
                     return None
                 raise RuntimeError("No owner tick has been published")
-            return copy.deepcopy(self._latest)
+            # Published snapshots are replaced, never edited in place. The reader
+            # can isolate its copy without holding up the next control tick.
+            snapshot = self._latest
+        return snapshot.detached()
 
     def _wait(self, predicate, timeout_s, *, allow_fault=False):
         positive("timeout_s", timeout_s)
@@ -309,13 +324,14 @@ class OwnerService:
                             error.add_note(f"joint_error: {origin.row['joint_error']}")
                         raise error
                     if predicate(snapshot):
-                        return copy.deepcopy(snapshot)
+                        break
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError("Timed out waiting for owner evidence")
                 if self._shutdown.is_set():
                     raise RuntimeError("Owner stopped before requested evidence")
                 self._condition.wait(remaining)
+        return snapshot.detached()
 
     def await_tick_after(self, anchor_ns, arm_version, timeout_s=1.0):
         """Bind a frame only to a later, entirely submitted tick for its exact arm intent."""

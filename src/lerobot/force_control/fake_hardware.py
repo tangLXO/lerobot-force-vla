@@ -111,10 +111,22 @@ class FakeForceSensor(Sensor):
         self._stop.clear()
 
         def acquire():
+            # Keep the mock cadence on the same monotonic clock as its samples.
+            # Event.wait at sub-tick intervals is coarse on some Windows hosts.
+            period = round(1e9 / self.sample_rate_hz)
+            deadline = time.perf_counter_ns()
             while not self._stop.is_set():
                 if not self.paused:
                     self.publish_once()
-                self._stop.wait(1 / self.sample_rate_hz)
+                deadline += period
+                now = time.perf_counter_ns()
+                if now >= deadline:
+                    deadline += ((now - deadline) // period + 1) * period
+                while not self._stop.is_set():
+                    remaining = (deadline - time.perf_counter_ns()) / 1e9
+                    if remaining <= 0:
+                        break
+                    time.sleep(min(remaining, 0.02))
 
         self._thread = threading.Thread(target=acquire, name="fake-force", daemon=True)
         self._thread.start()
@@ -216,10 +228,23 @@ class FakeGripper:
             )
         return JointSnapshot(tuple(joints), now, deadline_ns, self.snapshot_error)
 
-    def send_gripper_position(self, position_deg, *, feedback_snapshot):
+    def send_gripper_position(self, position_deg, *, feedback_snapshot, deadline_ns=None):
         """Submit just one motor; a raised transport error has unknown execution."""
-        self._check("send_gripper")
         start = self.clock()
+        if deadline_ns is not None and start >= deadline_ns:
+            result = JointSendResult(
+                "gripper",
+                position_deg,
+                position_deg,
+                None,
+                "not_attempted",
+                None,
+                None,
+                error="Fake gripper send deadline expired",
+                write_deadline_ns=deadline_ns,
+            )
+            return SendReceipt((result,), start, start)
+        self._check("send_gripper")
         if not math.isfinite(position_deg) or not feedback_snapshot.is_valid:
             raise ValueError("Invalid fake command or snapshot")
         clipped = position_deg
@@ -239,10 +264,13 @@ class FakeGripper:
             end,
             "unknown",
             "injected ambiguous send" if self.send_failure else None,
+            write_completed_ns=None if self.send_failure else end,
+            write_entered_ns=start,
+            write_deadline_ns=deadline_ns,
         )
         return SendReceipt((result,), start, end)
 
-    def send_joint_positions_partial(self, goals_deg, *, feedback_snapshot):
+    def send_joint_positions_partial(self, goals_deg, *, feedback_snapshot, deadline_ns=None):
         """Submit only explicit fake joints, preserving sequential partial failure evidence."""
         self._check("send_partial")
         if not goals_deg or set(goals_deg) - set(FAKE_B601_JOINT_NAMES):
@@ -260,6 +288,8 @@ class FakeGripper:
         start, failed, results = self.clock(), False, []
         for name, value in goals_deg.items():
             begin = self.clock()
+            expired = deadline_ns is not None and begin >= deadline_ns
+            failed = failed or expired
             status = "not_attempted" if failed else "success"
             if not failed and (self.send_failure or self.send_failure_joint == name):
                 status, failed = "unknown", True
@@ -270,6 +300,7 @@ class FakeGripper:
                 else:
                     self.arm_positions[name] = clipped[name]
                 self.submitted_goals.append((name, clipped[name], begin))
+            end = self.clock() if status != "not_attempted" else None
             results.append(
                 JointSendResult(
                     name,
@@ -278,9 +309,16 @@ class FakeGripper:
                     clipped[name] if status == "success" else None,
                     status,
                     begin if status != "not_attempted" else None,
-                    self.clock() if status != "not_attempted" else None,
+                    end,
                     "unknown",
-                    None if status == "success" else "injected sequential submission failure",
+                    "Fake arm send deadline expired"
+                    if expired
+                    else None
+                    if status == "success"
+                    else "injected sequential submission failure",
+                    write_completed_ns=end if status == "success" else None,
+                    write_entered_ns=begin if end is not None else None,
+                    write_deadline_ns=deadline_ns,
                 )
             )
         return SendReceipt(tuple(results), start, self.clock())

@@ -26,6 +26,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .capture_annotations import ANNOTATION_SCHEMA, annotate_capture
+from .hardware_types import valid_write_timing
+from .telemetry import detach_control_row
 from .types import ControlPhase
 
 if TYPE_CHECKING:
@@ -273,7 +275,7 @@ class BenchTrace:
         if not self._accepting or self.failed:
             return False
         try:
-            detached = copy.deepcopy(row)
+            detached = detach_control_row(row)
             detached["run_uid"] = self.run_uid
             self._queue.put_nowait(detached)
         except queue.Full:
@@ -698,6 +700,7 @@ def _validate_b601_io(metadata: dict, control: list[dict], errors: list[str]) ->
                 "query_attempt",
                 "query_rx",
                 "command_attempt",
+                "command_expired",
                 "command_rx",
                 "pipelined_control_rx",
                 "cached_control_rx",
@@ -707,7 +710,7 @@ def _validate_b601_io(metadata: dict, control: list[dict], errors: list[str]) ->
                 "post_disable_unexpected_rx",
             }:
                 io_error("B601 I/O event has malformed kind or bytes")
-            if kind in {"query_attempt", "command_attempt"} and (
+            if kind in {"query_attempt", "command_attempt", "command_expired"} and (
                 len(data) != 30 or data[:4] != b"\x55\xaa\x1e\x03"
             ):
                 io_error("B601 I/O TX event is not a reviewed bridge packet")
@@ -868,6 +871,21 @@ def _validate_rows(
             errors.append(prefix + "unconfirmed submission cannot have q_sent_deg")
         if row.get("per_joint_results"):
             results = row["per_joint_results"]
+            deadline = row.get("effective_send_deadline_ns")
+            fault = row["phase"] == "FAULT"
+            if not all(valid_write_timing(item, deadline, fault=fault) for item in results) or (
+                submitted
+                and not fault
+                and (
+                    row.get("submission_deadline_miss")
+                    or (
+                        type(deadline) is int
+                        and type(row["send_end_ns"]) is int
+                        and row["send_end_ns"] >= deadline
+                    )
+                )
+            ):
+                errors.append(prefix + "inconsistent transport write timing")
             gripper = next((item for item in results if item.get("name") == "gripper"), None)
             # Overall submission covers the complete action. A stop on an arm
             # joint can leave the gripper not attempted and the frame unknown.
@@ -885,7 +903,14 @@ def _validate_rows(
                 not valid_results
                 or all_submitted != submitted
                 or (submitted and gripper.get("submitted_deg") != row["q_sent_deg"])
-                or (not submitted and row["send_status"] != "unknown")
+                or (
+                    not submitted
+                    and row["send_status"] != "unknown"
+                    and not (
+                        row["send_status"] == "not_attempted"
+                        and all(item.get("status") == "not_attempted" for item in results)
+                    )
+                )
             ):
                 errors.append(prefix + "final target disagrees with per-joint software receipt")
         if fault_epoch is not None:

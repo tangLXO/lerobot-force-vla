@@ -17,9 +17,12 @@ from ..sensor import Sensor, SensorFeature, SensorRecorderLease, SensorSample, S
 from .acquisition import X518Acquisition
 from .configuration_x518 import X518SensorConfig
 from .diagnostics import AcquisitionDiagnostics
-from .process_transport import acquisition_worker
+from .process_transport import _AcquisitionFlag, acquisition_worker
 
 logger = logging.getLogger(__name__)
+
+_FORCE_FEATURE = SensorFeature(dtype="float32", unit="N")
+_REGISTER_FEATURE = SensorFeature(dtype="int32", unit="device_count")
 
 
 class X518Sensor(Sensor):
@@ -65,13 +68,13 @@ class X518Sensor(Sensor):
     @property
     def features(self) -> dict[str, SensorFeature]:
         """Describe the configured semantic channels in newtons."""
-        return {name: SensorFeature(dtype="float32", unit="N") for name in self.config.channels}
+        return dict.fromkeys(self.config.channels, _FORCE_FEATURE)
 
     @property
     def native_features(self) -> dict[str, SensorFeature]:
         """Describe signed device-native register values."""
         return {
-            f"channel_{channel}.register": SensorFeature(dtype="int32", unit="device_count")
+            f"channel_{channel}.register": _REGISTER_FEATURE
             for channel in sorted({mapping.channel for mapping in self.config.channels.values()})
         }
 
@@ -263,8 +266,8 @@ class X518Sensor(Sensor):
         self._samples = context.Queue(self.config.acquisition_queue_capacity)
         command_read, self._commands = context.Pipe(duplex=False)
         self._status, status_write = context.Pipe(duplex=False)
-        self._process_stop = context.Event()
-        self._protected = context.Event()
+        self._process_stop = _AcquisitionFlag(context)
+        self._protected = _AcquisitionFlag(context)
         self._process = context.Process(
             target=acquisition_worker,
             args=(

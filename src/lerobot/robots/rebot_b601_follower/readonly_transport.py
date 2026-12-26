@@ -125,12 +125,14 @@ class B601ReadonlyBatch:
     packet_integrity: str = "bridge_framing_and_ids_only_no_host_checksum"
     hardware_measurement_timestamp: None = None
     hardware_acknowledgement: str = "unavailable"
+    status_fault: bool = False  # Complete query, rejected specifically for a drive status.
 
     @property
     def is_valid(self) -> bool:
         """Require a complete attempt with no I/O, protocol, or device error."""
         return (
             self.error is None
+            and not self.status_fault
             and self.started_ns <= self.completed_ns <= self.deadline_ns
             and not self.missing
             and bool(self.feedback or self.registers)
@@ -635,6 +637,7 @@ class ReadonlyB601Transport:
         queries, chunks, received = [], [], {}
         error = f"fault_latched: {self._failure}" if self._failure else None
         interrupted = None
+        status_fault = False
         if error is None and not self.mapping_ready:
             raise RuntimeError("Read and validate device mapping registers before feedback")
         try:
@@ -690,6 +693,7 @@ class ReadonlyB601Transport:
                         (encode_readonly_query(spec.motor_id),), deadline, queries, chunks, consume
                     )
                 if any(item.status_code not in (0, 1) for item in received.values()):
+                    status_fault = True
                     raise RuntimeError("B601 feedback reports a fault or unknown device status")
         except BaseException as exc:
             self._failure = error = f"{type(exc).__name__}: {exc}"
@@ -709,6 +713,7 @@ class ReadonlyB601Transport:
             query_packets_hex=tuple(queries),
             receive_chunks=tuple(chunks),
             missing=tuple(spec.name for spec in specs if spec.name not in received),
+            status_fault=status_fault,
             error=error,
         )
         self.last_batch = batch

@@ -10,9 +10,16 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from lerobot.force_control.hardware_types import JointFeedback, JointSendResult, JointSnapshot, SendReceipt
+from lerobot.force_control.hardware_types import (
+    JointFeedback,
+    JointSendResult,
+    JointSnapshot,
+    SendReceipt,
+    SubmissionExpiredError,
+)
 
 from .calibration import B601GripperCalibration
+from .calibration_reader import _CalibrationReader
 from .control_protocol import (
     B601JointCommandProfile,
     encode_disable,
@@ -24,6 +31,7 @@ from .control_protocol import (
     encode_timeout_write,
     force_pos_wire_codes,
 )
+from .full_arm_control_types import EvidenceFileIdentity
 from .readonly_transport import B601ReadonlyJointSpec, ReadonlyB601Transport
 from .serial_timeouts import configure_native_first_byte_read, set_serial_timeout
 
@@ -177,6 +185,8 @@ class B601ControlBackend(ReadonlyB601Transport):
         self._gripper_starting = False
         self._may_be_active = False
         self.calibration: B601GripperCalibration | None = None
+        self._gripper_reader: _CalibrationReader | None = None
+        self._gripper_pin: B601GripperCalibration | None = None
         self.startup_receipt: dict | None = None
         self._control_owner_lock = threading.Lock()
         self.last_receipt: SendReceipt | None = None
@@ -215,7 +225,11 @@ class B601ControlBackend(ReadonlyB601Transport):
     def has_resources(self) -> bool:
         """Account for the owner-scoped calibration handle and serial transport."""
         session = getattr(self, "_full_validation_session", None)
-        return super().has_resources or (session is not None and session.has_binding_resources)
+        return (
+            super().has_resources
+            or (session is not None and session.has_binding_resources)
+            or (self._gripper_reader is not None and self._gripper_reader.has_resources)
+        )
 
     @property
     def operator_teleoperation_config(self):
@@ -506,9 +520,12 @@ class B601ControlBackend(ReadonlyB601Transport):
             require_b601_control_acceptance()
             return
         if self.calibration is None:
+            if self._gripper_pin is not None:
+                raise ValueError("Gripper calibration binding lost; create a fresh backend")
             if self.config.calibration_file is None:
                 raise ValueError("B601 gripper control requires calibration_file")
             self.calibration = B601GripperCalibration.load(self.config.calibration_file)
+            self._gripper_pin = replace(self.calibration)
         profile = self.config.profiles[0]
         if (
             not self.calibration.minimum_deg
@@ -517,7 +534,10 @@ class B601ControlBackend(ReadonlyB601Transport):
             <= self.calibration.maximum_deg
         ):
             raise ValueError("Gripper command bounds must remain inside the calibration file")
-        # Relative input is valid only when it resolves to the pinned source.
+        # The verified handle checks the pinned path and bytes before every normal
+        # write. A fault disable must not reopen the file. Still resolve aliases.
+        if self._gripper_reader is not None and self.config.calibration_file == self.calibration.path:
+            return
         if (
             self.config.calibration_file is None
             or str(Path(self.config.calibration_file).expanduser().resolve()) != self.calibration.path
@@ -529,15 +549,38 @@ class B601ControlBackend(ReadonlyB601Transport):
         self.config.validate()
         self._require_scope()
 
+    def _open_calibration(self) -> None:
+        if self._full_validation_session is not None:
+            self._full_validation_session.open_binding()
+        elif self.gripper_only:
+            if self._gripper_reader is not None:
+                raise RuntimeError("B601 gripper calibration handle is single-use")
+            pin = self._gripper_pin
+            if pin is None or self.calibration != pin:
+                raise ValueError("Gripper calibration binding changed before connection")
+            # Use the preflight digest and timestamp. The reader verifies the
+            # actual file identity and fresh bytes before opening the bus.
+            stat = os.stat(pin.path)
+            identity = EvidenceFileIdentity(pin.path, pin.sha256, stat.st_size, pin.mtime_ns, stat.st_ino)
+            self._gripper_reader = _CalibrationReader(identity)
+            self._gripper_reader.open()
+
+    def _close_calibration(self) -> None:
+        if self._full_validation_session is not None:
+            self._full_validation_session.close_binding()
+        elif self._gripper_reader is not None:
+            self._gripper_reader.close()
+
+    def _check_gripper_calibration(self) -> None:
+        if self._gripper_reader is None or self.calibration != self._gripper_pin:
+            raise ValueError("Gripper calibration binding changed before command")
+        self._gripper_reader.require_contents_unchanged()
+
     def open(self) -> None:
         """Protect even direct transport open against bypassing control preflight."""
         self.preflight_control()
-        if self.calibration is not None:
-            self.calibration.require_unchanged()
         self.bind_io_owner()
-        session = self._full_validation_session
-        if session is not None:
-            session.open_binding()
+        self._open_calibration()
         try:
             super().open()
             if self.config.command_feedback_mode in ("pipelined", "cached"):
@@ -552,13 +595,12 @@ class B601ControlBackend(ReadonlyB601Transport):
                         ) from None
                     raise
         except BaseException as error:
-            if session is not None:
-                try:
-                    session.close_binding()
-                except BaseException as cleanup_error:
-                    raise BaseExceptionGroup(
-                        "Transport open and calibration cleanup failed", [error, cleanup_error]
-                    ) from None
+            try:
+                self._close_calibration()
+            except BaseException as cleanup_error:
+                raise BaseExceptionGroup(
+                    "Transport open and calibration cleanup failed", [error, cleanup_error]
+                ) from None
             raise
         self._control_session = True
         self._motion_session = (
@@ -1343,7 +1385,7 @@ class B601ControlBackend(ReadonlyB601Transport):
         )
 
     def _guard_startup(self, guard: Callable[[], None]) -> None:
-        self.calibration.require_unchanged()
+        self._check_gripper_calibration()
         guard()
 
     def start_gripper(self, reference_snapshot: JointSnapshot, guard: Callable[[], None]) -> float:
@@ -1360,7 +1402,7 @@ class B601ControlBackend(ReadonlyB601Transport):
         if not callable(guard):
             raise TypeError("Gripper startup requires a force/stop/calibration guard")
         self._require_disabled(reference_snapshot)
-        self.calibration.require_unchanged()
+        self._check_gripper_calibration()
         # Startup preloads the measured reference, including a position just
         # outside the working command range but still within physical limits.
         # It must not silently jump to a working endpoint while enabling.
@@ -1541,7 +1583,9 @@ class B601ControlBackend(ReadonlyB601Transport):
         if not self.mapping_ready or len(self._modes) != len(self.joint_specs):
             raise RuntimeError("B601 session mapping/mode verification is incomplete")
 
-    def _write_once(self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False) -> None:
+    def _write_once(
+        self, packet: bytes, deadline_ns: int, *, fault_attempt: bool = False, timing: dict | None = None
+    ) -> int:
         """Bound one write and reject late/partial returns; never flush or retry."""
         if len(packet) != 30 or packet[:4] != b"\x55\xaa\x1e\x03":
             raise ValueError("B601 bridge writes require exactly one 30-byte frame")
@@ -1575,7 +1619,16 @@ class B601ControlBackend(ReadonlyB601Transport):
                     )
                 if fault_attempt and packet != encode_disable(selected_id):
                     raise RuntimeError("Acceptance fault channel permits only selected-joint disable")
-            if not fault_attempt and self.calibration is not None:
+            if not fault_attempt and self.gripper_only:
+                check_start = time.perf_counter_ns()
+                self._check_gripper_calibration()
+                checked = time.perf_counter_ns()
+                if checked >= deadline_ns:
+                    raise TimeoutError(
+                        "B601 gripper deadline expired before serial write "
+                        f"(calibration check {(checked - check_start) / 1e6:.3f} ms)"
+                    )
+            elif not fault_attempt and self.calibration is not None:
                 self.calibration.require_unchanged()
             if self._observe_session or not self._control_session:
                 raise RuntimeError("Observe-only B601 session forbids control writes")
@@ -1606,6 +1659,9 @@ class B601ControlBackend(ReadonlyB601Transport):
         if self._full_validation_session is not None and not fault_attempt and not query:
             self._full_validation_session.before_write(packet)
             self._remaining(deadline_ns)
+            timing = self._full_validation_session.pending_write(packet)
+        if timing is not None:
+            timing["write_deadline_ns"] = deadline_ns
         try:
             self._audit_io("command_attempt", packet, time.perf_counter_ns())
         except RuntimeError:
@@ -1614,13 +1670,24 @@ class B601ControlBackend(ReadonlyB601Transport):
             # the run is already incomplete and cannot become training evidence.
             if not fault_attempt or not self._io_overflow:
                 raise
-        if self._full_validation_session is not None and not fault_attempt and not query:
-            self._full_validation_session.command_write_entered(packet)
-        if self._serial.write(packet) != len(packet):
+        # Guard after audit and packet ownership checks. An expired reservation
+        # must not look like entry into the transport or an outstanding response.
+        write = self._serial.write
+        entered = time.perf_counter_ns()
+        if not fault_attempt and entered >= deadline_ns:
+            self._io_events[-1]["kind"] = "command_expired"
+            raise TimeoutError("B601 deadline expired before transport write")
+        if timing is not None:
+            timing["write_entered_ns"] = entered
+            timing["submission"] = "entered_unknown"
+        if write(packet) != len(packet):
             raise OSError("B601 command write was partial; execution unknown")
-        if self._full_validation_session is not None and not fault_attempt and not query:
-            self._full_validation_session.command_write_submitted(packet)
+        write_completed_ns = time.perf_counter_ns()
+        if timing is not None:
+            timing["write_completed_ns"] = write_completed_ns
+            timing["submission"] = "complete"
         self._remaining(deadline_ns)
+        return write_completed_ns
 
     def send_joint_positions_partial(
         self,
@@ -1633,7 +1700,6 @@ class B601ControlBackend(ReadonlyB601Transport):
         if self._full_validation_session is not None:
             self._check_owner()
             try:
-                self._require_motion()
                 return self._full_validation_session.send(
                     dict(goals_deg), feedback_snapshot, deadline_ns=deadline_ns
                 )
@@ -1652,6 +1718,8 @@ class B601ControlBackend(ReadonlyB601Transport):
             raise ValueError("Use the latest valid snapshot from this same session")
         encoded = {}
         now = time.perf_counter_ns()
+        if deadline_ns is not None and now >= deadline_ns:
+            raise SubmissionExpiredError("B601 submission deadline expired before encoding")
         for name, candidate in goals.items():
             feedback = feedback_snapshot.get(name)
             if (
@@ -1665,33 +1733,35 @@ class B601ControlBackend(ReadonlyB601Transport):
             )
         started = time.perf_counter_ns()
         deadline = started + int(self.config.send_budget_s * 1e9)
+        if deadline_ns is not None:
+            deadline = min(deadline, deadline_ns)
         results, failed, interrupted = [], False, None
         for name, candidate in goals.items():
             target = encoded[name]
             begin = end = None
+            timing = {}
+            joint_deadline = min(
+                deadline,
+                feedback_snapshot.get(name).receive_timestamp_ns + int(self.config.feedback_max_age_s * 1e9),
+            )
             status, error = "not_attempted", "prior_submission_failed" if failed else None
             if not failed:
                 try:
                     # Earlier sequential writes may consume this joint's freshness.
                     now = time.perf_counter_ns()
-                    if (
-                        now >= deadline
-                        or not 0
-                        <= now - feedback_snapshot.get(name).receive_timestamp_ns
-                        <= self.config.feedback_max_age_s * 1e9
-                    ):
+                    if now >= joint_deadline or now < feedback_snapshot.get(name).receive_timestamp_ns:
                         raise TimeoutError("B601 deadline/feedback expired before joint submission")
                     begin = time.perf_counter_ns()
-                    status = "unknown"
-                    self._write_once(target.packet, deadline)
+                    self._write_once(target.packet, joint_deadline, timing=timing)
                     if self.gripper_only:
                         self._receive_gripper_feedback(
-                            min(deadline, time.perf_counter_ns() + int(self.config.feedback_max_age_s * 1e9)),
+                            joint_deadline,
                             1,
                             packet_hex=target.packet.hex(),
                         )
                     status = "success"
                 except BaseException as exc:
+                    status = "unknown" if "write_entered_ns" in timing else "not_attempted"
                     failed = True
                     self._failure = error = f"{name}: {type(exc).__name__}: {exc}"
                     if not isinstance(exc, Exception):
@@ -1708,6 +1778,9 @@ class B601ControlBackend(ReadonlyB601Transport):
                     begin,
                     end,
                     error=error,
+                    write_completed_ns=timing.get("write_completed_ns"),
+                    write_entered_ns=timing.get("write_entered_ns"),
+                    write_deadline_ns=joint_deadline,
                 )
             )
         receipt = SendReceipt(tuple(results), started, time.perf_counter_ns())
@@ -1716,10 +1789,12 @@ class B601ControlBackend(ReadonlyB601Transport):
             raise interrupted
         return receipt
 
-    def send_gripper_position(self, position_deg: float, *, feedback_snapshot: JointSnapshot) -> SendReceipt:
+    def send_gripper_position(
+        self, position_deg: float, *, feedback_snapshot: JointSnapshot, deadline_ns: int | None = None
+    ) -> SendReceipt:
         """Submit only gripper; never synthesize wrist_yaw or other arm targets."""
         return self.send_joint_positions_partial(
-            {"gripper": position_deg}, feedback_snapshot=feedback_snapshot
+            {"gripper": position_deg}, feedback_snapshot=feedback_snapshot, deadline_ns=deadline_ns
         )
 
     def emergency_stop(self, reason: str) -> dict:
@@ -1892,11 +1967,10 @@ class B601ControlBackend(ReadonlyB601Transport):
                 self._control_session = False
             except BaseException as exc:
                 errors.append(exc)
-        if self._full_validation_session is not None:
-            try:
-                self._full_validation_session.close_binding()
-            except BaseException as exc:
-                errors.append(exc)
+        try:
+            self._close_calibration()
+        except BaseException as exc:
+            errors.append(exc)
         if len(errors) == 1:
             raise errors[0]
         if errors:
