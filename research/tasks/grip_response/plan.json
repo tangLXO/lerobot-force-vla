@@ -1,0 +1,762 @@
+{
+  "sponge": [
+    {
+      "id": "sponge-early-1-S",
+      "stage": "early",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-1-P",
+      "stage": "early",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-1-C",
+      "stage": "early",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-2-C",
+      "stage": "early",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-2-S",
+      "stage": "early",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-2-P",
+      "stage": "early",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-3-S",
+      "stage": "early",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-3-C",
+      "stage": "early",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-3-P",
+      "stage": "early",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-4-P",
+      "stage": "early",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-4-S",
+      "stage": "early",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-4-C",
+      "stage": "early",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-5-P",
+      "stage": "early",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-5-C",
+      "stage": "early",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-5-S",
+      "stage": "early",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-6-C",
+      "stage": "early",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-6-P",
+      "stage": "early",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-early-6-S",
+      "stage": "early",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-1-S",
+      "stage": "late",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-1-P",
+      "stage": "late",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-1-C",
+      "stage": "late",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-2-S",
+      "stage": "late",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-2-C",
+      "stage": "late",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-2-P",
+      "stage": "late",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-3-C",
+      "stage": "late",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-3-S",
+      "stage": "late",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-3-P",
+      "stage": "late",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-4-P",
+      "stage": "late",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-4-S",
+      "stage": "late",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-4-C",
+      "stage": "late",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-5-C",
+      "stage": "late",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-5-P",
+      "stage": "late",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-5-S",
+      "stage": "late",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-6-P",
+      "stage": "late",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-6-C",
+      "stage": "late",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-late-6-S",
+      "stage": "late",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-1-S",
+      "stage": "hold",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-1-P",
+      "stage": "hold",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-1-C",
+      "stage": "hold",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-2-C",
+      "stage": "hold",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-2-P",
+      "stage": "hold",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-2-S",
+      "stage": "hold",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-3-P",
+      "stage": "hold",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-3-S",
+      "stage": "hold",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-3-C",
+      "stage": "hold",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-4-C",
+      "stage": "hold",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-4-S",
+      "stage": "hold",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-4-P",
+      "stage": "hold",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-5-S",
+      "stage": "hold",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-5-C",
+      "stage": "hold",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-5-P",
+      "stage": "hold",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-6-P",
+      "stage": "hold",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-6-C",
+      "stage": "hold",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "sponge-hold-6-S",
+      "stage": "hold",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    }
+  ],
+  "bottle": [
+    {
+      "id": "bottle-early-1-P",
+      "stage": "early",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-1-S",
+      "stage": "early",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-1-C",
+      "stage": "early",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-2-S",
+      "stage": "early",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-2-C",
+      "stage": "early",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-2-P",
+      "stage": "early",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-3-S",
+      "stage": "early",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-3-P",
+      "stage": "early",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-3-C",
+      "stage": "early",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-4-C",
+      "stage": "early",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-4-P",
+      "stage": "early",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-4-S",
+      "stage": "early",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-5-P",
+      "stage": "early",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-5-C",
+      "stage": "early",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-5-S",
+      "stage": "early",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-6-C",
+      "stage": "early",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-6-S",
+      "stage": "early",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-early-6-P",
+      "stage": "early",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-1-C",
+      "stage": "late",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-1-P",
+      "stage": "late",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-1-S",
+      "stage": "late",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-2-P",
+      "stage": "late",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-2-S",
+      "stage": "late",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-2-C",
+      "stage": "late",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-3-S",
+      "stage": "late",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-3-P",
+      "stage": "late",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-3-C",
+      "stage": "late",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-4-C",
+      "stage": "late",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-4-S",
+      "stage": "late",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-4-P",
+      "stage": "late",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-5-P",
+      "stage": "late",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-5-C",
+      "stage": "late",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-5-S",
+      "stage": "late",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-6-S",
+      "stage": "late",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-6-C",
+      "stage": "late",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-late-6-P",
+      "stage": "late",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-1-C",
+      "stage": "hold",
+      "block": 1,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-1-S",
+      "stage": "hold",
+      "block": 1,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-1-P",
+      "stage": "hold",
+      "block": 1,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-2-P",
+      "stage": "hold",
+      "block": 2,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-2-S",
+      "stage": "hold",
+      "block": 2,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-2-C",
+      "stage": "hold",
+      "block": 2,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-3-P",
+      "stage": "hold",
+      "block": 3,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-3-C",
+      "stage": "hold",
+      "block": 3,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-3-S",
+      "stage": "hold",
+      "block": 3,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-4-S",
+      "stage": "hold",
+      "block": 4,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-4-P",
+      "stage": "hold",
+      "block": 4,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-4-C",
+      "stage": "hold",
+      "block": 4,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-5-S",
+      "stage": "hold",
+      "block": 5,
+      "arm": "S",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-5-C",
+      "stage": "hold",
+      "block": 5,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-5-P",
+      "stage": "hold",
+      "block": 5,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-6-C",
+      "stage": "hold",
+      "block": 6,
+      "arm": "C",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-6-P",
+      "stage": "hold",
+      "block": 6,
+      "arm": "P",
+      "pilot": false
+    },
+    {
+      "id": "bottle-hold-6-S",
+      "stage": "hold",
+      "block": 6,
+      "arm": "S",
+      "pilot": false
+    }
+  ]
+}

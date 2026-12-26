@@ -258,6 +258,7 @@ class ForceRuntime:
         rl_control=None,
         observation_context=None,
         contact_probe=None,
+        grip_response=None,
     ):
         """Validate disconnected interfaces and retain no hardware access in the controller."""
         self.device, self.sensor, self.controller, self.safety, self.trace = (
@@ -269,6 +270,7 @@ class ForceRuntime:
         )
         self.config = config or RuntimeConfig()
         self.config.validate()
+        self.grip_response = grip_response
         self.contact_probe = contact_probe
         if contact_probe is not None:
             if (
@@ -1198,6 +1200,8 @@ class ForceRuntime:
                         )
                 if self.mode == "TELEOP":
                     self.controller.reset_feedback_extensions()
+                if self.grip_response is not None:
+                    self.grip_response.before(self, inputs, row)
                 proposal = self.controller.propose(
                     inputs,
                     force_feedback=(self.student is None or self.student_mode != "student")
@@ -1259,7 +1263,14 @@ class ForceRuntime:
                         feedback_stage=str(proposal.feedback_stage),
                         delta_student_deg=proposal.delta_student_deg,
                     )
-                if probing:
+                if "wave_tick" in row:
+                    row.update(
+                        teacher_active=False,
+                        gripper_action_source="grip_response",
+                        candidate_source="grip_response",
+                        controller_algorithm="fixed_position",
+                    )
+                elif probing:
                     row.update(
                         teacher_active=False, gripper_action_source="contact_probe",
                         candidate_source="operator_contact_probe", controller_algorithm="contact_probe",
@@ -1384,6 +1395,10 @@ class ForceRuntime:
             )
         row["adapter_return_ns"] = self.clock()
         result = self._record_send_receipt(row, goals, receipt)
+        if self.grip_response is not None and result.status == "success":
+            row["command_feedback"] = getattr(self.device, "command_feedback", None)
+            if row.get("wave_tick") == 0:
+                self.grip_response.write_ns = result.write_completed_ns
         success = receipt.all_submitted and result.submitted_deg is not None
         if success:
             finite_number("submitted_deg", result.submitted_deg)

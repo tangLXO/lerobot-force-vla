@@ -12,6 +12,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from examples.grip_response.bench import disabled
+from examples.grip_response.evidence import packet, wire
 from lerobot.force_control.config import SafetyConfig, TeacherConfig
 from lerobot.force_control.fake_hardware import FakePlant
 from lerobot.force_control.runtime import ForceRuntime
@@ -76,6 +78,22 @@ def connected(setup_backend, monkeypatch):
     fake.writes.clear()
     device.take_io_evidence()
     return device, fake, clock, factory
+
+
+def test_grip_response_receipts_with_simulated_serial(setup_backend, monkeypatch):
+    device, _, clock, _ = connected(setup_backend, monkeypatch)
+    base = -0.314159
+    for target in (base, wire(base) + 0.1, wire(base)):
+        receipt = device.send_gripper_position(target, feedback_snapshot=snapshot(device, clock))
+        result = receipt.get("gripper")
+        event = {"device_io_evidence": device.take_io_evidence()}
+        assert packet(event)[0] == result.submitted_deg == wire(target)
+        assert result.write_completed_ns <= device.command_feedback["receive_timestamp_ns"] <= result.send_end_ns
+    device.disconnect()
+    shutdown = {"transport_closed": not device.has_resources, "fault_disposition": device.fault_receipt}
+    assert disabled(shutdown)
+    shutdown["fault_disposition"]["per_joint_results"][0]["feedback"]["historical_only"] = True
+    assert not disabled(shutdown)
 
 
 def timed_out_query_prefix(device, fake, clock, monkeypatch, packet):

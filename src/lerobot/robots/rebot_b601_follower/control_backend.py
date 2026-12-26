@@ -268,6 +268,11 @@ class B601ControlBackend(ReadonlyB601Transport):
         return copy.deepcopy(self._fault_receipt)
 
     @property
+    def command_feedback(self) -> dict | None:
+        """Post-write ID7 receive evidence, separate from the pre-decision snapshot."""
+        return None if self._last_command_feedback is None else self._last_command_feedback.copy()
+
+    @property
     def command_settings(self) -> dict:
         profile = self._profiles["gripper"]
         velocity, drive = force_pos_wire_codes(

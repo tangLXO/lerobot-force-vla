@@ -1,0 +1,14 @@
+{
+  "settings_sha256": "4c38791f940ba4cee01236c9ff8716e6d9ba0b89193142f1d67fbf262a9e67e9",
+  "calibration_sha256": "25a43aeec278b2c4333188cf4d8b75297173f19c5c8cd7978072e8abf9234ec8",
+  "opening_deg": -255,
+  "target_N": 4,
+  "sponge": {
+    "teacher": {"kp_deg_per_N": 2.9, "ki_deg_per_N_s": 40, "integral_deadband_N": 0.05, "setpoint_gain_deg_per_N": 0.25},
+    "open_speed_deg_s": 150
+  },
+  "bottle": {
+    "teacher": {"kp_deg_per_N": 0.9, "ki_deg_per_N_s": 6, "integral_deadband_N": 0.05, "setpoint_gain_deg_per_N": 0},
+    "open_speed_deg_s": 100
+  }
+}

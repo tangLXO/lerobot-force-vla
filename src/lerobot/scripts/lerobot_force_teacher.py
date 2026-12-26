@@ -561,6 +561,18 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pi
     """Use one owner for CLI, GUI and recording; never run an alternate bench loop."""
     config.validate()
     contact_probe = getattr(live, "contact_probe", None)
+    grip_response = getattr(live, "grip_response", None)
+    if grip_response is not None and (
+        tuple(config.runtime.joint_names) != ("gripper",)
+        or config.initial_mode != "position"
+        or config.runtime.arm_intent_required
+        or config.recording
+        or config.student
+        or config.rl
+        or contact_probe
+        or getattr(live, "round_plan", None)
+    ):
+        raise ValueError("The fixed response sequence requires the single-axis position bench")
     if contact_probe is not None and (
         config.initial_mode != "force" or config.recording is not None
         or config.student is not None or config.rl is not None
@@ -617,6 +629,7 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pi
         stop_event=None if live is None else live.stop,
         student_mode=config.student.mode if config.student is not None else "teacher",
         contact_probe=contact_probe,
+        grip_response=grip_response,
     )
     if getattr(live, "round_plan", None) is not None:
         from lerobot.force_round.control import RoundControl
@@ -807,6 +820,9 @@ def run(config: ForceTeacherRunConfig, *, live=None, adaptive_estimator=None, pi
             if not release_quiesced:
                 publish_leader()
             snapshot = service.snapshot()
+            if grip_response is not None and snapshot.row.get("grip_finished"):
+                service.quiesce_after_release(timeout_s=config.shutdown_timeout_s)
+                break
             if rl_session is not None:
                 if (
                     snapshot.row["phase"] != "FAULT"
