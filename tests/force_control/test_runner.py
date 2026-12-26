@@ -89,6 +89,17 @@ def test_new_start_modes_flow_through_runner_trace_and_cleanup(tmp_path, mode):
     assert history[-1]["phase"] == "DISABLED"
 
 
+def test_optional_feedback_runs_through_fake_owner_and_native_trace_validation(tmp_path):
+    config = run_config(tmp_path, armed=True)
+    config.teacher = replace(config.teacher, setpoint_gain_deg_per_N=0.4, p_force_filter_tau_s=0.02)
+    report = runner.run(config)
+    assert report["valid"], report["errors"]
+    active = [row for row in rows(config.trace_root) if row["q_sent_deg"] is not None]
+    assert active and any(row["p_filter_active"] for row in active)
+    assert all(row["delta_setpoint_deg"] == 0 for row in active)
+    assert all(row["p_force_N"] is not None for row in active)
+
+
 def test_default_config_fails_before_any_backend_construction(tmp_path, monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("Backend creation before required calibration")

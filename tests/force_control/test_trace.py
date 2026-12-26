@@ -542,6 +542,34 @@ def test_partial_arm_stop_preserves_unknown_frame_and_unattempted_gripper(tmp_pa
     assert not any("software receipt" in error for error in errors)
 
 
+@pytest.mark.parametrize("damage", ["late", "reversed", "not_attempted", "late_return"])
+def test_validator_checks_transport_evidence_when_present(tmp_path, damage):
+    row = control_row()
+    start, end = row["send_start_ns"], row["send_end_ns"]
+    result = {
+        "name": "gripper",
+        "status": "success",
+        "submitted_deg": row["q_sent_deg"],
+        "send_start_ns": start,
+        "send_end_ns": end,
+        "write_entered_ns": start,
+        "write_completed_ns": end,
+        "write_deadline_ns": end + 1,
+    }
+    row.update(per_joint_results=[result], effective_send_deadline_ns=end + 1)
+    if damage == "late":
+        result["write_deadline_ns"] = end
+    elif damage == "reversed":
+        result["write_completed_ns"] = start - 1
+    elif damage == "not_attempted":
+        result.update(status="not_attempted", submitted_deg=None)
+        row.update(send_status="not_attempted", phase="FAULT", q_sent_deg=None, label_valid=False)
+    else:
+        row["submission_deadline_miss"] = True
+    trace, _, _ = write_run(tmp_path, [row])
+    assert any("write timing" in error for error in validate_trace(trace.root)["errors"])
+
+
 def test_partial_action_cannot_claim_complete_submission(tmp_path):
     row = control_row(
         per_joint_results=[

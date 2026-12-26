@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import struct
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
@@ -11,6 +12,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from lerobot.force_control.config import SafetyConfig, TeacherConfig
+from lerobot.force_control.fake_hardware import FakePlant
+from lerobot.force_control.runtime import ForceRuntime
+from lerobot.force_control.safety import SafetySupervisor
+from lerobot.force_control.teacher import ForceTeacher
 from lerobot.robots.rebot_b601_follower import control_backend as backend, readonly_transport as readonly
 from lerobot.robots.rebot_b601_follower.control_io import B601BusLease
 from lerobot.robots.rebot_b601_follower.control_protocol import (
@@ -23,6 +29,8 @@ from lerobot.robots.rebot_b601_follower.control_protocol import (
 from tests.force_control.hardware_helpers import (
     Clock,
     ControlSerial,
+    ManualSensor,
+    MemoryTrace,
     bridge_packet,
     commands,
     profile,
@@ -427,6 +435,7 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
     assert factory.call_count == 1
     assert not commands(fake)  # connect is read-only, including mode verification
     feedback = snapshot(device, clock)
+    fake.write_delay_ns = 100_000
     receipt = device.send_gripper_position(0.5, feedback_snapshot=feedback)
     assert receipt.all_submitted and len(receipt.results) == 1
     result = receipt.get("gripper")
@@ -434,11 +443,222 @@ def test_gripper_runtime_contract_uses_one_serial_and_no_implicit_joint(setup_ba
     assert int.from_bytes(packet[13:17], "little") == 0x307
     assert result.submitted_deg == math.degrees(struct.unpack("<f", packet[21:25])[0])
     assert result.hardware_ack == "unknown"
+    assert result.send_start_ns < result.write_completed_ns < result.send_end_ns <= receipt.send_end_ns
     assert feedback.get("gripper").time_source == "host_serial_read_return_perf_counter_ns"
     assert {item[1] for item in fake.calls} == {device._owner_thread.ident}
     device.disconnect()
     assert commands(fake)[-1] == encode_disable(7)
     assert not device.has_resources
+
+
+def test_gripper_reuses_handle_but_reads_fresh_calibration_per_position(setup_backend, monkeypatch):
+    device, fake, clock, _ = setup_backend
+    device.connect()
+    path = Path(device.config.calibration_file)
+    checks = []
+    reader = device._gripper_reader
+    original = reader.require_contents_unchanged
+
+    def check():
+        checks.append(reader.identity.path)
+        original()
+
+    def no_reopen(*args, **kwargs):
+        pytest.fail("Canonical calibration must not be reopened or resolved on the control path")
+
+    monkeypatch.setattr(reader, "require_contents_unchanged", check)
+    monkeypatch.setattr(Path, "resolve", no_reopen)
+    monkeypatch.setattr(Path, "read_bytes", no_reopen)
+    monkeypatch.setattr(Path, "open", no_reopen)
+    monkeypatch.setattr(backend._CalibrationReader, "open", no_reopen)
+    device.start_gripper(snapshot(device, clock), lambda: None)
+    assert checks and device._gripper_reader is reader
+    fake.writes.clear()
+    for i in range(2):
+        feedback = snapshot(device, clock)
+        checks.clear()
+        receipt = device.send_gripper_position(0.05, feedback_snapshot=feedback)
+        assert receipt.all_submitted and checks == [str(path)]
+        assert len(commands(fake)) == i + 1
+    device.disconnect()
+    assert not reader.has_resources and not device.has_resources
+
+
+def test_failed_serial_open_releases_gripper_calibration(setup_backend):
+    device, fake, _, _ = setup_backend
+    fake.open_fails = True
+    with pytest.raises(OSError, match="open failed"):
+        device.connect()
+    assert not device._gripper_reader.has_resources
+    assert not device.has_resources and not fake.writes
+
+
+def test_gripper_calibration_close_retry_never_resends_disable(setup_backend, monkeypatch):
+    device, fake, _, _ = connected(setup_backend, monkeypatch)
+    reader = device._gripper_reader
+    with monkeypatch.context() as patch:
+        patch.setattr(reader, "close", Mock(side_effect=OSError("calibration close failed")))
+        with pytest.raises(OSError, match="calibration close failed"):
+            device.disconnect()
+    assert device.has_resources and not fake.opened
+    device.disconnect()
+    assert not device.has_resources and commands(fake) == [encode_disable(7)]
+
+
+@pytest.mark.parametrize("delay_ms", [57, 899])
+def test_slow_gripper_calibration_never_sends_stale_position(setup_backend, monkeypatch, delay_ms):
+    device, fake, clock, _ = connected(setup_backend, monkeypatch)
+    feedback = snapshot(device, clock)
+    reader = device._gripper_reader
+    original = reader.require_contents_unchanged
+
+    def slow_check():
+        original()
+        clock.now += delay_ms * 1_000_000
+
+    monkeypatch.setattr(reader, "require_contents_unchanged", slow_check)
+    result = device.send_gripper_position(0.05, feedback_snapshot=feedback).get("gripper")
+    assert result.status == "not_attempted" and result.write_entered_ns is None
+    assert f"calibration check {delay_ms}.000 ms" in result.error
+    assert not commands(fake)
+    if delay_ms == 899:
+        fake.feedback_transform = lambda packet, motor_id: bridge_packet(motor_id, status=13)
+    stop = device.emergency_stop(result.error)
+    assert commands(fake) == [encode_disable(7)]
+    if delay_ms == 899:
+        assert "Unexpected gripper drive status" in stop["error"]
+        assert stop["status"] == "unknown" and not stop["disabled_feedback_observed"]
+    else:
+        assert stop["disabled_feedback_observed"]
+    assert device.emergency_stop("repeat") == stop and commands(fake) == [encode_disable(7)]
+
+
+def test_legacy_gripper_honors_caller_deadline_before_transport_write(setup_backend, monkeypatch):
+    device, fake, clock, _ = connected(setup_backend, monkeypatch)
+    feedback = snapshot(device, clock)
+    receipt = device.send_gripper_position(0.5, feedback_snapshot=feedback, deadline_ns=clock.now + 500_000)
+    assert not receipt.all_submitted
+    assert receipt.get("gripper").write_completed_ns is None
+    assert not commands(fake)
+    device.disconnect()
+
+
+@pytest.mark.parametrize(
+    "delay", ["normal", "entry", "encoding", "audit", "partial", "write", "feedback", "owner"]
+)
+def test_owner_deadline_through_sequential_serial(setup_backend, monkeypatch, tmp_path, delay):
+    template, fake, clock, factory = setup_backend
+    device = backend.B601ControlBackend(
+        "FAKE_CONTROL",
+        readonly.DEFAULT_B601_JOINTS[-1:],
+        replace(template.config, send_budget_s=0.02, feedback_max_age_s=0.05),
+        lock_root=tmp_path,
+    )
+    sensor = ManualSensor(FakePlant())
+    runtime = ForceRuntime(
+        device,
+        sensor,
+        ForceTeacher(TeacherConfig.fake(), close_sign=1),
+        SafetySupervisor(
+            SafetyConfig.fake(decision_max_age_ms=20, force_max_age_ms=50, joint_feedback_max_age_ms=50),
+            close_sign=1,
+        ),
+        MemoryTrace(),
+        clock=clock.perf_counter_ns,
+    )
+
+    def tick():
+        clock.now += 20_000_000
+        sensor._publish_sample(
+            {"left.normal_force": 1.0, "right.normal_force": 1.0}, clock.now, arrival_timestamp_ns=clock.now
+        )
+        return runtime.tick()
+
+    monkeypatch.setattr(backend, "require_b601_control_acceptance", lambda: None)
+    runtime.open()
+    try:
+        assert factory.call_count == 1
+        for version, command in enumerate(("arm", "start")):
+            runtime.post(command, version=version, epoch=runtime.epoch)
+            tick()
+        assert tick()["send_status"] == "submitted"
+        previous = runtime.last_sent
+        fake.writes.clear()
+        encode, audit, write = backend.encode_position, device._audit_io, fake.write
+        send, receive = device.send_gripper_position, device._receive_gripper_feedback
+
+        def delayed_encode(*args, **kwargs):
+            target = encode(*args, **kwargs)
+            if delay == "encoding":
+                clock.now += 45_000_000
+            return target
+
+        def delayed_audit(kind, packet, timestamp):
+            result = audit(kind, packet, timestamp)
+            if delay == "audit" and kind == "command_attempt" and packet != encode_disable(7):
+                clock.now += 20_000_000
+            return result
+
+        def delayed_write(packet):
+            sent = write(packet)
+            if int.from_bytes(packet[13:17], "little") == 0x307:
+                if delay == "partial":
+                    return sent - 1
+                if delay == "write":
+                    clock.now += 38_000_000
+            return sent
+
+        def delayed_feedback(*args, **kwargs):
+            if delay == "feedback" and args[1] == 1:
+                clock.now += 21_000_000
+            return receive(*args, **kwargs)
+
+        def delayed_return(*args, **kwargs):
+            if delay == "entry":
+                clock.now += 55_000_000
+            receipt = send(*args, **kwargs)
+            if delay == "owner":
+                clock.now += 21_000_000
+            return receipt
+
+        monkeypatch.setattr(backend, "encode_position", delayed_encode)
+        monkeypatch.setattr(device, "_audit_io", delayed_audit)
+        monkeypatch.setattr(fake, "write", delayed_write)
+        monkeypatch.setattr(device, "_receive_gripper_feedback", delayed_feedback)
+        monkeypatch.setattr(device, "send_gripper_position", delayed_return)
+        row = tick()
+        deadline = row["effective_send_deadline_ns"]
+        assert deadline == row["decision_anchor_ns"] + 20_000_000
+        assert row["submission_deadline_miss"] == (delay not in ("normal", "partial"))
+        if delay == "entry":
+            assert row["send_status"] == "not_attempted" and row["phase"] == "FAULT"
+            assert runtime.last_sent == previous and not row["label_valid"]
+            assert commands(fake) == [encode_disable(7)]
+            return
+        (result,) = row["per_joint_results"]
+        assert result["write_deadline_ns"] == deadline
+        entered, completed = result["write_entered_ns"], result["write_completed_ns"]
+        positions = [packet for packet in commands(fake) if packet != encode_disable(7)]
+        if delay in ("encoding", "audit"):
+            assert not positions and entered is completed is None
+            assert result["status"] == row["send_status"] == "not_attempted"
+        else:
+            assert len(positions) == 1 and entered < deadline
+            if delay == "partial":
+                assert completed is None
+            elif delay == "write":
+                assert completed >= deadline
+            else:
+                assert entered <= completed < deadline
+            assert row["send_status"] == ("submitted" if delay in ("normal", "owner") else "unknown")
+        if delay == "normal":
+            assert row["phase"] == "FORCE_TRACK" and runtime.last_success_tick == row["tick_id"]
+        else:
+            assert row["phase"] == "FAULT" and not row["label_valid"]
+            assert runtime.last_sent == previous and runtime.last_success_tick is None
+            assert commands(fake).count(encode_disable(7)) == 1
+    finally:
+        runtime.close()
 
 
 def test_integer_speed_is_reported_and_submitted_without_degree_round_trip(setup_backend, tmp_path):
@@ -1139,7 +1359,7 @@ def test_changed_calibration_after_connect_blocks_startup(setup_backend):
     assert not commands(fake) and not device._gripper_start_attempted
 
 
-@pytest.mark.parametrize("change", ["replace", "delete"])
+@pytest.mark.parametrize("change", ["replace", "delete", "same_stat"])
 def test_changed_calibration_during_tracking_blocks_position_but_allows_disable(
     setup_backend, monkeypatch, change
 ):
@@ -1148,6 +1368,11 @@ def test_changed_calibration_during_tracking_blocks_position_but_allows_disable(
     path = Path(device.config.calibration_file)
     if change == "replace":
         path.write_text("{}", encoding="utf-8")
+    elif change == "same_stat":
+        before = path.stat()
+        path.write_bytes(path.read_bytes().replace(b"-30", b"-29"))
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        device._gripper_reader.identity.require_unchanged()
     else:
         path.unlink()
     receipt = device.send_gripper_position(0.05, feedback_snapshot=feedback)
