@@ -9,7 +9,7 @@ import numpy as np
 from .sequence import absolute
 
 MS = 1_000_000
-KS = (1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 28)
+KS = (1, 2, 3, 4, 5, 7, 8, 10, 11, 14, 15, 20, 25, 28)
 HS = (0, 40, 100, 200, 400)
 
 
