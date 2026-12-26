@@ -1,0 +1,10 @@
+{
+  "delta_deg": 0.5,
+  "fractions": [
+    0.35,
+    0.8
+  ],
+  "hold_ms": 500,
+  "observed_ms": 600,
+  "target_N": 4
+}
